@@ -41,6 +41,7 @@ const BISHERIGES_MENUE = [
   "/kontoabgleich",
   "/belege",
   "/postfach",
+  "/postfach/gesendet",
   "/eingang",
   "/einstellungen",
   "/hilfe",
@@ -108,17 +109,17 @@ describe("Rechte", () => {
   it("zeigt den Eingang nur mit Recht; der Menüpunkt Post bleibt und führt aufs Postfach", () => {
     const ohne = sichtbareNavigation(OHNE_EINGANG).flatMap((g) => g.punkte);
     const post = ohne.find((p) => p.id === "post")!;
-    expect(post.reiter.map((r) => r.id)).toEqual(["postfach"]);
+    expect(post.reiter.map((r) => r.id)).toEqual(["postfach", "gesendet"]);
     expect(post.href).toBe("/postfach");
     const mit = sichtbareNavigation(MIT_EINGANG).flatMap((g) => g.punkte);
-    expect(mit.find((p) => p.id === "post")!.reiter.map((r) => r.id)).toEqual(["postfach", "eingang"]);
+    expect(mit.find((p) => p.id === "post")!.reiter.map((r) => r.id)).toEqual(["postfach", "gesendet", "eingang"]);
   });
 
   it("ein Menüpunkt führt auf den ersten erlaubten Reiter", () => {
     const punkt = NAVIGATION.flatMap((g) => g.punkte).find((p) => p.id === "post")!;
     const urspruenglich = punkt.reiter;
     // Nachstellen: erster Reiter gesperrt
-    punkt.reiter = [...urspruenglich].reverse();
+    punkt.reiter = [...urspruenglich.filter((r) => r.recht), ...urspruenglich.filter((r) => !r.recht)];
     try {
       const post = sichtbareNavigation(OHNE_EINGANG).flatMap((g) => g.punkte).find((p) => p.id === "post")!;
       expect(post.href).toBe("/postfach");
@@ -128,10 +129,11 @@ describe("Rechte", () => {
     }
   });
 
-  it("ohne Recht keine Reiterleiste für einen einzelnen Reiter, und der gesperrte Reiter selbst hat keine", () => {
-    expect(reiterleisteFuer("/postfach", {}, OHNE_EINGANG)).toBeNull();
+  it("ohne Recht fehlt der gesperrte Reiter in der Leiste, und er selbst hat keine; ein einzelner Reiter hat nie eine", () => {
+    expect(reiterleisteFuer("/postfach", {}, OHNE_EINGANG)?.reiter.map((r) => r.titel)).toEqual(["Postfach", "Gesendet"]);
+    expect(reiterleisteFuer("/kaufkandidaten", {}, MIT_EINGANG)).toBeNull();
     expect(reiterleisteFuer("/eingang", {}, OHNE_EINGANG)).toBeNull();
-    expect(reiterleisteFuer("/postfach", {}, MIT_EINGANG)?.reiter.map((r) => r.titel)).toEqual(["Postfach", "Eingang"]);
+    expect(reiterleisteFuer("/postfach", {}, MIT_EINGANG)?.reiter.map((r) => r.titel)).toEqual(["Postfach", "Gesendet", "Eingang"]);
     expect(reiterleisteFuer("/eingang", {}, MIT_EINGANG)?.reiter.find((r) => r.id === "eingang")?.zaehler).toBe("eingang");
   });
 });

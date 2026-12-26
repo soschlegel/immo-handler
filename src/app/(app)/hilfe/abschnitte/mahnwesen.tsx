@@ -25,7 +25,8 @@ export const Mahnwesen: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Verlauf.</strong> Jedes Schreiben liegt als PDF unter den Dokumenten des Mietverhältnisses (nicht für Mieter
-        freigegeben) und erscheint im Verlauf mit Rückstand und Frist. Die App verschickt nichts: Mit{" "}
+        freigegeben) und erscheint im Verlauf mit Rückstand und Frist. Von selbst verschickt die App nichts; mit <strong>Per E-Mail senden</strong>{" "}
+        öffnen Sie einen Entwurf (siehe „E-Mails senden“). Mit{" "}
         <strong>Als versendet vermerken</strong> halten Sie Datum und Weg fest (Post, E-Mail, persönlich). Sind alle Beträge
         eines Schreibens bezahlt, steht dort „erledigt durch Zahlung am …“. Läuft die Frist ab und ist noch etwas offen,
         erinnert „Was steht an“ daran.

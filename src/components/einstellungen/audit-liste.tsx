@@ -23,6 +23,12 @@ const AKTIONEN: Record<string, { text: string; ton: AbzeichenTon }> = {
   aussperren: { text: "Ausgesperrt", ton: "fehler" },
   "test-anmeldung": { text: "Test-Anmeldung", ton: "neutral" },
   abrufen: { text: "Abgerufen", ton: "neutral" },
+  // Paket „mailversand“
+  senden: { text: "Senden gestartet", ton: "akzent" },
+  gesendet: { text: "Gesendet", ton: "erfolg" },
+  "senden-fehlgeschlagen": { text: "Nicht gesendet", ton: "fehler" },
+  "senden-unklar": { text: "Ausgang unklar", ton: "warnung" },
+  klaeren: { text: "Ausgang eingetragen", ton: "akzent" },
   "eingang-aufraeumen": { text: "Eingang aufgeräumt", ton: "neutral" },
 };
 
@@ -33,6 +39,8 @@ const OBJEKTARTEN: Record<string, string> = {
   User: "Person",
   Email: "E-Mail",
   EmailRegel: "E-Mail-Regel",
+  AusgehendeMail: "Ausgehende E-Mail",
+  Mailversand: "E-Mail-Versand",
   EingangsDatei: "Eingang",
   GmailVerbindung: "Gmail-Verbindung",
   KiEndpunkt: "KI-Endpunkt",

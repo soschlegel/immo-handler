@@ -24,7 +24,7 @@ export const Schaeden: HilfeAbschnitt = {
         auch über einen API-Key, steht auf seiner Übersicht „Neues zu Ihrer Meldung“ mit deren Titel, bis er sie öffnet; hat er es in seinem Bereich
         eingeschaltet, meldet sich auch sein Gerät mit einem festen Satz ohne Inhalt. Er sieht nie: interne
         Notizen, Kosten, wer kommt, Kostenträger, Versicherung und Ihre Fotos; Dokumente nur, wenn Sie sie am Dokument
-        ausdrücklich für Mieter freigeben. Eine E-Mail an den Mieter verschickt die App nicht.
+        ausdrücklich für Mieter freigeben. Eine E-Mail bekommt er dadurch nicht.
       </p>
       <p>
         <strong>Hinweise.</strong> Eine neue Meldung, eine Ergänzung des Mieters, offene Notfälle und Schäden, an denen sich seit 14
@@ -53,7 +53,9 @@ export const Schaeden: HilfeAbschnitt = {
       <p>
         <strong>Schreiben.</strong> „Auftrag schreiben“ erzeugt ein PDF an den Handwerker (als Auftrag oder als Bitte um ein Angebot,
         auf Wunsch mit Kostenrahmen und Fotos). Name und Telefon des Mieters stehen nur darin, wenn Sie es ankreuzen. „Termin
-        ankündigen“ erzeugt das Schreiben an den Mieter. Beides sind Muster ohne Rechtsberatung, und verschickt wird nichts.
+        ankündigen“ erzeugt das Schreiben an den Mieter. Beides sind Muster ohne Rechtsberatung, und
+        verschickt wird dabei nichts. <strong>Auftrag per E-Mail</strong> öffnet stattdessen einen E-Mail-Entwurf an den Handwerker, mit
+        gewählten Fotos als Anhang (siehe „E-Mails senden“).
       </p>
       <p>
         <strong>Löschen</strong> entfernt den Schaden mit Verlauf und Fotos; Buchungen, Dokumente und Aufgaben bleiben. Über API-Keys

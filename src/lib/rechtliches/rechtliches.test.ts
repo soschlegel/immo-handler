@@ -6,7 +6,7 @@ import { MIETER_ANLASS } from "@/lib/erinnerungen/mieter-anlaesse";
 import { alsText, RECHTLICHES_FASSUNG, type Betreiber, type RechtlicherKontext } from "./kontext";
 import { nutzungsAbschnitte } from "./nutzungsbedingungen";
 
-const ohne: RechtlicherKontext = { betreiber: null, anmeldewege: ["GitHub", "Google"], gmail: null, ki: null };
+const ohne: RechtlicherKontext = { betreiber: null, anmeldewege: ["GitHub", "Google"], gmail: null, versand: null, ki: null };
 const betreiber: Betreiber = {
   name: "Beispiel Vermietung GmbH",
   anschrift: "Testweg 1\n12345 Teststadt",
@@ -55,12 +55,29 @@ describe("Datenschutzerklärung", () => {
     expect(an).toContain("gmail.readonly");
     expect(an).toContain("Limited Use");
     expect(an).toContain("nicht zum Trainieren von KI-Modellen");
-    expect(an).toContain("sendet keine E-Mails");
+    expect(an).toContain("Über das Postfach sendet die App keine E-Mails");
     expect(empfaenger({ gmail: "verbunden" })).toContain("Google (Gmail)");
     const getrennt = ds({ gmail: "getrennt" });
     expect(getrennt).toContain("kein Gmail-Postfach verbunden");
     expect(getrennt).toContain("Limited Use");
     expect(empfaenger({ gmail: "getrennt" })).not.toContain("Google (Gmail)");
+  });
+
+  it("Mailversand: nur mit eingestelltem Weg, je Weg der passende Empfänger; Gmail widerspricht sich nicht", () => {
+    expect(ds({})).not.toContain("Gesendete E-Mails");
+    expect(ds({ gmail: "verbunden" })).not.toContain("gmail.send");
+    const smtp = ds({ versand: "SMTP", gmail: "verbunden" });
+    expect(smtp).toContain("sieht sich eine Person vorher an und sendet sie selbst");
+    expect(smtp).toContain("Über das Postfach sendet die App keine E-Mails");
+    expect(empfaenger({ versand: "SMTP" })).toContain("eingetragenen Mailserver (SMTP)");
+    expect(empfaenger({ versand: "SMTP" })).not.toContain("Google (Gmail) beim Senden");
+    const gmail = ds({ versand: "GMAIL", gmail: "verbunden" });
+    expect(gmail).toContain("gmail.send");
+    expect(gmail).not.toContain("sendet die App keine E-Mails");
+    expect(gmail).toContain("Limited Use");
+    expect(empfaenger({ versand: "GMAIL" })).toContain("Google (Gmail) beim Senden");
+    expect(ds({ versand: "frueher" })).toContain("Derzeit sendet die App keine E-Mails.");
+    expect(empfaenger({ versand: "frueher" })).not.toContain("beim Senden");
   });
 
   it("KI: fremd und lokal unterschieden, ohne Endpunkt kein Punkt", () => {
@@ -217,6 +234,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("25.12.2026, Fassung 26");
+    expect(RECHTLICHES_FASSUNG).toBe("26.12.2026, Fassung 27");
   });
 });

@@ -12,7 +12,7 @@ const MUSTER: Record<string, RegExp> = {
   cookie: /\bcookies\(\)\)\s*\.\s*set\s*\(|\.cookies\s*\.\s*set\s*\(|set-cookie/gi,
   speicher: /\b(?:localStorage|sessionStorage)\s*\.\s*setItem\s*\(/g,
   // Paket „kauf2“: auch direkte HTTP(S)-Anfragen über `node:http`/`node:https` (Abruf einer Anzeige).
-  abruf: /(?<![\w.$])fetch\s*\)?\s*\(|\bnew\s+(?:Anthropic|OpenAI)\s*\(|\b(?:GitHub|Google)\s*\(\s*\{|\bfrom\s+["']node:https?["']/g,
+  abruf: /(?<![\w.$])fetch\s*\)?\s*\(|\bnew\s+(?:Anthropic|OpenAI)\s*\(|\b(?:GitHub|Google)\s*\(\s*\{|\bfrom\s+["'](?:node:https?|nodemailer(?:\/[^"']*)?)["']/g,
 };
 
 /** Bekannte Stellen: „art datei“ → Anzahl. Jede Zeile mit Grund. */
@@ -33,8 +33,11 @@ const BEKANNT: Record<string, number> = {
   "abruf src/lib/pwa/service-worker.ts": 2,
   // Bild eines Eintrags im Eingang vom eigenen Server laden, um es im Browser zuzuschneiden (Paket „nacharbeit8“).
   "abruf src/components/eingang/eingangs-blatt.tsx": 1,
-  // Gmail-API und Google-OAuth (nur wenn verbunden).
+  // Gmail-API und Google-OAuth (nur wenn verbunden); Paket „mailversand“: darüber auch das Senden (Fassung 27).
   "abruf src/server/gmail/http.ts": 1,
+  // Paket „mailversand“: SMTP-Versand über den eingetragenen Server, nur nach Vorschau und Klick (Fassung 27); mime.ts baut nur die Nachricht.
+  "abruf src/server/mail/smtp.ts": 1,
+  "abruf src/server/mail/mime.ts": 1,
   // KI-Endpunkt OpenAI-kompatibel bzw. Anthropic (nur wenn eingerichtet und angestoßen).
   "abruf src/server/ki/http.ts": 1,
   "abruf src/server/ki/anthropic.ts": 2,

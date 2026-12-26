@@ -52,7 +52,7 @@ export const Kuendigung: HilfeAbschnitt = {
         Eingang, Mietende, Bitte um einen Übergabetermin, Hinweisen zu Schlüsseln, Zählern, Kaution und Betriebskosten und der
         Bitte um neue Anschrift und Bankverbindung. Endet das Mietverhältnis wegen Ihrer eigenen Kündigung früher, weist der
         Dialog darauf hin, und das Schreiben nennt beide Tage. Es liegt danach unter den Dokumenten, nicht für Mieter freigegeben; verschickt
-        wird nichts. Ändert sich das Mietende danach, weist die Karte darauf hin, dass das Schreiben einen anderen Tag nennt;{" "}
+        wird dabei nichts, per E-Mail senden Sie es über Entwurf und Vorschau (siehe „E-Mails senden“). Ändert sich das Mietende danach, weist die Karte darauf hin, dass das Schreiben einen anderen Tag nennt;{" "}
         <strong>Bestätigung neu erzeugen</strong> legt ein neues an, das alte bleibt unter den Dokumenten.
       </p>
       <p>

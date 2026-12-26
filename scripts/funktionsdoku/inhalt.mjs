@@ -53,7 +53,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "„Mietzahlung erfassen“: Datum und Betrag genügen, die App teilt die Überweisung in Miete und Nebenkosten-Vorauszahlung. Ein KI-Assistent kann Zahlungen aus einem Kontoauszug eintragen.",
       "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",
       "Kaution: vereinbarter Betrag, die drei Raten mit Fälligkeit, Anlage bei der Bank, Zinsen, Einbehalte und Rückzahlung; ein Hinweis, wenn eine Rate fehlt. Beim Auszug führt „Kaution abrechnen“ durch die Abrechnung (Vorschläge aus dem Mietkonto, Mängel aus dem Auszugsprotokoll als Erinnerung) und erzeugt das Schreiben als PDF. Ist alles zurückgezahlt, gilt sie auch ohne Schreiben als erledigt; bar zurückgegebene Kautionen lassen sich mit Begründung als erledigt markieren. Die Kaution ist kein Mietertrag und bleibt aus Mietkonto und Steuer-Report heraus.",
-      "Zahlungserinnerung und Mahnung: bei einem Rückstand eine freundliche Erinnerung und danach eine Mahnung mit Frist als PDF, mit Verlauf und „erledigt durch Zahlung am …“. Die App verschickt nichts, rechnet keine Gebühren und keine Zinsen; Muster ohne Rechtsberatung.",
+      "Zahlungserinnerung und Mahnung: bei einem Rückstand eine freundliche Erinnerung und danach eine Mahnung mit Frist als PDF, mit Verlauf und „erledigt durch Zahlung am …“. Von selbst verschickt die App nichts; sie rechnet keine Gebühren und keine Zinsen; Muster ohne Rechtsberatung.",
       "Schreiben sprechen den Mieter mit „Sehr geehrte Frau …“ bzw. „Sehr geehrter Herr …“ an (oder mit einer eigenen Zeile), in der Ich-Form bei einer einzelnen Person als Vermieter; Hausnummer, Appartement und ein abweichendes Konto lassen sich je Einheit hinterlegen.",
       "Schreiben nach dem Auszug gehen an die „Anschrift nach Auszug“ des Mietverhältnisses (Hinweis, wenn sie fehlt). Eine Mahnung folgt erst nach der Frist der Erinnerung (früher nur mit Bestätigung); die Kautionsabrechnung vor dem Auszug nennt Rückgabe und Überweisung als bevorstehend.",
     ]);
@@ -116,6 +116,10 @@ export function schreibeInhalt(s, { version, stand }) {
     s.absatz(
       "Auf Wunsch liest die App ein Gmail-Postfach mit – nur lesend und nur die Nachrichten von hinterlegten Adressen wie Hausverwaltung, Mietern und Ansprechpartnern. Die E-Mails erscheinen beim passenden Haus oder Mietverhältnis, Anhänge werden als Dokumente abgelegt – Signaturbilder und Logos nicht, und ein schon vorhandenes Dokument nicht ein zweites Mal. Altbestand räumt ein Administrator unter „Postfach › Bereinigen“ auf: mit Vorschau, Auswahl und Bestätigung, nichts geschieht automatisch. Adressen, die Miteigentümer mit eigenem Zugang eintragen, gelten für das Postfach des Administrators erst nach seiner Bestätigung – so landet keine fremde Post im falschen Objekt.",
     );
+    s.liste([
+      "Schreiben an Mieter, Aufträge an Handwerker (mit Fotos des Schadens) und Antworten lassen sich per E-Mail senden – über das verbundene Gmail-Postfach oder einen eigenen Mailserver (SMTP).",
+      "Jede E-Mail beginnt als Entwurf, zeigt in einer Vorschau Absender, Empfänger, Text und Anhänge und geht erst mit einem Klick hinaus, nie von selbst. Am Schreiben steht danach, wann, von wem und an wen es gesendet wurde.",
+    ]);
     s.bild("postfach", 430);
   });
 

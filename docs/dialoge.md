@@ -33,6 +33,7 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Kaufkandidat anlegen | `app/kaufkandidaten/neu/page.tsx` | Kaufkandidaten | 14 | `/kaufkandidaten/neu` | umgestellt |
 | Umsatz auf mehrere Einheiten aufteilen | `kontoabgleich/aufteilen-formular.tsx` | Kontoabgleich (Prüfliste) | 5 + 2 je Zeile | `/kontoabgleich/umsatz/[id]/aufteilen` | umgestellt |
 | Person einladen | `einstellungen/einladen-formular.tsx` | Einstellungen › Zugang | 3 + Eigentümer + Freigaben | `/einstellungen/zugang/einladen` | umgestellt |
+| E-Mail-Entwurf und Vorschau (Paket „mailversand“) | `mail/entwurf-formular.tsx`, `app/postfach/gesendet/[id]/page.tsx` | Schreiben am Mietverhältnis, Schaden, E-Mail, Liste „Gesendet“ | 3 + Anhänge, danach Vorschau | `/postfach/gesendet/[id]`, `…?schritt=vorschau` | neu |
 
 ## Mittel: Detailfeld
 
@@ -82,6 +83,8 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Fotos zum Schaden (einzeln, kein PDF) | `schaeden/fotos-dialog.tsx`, Feld `schaeden/fotos-feld.tsx` | Schaden | 1 (`mindestens`) | `schadenfotos-neu` | neu |
 | Handwerker und Termin, Versicherungsfall, Terminankündigung, Einbehalt und Einnahme zum Schaden | `schaeden/karten.tsx` | Schaden | 11, 6, 3 (`mindestens`), Kaution 6, Buchung 12 | `schadenvorgang-neu`, `schadenversicherung-neu`, `schadentermin-neu`, `kautionsbewegung-neu`, `schadenersatz-neu`, `schadenerstattung-neu` | neu |
 | Auftrag an den Handwerker (mit Auswahl der Fotos) | `schaeden/auftrag-dialog.tsx` | Schaden | 9 | `schadenauftrag-neu` | neu |
+| Auftrag an den Handwerker per E-Mail (Paket „mailversand“; öffnet einen Entwurf) | `schaeden/auftrag-mail-dialog.tsx` | Schaden | 4 + Fotos (`mindestens`) | `schadenauftrag-mail` | neu |
+| E-Mail-Versand einrichten (Paket „mailversand“) | `einstellungen/mail-einstellung.tsx` | Einstellungen › E-Mail-Versand | 9 | `mailversand` | neu |
 | Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Stand und Notiz zum Interessenten (Paket „interessenten“) | `app/interessenten/[id]/page.tsx`, Felder `interessenten/felder.ts` | Interessent | 4 (`mindestens`) | `interessentenstand-neu` | neu |
 | Link für Interessenten erzeugen (je Zeitpunkt; danach Popup mit Link und PIN zum Kopieren) | `interessenten/link-dialog.tsx`, `interessenten/links-karte.tsx` | Interessent, Offene Links (Verweis) | 7–10 | `interessentenlink-besichtigung-neu`, `interessentenlink-anmietung-neu`, `interessentenlink-entscheidung-neu` | neu |
@@ -141,6 +144,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Umsatz zurücknehmen | `kontoabgleich/zuruecknehmen-dialog.tsx` mit `app/kontoabgleich/import/[id]/page.tsx` | 0 |
 | Dämpfung der Indexmiete gilt ab (Paket „mieterhoehung“) | `app/einstellungen/page.tsx` | 1 |
 | Regel für Absender, E-Mail zuordnen | `app/postfach/regeln/page.tsx`, `app/postfach/[id]/page.tsx` | 1–3 |
+| Dokument anhängen, Anhang entfernen, Entwurf verwerfen, gesendete E-Mail löschen (Paket „mailversand“) | `app/postfach/gesendet/[id]/page.tsx` | 0–1 |
 | Duplikate löschen | `emails/bereinigung-auswahl.tsx` | 0 |
 | Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |
 | Mietvertrag erstellen, kopieren, Erinnerung, „Vertrag erzeugen?“, für Mieter freigeben | `mietvertrag/mietvertraege-am-mv.tsx`, `app/mietvertraege/[id]/page.tsx`, `mietvertrag/mietvertrag-formular.tsx`, `mietvertrag/vertragsdokumente.tsx` | 0–1 |
@@ -179,6 +183,7 @@ Oben steht „Passend“, der Rest nach Kategorie hinter „Weitere Dokumente an
 | Punkt der Unterlagenliste | `sanierung/unterlage-zeile.tsx` | `unterlage` | nein |
 | Scan des Papierprotokolls | `uebergabe/schritt-papier.tsx` | `papierprotokoll` | nein |
 | Mietspiegel zur Vergleichsmiete | `kaufrechner/vergleichsmiete-karten.tsx` | `mietspiegel` | nein |
+| Anhang einer ausgehenden E-Mail (Paket „mailversand“) | `app/postfach/gesendet/[id]/page.tsx` | `mailanhang` | nein |
 
 ## Mieterbereich
 

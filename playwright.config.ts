@@ -5,6 +5,7 @@
 
 import { defineConfig, devices } from "@playwright/test";
 import { config as ladeEnv } from "dotenv";
+import { bereiteZertifikatVor, ZERTIFIKAT_DATEI } from "./e2e/smtp-zertifikat";
 import { datenbankName } from "./src/server/anmeldung/test-schalter";
 
 ladeEnv({ quiet: true });
@@ -14,6 +15,7 @@ if (!name?.endsWith("_dev")) {
   throw new Error(`Der Browser-Durchlauf braucht eine Datenbank mit Namen auf _dev (DATABASE_URL zeigt auf ${name ?? "nichts"}).`);
 }
 const port = Number(process.env.PORT ?? 3000);
+bereiteZertifikatVor();
 const ci = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -44,7 +46,7 @@ export default defineConfig({
     // Lokal darf ein schon laufender Server dieses Worktrees genutzt werden, im Workflow nie.
     reuseExistingServer: !ci,
     timeout: 240_000,
-    env: { NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NODE_EXTRA_CA_CERTS: ZERTIFIKAT_DATEI },
     stdout: "ignore",
     stderr: "pipe",
   },

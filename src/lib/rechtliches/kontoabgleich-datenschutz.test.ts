@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { datenschutzAbschnitte } from "./datenschutz";
 import type { RechtlicherKontext } from "./kontext";
 
-const ohne: RechtlicherKontext = { betreiber: null, anmeldewege: ["GitHub"], gmail: null, ki: null };
+const ohne: RechtlicherKontext = { betreiber: null, anmeldewege: ["GitHub"], gmail: null, versand: null, ki: null };
 
 describe("Datenschutz: Kontoabgleich", () => {
   it("nennt Umfang, Speicherung und Frist", () => {

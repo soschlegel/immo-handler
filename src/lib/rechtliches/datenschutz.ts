@@ -21,10 +21,40 @@ function kiEmpfaenger(ki: RechtlicherKontext["ki"]): string[] {
   return [`KI-Auswertung im eigenen Netz: Der Betreiber hat ein Sprachmodell auf einem Rechner in seinem eigenen Netz eingerichtet. ${was} Das Dokument verlässt dabei das Netz des Betreibers nicht.`];
 }
 
-function gmailAbschnitt(gmail: RechtlicherKontext["gmail"]): RechtsAbschnitt[] {
+/** Paket „mailversand“: was die App sendet, wer es auslöst und was gespeichert wird. */
+function versandAbschnitt(versand: RechtlicherKontext["versand"]): RechtsAbschnitt[] {
+  if (!versand) return [];
+  const gespeichert =
+    "Gespeichert werden je gesendeter E-Mail Empfänger, Betreff, Text, Namen und Größe der Anhänge (als Verweis auf das Dokument oder Foto), Absender, Weg, Zeitpunkt, wer sie gesendet hat, Nachrichtenkennung und ob der Server sie angenommen hat; ebenso nicht gesendete Entwürfe. Sie bleiben, bis eine berechtigte Person sie löscht.";
+  if (versand === "frueher") return [{ titel: "Gesendete E-Mails", absaetze: ["Derzeit sendet die App keine E-Mails.", gespeichert] }];
+  return [
+    {
+      titel: "Gesendete E-Mails",
+      absaetze: [
+        "Personen der Verwaltung können aus der App E-Mails senden: Schreiben zum Mietverhältnis als PDF an die Mieter, Aufträge mit Beschreibung, Anschrift und Fotos eines Schadens an Handwerker und Antworten auf eingegangene E-Mails. Jede einzelne E-Mail sieht sich eine Person vorher an und sendet sie selbst; von allein, durch Zeitpläne, Programme oder KI-Assistenten geht keine hinaus. Zweck ist die Durchführung des Mietverhältnisses und die Verwaltung der Immobilie (Art. 6 Abs. 1 lit. b und f DSGVO).",
+      ],
+      punkte: [
+        "Name und Telefonnummer eines Mieters gehen an einen Handwerker nur, wenn die Person der Verwaltung das für diesen Auftrag ausdrücklich auswählt oder selbst hineinschreibt.",
+        "Selbstauskünfte und Nachweise von Mietern lassen sich nicht anhängen.",
+        gespeichert,
+        "E-Mails werden auf dem Weg zum Anbieter verschlüsselt übertragen (TLS), der Inhalt selbst ist nicht Ende-zu-Ende verschlüsselt. Die App misst nicht, ob eine E-Mail geöffnet wurde.",
+      ],
+    },
+  ];
+}
+
+/** Wer die gesendeten E-Mails verarbeitet. */
+function versandEmpfaenger(versand: RechtlicherKontext["versand"]): string[] {
+  const danach = "Von dort gehen sie an den E-Mail-Anbieter der Empfänger. Übermittelt werden Absender, Empfänger, Betreff, Text und Anhänge. Es gelten zusätzlich die Datenschutzbestimmungen des Anbieters.";
+  if (versand === "GMAIL") return [`Google (Gmail) beim Senden: E-Mails, die eine Person der Verwaltung aus der App sendet, übergibt der Server an Google; sie liegen auch im Ordner „Gesendet“ des verbundenen Postfachs. ${danach}`];
+  if (versand === "SMTP") return [`E-Mail-Anbieter des Betreibers beim Senden: E-Mails, die eine Person der Verwaltung aus der App sendet, übergibt der Server verschlüsselt an den vom Betreiber eingetragenen Mailserver (SMTP). ${danach} Welcher Anbieter das ist, nennt der Betreiber auf Anfrage.`];
+  return [];
+}
+
+function gmailAbschnitt(gmail: RechtlicherKontext["gmail"], sendet: boolean): RechtsAbschnitt[] {
   if (!gmail) return [];
   const limitedUse =
-    "Die über Google-Schnittstellen erhaltenen Daten werden ausschließlich verwendet, um die Korrespondenz in dieser Installation anzuzeigen, zuzuordnen und durchsuchbar zu machen. Sie werden nicht verkauft, nicht für Werbung genutzt und von dieser App nicht zum Trainieren von KI-Modellen verwendet. An andere gehen sie nur, soweit eine berechtigte Person es für eine Funktion dieser App ausdrücklich veranlasst (etwa einen Anhang an die KI-Auswertung schickt oder die Daten mit ihrem eigenen Key abruft). Die Nutzung entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).";
+    `Die über Google-Schnittstellen erhaltenen Daten werden ausschließlich verwendet, um die Korrespondenz in dieser Installation anzuzeigen, zuzuordnen${sendet ? ", zu beantworten" : ""} und durchsuchbar zu machen. Sie werden nicht verkauft, nicht für Werbung genutzt und von dieser App nicht zum Trainieren von KI-Modellen verwendet. An andere gehen sie nur, soweit eine berechtigte Person es für eine Funktion dieser App ausdrücklich veranlasst (etwa einen Anhang an die KI-Auswertung schickt oder die Daten mit ihrem eigenen Key abruft). Die Nutzung entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).`;
   if (gmail === "getrennt") {
     return [
       {
@@ -41,11 +71,12 @@ function gmailAbschnitt(gmail: RechtlicherKontext["gmail"]): RechtsAbschnitt[] {
       titel: "E-Mails aus Gmail",
       absaetze: [
         "Ein Administrator hat sein Gmail-Postfach verbunden, damit die Korrespondenz mit Hausverwaltungen, Mietern und Ansprechpartnern hier abgelegt wird. Die App erhält dafür von Google nur das Recht, das Postfach zu lesen (gmail.readonly).",
+        ...(sendet ? ["Zusätzlich hat der Administrator Google ausdrücklich erlaubt, dass die App aus diesem Postfach sendet (gmail.send); mehr dazu unter „Gesendete E-Mails“."] : []),
       ],
       punkte: [
         "Abgerufen wird alle 15 Minuten und auf Knopfdruck. Die App fragt bei Google nur nach Nachrichten, deren Absender oder Empfänger eine hier hinterlegte Adresse ist (Hausverwaltungen, Ansprechpartner, Mieter, Regeln). Andere Nachrichten des Postfachs ruft sie nicht ab und speichert sie nicht.",
         "Gespeichert werden je Nachricht Absender, Empfänger (auch Kopie), Betreff, Datum, Nachrichtenkennung und der Text; Anhänge werden als Dokumente abgelegt. HTML-Inhalte werden zu Text umgewandelt, nichts aus der E-Mail wird nachgeladen.",
-        "Die App sendet keine E-Mails und ändert, markiert oder löscht nichts im Postfach.",
+        sendet ? "Die App ändert, markiert oder löscht nichts im Postfach; gesendete E-Mails legt Gmail dort selbst ab." : "Über das Postfach sendet die App keine E-Mails und ändert, markiert oder löscht dort nichts.",
         "Der Zugang zum Postfach (Refresh-Token) liegt verschlüsselt in der Datenbank. Beim Trennen wird er bei Google widerrufen und hier gelöscht; die bereits abgelegten E-Mails bleiben, bis eine berechtigte Person sie löscht.",
       ],
       danach: [limitedUse],
@@ -115,7 +146,8 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
         "Eine automatisierte Entscheidung oder Bewertung findet nicht statt, ein Abgleich mit früheren Anfragen auch nicht.",
       ],
     },
-    ...gmailAbschnitt(k.gmail),
+    ...gmailAbschnitt(k.gmail, k.versand === "GMAIL"),
+    ...versandAbschnitt(k.versand),
     {
       titel: "Empfänger",
       punkte: [
@@ -127,6 +159,7 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
         ...(k.gmail === "verbunden"
           ? ["Google (Gmail): Für den Abruf übermittelt der Server Suchanfragen mit den hinterlegten E-Mail-Adressen an Google und erhält die passenden Nachrichten (siehe „E-Mails aus Gmail“)."]
           : []),
+        ...versandEmpfaenger(k.versand),
         ...kiEmpfaenger(k.ki),
         "Programme und KI-Assistenten der eingeladenen Personen: Personen der Verwaltung können API-Keys anlegen, mit denen Programme oder KI-Assistenten über die Programmierschnittstelle (REST bzw. MCP) den Bestand lesen und – mit Schreibrecht – anlegen und ändern, Dateien hochladen (in den persönlichen Eingang der Person oder direkt an einen Ort, über eine einmalige, nach wenigen Minuten verfallende Upload-Adresse), Dokumente selbst zuordnen und Übergabeprotokolle als Entwurf eintragen (mit Räumen, Mängeln, Schlüsseln, Zählerständen, Anwesenden und Fotos, etwa aus einem Papierprotokoll), höchstens mit den Rechten der Person. Abschließen und Unterschreiben eines Protokolls bleibt einem Menschen in der Web-Oberfläche vorbehalten. Dabei können auch Mieterdaten und Dokumente an diesen Assistenten bzw. seinen Anbieter gehen. Das geschieht nur auf Veranlassung der jeweiligen Person, die dafür verantwortlich ist. Mieter haben keine API-Keys.",
         "Push-Dienste der Browser-Hersteller (Google, Apple, Mozilla, Microsoft – je nach Browser des Geräts): Schaltet eine Person der Verwaltung oder ein Mieter Mitteilungen auf einem Gerät ein, sendet der Server neue Hinweise (an Mieter nur, dass es Neues zu einer Schadensmeldung gibt) an den Push-Dienst ihres Browsers, der sie an das Gerät zustellt. Übermittelt werden ein Titel, ein kurzer Text und die Seite der App, die beim Antippen öffnet – Ende-zu-Ende verschlüsselt, sodass der Dienst den Inhalt nicht lesen kann; er sieht die IP-Adresse des Servers, die Adresse der Installation, Zeitpunkt und Größe der Nachricht und die Kennung des Abonnements. Der Text ist neutral und nennt weder Mieter noch Beträge (etwa „Ein Mietverhältnis ist im Rückstand“), außer eine Person der Verwaltung schaltet für sich „mit Einzelheiten“ ein; dann erscheinen Namen, Beträge und Titel von Einträgen auf dem Sperrbildschirm ihres Geräts. Abschalten: auf dem Gerät oder unter Einstellungen › Erinnerungen bzw. im Mieterbereich unter „Konto“ (Geräte entfernen), für die ganze Installation durch Administratoren. Es gelten zusätzlich die Datenschutzbestimmungen des jeweiligen Herstellers.",
@@ -142,7 +175,7 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
       punkte: [
         "das Sitzungs-Cookie, das Sie nach der Anmeldung erkennt (nur für den Server lesbar, bis zur Abmeldung oder zum Ablauf der Sitzung);",
         "während einer Anmeldung über einen Anmeldedienst kurzlebige Cookies der Anmeldung (Prüfwerte gegen gefälschte Anfragen und für den Rücksprung);",
-        "beim Verbinden von Gmail ein verschlüsseltes Cookie für höchstens 10 Minuten;",
+        "beim Verbinden von Gmail und beim Erlauben des Sendens ein verschlüsseltes Cookie für höchstens 10 Minuten;",
         "nur bei Links für Mietinteressenten, die mit einer PIN geschützt sind: ein Cookie, das die richtige Eingabe festhält (nur für den Server lesbar, nur für diesen Link, bis 30 Minuten nach der letzten Eingabe, ohne Angaben zu Ihrer Person).",
       ],
       danach: [

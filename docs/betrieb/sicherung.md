@@ -126,7 +126,7 @@ Stack-Variablen (`POSTGRES_USER`, `POSTGRES_DB`) und den Stack-Namen anpassen.
 
 ## Eigener Schlüssel für gespeicherte Geheimnisse (`GEHEIMNIS_SCHLUESSEL`)
 
-Gmail-Token, die Keys der KI-Endpunkte und die TOTP-Geheimnisse werden mit AES-256-GCM verschlüsselt
+Gmail-Token, das SMTP-Passwort, die Keys der KI-Endpunkte und die TOTP-Geheimnisse werden mit AES-256-GCM verschlüsselt
 (`src/server/secret-box.ts`). Schlüsselbasis ist `GEHEIMNIS_SCHLUESSEL`, wenn gesetzt, sonst `AUTH_SECRET` (bis
 0.2.18 immer `AUTH_SECRET`). Empfohlen ist ein eigener Wert: `AUTH_SECRET` dient auch Auth.js, und ein Wechsel des
 einen soll den anderen nicht mitziehen.
@@ -138,7 +138,7 @@ Wechsel (ohne Datenverlust):
 2. Stack neu starten. Neue und neu gespeicherte Werte werden mit `GEHEIMNIS_SCHLUESSEL` verschlüsselt; beim Lesen
    wird zuerst `GEHEIMNIS_SCHLUESSEL`, dann `AUTH_SECRET` versucht — vorhandene Werte bleiben also lesbar.
 3. Vorhandene Werte gehen erst auf den neuen Schlüssel über, wenn sie neu gespeichert werden (Gmail neu verbinden,
-   KI-Keys neu eintragen, zweiten Faktor neu einrichten). Solange alte Werte existieren, wird `AUTH_SECRET` zum
+   SMTP-Passwort und KI-Keys neu eintragen, zweiten Faktor neu einrichten). Solange alte Werte existieren, wird `AUTH_SECRET` zum
    Lesen gebraucht; es darf ohnehin nicht geändert werden.
 
 `GEHEIMNIS_SCHLUESSEL` nach dem Setzen nie mehr ändern oder entfernen: damit verschlüsselte Werte sind sonst
@@ -146,7 +146,7 @@ unlesbar (Folgen wie unten).
 
 ## `AUTH_SECRET` geändert oder verloren
 
-Ohne `GEHEIMNIS_SCHLUESSEL` sind mit `AUTH_SECRET` Gmail-Token, die Keys der KI-Endpunkte und die TOTP-Geheimnisse
+Ohne `GEHEIMNIS_SCHLUESSEL` sind mit `AUTH_SECRET` Gmail-Token, das SMTP-Passwort, die Keys der KI-Endpunkte und die TOTP-Geheimnisse
 verschlüsselt (`src/server/secret-box.ts`). Mit einem anderen Wert (gilt entsprechend für einen geänderten
 `GEHEIMNIS_SCHLUESSEL`):
 

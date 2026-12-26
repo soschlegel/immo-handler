@@ -12,8 +12,8 @@ export const EmailsGmail: HilfeAbschnitt = {
     <>
       <p>
         Ein Administrator verbindet unter <strong>Einstellungen › Automatik › Gmail</strong> mit <strong>Gmail verbinden</strong> sein
-        Postfach. Google fragt dabei nur nach <em>Lesezugriff</em>; das Programm sendet nie etwas, markiert nichts und löscht
-        nichts in Gmail.
+        Postfach. Google fragt dabei nur nach <em>Lesezugriff</em>; das Programm markiert nichts und löscht nichts in Gmail. Senden darf es
+        erst, wenn Sie das eigens erlauben (siehe „E-Mails senden“).
       </p>
       <p>
         Abgerufen werden <strong>nur</strong> Mails von, an oder in Kopie an hinterlegte Adressen: die E-Mail der

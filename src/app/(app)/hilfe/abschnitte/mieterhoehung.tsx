@@ -58,7 +58,7 @@ export const Mieterhoehung: HilfeAbschnitt = {
       </p>
       <p className="text-gedaempft">
         Hinweise und Schreiben sind Muster ohne Rechtsberatung: Die App rechnet nach den eingetragenen Werten; ob sie stimmen und ob weitere Vereinbarungen
-        entgegenstehen, prüft sie nicht. Sie verschickt nichts.
+        entgegenstehen, prüft sie nicht. Von selbst verschickt sie nichts; ein Schreiben lässt sich per E-Mail senden (siehe „E-Mails senden“).
       </p>
     </>
   ),

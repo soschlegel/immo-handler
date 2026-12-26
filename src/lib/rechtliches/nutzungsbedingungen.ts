@@ -40,6 +40,7 @@ export function nutzungsAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] {
       titel: "Inhalte",
       punkte: [
         "Legen Sie nur Inhalte ab, die Sie ablegen dürfen – keine rechtswidrigen Inhalte und keine Schadsoftware. Daten anderer Personen (Mieter, Ansprechpartner) nur, soweit sie für die Verwaltung gebraucht werden.",
+        "E-Mails, die Sie aus der App senden, gehen unter der Adresse des Betreibers hinaus. Prüfen Sie Empfänger, Text und Anhänge vor dem Senden; Werbung und Massenversand sind nicht erlaubt.",
         "Kein Umgehen der Rechteprüfung, kein Ausprobieren fremder Zugänge, keine übermäßige automatisierte Last.",
       ],
     },

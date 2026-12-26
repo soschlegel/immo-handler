@@ -30,7 +30,7 @@ describe.skipIf(!hatTestDatenbank)("Öffentliche Angaben für die Rechtsseiten (
   });
 
   it("ohne Angaben: kein Betreiber, kein Gmail, keine KI", async () => {
-    expect(await oeffentlicheAngaben()).toEqual({ betreiber: null, gmail: null, ki: null });
+    expect(await oeffentlicheAngaben()).toEqual({ betreiber: null, gmail: null, versand: null, ki: null });
   });
 
   it("liefert nur Name, Anschrift, vertreten durch, E-Mail und Telefon der Angaben für alle Wohnobjekte – nie Bankdaten", async () => {
@@ -67,6 +67,15 @@ describe.skipIf(!hatTestDatenbank)("Öffentliche Angaben für die Rechtsseiten (
     const angaben = await oeffentlicheAngaben();
     expect(angaben.gmail).toBe("verbunden");
     expect(JSON.stringify(angaben)).not.toContain("ich@gmail.test");
+    // Paket „mailversand“: nur der Weg, nie Server oder Adresse; nach dem Ausschalten „früher“, solange E-Mails gespeichert sind
+    await db.mailversand.create({ data: { weg: "SMTP", smtpHost: "smtp.geheim.test", smtpAdresse: "absender@geheim.test" } });
+    const mitVersand = await oeffentlicheAngaben();
+    expect(mitVersand.versand).toBe("SMTP");
+    expect(JSON.stringify(mitVersand)).not.toContain("geheim.test");
+    await db.mailversand.update({ where: { id: "app" }, data: { weg: null } });
+    expect((await oeffentlicheAngaben()).versand).toBeNull();
+    await db.ausgehendeMail.create({ data: { art: "TEST", betreff: "x", text: "x" } });
+    expect((await oeffentlicheAngaben()).versand).toBe("frueher");
   });
 
   it("KI: nur die Art des wirksamen Endpunkts, nie Name, Modell oder Adresse", async () => {

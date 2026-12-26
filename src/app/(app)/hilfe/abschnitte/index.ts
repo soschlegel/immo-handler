@@ -30,6 +30,7 @@ import { Kontoabgleich } from "./kontoabgleich";
 import { Kuendigung } from "./kuendigung";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
+import { MailVersand } from "./mail-versand";
 import { MieteMietkonto } from "./miete-mietkonto";
 import { Kaution } from "./kaution";
 import { Mahnwesen } from "./mahnwesen";
@@ -61,6 +62,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Texterkennung,
   Abrechnungsteile,
   EmailsGmail,
+  MailVersand,
   Finanzen,
   SteuerReport,
   Belege,

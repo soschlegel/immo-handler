@@ -14,6 +14,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Hinweise für Agent
 | Anmeldung | Auth.js v5 mit GitHub und Google, Datenbank-Sitzungen | keine eigenen Passwörter; Sitzungen lassen sich serverseitig beenden |
 | Daten | Prisma mit PostgreSQL 17 | typsichere Abfragen, nachvollziehbare Migrationen; Postgres trägt auch Warteschlange und Volltextsuche |
 | Hintergrund | Worker aus demselben Code (`npm run worker`) | keine zusätzliche Infrastruktur |
+| E-Mail-Versand | nodemailer (Lizenz MIT-0, ohne weitere Abhängigkeiten) | SMTP und MIME-Nachrichten (auch für Gmail); nur im Web-Prozess |
 | PDF | pdfkit (reines JavaScript, serverseitig) | Mietverträge ohne Browser erzeugen; eingebettete Schrift, Tabellen, Seitenzahlen |
 | Tests | Vitest | schnell, ohne Konfigurationsaufwand für TypeScript |
 
@@ -62,18 +63,22 @@ Für lokale Entwicklung und Betrieb am besten getrennte OAuth-Apps anlegen.
 
 ## Gmail verbinden
 
-Seit 0.2.8 kann ein Administrator unter **Einstellungen › Automatik › Gmail** sein Gmail-Postfach **nur lesend** verbinden. Der Worker holt dann alle 15 Minuten ausschließlich die Mails der hinterlegten Adressen (Hausverwaltungen, Kontakte, Mieter, Regeln im Postfach), ordnet sie Wohnobjekt, Wohnung oder Mietverhältnis zu und legt Anhänge als Dokumente ab. Gesendet, markiert oder gelöscht wird in Gmail nichts.
+Seit 0.2.8 kann ein Administrator unter **Einstellungen › Automatik › Gmail** sein Gmail-Postfach **nur lesend** verbinden. Der Worker holt dann alle 15 Minuten ausschließlich die Mails der hinterlegten Adressen (Hausverwaltungen, Kontakte, Mieter, Regeln im Postfach), ordnet sie Wohnobjekt, Wohnung oder Mietverhältnis zu und legt Anhänge als Dokumente ab. Markiert oder gelöscht wird in Gmail nichts; senden darf die App erst nach dem eigenen Schritt „Senden erlauben“ (siehe unten).
 
 Dafür dient dieselbe Google-OAuth-App wie für die Anmeldung (`AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`); fehlen die Werte, zeigt der Abschnitt einen Hinweis. Einmalig in der Google Cloud Console:
 
 1. **APIs & Dienste › Bibliothek:** „Gmail API“ suchen und **aktivieren**.
-2. **OAuth-Zustimmungsbildschirm › Datenzugriff (Bereiche):** `https://www.googleapis.com/auth/gmail.readonly` hinzufügen (ein „eingeschränkter“ Bereich).
+2. **OAuth-Zustimmungsbildschirm › Datenzugriff (Bereiche):** `https://www.googleapis.com/auth/gmail.readonly` hinzufügen (ein „eingeschränkter“ Bereich); nur wenn die App über Gmail auch senden soll, zusätzlich `https://www.googleapis.com/auth/gmail.send` (ein „vertraulicher“ Bereich).
 3. **Anmeldedaten › OAuth-Client-ID (Webanwendung):** zusätzlich zur Anmelde-Adresse die Weiterleitungs-URI `<AUTH_URL>/api/gmail/callback` eintragen, lokal z. B. `http://localhost:3000/api/gmail/callback`.
 4. **Nicht verifizierte App:** Solange die App im Status „Testen“ ist, unter **Zielgruppe › Testnutzer** die Gmail-Adresse eintragen, die verbunden werden soll. Google zeigt dann beim Verbinden den Hinweis „Google hat diese App nicht überprüft“ (weiter über „Erweitert“). Im Status „Testen“ laufen Refresh-Tokens nach 7 Tagen ab – der Abschnitt zeigt dann „neu verbinden nötig“. Für Dauerbetrieb die App auf „In Produktion“ stellen; für den eingeschränkten Gmail-Bereich verlangt Google dafür eigentlich eine Überprüfung – bei einer rein privat genutzten App mit wenigen Nutzern bleibt es beim Warnhinweis.
 
 Das Refresh-Token wird mit `AUTH_SECRET` verschlüsselt gespeichert (ändert sich `AUTH_SECRET`, muss neu verbunden werden) und erscheint nie in der Oberfläche, im Log oder im AuditLog. **Trennen** widerruft den Zugriff bei Google; bereits gespeicherte E-Mails und Dokumente bleiben. Der Worker (`npm run worker`) muss laufen.
 
 Zum Ausprobieren ohne Google lassen sich die Adressen von Google mit `GMAIL_TEST_OAUTH_BASIS` und `GMAIL_TEST_API_BASIS` auf einen Schein-Server umlenken – nur außerhalb von `production` und nur mit einer Datenbank auf `_dev`, `_test` oder `_e2e`.
+
+## E-Mails senden
+
+Ein Administrator wählt unter **Einstellungen › E-Mail-Versand** den Weg: das verbundene Gmail-Postfach (vorher dort **Senden erlauben**, Google fragt erneut um Zustimmung) oder einen SMTP-Server (TLS oder STARTTLS, nie unverschlüsselt). Gesendet wird nur aus der Web-Oberfläche nach Vorschau und Klick, nie durch Worker, REST oder MCP. Das SMTP-Passwort liegt wie das Refresh-Token verschlüsselt in der Datenbank. Umgebungsvariablen braucht der Versand nicht. Fehlerbilder: [docs/betrieb/fehlersuche.md](docs/betrieb/fehlersuche.md#e-mail-versand).
 
 ## Als App installieren und Dateien teilen
 
