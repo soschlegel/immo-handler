@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { MietverhaeltnisFormular } from "@/components/formular/mietverhaeltnis-formular";
 import { MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
-import { datumZuEingabe, formatiereZeitpunkt } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
 import { PRUEFDATEN_WOCHEN_MAX, PRUEFDATEN_WOCHEN_VORGABE } from "@/lib/interessenten/arten";
@@ -69,7 +69,7 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       versteckt={{ id, baseVersion: String(v.version), gezeigt: v.gezeigt }}
       kontoAbFrage
       mieter={v.mieter.map((m) => ({ id: "", name: m.name, email: m.email ?? "", telefon: m.telefon ?? "", anrede: m.anrede === "HERR" || m.anrede === "FRAU" ? m.anrede : "", anredeNachname: m.anrede && nachnameAus(m.name) !== m.nachname ? m.nachname : "", anredeFrei: "", geburtsdatum: datumZuEingabe(m.geburtsdatum), bisherigeAnschrift: m.bisherigeAnschrift ?? "" }))}
-      unterlagen={v.selbstauskunft || v.nachweise.length ? { selbstauskunft: v.selbstauskunft, nachweise: v.nachweise.map((n) => ({ id: n.id, art: n.art, typ: n.typ, am: formatiereZeitpunkt(n.hochgeladenAm) })) } : undefined}
+      unterlagen={v.selbstauskunft || v.nachweise.length || v.mietangebot ? { selbstauskunft: v.selbstauskunft, mietangebot: v.mietangebot && { am: formatiereZeitpunkt(v.mietangebot.erzeugtAm), gueltigBis: v.mietangebot.gueltigBis && formatiereDatum(v.mietangebot.gueltigBis) }, nachweise: v.nachweise.map((n) => ({ id: n.id, art: n.art, typ: n.typ, am: formatiereZeitpunkt(n.hochgeladenAm) })) } : undefined}
       einzugAufgabe={v.wohnung.art !== "STELLPLATZ"}
       absenden="Mietverhältnis anlegen"
     />

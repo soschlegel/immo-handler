@@ -21,6 +21,7 @@ import { interessentenBestand, LINK_EINGABE, neuerInteressent, version } from ".
 import { uebernahmeVorgaben, uebernimmAlsMieter } from "./interessenten-uebernahme";
 import { oeffneLink, speichereAngaben } from "./interessentenportal";
 import { mitFrischenBegrenzungen, tokenAus } from "./mieter-test-hilfe";
+import { holeMailStand } from "./mail-listen";
 import { beendeMietverhaeltnis, legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { holeMietvertragsentwurf, legeMietvertragsentwurfAn } from "./mietvertraege";
 import { holeNebenkostenErmittlung } from "./neuvermietung-ermittlung";
@@ -124,14 +125,12 @@ describe.skipIf(!hatTestDatenbank)("Neuvermietung (Datenbank)", () => {
     await erzeugeOffenenLink(ed, w1.id, {});
     const id = await neuerInteressent(ed, w1.id, "AUSGEWAEHLT");
     const anderer = await neuerInteressent(ed, w1.id, "WILL_ANMIETEN");
-    await erzeugeMietangebot(ed, id, {});
-    const datei = (await db.interessentSchreiben.findFirstOrThrow()).sha256;
     expect((await uebernahmeVorgaben(ed, id)).angebot).toMatchObject({ kaltmieteCent: 60_000, kautionCent: 180_000, freiAb: new Date("2099-02-01") });
     const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, await version(id), { beginn: "2099-02-01", kaltmiete: "600", nebenkostenVorauszahlung: "200", kaution: "1800", mieter: mieterEingabe });
     expect(await holeNeuvermietung(ed, nv)).toMatchObject({ offen: false, abschluss: "VERMIETET", mietverhaeltnisId });
     expect(await holeOffenenLink(ed, w1.id)).toBeNull();
-    expect(await db.interessentSchreiben.count()).toBe(0);
-    expect(await dateiVorhanden(datei)).toBe(false);
+    // ohne Mietangebot entsteht auch kein Dokument
+    expect(await db.dokument.count()).toBe(0);
     // Der eigentliche Vertragsentwurf behält die Aufteilung aus dem Angebot
     const entwurf = await holeMietvertragsentwurf(ed, (await legeMietvertragsentwurfAn(ed, mietverhaeltnisId)).id);
     expect(entwurf.angaben.betriebskosten).toMatchObject({ betrag: "120,00", heizung: "GETRENNT", heizBetrag: "80,00" });
@@ -143,6 +142,36 @@ describe.skipIf(!hatTestDatenbank)("Neuvermietung (Datenbank)", () => {
     expect((await holeInteressent(ed, neu)).stand).toBe("ANFRAGE");
     expect((await holeInteressent(ed, anderer)).stand).toBe("ABGESAGT");
     expect(JSON.stringify(await db.auditLog.findMany({ where: { objektArt: { in: ["Neuvermietung", "Interessent"] } } }))).not.toMatch(/Mara|Muster/);
+  });
+
+  it.each(["UEBERNEHMEN", "NICHT"] as const)("Übernahme mit zwei Mietangeboten und Entwurf (%s): nur das letzte Mietangebot kann Dokument werden, der Rest samt Dateien weg", async (mietangebot) => {
+    const { ed, w1 } = await bestand();
+    await beginneNeuvermietung(ed, w1.id, ANGEBOT);
+    const id = await neuerInteressent(ed, w1.id, "AUSGEWAEHLT");
+    const alt = await erzeugeMietangebot(ed, id, { gueltigBis: "2099-01-01" });
+    await db.interessentSchreiben.update({ where: { id: alt.id }, data: { erstelltAm: new Date("2026-12-01T10:00:00Z") } });
+    const vorAngebot = await uebernahmeVorgaben(ed, id);
+    const neu = await erzeugeMietangebot(ed, id, { gueltigBis: "2099-01-18" });
+    // 23:30 UTC ist in Berlin schon der nächste Tag
+    await db.interessentSchreiben.update({ where: { id: neu.id }, data: { erstelltAm: new Date("2026-12-10T23:30:00Z") } });
+    await erzeugeVertragsentwurf(ed, id);
+    const dateien = await db.interessentSchreiben.findMany();
+    const letzte = dateien.find((s) => s.id === neu.id)!;
+    const eingabe = { beginn: "2099-02-01", kaltmiete: "600", mieter: mieterEingabe, mietangebot };
+    // Kam seit dem Öffnen der Maske ein Mietangebot dazu, wird nichts übernommen
+    await expect(uebernimmAlsMieter(ed, id, await version(id), { ...eingabe, gezeigt: vorAngebot.gezeigt })).rejects.toBeInstanceOf(KonfliktFehler);
+    const v = await uebernahmeVorgaben(ed, id);
+    expect(v.mietangebot).toEqual({ erzeugtAm: new Date("2026-12-10T23:30:00Z"), gueltigBis: new Date("2099-01-18") });
+    const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, await version(id), { ...eingabe, gezeigt: v.gezeigt });
+    const doks = await db.dokument.findMany({ where: { mietverhaeltnisId } });
+    if (mietangebot === "UEBERNEHMEN") {
+      expect(doks).toHaveLength(1);
+      expect(doks[0]).toMatchObject({ titel: "Mietangebot vom 11.12.2026", kategorie: "KORRESPONDENZ", datum: new Date("2026-12-11"), fuerMieter: false, geschuetzt: false, loeschenAb: null, sha256: letzte.sha256 });
+      // kein Schreiben, das die App per E-Mail anbietet
+      expect((await holeMailStand(ed, [doks[0].id])).mailbar.size).toBe(0);
+    } else expect(doks).toEqual([]);
+    expect(await db.interessentSchreiben.count()).toBe(0);
+    for (const d of dateien) expect(await dateiVorhanden(d.sha256)).toBe(mietangebot === "UEBERNEHMEN" && d.id === neu.id);
   });
 
   it("Abbrechen sagt ab, merkt zum Löschen vor und widerruft alle Links; von Hand abschließen nur mit einem Mietverhältnis der Einheit", async () => {

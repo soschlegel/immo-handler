@@ -2,8 +2,8 @@
 // Vertrag besteht (Hintergrund in src/lib/schreiben/mietangebot.ts). Nur ab EDITOR in der Web-Oberfläche, ab Stand „will anmieten“.
 //
 // Ablage: eigene Tabelle `InteressentSchreiben`, kein Dokument. Beides nennt den Interessenten; als Dokument an der Einheit stünde sein Name in
-// Suche, KI, Exporten und REST/MCP und überlebte sein Löschen. So verschwindet es mit ihm (interessenten-loeschen.ts) und beim Übernehmen als
-// Mieter. Die App verschickt nichts; über den Mailversand ist es nicht erreichbar.
+// Suche, KI, Exporten und REST/MCP und überlebte sein Löschen. So verschwindet es mit ihm (interessenten-loeschen.ts). Beim Übernehmen als
+// Mieter wird das letzte Mietangebot auf Wunsch ein Dokument am Mietverhältnis, der Rest verschwindet (interessenten-uebernahme.ts). Die App verschickt nichts; über den Mailversand ist es nicht erreichbar.
 //
 // Nutzt pdfkit: nicht aus Dateien importieren, die der Worker lädt.
 

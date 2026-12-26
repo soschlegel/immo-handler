@@ -101,6 +101,8 @@ export const uebernahmeZusatzSchema = z.object({
   wgbAufgabe: jaNeinOpt(),
   /** Kennzeichen des gezeigten Stands (Eingaben und Nachweise); fehlt = nicht verglichen */
   gezeigt: z.string().max(5000).optional(),
+  /** letztes Mietangebot als Dokument ans Mietverhältnis (Paket „neuvermietung“); fehlt = übernehmen */
+  mietangebot: z.enum(["UEBERNEHMEN", "NICHT"], { error: "Bitte wählen, was mit dem Mietangebot geschieht." }).default("UEBERNEHMEN"),
   /** je Nachweis: JAHR (ein Jahr nach Mietbeginn), DATUM, OHNE (ohne Frist) oder NICHT (bleibt am Interessenten); nicht genannte wie JAHR */
   nachweise: z
     .array(z.object({ id: z.string().max(50), wahl: z.enum(NACHWEIS_WAHL, { error: "Bitte wählen, was mit dem Nachweis geschieht." }).default("JAHR"), loeschenAb: datumOpt() }))

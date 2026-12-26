@@ -111,7 +111,7 @@ export function SchreibenKarte({
             ))}
           </ul>
         )}
-        {schreiben.length > 0 && <p className="text-xs text-gedaempft">Nicht unter Dokumente, weil der Name darin steht. Wird mit dem Interessenten gelöscht, spätestens beim Übernehmen als Mieter.</p>}
+        {schreiben.length > 0 && <p className="text-xs text-gedaempft">Nicht unter Dokumente, weil der Name darin steht. Wird mit dem Interessenten gelöscht. Beim Übernehmen als Mieter kann das letzte Mietangebot ans Mietverhältnis gehen.</p>}
       </KarteInhalt>
     </Karte>
   );

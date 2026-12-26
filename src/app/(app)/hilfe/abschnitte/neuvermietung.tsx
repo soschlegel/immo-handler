@@ -57,8 +57,9 @@ export const Neuvermietung: HilfeAbschnitt = {
         <li>Sie übernehmen die Person als Mieter und schließen den Vertrag.</li>
       </ol>
       <p>
-        Beide PDFs geben Sie selbst weiter. Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm, spätestens beim Übernehmen
-        als Mieter. Ob eine Stelle zustimmt oder die Miete für angemessen hält, sagt die App nicht. Keine Rechtsberatung.
+        Beide PDFs geben Sie selbst weiter. Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm. Beim
+        Übernehmen als Mieter wird das letzte Mietangebot ein Dokument am Mietverhältnis, wenn Sie es in der Prüfmaske nicht abwählen; ältere und der
+        Vertragsentwurf werden gelöscht. Ob eine Stelle zustimmt oder die Miete für angemessen hält, sagt die App nicht. Keine Rechtsberatung.
       </p>
     </>
   ),

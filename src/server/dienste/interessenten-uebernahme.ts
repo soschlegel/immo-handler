@@ -6,13 +6,16 @@
 // - Geburtsdatum und bisherige Anschrift: Felder am Mieter (für den Mietvertrag), Kontaktdaten und Anrede wie bisher.
 // - Antworten der Selbstauskunft: eine Niederschrift als geschütztes Dokument am Mietverhältnis (src/lib/interessenten/selbstauskunft.ts).
 // - Nachweise: geschützte Dokumente am Mietverhältnis mit Löschdatum, Vorgabe ein Jahr nach Mietbeginn; je Nachweis änderbar oder abwählbar.
+// - Das zuletzt erzeugte Mietangebot (Paket „neuvermietung“): gewöhnliches Dokument am Mietverhältnis als Beleg, was vorgelegt wurde; nicht für
+//   Mieter freigegeben, abwählbar. Ältere Mietangebote und der Vertragsentwurf werden gelöscht. Bewusst ohne den AuditLog-Eintrag „erzeugen“: Der
+//   machte es zu einem Schreiben, das die App per E-Mail anbietet (Entscheidung des Eigentümers: kein Mailversand).
 // - Am Interessenten bleiben Name, Stand, Verlauf und der Verweis; abgewählte Nachweise dort bis zu ihrer Löschung (Vorgabe vier Wochen).
 // Geschützt heißt: nie für Mieter, keine Texterkennung, KI oder Suche, Inhalt nie über REST/MCP (dokumente.ts).
 //
 // Nutzt pdfkit: nicht aus Dateien importieren, die der Worker lädt.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { datumZuEingabe, formatiereZeitpunkt, heute } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute } from "@/lib/datum";
 import { PRUEFDATEN_WOCHEN_VORGABE, UNTERLAGE_TEXT, type InteressentStand } from "@/lib/interessenten/arten";
 import { nachweisFrist, personName, pruefdatenFrist } from "@/lib/interessenten/regeln";
 import { selbstauskunft, SELBSTAUSKUNFT_VORLAGE, type Niederschrift } from "@/lib/interessenten/selbstauskunft";
@@ -46,7 +49,12 @@ async function ladeStand(client: Tx | typeof db, id: string, stand: InteressentS
     select: { id: true, art: true, dateiname: true, mimeTyp: true, groesse: true, sha256: true, erstelltAm: true },
     orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
   });
-  return { eingaben, unterlagen, kennzeichen: [kennzeichen(0, eingaben), ...unterlagen.map((u) => u.id)].join("|") };
+  const mietangebot = await client.interessentSchreiben.findFirst({
+    where: { interessentId: id, art: "MIETANGEBOT" },
+    select: { id: true, dateiname: true, groesse: true, sha256: true, gueltigBis: true, erstelltAm: true },
+    orderBy: [{ erstelltAm: "desc" }, { id: "desc" }],
+  });
+  return { eingaben, unterlagen, mietangebot, kennzeichen: [kennzeichen(0, eingaben), ...unterlagen.map((u) => u.id), ...(mietangebot ? [mietangebot.id] : [])].join("|") };
 }
 
 async function baueNiederschrift(wohnungId: string, s: Awaited<ReturnType<typeof ladeStand>>): Promise<Niederschrift | null> {
@@ -82,6 +90,7 @@ export async function uebernahmeVorgaben(akteur: Akteur, id: string) {
     angebot: (await ladeAngebot(db, x.wohnungId)).angebot,
     mieter: personen.map((p) => ({ name: personName(p), email: p.email, telefon: p.telefon, anrede: p.anrede, nachname: p.name, geburtsdatum: p.geburtsdatum, bisherigeAnschrift: p.anschrift })),
     nachweise: jetzt.unterlagen.map((u) => ({ id: u.id, art: u.art, typ: u.mimeTyp === "application/pdf" ? "PDF" : "Foto", hochgeladenAm: u.erstelltAm })),
+    mietangebot: jetzt.mietangebot && { erzeugtAm: jetzt.mietangebot.erstelltAm, gueltigBis: jetzt.mietangebot.gueltigBis },
     selbstauskunft: jetzt.eingaben.some((l) => l.phase !== "BESICHTIGUNG"),
     gezeigt: jetzt.kennzeichen,
     personen: s.erwachsene === null ? null : s.erwachsene + (s.kinder ?? 0),
@@ -147,6 +156,14 @@ export async function uebernimmAlsMieter(akteur: Akteur, id: string, baseVersion
           await erzeugeDokument(tx, akteur, amMv(`${UNTERLAGE_TEXT[u.art]} vom ${formatiereZeitpunkt(u.erstelltAm).slice(0, 10)}`, u.erstelltAm), { hash: u.sha256, dateiname: u.dateiname, mimeTyp: u.mimeTyp, groesse: u.groesse }, { herkunft: `Interessent:${id}` }, { loeschenAb });
         }
         await tx.interessentUnterlage.deleteMany({ where: { id: { in: uebernommen.map((u) => u.id) } } });
+        if (jetzt.mietangebot && z.mietangebot === "UEBERNEHMEN") {
+          const a = jetzt.mietangebot;
+          const tag = heute(a.erstelltAm);
+          const neu = pruefeNeuesDokument({ titel: `Mietangebot vom ${formatiereDatum(tag)}`, kategorie: "KORRESPONDENZ", datum: datumZuEingabe(tag), mietverhaeltnisId: mv.id });
+          // Dieselbe Datei: Das Dokument verweist auf sie, bevor `leereInteressent` den alten Verweis löscht.
+          await sperreDatei(tx, a.sha256);
+          await erzeugeDokument(tx, akteur, neu, { hash: a.sha256, dateiname: a.dateiname, mimeTyp: "application/pdf", groesse: a.groesse }, { herkunft: `Interessent:${id}` });
+        }
         const rest = jetzt.unterlagen.length - uebernommen.length;
         await wechsleStandInTx(tx, akteur, x, "VERTRAG", { daten: { mietverhaeltnisId: mv.id, pruefdatenLoeschenAb: rest ? pruefdatenFrist(heute(), z.pruefdatenWochen ?? PRUEFDATEN_WOCHEN_VORGABE) : null } });
         const schreiben = await leereInteressent(tx, id, rest > 0);

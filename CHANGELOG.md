@@ -10,7 +10,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Ein Angebot für alles:** Kaltmiete, Nebenkosten, Kaution, frei ab, Haustiere und die Vorgaben für Links stehen einmal in der Neuvermietung. Alle Link-Dialoge, das Exposé und „Als Mieter übernehmen“ sind daraus vorbelegt.
 - **Abschließen:** Die Übernahme als Mieter schließt die Neuvermietung ab und widerruft den offenen Link; von Hand geht es als vermietet oder ohne Vermietung (dann sind alle offenen Interessenten abgesagt). Danach ist der Vorgang nur noch lesbar.
 - **Nebenkosten getrennt:** kalte Nebenkosten, Heizkosten und, falls er über die Nebenkosten läuft, Haushaltsstrom, dazu die Bruttokaltmiete. Vorschlag aus der letzten versendeten Nebenkostenabrechnung mit Rechenweg; Posten lassen sich vor dem Übernehmen umschieben.
-- **Wenn das Amt die Miete übernimmt:** „Mietangebot“ als PDF zum Vorlegen und der Mietvertrag als gekennzeichneter Entwurf ohne Unterschrift, beides ab „will anmieten“ und ohne Mietverhältnis; Schrittfolge am Interessenten, Hinweis im Link-Dialog und im öffentlichen Formular.
+- **Wenn das Amt die Miete übernimmt:** „Mietangebot“ als PDF zum Vorlegen und der Mietvertrag als gekennzeichneter Entwurf ohne Unterschrift, beides ab „will anmieten“ und ohne Mietverhältnis; Schrittfolge am Interessenten, Hinweis im Link-Dialog und im öffentlichen Formular. Beim Übernehmen als Mieter bleibt das letzte Mietangebot auf Wunsch als Dokument am Mietverhältnis.
 
 ### Geändert
 
