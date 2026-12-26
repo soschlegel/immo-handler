@@ -5,6 +5,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { SCHLUESSEL_KOSTENARTEN } from "@/lib/mietvertrag/angaben";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
+import { setzeFernablesung } from "@/server/dienste/fernablesung";
 import { setzeUmlagevorgabe } from "@/server/dienste/umlagevorgabe";
 import { aendereWohnobjekt, legeHausAn, legeWohnobjektAn, listeWohnobjekte, loescheWohnobjekt } from "@/server/dienste/wohnobjekte";
 
@@ -49,6 +50,11 @@ export async function setzeUmlagevorgabeAktion(_: AktionsErgebnis, daten: FormDa
   const jeKostenart = SCHLUESSEL_KOSTENARTEN.map((nr) => ({ nr, schluessel: text(daten, `nr${nr}`) })).filter((x) => x.schluessel);
   const eingabe = text(daten, "entfernen") === "ja" ? null : { schluessel: text(daten, "schluessel"), jeKostenart };
   return ergebnis(await fuehreAus((akteur) => setzeUmlagevorgabe(akteur, text(daten, "id"), text(daten, "baseVersion"), eingabe)));
+}
+
+/** Paket „stichtage“: Prüfpunkt „Verbrauchserfassung fernablesbar?“ */
+export async function setzeFernablesungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeFernablesung(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
 }
 
 export async function loescheWohnobjektAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

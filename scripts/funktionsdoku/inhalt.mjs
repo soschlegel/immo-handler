@@ -86,6 +86,7 @@ export function schreibeInhalt(s, { version, stand }) {
     s.punkte([
       "Eine Abrechnung kann aus mehreren Dokumenten bestehen, etwa Hausgeldabrechnung plus Heizkostenabrechnung des Messdienstes.",
       "Die CO2-Kosten werden mit dem Anteil des Vermieters geführt; dieser Anteil wird in der Nebenkostenabrechnung abgezogen.",
+      "Gesetzliche Stichtage: Kabelgebühren sind nur bis 30.06.2024 umlagefähig; die App weist darauf hin und schlägt für das Übergangsjahr die Aufteilung nach Tagen vor. Am Wohnobjekt steht, ob die Verbrauchserfassung fernablesbar ist (Pflicht bis 31.12.2026). Entschieden wird immer von Hand.",
       "Eine KI kann die Posten aus dem PDF vorschlagen; übernommen wird erst nach Bestätigung. Die Grundsteuer schlägt die App als Posten vor.",
       "Welche KI auswertet, legt ein Administrator fest: Anthropic oder ein anderes bzw. lokales Modell über eine OpenAI-kompatible Adresse (z. B. Ollama, LM Studio).",
       "Nebenkostenabrechnung für Mieter als geführter Weg in fünf Schritten: Kosten aus der Hausgeldabrechnung (Eigentumswohnung), aus den Buchungen (Haus, Stellplatz) oder aus den Hauskosten eines Mehrparteienhauses; Kostenarten nach Betriebskostenverordnung, Schlüssel wie Wohnfläche, Personen oder Verbrauch, jede Zahl mit „So gerechnet“.",

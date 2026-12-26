@@ -60,6 +60,22 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         Vermieter.
       </p>
       <p>
+        <strong>Gesetzliche Stichtage.</strong> Kabel- und Breitbandgebühren (Kostenart Nr. 15) sind nur bis zum 30.06.2024
+        umlagefähig. Betrifft ein Posten die Zeit danach, steht am Posten und oben in der Abrechnung ein Hinweis; ebenso in der
+        Hausgeldabrechnung und in den Hauskosten. Sie entscheiden im Schritt „Verteilung“: <strong>Aufteilung übernehmen</strong>
+        (nur wenn der Stichtag im Zeitraum liegt, z. B. 182 von 366 Tagen im Jahr 2024), <strong>Nicht umlagefähig</strong> oder
+        <strong> Betrag ist umlagefähig</strong>, etwa bei Betriebsstrom oder einem Glasfaser-Bereitstellungsentgelt. Ohne Ihre Wahl
+        ändert sich nichts; eine aufgeteilte Gebühr zählt nicht mehr zur neuen Vorauszahlung. Versendete Abrechnungen bleiben, wie
+        sie sind.
+      </p>
+      <p>
+        <strong>Fernablesbare Geräte.</strong> Am Wohnobjekt, Reiter <strong>Geld</strong>, beantworten Sie „Verbrauchserfassung
+        fernablesbar?“ mit ja, nein, weiß nicht oder nicht nötig (keine zentrale Heizung, Ausnahme). Bis zum 31.12.2026 müssen die
+        Geräte umgestellt sein; danach darf der Mieter die Heizkosten um 3 % kürzen. Solange die Frage offen ist, steht sie unter
+        „Was noch fehlt“ und an den Heizkosten einer noch nicht versendeten Abrechnung. Die App kürzt nichts und erinnert nicht;
+        eine Aufgabe „Messdienst fragen“ legen Sie auf Wunsch per Knopf an.
+      </p>
+      <p>
         <strong>Vorauszahlungen.</strong> Sie sehen das Soll aus den Mietstufen und die tatsächlich gezahlten
         Vorauszahlungen. Vorgabe sind die gezahlten, wenn das Mietkonto für die ganze Mietzeit geführt wird und dort Zahlungen
         gebucht sind; sonst das Soll. Sie können auch einen eigenen Betrag eintragen.

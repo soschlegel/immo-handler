@@ -5,6 +5,7 @@ import { pruefeRundgangUrl } from "@/lib/expose";
 import { BUNDESLAND_KUERZEL } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { OBJEKT_STATUS } from "@/lib/objekt-status";
 import { z } from "zod";
+import { FERNABLESBAR_ANTWORTEN } from "@/lib/nebenkosten/fernablesung";
 import { leseDatum } from "@/lib/datum";
 import { leseKilometer } from "@/lib/fahrten/anfahrt";
 import { leseEuro } from "@/lib/geld";
@@ -195,7 +196,26 @@ export const wohnobjektSchema = z.object({
   meldebehoerdeUrl: meldebehoerdeUrlOpt().optional(),
   /** Paket „steuer2“: einfache Entfernung in km („23“, „23,4“) → Zehntel-Kilometer; fehlt = bleibt, leer = keine */
   entfernung: entfernungOpt().optional(),
+  ...fernablesungFelder(),
 });
+
+/** Paket „stichtage“: Prüfpunkt „Verbrauchserfassung fernablesbar?“; je Feld fehlt = bleibt, leer = keine Angabe. */
+export function fernablesungFelder() {
+  return {
+    fernablesbar: z
+      .union([z.enum(FERNABLESBAR_ANTWORTEN), z.literal("")], { error: `Bitte eine Antwort angeben: ${FERNABLESBAR_ANTWORTEN.join(", ")}.` })
+      .nullish()
+      .transform((w) => (w === undefined ? undefined : w || null)),
+    fernablesbarAm: datumOpt().optional(),
+    fernablesbarQuelle: optText(200).optional(),
+    fernablesbarNotiz: optText(2000).optional(),
+    verbrauchsinfo: z
+      .union([z.boolean(), z.enum(["ja", "nein", ""])], { error: "Bitte ja oder nein angeben." })
+      .nullish()
+      .transform((w) => (w === undefined ? undefined : w === null || w === "" ? null : w === true || w === "ja")),
+    verbrauchsinfoVon: optText(200).optional(),
+  };
+}
 
 function meldebehoerdeUrlOpt() {
   return optText(500).transform((s, ctx) => {

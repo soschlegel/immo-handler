@@ -24,7 +24,7 @@ import { AlterAnker } from "@/components/ui/alter-anker";
 import type { ObjektAngaben } from "./objekt";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { UmlageKarte } from "@/components/mietvertrag/umlage-karte";
-import { Allgemeinzaehler, Aufgaben, Dokumente, Einheiten, Emails, Finanzen, HauskostenKarte, Schaeden, Vertraege } from "./reiter-bereiche";
+import { Allgemeinzaehler, Aufgaben, Dokumente, Einheiten, Emails, Fernablesung, Finanzen, HauskostenKarte, Schaeden, Vertraege } from "./reiter-bereiche";
 import { ReiterUebersicht } from "./reiter-uebersicht";
 
 export const metadata: Metadata = { title: "Wohnobjekt" };
@@ -52,8 +52,11 @@ function Inhalt({ reiter, ...a }: ObjektAngaben & { reiter: ObjektBereich }) {
       return (
         <div className="flex flex-col gap-8">
           <HauskostenKarte {...a} />
-          {/* Paket „bedingungen“: Vorgabe der Umlageschlüssel für neue Mietverträge */}
-          {a.eintraege && sichtbarFuer(a.akteur)("mietvertraege") && <UmlageKarte akteur={a.akteur} wohnobjektId={a.objekt.id} schreiben={a.rechte.schreiben} />}
+          <div className="raster-karte items-start empty:hidden">
+            {/* Paket „bedingungen“: Vorgabe der Umlageschlüssel für neue Mietverträge */}
+            {a.eintraege && sichtbarFuer(a.akteur)("mietvertraege") && <UmlageKarte akteur={a.akteur} wohnobjektId={a.objekt.id} schreiben={a.rechte.schreiben} />}
+            <Fernablesung {...a} />
+          </div>
           <Finanzen {...a} />
           <Vertraege {...a} />
         </div>

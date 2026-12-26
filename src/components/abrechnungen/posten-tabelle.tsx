@@ -25,7 +25,7 @@ const STEUER_TEXT: Record<string, string> = {
 };
 
 /** Posten einer Abrechnung mit Summen im Fuß. */
-export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
+export function PostenTabelle({ posten, hinweise = {} }: { posten: PostenZeile[]; /** Paket „stichtage“: kurzer Hinweis je Posten-Id */ hinweise?: Record<string, string> }) {
   const summen = summenAusPosten(posten);
   return (
     <Tabelle karten>
@@ -45,6 +45,7 @@ export function PostenTabelle({ posten }: { posten: PostenZeile[] }) {
               {p.dokument && (
                 <Verweis href={`/dokumente/${p.dokument.id}`} className="block text-xs">aus {p.dokument.titel}</Verweis>
               )}
+              {hinweise[p.id] && <span className="block text-xs text-warnung">{hinweise[p.id]}</span>}
               {p.grundsteuer && <span className="block text-xs text-gedaempft">aus Grundsteuer {p.grundsteuer.jahr}</span>}
               {p.steuerermaessigung && (
                 <span className="block text-xs text-gedaempft">

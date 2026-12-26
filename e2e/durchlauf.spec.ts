@@ -867,6 +867,22 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await page.goto(`${wegPfad}?schritt=verteilung`);
   await expect(page.getByText(/So gerechnet: 365,00\s€ × 184\/365 Tage/)).toBeVisible();
 
+  // Paket „stichtage“: Kabelgebühr nach dem 30.06.2024 – Hinweis oben und am Posten, dann aus der Umlage nehmen
+  await page.goto(`${wegPfad}?schritt=kosten`);
+  await page.getByRole("button", { name: "Eigenen Posten hinzufügen" }).click();
+  const kabelPosten = formular(page, "Posten mit Angaben");
+  await feld(kabelPosten, "Bezeichnung").fill("Kabelanschluss");
+  await feld(kabelPosten, "Kostenart (§ 2 BetrKV)").selectOption("15");
+  await feld(kabelPosten, "Gesamtbetrag").fill("120");
+  await kabelPosten.getByRole("button", { name: "Hinzufügen", exact: true }).click();
+  await expect(kabelPosten).toBeHidden();
+  await page.goto(`${wegPfad}?schritt=verteilung`);
+  await expect(page.getByLabel("Hinweise").getByText("Kabelanschluss: Kabel-/Breitbandgebühren sind seit dem 1. Juli 2024 nicht mehr umlagefähig", { exact: false })).toBeVisible();
+  await page.getByTestId("stichtag").getByRole("button", { name: "Nicht umlagefähig", exact: true }).click();
+  await page.getByRole("dialog", { name: "Posten aus der Umlage nehmen?" }).getByRole("button", { name: "Nicht umlagefähig", exact: true }).click();
+  await expect(page.getByTestId("stichtag")).toHaveCount(0);
+  await expect(page.getByText(/Nicht umlagefähig \(nicht im Schreiben\): Kabelanschluss/)).toBeVisible();
+
   // Ergebnis: neue Vorauszahlung übernehmen, PDF erzeugen, versenden
   await page.goto(`${wegPfad}?schritt=ergebnis`);
   await page.getByRole("button", { name: "Als neue Vorauszahlung übernehmen" }).click();

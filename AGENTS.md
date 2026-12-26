@@ -245,6 +245,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Vertragsangaben aus einer Quelle:** Vorbelegung von Vertragsentwurf und Mietvertrag nur über `bestandsAngaben` und `mitBedingungen` (`src/server/mietvertrag/bestand.ts`); neue Angaben, die vor der Übernahme feststehen können, auch in `BEDINGUNGEN` (`src/lib/mietvertrag/bedingungen.ts`) eintragen.
 - **Umlageschlüssel im Vertrag nur über `umlage.ts`:** Schlüssel je Kostenart nur über `src/lib/mietvertrag/umlage.ts`; die Kostenarten 4 bis 6 (Heizung, Warmwasser) sind nie wählbar, dort gilt die Heizkostenverordnung.
 - **Haushaltsstrom nie in Betriebskosten:** Strom der Wohnung steht weder in der Betriebskosten-Vorauszahlung noch unter „sonstige Betriebskosten“ eines Vertrags; einen Vertragstext zur Stromlieferung erzeugt die App nicht.
+- **Stichtage nur in der Tabelle:** Kosten, die nur bis zu einem gesetzlichen Tag umlagefähig sind, stehen als Eintrag in `src/lib/nebenkosten/stichtage.ts`, mit Fundstelle und Lesedatum; Regel-Ids nie umbenennen.
+- **Entscheidungen überleben das Neurechnen:** Was ein Mensch an einem Posten der Abrechnung entscheidet, wird als Feld gespeichert, das `planeVerteilung` beachtet, nie nur als geänderter Betrag.
+- **Kürzungsrechte nur nennen:** Die App weist auf Kürzungsrechte des Mieters hin (mit Fundstelle), zieht sie aber nie selbst ab.
 
 ## Sparsam mit Kontext arbeiten
 

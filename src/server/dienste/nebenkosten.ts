@@ -10,6 +10,7 @@ import { z } from "zod";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { AUFTEILUNGEN, KOSTENARTEN, type Aufteilung } from "@/lib/nebenkosten/kostenarten";
 import { UMLAGESCHLUESSEL } from "@/lib/nebenkosten/schluessel";
+import { begrenze, regelnFuer } from "@/lib/nebenkosten/stichtage";
 import { anteilCent } from "@/lib/nebenkosten/teilen";
 import { schnitt } from "@/lib/nebenkosten/zeit";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -256,7 +257,13 @@ export async function setzeNebenkostenPosten(akteur: Akteur, abrechnungId: strin
       aufteilung: d.aufteilung as Aufteilung | null,
     });
     if (!t) throw new RegelFehler("Das Mietverhältnis liegt nicht im Abrechnungszeitraum.");
-    const daten = postenZuDaten(t);
+    // Paket „stichtage“: Die Begrenzung bleibt, solange die Kostenart dieselbe Regel hat; sonst entfällt sie samt Bestätigung.
+    const regeln = regelnFuer(d).map((r) => r.id);
+    const bis = alt?.umlagefaehigBis && regeln.length > 0 ? alt.umlagefaehigBis : null;
+    const daten = {
+      ...postenZuDaten(bis ? begrenze(t, k.mietzeit ?? k.zeitraum, bis) : t),
+      ...(alt ? { umlagefaehigBis: bis, stichtagBestaetigt: alt.stichtagBestaetigt.filter((x) => regeln.includes(x)) } : {}),
+    };
     const posten = alt
       ? await tx.abrechnungsposten.update({ where: { id: alt.id }, data: { ...daten, version: { increment: 1 } } })
       : await tx.abrechnungsposten.create({ data: { ...daten, abrechnungId, reihenfolge: await naechsteReihenfolge(tx, abrechnungId) } });

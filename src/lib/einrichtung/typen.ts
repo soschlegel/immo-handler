@@ -4,6 +4,7 @@
 import type { ReportAbschreibung } from "@/lib/steuer/zusatz";
 import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
 import type { Zeitraum } from "@/lib/zeitraum";
+import type { FernablesbarAntwort } from "@/lib/nebenkosten/fernablesung";
 import type { ErinnerungsMietverhaeltnis } from "@/lib/mietvertrag/unterschrift";
 
 /** nötig = ohne die Angabe rechnet oder zeigt die App etwas falsch; empfohlen = hilft; möglich = Komfort, nicht nötig. */
@@ -24,6 +25,9 @@ export interface EObjekt {
   energieausweis: boolean;
   /** Nebenkosten bzw. Hauskosten dieses Objekts verteilen etwas nach Personen */
   personenUmlage: boolean;
+  /** Paket „stichtage“: Antwort des Prüfpunkts zur Fernablesung; Posten der Kostenarten 4–6 in Neben- oder Hauskosten */
+  fernablesbar?: FernablesbarAntwort | null;
+  heizkosten?: boolean;
   /** Paket „einstieg2“: eigene Eigentumsanteile am Objekt (nur Administratoren geladen, sonst undefined) */
   eigeneAnteile?: boolean;
 }

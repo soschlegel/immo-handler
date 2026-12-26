@@ -30,7 +30,7 @@ export const kabelUndGlasfaser: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Posten dieser Art tragen in der [Nebenkostenabrechnung](/abrechnungen?art=NEBENKOSTEN) die Kostenart Nr. 15. Ob ein Posten nach dem Stichtag noch umlagefähig ist, prüft die App nicht; setzen Sie ihn selbst auf „nicht umlagefähig“.`,
+      text: `Posten dieser Art tragen in der [Nebenkostenabrechnung](/abrechnungen?art=NEBENKOSTEN) die Kostenart Nr. 15. Reicht der Zeitraum über den 30. Juni 2024 hinaus, weist die App am Posten darauf hin, auch in der Hausgeldabrechnung und in den Hauskosten. Liegt der Stichtag im Zeitraum, schlägt sie die Aufteilung nach Tagen vor. Sie entscheiden: aufteilen, aus der Umlage nehmen oder bestätigen, dass der Betrag umlagefähig ist ([Hilfe](/hilfe#nebenkostenabrechnung)). Ob die Anlage erst ab dem 1. Dezember 2021 errichtet wurde, weiß die App nicht.`,
     },
     {
       id: "offen",

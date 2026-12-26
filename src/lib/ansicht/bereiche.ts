@@ -72,6 +72,7 @@ export const PRUEFUNG_BEREICH: Record<string, AnsichtBereich> = {
   "kaution-buchungen": "mietverhaeltnisse",
   "mietvertrag-unterschrift": "mietvertraege",
   personen: "nebenkosten",
+  fernablesung: "nebenkosten",
   "mietkonto-alt": "mietkonto",
   "mietbuchungen-ohne-mv": "mietkonto",
   abschreibung: "steuerVermietung",

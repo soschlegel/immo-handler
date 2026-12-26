@@ -15,6 +15,9 @@ import { gewuenschteAufteilung } from "@/lib/nebenkosten/verteilung";
 import { grundsteuerAnteil } from "@/lib/grundsteuer-anteil";
 import { anredeZeile } from "@/lib/schreiben/anrede";
 import { zeitraumZuLang } from "@/lib/nebenkosten/ergebnis";
+import { fernablesungHinweis } from "@/lib/nebenkosten/fernablesung";
+import { grenzVermerk, hinweisVersendet } from "@/lib/nebenkosten/stichtage";
+import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { neueVorauszahlung, vorschlagEntfaellt } from "@/lib/nebenkosten/vorauszahlung-vorschlag";
 import { empfaengerAnschrift, mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { AUFTEILUNG_TEXT, aufteilungVorgabe, istHeizOderWarmwasser, KOSTENART_SONSTIGE, zaehlerArtenFuer } from "@/lib/nebenkosten/kostenarten";
@@ -29,9 +32,10 @@ import { EINTRAG_AUSWAHL, zuEintraegen } from "@/server/dokumente/eintrag";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { abrechnungFaelligAm } from "@/server/mietkonto/laden";
 import { umlageHinweise } from "@/server/mietvertrag/umlage-hinweis";
+import { ladeStichtagsFunde } from "@/server/nebenkosten/stichtage";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { kostenBuchungen, ladeNebenkostenKontext, type NebenkostenKontext } from "./nebenkosten-kontext";
-import { abweichungen, buchungQuelle, grundlageQuelle, mieterTeil, planeVerteilung } from "./nebenkosten-plan";
+import { abweichungen, aufteilungsVorschlag, buchungQuelle, grundlageQuelle, mieterTeil, planeVerteilung } from "./nebenkosten-plan";
 import { MELDUNG_NUR_NEBENKOSTEN, UNBEKANNT } from "./nebenkosten-gemeinsam";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -164,6 +168,23 @@ async function anlagenAuswahl(k: NebenkostenKontext) {
   return nachRolleSortiert(await zuEintraegen(db, zeilen)).sort((a, b) => Number(b.abrechnungsRolle === "HEIZKOSTENABRECHNUNG") - Number(a.abrechnungsRolle === "HEIZKOSTENABRECHNUNG"));
 }
 
+/**
+ * Paket „stichtage“: Posten mit gesetzlichem Stichtag (mit Vorschlag der Aufteilung) und der Prüfpunkt zur Fernablesung. An einer
+ * versendeten Abrechnung nur ein dezenter Hinweis zum Stichtag, sonst nichts.
+ */
+async function stichtageZu(k: NebenkostenKontext) {
+  const fest = istFesteAbrechnung(k.a);
+  const funde = [];
+  for (const f of await ladeStichtagsFunde(db, k.a)) funde.push({ ...f, vorschlag: !fest && f.stand === "offen" && f.lage === "darin" ? await aufteilungsVorschlag(db, k, f.postenId, f.regel) : null });
+  const hinweise: Hinweis[] = funde.filter((f) => f.stand === "offen").map((f) => (fest ? { ton: "info", text: hinweisVersendet(f) } : { ton: "warnung", text: f.text }));
+  const heizung = !fest && k.a.posten.some((p) => p.umlagefaehig && istHeizOderWarmwasser(p.kostenart)) ? fernablesungHinweis(k.a.wohnung.wohnobjekt, k.zeitraum, heute()) : null;
+  if (heizung) hinweise.push(heizung);
+  return { funde, heizung, hinweise };
+}
+
+/** Vermerk des Postens samt Grenze durch einen Stichtag; steht in Verteilung und Schreiben. */
+const vermerkMitGrenze = (p: { aufteilungVermerk: string | null; umlagefaehigBis: Date | null }) => [p.aufteilungVermerk, grenzVermerk(p.umlagefaehigBis)].filter(Boolean).join("; ") || null;
+
 /** Alles für den geführten Weg und die Ansicht der Abrechnung. */
 export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string) {
   verlangeLesen(akteur);
@@ -172,6 +193,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
   if (k.a.art !== "NEBENKOSTEN" || !k.a.mietverhaeltnisId) throw new RegelFehler(MELDUNG_NUR_NEBENKOSTEN);
   const [vorschlaege, plan] = await Promise.all([kostenVorschlaege(db, k), planeVerteilung(db, k)]);
   const grundsteuern = await grundsteuerAngaben(k);
+  const stichtage = await stichtageZu(k);
   const zeilen = aufstellung(
     k.a.posten.map((p) => ({
       ...p,
@@ -179,6 +201,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       zeit: bruchAus(p.zeitZaehler, p.zeitNenner),
       natuerlich: istNatuerlich(p),
       zeitInTagen: p.hauskostenpostenId === null,
+      aufteilungVermerk: vermerkMitGrenze(p),
       ...(grundsteuern.get(p.id) ?? {}),
     })),
     k.a.wohnung.art,
@@ -197,7 +220,8 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
     : neueVorauszahlung({
         posten: k.a.posten.map((p) => ({
           bezeichnung: p.bezeichnung,
-          umlagefaehig: p.umlagefaehig,
+          // Paket „stichtage“: Was nur bis zu einem Stichtag umlagefähig war, fällt künftig nicht mehr an.
+          umlagefaehig: p.umlagefaehig && !p.umlagefaehigBis,
           kostenart: p.kostenart,
           betragCent: p.betragCent,
           gesamtbetragCent: p.gesamtbetragCent,
@@ -284,12 +308,15 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
       aufteilung: p.aufteilung,
       /** gewählte Aufteilung für das Formular (null = Vorgabe der Kostenart) */
       aufteilungGewaehlt: gewuenschteAufteilung(p),
-      aufteilungVermerk: p.aufteilungVermerk,
+      aufteilungVermerk: vermerkMitGrenze(p),
       /** Aufteilung bei Teil-Mietzeit, wie das Schreiben sie nennt (Grundsteuer: nach Tagen) */
       aufteilungImSchreiben: p.aufteilung ?? (grundsteuern.has(p.id) ? ("TAGE" as const) : null),
       steuerermaessigung: p.steuerermaessigung,
       lohnanteilCent: p.lohnanteilCent,
       herkunft: p.grundlagePostenId ? "Hausgeldabrechnung" : p.buchungId ? "Buchung" : p.hauskostenpostenId ? "Hauskosten" : p.grundsteuerId ? "Grundsteuer" : p.dokumentId ? "KI-Vorschlag" : null,
+      /** Paket „stichtage“ */
+      stichtage: stichtage.funde.filter((f) => f.postenId === p.id),
+      heizungHinweis: stichtage.heizung !== null && p.umlagefaehig && istHeizOderWarmwasser(p.kostenart),
       zeile: p.umlagefaehig ? zeilen[k.a.posten.filter((x, j) => x.umlagefaehig && j < i).length] : null,
     })),
     vorschlaege,
@@ -308,7 +335,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
     vorlage: SCHREIBEN_VORLAGE,
     /** Dokumente der Abrechnung und ihrer Grundlage, die als Anlage in Frage kommen */
     anlagen: await anlagenAuswahl(k),
-    hinweise: [...hinweiseZu(k), ...(await umlageHinweise(db, k.a.mietverhaeltnisId, k.a.posten)).map((text): Hinweis => ({ ton: "warnung", text }))],
+    hinweise: [...hinweiseZu(k), ...stichtage.hinweise, ...(await umlageHinweise(db, k.a.mietverhaeltnisId, k.a.posten)).map((text): Hinweis => ({ ton: "warnung", text }))],
   };
 }
 

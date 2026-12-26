@@ -39,6 +39,9 @@ import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import { holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
+import { StichtagHinweis } from "@/components/nebenkosten/stichtag-hinweis";
+import { hinweisVersendet } from "@/lib/nebenkosten/stichtage";
+import { entscheideStichtagAktion } from "../nebenkosten-aktionen";
 import { loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
 import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
@@ -317,6 +320,29 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
               />
             </div>
           )}
+          {/* Paket „stichtage“: Hausgeld hier entscheiden, Nebenkosten im geführten Weg (dort mit Vorschlag); versendet nur ein Hinweis */}
+          {a.stichtage.length > 0 && (
+            <div className="mb-3 flex flex-col gap-2">
+              {a.stichtage.map((f) => {
+                const schluessel = `${f.postenId}-${f.regel}`;
+                if (a.art === "HAUSGELD") {
+                  const betragCent = a.posten.find((p) => p.id === f.postenId)?.betragCent ?? 0;
+                  return <StichtagHinweis key={schluessel} fund={f} betragCent={betragCent} aktion={schreiben ? entscheideStichtagAktion : undefined} versteckt={versteckt} mitText />;
+                }
+                if (f.stand !== "offen") return null;
+                return fest ? (
+                  <p key={schluessel} data-testid="stichtag" className="lesebreite text-xs text-gedaempft">
+                    {hinweisVersendet(f)}
+                  </p>
+                ) : (
+                  <Meldung key={schluessel} className="border-warnung/30 bg-warnung-weich text-warnung">
+                    {f.text}{" "}
+                    <Verweis imText href={`/abrechnungen/${a.id}/nebenkosten?schritt=verteilung`}>In der Verteilung klären</Verweis>
+                  </Meldung>
+                );
+              })}
+            </div>
+          )}
           {a.posten.length === 0 ? (
             <LeererZustand
               icon={ListOrdered}
@@ -325,7 +351,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
               className="py-8"
             />
           ) : (
-            <PostenTabelle posten={a.posten} />
+            <PostenTabelle posten={a.posten} hinweise={Object.fromEntries(a.stichtage.filter((f) => f.stand === "offen" && !fest).map((f) => [f.postenId, f.kurz]))} />
           )}
         </section>
 

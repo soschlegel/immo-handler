@@ -30,7 +30,9 @@ export const heizkosten: WissenArtikel = {
 **Kürzungsrecht.** Der Nutzer darf seinen Anteil kürzen
 - um 15 Prozent, wenn nicht nach Verbrauch abgerechnet wird,
 - um 3 Prozent, wenn vorgeschriebene fernablesbare Geräte fehlen,
-- um 3 Prozent, wenn die Informationen nach § 6a fehlen oder unvollständig sind (§ 12 Abs. 1 Satz 1–3).`,
+- um 3 Prozent, wenn die Informationen nach § 6a fehlen oder unvollständig sind (§ 12 Abs. 1 Satz 1–3).
+
+**Eigentumswohnung.** Zwischen Ihnen und der Gemeinschaft gelten diese Kürzungen nicht (§ 12 Abs. 1 Satz 4). Ihrem Mieter gegenüber stehen Sie aber dem Gebäudeeigentümer gleich (§ 1 Abs. 2 Nr. 3); er darf kürzen. Über Anbringung und Auswahl der Geräte entscheidet die Gemeinschaft nach ihren Regeln (§ 3).`,
     },
     {
       id: "fuer-mich",
@@ -42,7 +44,9 @@ export const heizkosten: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Die Verteilung nach Verbrauch rechnet der Messdienst; seine Abrechnung übernehmen Sie als Posten und hängen sie an ([Hilfe](/hilfe#nebenkostenabrechnung)). Bei einem Mieterwechsel teilt die App Heizkosten nach Zählerständen auf, ersatzweise nach Gradtagen. Für eine Neuvermietung ermittelt sie den Monatsbetrag für Heizung und Warmwasser aus der letzten Abrechnung ([Hilfe](/hilfe#neuvermietung)). Zählerstände erfassen Sie an der Einheit ([Hilfe](/hilfe#zaehler-uebergabe)).`,
+      text: `Am Wohnobjekt, Reiter „Geld“, halten Sie fest, ob die Verbrauchserfassung fernablesbar ist und wer die monatliche Information verschickt. Solange das offen ist, steht es unter „Was noch fehlt“ und an den Heizkosten der Nebenkostenabrechnung; gekürzt wird nie von selbst ([Hilfe](/hilfe#nebenkostenabrechnung)).
+
+Die Verteilung nach Verbrauch rechnet der Messdienst; seine Abrechnung übernehmen Sie als Posten und hängen sie an ([Hilfe](/hilfe#nebenkostenabrechnung)). Bei einem Mieterwechsel teilt die App Heizkosten nach Zählerständen auf, ersatzweise nach Gradtagen. Für eine Neuvermietung ermittelt sie den Monatsbetrag für Heizung und Warmwasser aus der letzten Abrechnung ([Hilfe](/hilfe#neuvermietung)). Zählerstände erfassen Sie an der Einheit ([Hilfe](/hilfe#zaehler-uebergabe)).`,
     },
     {
       id: "offen",
@@ -54,6 +58,7 @@ export const heizkosten: WissenArtikel = {
   quellen: [
     heizkostenv("1", "Anwendungsbereich", "Abs. 1 und 2"),
     heizkostenv("2", "Vorrang vor rechtsgeschäftlichen Bestimmungen", "ganz"),
+    heizkostenv("3", "Anwendung auf das Wohnungseigentum", "Satz 2"),
     heizkostenv("4", "Pflicht zur Verbrauchserfassung", "Abs. 1 und 2"),
     heizkostenv("5", "Ausstattung zur Verbrauchserfassung", "Abs. 2 und 3"),
     heizkostenv("6a", "Abrechnungs- und Verbrauchsinformationen", "Abs. 1 Nr. 2"),
@@ -62,6 +67,6 @@ export const heizkosten: WissenArtikel = {
     heizkostenv("9a", "Kostenverteilung in Sonderfällen", "Abs. 1 und 2"),
     heizkostenv("9b", "Kostenaufteilung bei Nutzerwechsel", "Abs. 1 und 2"),
     heizkostenv("11", "Ausnahmen", "Abs. 1 Nr. 1"),
-    heizkostenv("12", "Kürzungsrecht, Übergangsregelung", "Abs. 1 Satz 1–3, Abs. 3 Satz 1"),
+    heizkostenv("12", "Kürzungsrecht, Übergangsregelung", "Abs. 1, Abs. 3 Satz 1"),
   ],
 };

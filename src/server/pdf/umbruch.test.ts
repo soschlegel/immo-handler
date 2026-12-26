@@ -25,7 +25,8 @@ async function pruefeSchluss(pdf: Buffer, letzterAbsatz: string, unterschrift: r
 
 const alsPdf = (b: Brief) => briefAlsPdf(b, { thema: "Test", erstelltAm: TEST_DATUM });
 
-describe("Schluss der Schreiben (Paket „umbruch“)", () => {
+// Viele PDFs je Test: unter Last (mehrere Prüfläufe nebeneinander) reichen 5 s nicht.
+describe("Schluss der Schreiben (Paket „umbruch“)", { timeout: 30_000 }, () => {
   it("Mahnung mit 13, 14, 15 offenen Monaten: Gruß und Namen nie allein auf der letzten Seite", async () => {
     for (const b of BETEILIGTE) {
       for (const n of [13, 14, 15, 16]) {

@@ -134,6 +134,12 @@ interface WohnobjektRoh {
   kappungsgrenze15?: boolean;
   kappungsgrenzeQuelle?: string | null;
   kappungsgrenzeBis?: Date | null;
+  fernablesbar?: string | null;
+  fernablesbarAm?: Date | null;
+  fernablesbarQuelle?: string | null;
+  fernablesbarNotiz?: string | null;
+  verbrauchsinfo?: boolean | null;
+  verbrauchsinfoVon?: string | null;
 }
 
 /** Vergleichsmiete je m² (Paket „kauf2“) an Wohnobjekt und Einheit. */
@@ -180,6 +186,13 @@ export function wohnobjektAus(
     entfernungKm: w.entfernungZehntelKm ? w.entfernungZehntelKm / 10 : null,
     ...vergleichsmieteAus(w),
     ...(w.mietpreisbremse !== undefined ? { mietpreisbremse: w.mietpreisbremse, kappungsgrenze15: w.kappungsgrenze15 ?? false, kappungsgrenzeQuelle: w.kappungsgrenzeQuelle ?? null, kappungsgrenzeBis: tag(w.kappungsgrenzeBis ?? null) } : {}),
+    // Paket „stichtage“: Prüfpunkt „Verbrauchserfassung fernablesbar?“
+    fernablesbar: w.fernablesbar ?? null,
+    fernablesbarAm: tag(w.fernablesbarAm ?? null),
+    fernablesbarQuelle: w.fernablesbarQuelle ?? null,
+    fernablesbarNotiz: w.fernablesbarNotiz ?? null,
+    verbrauchsinfo: w.verbrauchsinfo ?? null,
+    verbrauchsinfoVon: w.verbrauchsinfoVon ?? null,
     ...(w.hausverwaltung !== undefined ? { hausverwaltung: w.hausverwaltung } : {}),
     ...(w.anzahlWohnungen !== undefined
       ? { anzahlWohnungen: w.anzahlWohnungen, anzahlVermietet: w.anzahlVermietet, anzahlSelbstGenutzt: w.anzahlSelbstGenutzt ?? 0 }

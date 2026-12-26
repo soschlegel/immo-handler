@@ -15,6 +15,7 @@ import { leseEinstellungen } from "@/lib/erinnerungen/einstellungen";
 import type { EinheitArt, EinrichtungsDaten } from "@/lib/einrichtung/typen";
 import type { ErsteSchritteEingabe } from "@/lib/einrichtung/erste-schritte";
 import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
+import { istHeizOderWarmwasser } from "@/lib/nebenkosten/kostenarten";
 import { plusJahre } from "@/lib/datum";
 import { BESTAND_AN_MIETVERHAELTNIS, BESTAND_AN_WOHNUNG, BESTAND_OBJEKT, BESTAND_OBJEKT_ODER_WOHNUNG, BESTAND_WOHNUNG, und } from "@/server/access/bestand";
 import { darfSchreiben, darfVerwalten, type Akteur } from "@/server/access/regeln";
@@ -63,6 +64,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
         bundesland: true,
         baujahr: true,
         weg: true,
+        fernablesbar: true,
         energieausweis: { select: { id: true } },
         wohnungen: { select: { art: true } },
       },
@@ -143,19 +145,21 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
   const objektIds = objekte.map((o) => o.id);
   const grenze = plusJahre(heute, -1).getTime();
   const alteMvIds = einheiten.flatMap((w) => w.mietverhaeltnisse.filter((m) => m.kontoAb === null && m.beginn.getTime() < grenze).map((m) => m.id));
-  const [hkPersonen, abrPersonen, eigentum, konten] = await Promise.all([
+  // Posten nach Personen und (Paket „stichtage“) umgelegte Heiz- oder Warmwasserkosten, zusammen in einer Abfrage je Art
+  const gesucht = { OR: [{ umlageschluessel: "PERSONEN" as const }, { kostenart: { in: [4, 5, 6] } }] };
+  const [hkPosten, abrPosten, eigentum, konten] = await Promise.all([
     objektIds.length
       ? db.hauskostenposten.findMany({
-          where: { umlageschluessel: "PERSONEN", hauskosten: { wohnobjektId: { in: objektIds } } },
-          select: { hauskosten: { select: { wohnobjektId: true } } },
-          distinct: ["hauskostenId"],
+          where: { ...gesucht, hauskosten: { wohnobjektId: { in: objektIds } } },
+          select: { umlageschluessel: true, kostenart: true, hauskosten: { select: { wohnobjektId: true } } },
+          distinct: ["hauskostenId", "umlageschluessel", "kostenart"],
         })
       : [],
     objektIds.length
       ? db.abrechnungsposten.findMany({
-          where: { umlageschluessel: "PERSONEN", abrechnung: { art: "NEBENKOSTEN", wohnung: { wohnobjektId: { in: objektIds } } } },
-          select: { abrechnung: { select: { wohnung: { select: { wohnobjektId: true } } } } },
-          distinct: ["abrechnungId"],
+          where: { OR: [gesucht.OR[0], { ...gesucht.OR[1], umlagefaehig: true }], abrechnung: { art: "NEBENKOSTEN", wohnung: { wohnobjektId: { in: objektIds } } } },
+          select: { umlageschluessel: true, kostenart: true, abrechnung: { select: { wohnung: { select: { wohnobjektId: true } } } } },
+          distinct: ["abrechnungId", "umlageschluessel", "kostenart"],
         })
       : [],
     verwalten ? eigentumDerEinheiten(db, einheiten.map((w) => w.id)) : new Map<string, WirksameAnteile<WirksamerAnteil>>(),
@@ -165,7 +169,9 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
   const [objektAnteile, zugaenge, banken] = verwalten
     ? await Promise.all([anteileDerObjekte(db, objektIds), ladeZugaenge(), ladeOrtsBanken(db, einheiten)])
     : [null, undefined, new Map<string, OrtsBank>()];
-  const personen = new Set([...hkPersonen.map((p) => p.hauskosten.wohnobjektId), ...abrPersonen.map((p) => p.abrechnung.wohnung.wohnobjektId)]);
+  const posten = [...hkPosten.map((p) => ({ ...p, objekt: p.hauskosten.wohnobjektId })), ...abrPosten.map((p) => ({ ...p, objekt: p.abrechnung.wohnung.wohnobjektId }))];
+  const personen = new Set(posten.filter((p) => p.umlageschluessel === "PERSONEN").map((p) => p.objekt));
+  const heizkosten = new Set(posten.filter((p) => istHeizOderWarmwasser(p.kostenart)).map((p) => p.objekt));
 
   const hausgeldVorjahr = new Map<string, number>();
   for (const g of hausgeld) {
@@ -200,6 +206,8 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
       arten: o.wohnungen.map((w) => w.art as EinheitArt),
       energieausweis: o.energieausweis !== null,
       personenUmlage: personen.has(o.id),
+      fernablesbar: o.fernablesbar,
+      heizkosten: heizkosten.has(o.id),
       ...(objektAnteile ? { eigeneAnteile: (objektAnteile.get(o.id) ?? []).length > 0 } : {}),
     })),
     einheiten: einheiten.map((w) => ({

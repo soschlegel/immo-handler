@@ -9,6 +9,7 @@ import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
 import { WAEHLBARE_STATUS } from "@/lib/objekt-status";
 import { EingabeFehler } from "@/server/access/fehler";
+import { FERNABLESBAR_ANTWORTEN } from "@/lib/nebenkosten/fernablesung";
 import { feldFehlerAus } from "@/server/dienste/schemata";
 
 export const MELDUNG_TEXT = "Bitte einen Text oder null angeben.";
@@ -90,6 +91,17 @@ export const WOHNOBJEKT_FELDER = {
     .nullable()
     .optional()
     .describe("Einfache Entfernung von der Wohnung des Vermieters zum Objekt in Kilometern (höchstens eine Nachkommastelle); Vorgabe für erfasse_anfahrt."),
+  // Paket „stichtage“
+  fernablesbar: z
+    .enum(FERNABLESBAR_ANTWORTEN, { error: `Bitte eine Antwort angeben: ${FERNABLESBAR_ANTWORTEN.join(", ")} oder null.` })
+    .nullable()
+    .optional()
+    .describe("Prüfpunkt: Sind Zähler und Heizkostenverteiler der zentralen Heizung aus der Ferne ablesbar (§ 5 Abs. 3 HeizkostenV, Frist 31.12.2026)? NICHT_NOETIG = keine zentrale Heizung oder Ausnahme; null = nicht beantwortet. Nie raten, beim Nutzer erfragen."),
+  fernablesbarAm: datum().describe("Stand der Antwort."),
+  fernablesbarQuelle: text().describe("Quelle der Antwort, z. B. „laut Messdienst“."),
+  fernablesbarNotiz: text(),
+  verbrauchsinfo: z.boolean({ error: "Bitte true, false oder null angeben." }).nullable().optional().describe("Wird die monatliche Verbrauchsinformation nach § 6a HeizkostenV verschickt? null = nicht angegeben."),
+  verbrauchsinfoVon: text().describe("Wer sie verschickt."),
 };
 
 /** Ortsübliche Vergleichsmiete je m² (Paket „kauf2“): am Wohnobjekt als Vorgabe, an der Einheit abweichend. */
