@@ -28,7 +28,7 @@ Kündigen Sie, sollen Sie rechtzeitig auf Möglichkeit, Form und Frist des Wider
     {
       id: "grund",
       titel: "Grund",
-      text: `Der Mieter kann ohne Grund kündigen. Sie brauchen ein berechtigtes Interesse, insbesondere (§ 573 Abs. 1 und 2 BGB):
+      text: `Der Mieter kann einen unbefristeten Vertrag ohne Grund kündigen (§ 542 Abs. 1 BGB). Sie brauchen ein berechtigtes Interesse, insbesondere (§ 573 Abs. 1 und 2 BGB):
 - eine nicht unerhebliche schuldhafte Pflichtverletzung,
 - Eigenbedarf für sich, Familien- oder Haushaltsangehörige,
 - die Hinderung an einer angemessenen wirtschaftlichen Verwertung mit erheblichen Nachteilen.
@@ -65,6 +65,7 @@ Eine Kündigung, um die Miete zu erhöhen, ist ausgeschlossen. Die Gründe müss
     bgb("568", "Form und Inhalt der Kündigung", "Abs. 1 und 2"),
     bgb("126", "Schriftform", "Abs. 1"),
     bgb("573c", "Fristen der ordentlichen Kündigung", "Abs. 1 und 4"),
+    bgb("542", "Ende des Mietverhältnisses", "Abs. 1"),
     bgb("573", "Ordentliche Kündigung des Vermieters", "Abs. 1–3"),
     bgb("573a", "Erleichterte Kündigung des Vermieters", "Abs. 1 und 3"),
     bgb("574", "Widerspruch des Mieters gegen die Kündigung", "Abs. 1 und 2"),

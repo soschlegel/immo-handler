@@ -44,7 +44,7 @@ Von diesen Regeln darf der Vertrag nicht zum Nachteil des Mieters abweichen (§ 
       titel: "Strom für die Wohnung selbst",
       text: `Die Liste nennt nur Strom für gemeinsame Flächen und Anlagen. Haushaltsstrom der Wohnung kommt nicht vor.
 
-Am einfachsten schließt der Mieter dafür einen eigenen Vertrag mit einem Stromanbieter. Läuft der Strom über Ihren Zähler, brauchen Sie eine klare Vereinbarung und einen eigenen Zwischenzähler je Wohnung.
+Am einfachsten schließt der Mieter dafür einen eigenen Vertrag mit einem Stromanbieter. Läuft der Strom über Ihren Zähler, sollten Sie das klar vereinbaren und je Wohnung einen eigenen Zwischenzähler haben.
 
 **Folgen bei Leistungen:** Jobcenter und Wohngeldbehörde zählen Haushaltsstrom nicht zur Miete (§ 20 Abs. 1 Satz 1 SGB II, § 9 Abs. 2 Satz 1 Nr. 3 WoGG). Weisen Sie ihn deshalb immer als eigenen Posten aus.`,
     },

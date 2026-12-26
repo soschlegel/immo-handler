@@ -65,7 +65,7 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „wissen“ (Datenba
     const rest = await liste.POST(anfrage("wissensnotizen", key, { method: "POST", body: JSON.stringify({ titel: "Frei", text: "ohne Artikel" }) }), ctx({ art: "wissensnotizen" }));
     expect(rest.status).toBe(201);
     expect((await liste.POST(anfrage("wissensnotizen", leseKey, { method: "POST", body: JSON.stringify({ titel: "Frei", text: "x" }) }), ctx({ art: "wissensnotizen" }))).status).toBe(403);
-    expect((await einzel.DELETE(anfrage(`wissensnotizen/${id}`, key, { method: "DELETE" }))).status).toBe(405);
+    expect((await einzel.DELETE()).status).toBe(405);
     expect((await liste.POST(anfrage("wissensartikel", key, { method: "POST", body: "{}" }), ctx({ art: "wissensartikel" }))).status).toBeGreaterThanOrEqual(400);
     expect((await einzel.GET(anfrage("wissensartikel/gibt-es-nicht", key), ctx({ art: "wissensartikel", id: "gibt-es-nicht" }))).status).toBe(404);
   });
