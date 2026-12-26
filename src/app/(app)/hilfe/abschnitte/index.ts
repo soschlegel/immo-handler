@@ -18,6 +18,7 @@ import { Erinnerungen } from "./erinnerungen";
 import { ErsteSchritte } from "./erste-schritte";
 import { Expose } from "./expose";
 import { Interessenten } from "./interessenten";
+import { Neuvermietung } from "./neuvermietung";
 import { ExposeVergleichsmiete } from "./expose-vergleichsmiete";
 import { SanierungBesichtigung } from "./sanierung-besichtigung";
 import { Kaufrechner } from "./kaufrechner";
@@ -77,6 +78,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Nebenkostenabrechnung,
   MieterZugang,
   ZaehlerUebergabe,
+  Neuvermietung,
   Interessenten,
   Mietvertrag,
   Wohnungsgeber,

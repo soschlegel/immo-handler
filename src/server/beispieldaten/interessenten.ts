@@ -21,7 +21,7 @@ export async function legeInteressentenBeispieleAn(a: Akteur): Promise<void> {
   const { id } = await legeInteressentAn(a, w.id, { personen: [{ vorname: "Leonie", name: "Birkner", telefon: "0341 5550177" }], notiz: "Hat sich auf den Aushang gemeldet." });
   await setzeInteressentStand(a, id, 1, { stand: "BESICHTIGT", verlaufNotiz: "Wohnung gefällt, fragt nach dem Keller." });
   await setzeInteressentStand(a, id, 2, { stand: "WILL_ANMIETEN" });
-  const b = await erzeugeInteressentLink(a, id, "ANMIETUNG", { anschrift: "ja", zimmer: "ja", flaeche: "ja", kaltmiete: "690", nebenkosten: "190", einkommenArt: "SCHWELLE", schwelle: "2640" });
+  const b = await erzeugeInteressentLink(a, id, "ANMIETUNG", { anschrift: "ja", zimmer: "ja", flaeche: "ja", kaltmiete: "690", nebenkosten: "210", einkommenArt: "SCHWELLE", schwelle: "2700" });
   await speichereAngaben(token(b.pfad), ABSENDER, {
     personen: [{ vorname: "Leonie", name: "Birkner", beruf: "Tischlerin", arbeitgeber: "Holzwerk Beispiel" }, { vorname: "Jannis", name: "Ahrens", beruf: "Erzieher", arbeitgeber: "Kita Regenbogen (Beispiel)" }],
     oeffentlicheStelle: "nein",
@@ -34,6 +34,6 @@ export async function legeInteressentenBeispieleAn(a: Akteur): Promise<void> {
     raeumungstitel: "nein",
   });
 
-  const offen = await erzeugeOffenenLink(a, w.id, { zimmer: "ja", flaeche: "ja", kaltmiete: "690", nebenkosten: "190" });
+  const offen = await erzeugeOffenenLink(a, w.id, { zimmer: "ja", flaeche: "ja", kaltmiete: "690", nebenkosten: "210" });
   await speichereAngaben(token(offen.pfad), ABSENDER, { vorname: "Oskar", name: "Feldmann", email: "oskar.feldmann@example.com", wunschtermine: "werktags ab 17 Uhr oder samstags" });
 }

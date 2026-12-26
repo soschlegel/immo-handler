@@ -13,6 +13,9 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as neuvermietungen from "./neuvermietungen";
+import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
+import * as interessentenSchreiben from "./interessenten-schreiben";
 import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
 import * as interessentenLinkliste from "./interessenten-linkliste";
@@ -239,8 +242,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const KUENDIGUNG = { von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: "2024-03-04" };
     const kuendigung = await db.kuendigung.create({ data: { mietverhaeltnisId: b.mvA.id, von: "MIETER", art: "ORDENTLICH", form: "SCHRIFT", zugangAm: new Date("2024-03-04") } });
     const aufhebung = await db.aufhebungsvertrag.create({ data: { mietverhaeltnisId: b.mvA.id, angaben: {}, vorlageVersion: "1.0" } });
-    const interessent = await db.interessent.create({ data: { wohnungId: b.wohnungA.id, stand: "AUSGEWAEHLT", standSeit: new Date("2024-02-10"), personen: { create: { reihenfolge: 0, vorname: "Ina", name: "X" } } } });
+    const neuvermietung = await db.neuvermietung.create({ data: { wohnungId: b.wohnungA.id, begonnenAm: new Date("2024-02-10"), kaltmieteCent: 1 } });
+    const interessent = await db.interessent.create({ data: { wohnungId: b.wohnungA.id, neuvermietungId: neuvermietung.id, stand: "AUSGEWAEHLT", standSeit: new Date("2024-02-10"), personen: { create: { reihenfolge: 0, vorname: "Ina", name: "X" } } } });
     const interessentLink = await db.interessentLink.create({ data: { wohnungId: b.wohnungA.id, interessentId: interessent.id, phase: "ENTSCHEIDUNG", tokenHash: "8".repeat(64), einstellungen: {}, laeuftAbAm: new Date(Date.now() + 86_400_000) } });
+    const schreiben = await db.interessentSchreiben.create({ data: { interessentId: interessent.id, art: "MIETANGEBOT", dateiname: "m.pdf", groesse: 1, sha256: "7".repeat(64) } });
     const nachweis = await db.interessentUnterlage.create({ data: { interessentId: interessent.id, linkId: interessentLink.id, art: "EINKOMMEN", dateiname: "x.pdf", mimeTyp: "application/pdf", groesse: 1, sha256: "5".repeat(64) } });
     // Paket „schaeden“: auch die eigene Meldung ist über die Dienste der Verwaltung nicht erreichbar
     const schaden = await db.schaden.create({ data: { titel: "X", wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, gemeldetVon: "MIETERBEREICH", gemeldetAm: new Date("2024-02-10") } });
@@ -646,6 +651,23 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loeschePruefdaten", (a) => interessentenLoeschen.loeschePruefdaten(a, interessent.id)],
       ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, interessent.id, 1, { loeschenAb: "2099-01-01" })],
       ["ladeNachweis", (a) => interessentenLoeschen.ladeNachweis(a, interessent.id, nachweis.id)],
+      // Paket „neuvermietung“
+      ["listeNeuvermietungen", (a) => neuvermietungen.listeNeuvermietungen(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
+      ["holeNeuvermietung", (a) => neuvermietungen.holeNeuvermietung(a, neuvermietung.id)],
+      ["neuvermietungAnEinheit", (a) => neuvermietungen.neuvermietungAnEinheit(a, b.wohnungA.id)],
+      ["neuvermietungAmMietverhaeltnis", (a) => neuvermietungen.neuvermietungAmMietverhaeltnis(a, b.mvA.id)],
+      ["beginnVorgaben", (a) => neuvermietungen.beginnVorgaben(a, b.wohnungA.id)],
+      ["beginneNeuvermietung", (a) => neuvermietungen.beginneNeuvermietung(a, b.wohnungA.id, {})],
+      ["aendereAngebot", (a) => neuvermietungen.aendereAngebot(a, neuvermietung.id, 1, { kaltmiete: "1" })],
+      ["schliesseNeuvermietungAb", (a) => neuvermietungen.schliesseNeuvermietungAb(a, neuvermietung.id, 1, {})],
+      ["brichNeuvermietungAb", (a) => neuvermietungen.brichNeuvermietungAb(a, neuvermietung.id, 1)],
+      ["sageOffenenAb", (a) => neuvermietungen.sageOffenenAb(a, neuvermietung.id)],
+      ["holeNebenkostenErmittlung", (a) => neuvermietungErmittlung.holeNebenkostenErmittlung(a, neuvermietung.id)],
+      ["erzeugeMietangebot", (a) => interessentenSchreiben.erzeugeMietangebot(a, interessent.id, {})],
+      ["erzeugeVertragsentwurf", (a) => interessentenSchreiben.erzeugeVertragsentwurf(a, interessent.id)],
+      ["ladeInteressentSchreiben", (a) => interessentenSchreiben.ladeInteressentSchreiben(a, interessent.id, schreiben.id)],
+      ["loescheInteressentSchreiben", (a) => interessentenSchreiben.loescheInteressentSchreiben(a, interessent.id, schreiben.id)],
+      ["vertragsentwurfPdf", (a) => mietvertraege.vertragsentwurfPdf(a, b.wohnungA.id, { beginn: null, kaltmieteCent: 1, nebenkostenVorauszahlungCent: null, kautionCent: null }, [])],
       ["uebernahmeVorgaben", (a) => interessentenUebernahme.uebernahmeVorgaben(a, interessent.id)],
       ["uebernimmAlsMieter", (a) => interessentenUebernahme.uebernimmAlsMieter(a, interessent.id, 1, { beginn: "2099-01-01", kaltmiete: "1", mieter: [{ name: "X" }] })],
       ["holeMieterBank", (a) => mieterBank.holeMieterBank(a, b.mvA.id)],
@@ -925,6 +947,7 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
   "expose-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
   "audit-filter.ts": "reine Filter-/Anzeigefunktionen, Zugriff prüft audit-ansicht.ts",
   "interessenten-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",
+  "neuvermietungen-schemata.ts": "reine Eingabeprüfung (zod) und Filter, kein Datenzugriff",
   "interessenten-filter.ts": "reine Filterfunktionen; Zugriff und Bereich prüft interessenten.ts",
   "interessentenportal.ts": "öffentlicher Weg der Interessenten ohne Akteur (nur mit gültigem Token), eigener Test interessentenportal.db.test.ts",
   "schaeden-schemata.ts": "reine Eingabeprüfung (zod), kein Datenzugriff",

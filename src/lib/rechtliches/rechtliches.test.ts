@@ -238,6 +238,6 @@ describe("Paket „nachzug2“: Oberbegriff „Einheit“ statt „Wohnung“", 
     expect(t).toContain("zum Zustand der gemieteten Einheit bei Übergabe");
     expect(t).toContain("wenn Ihre Mietsache zu ihren Objekten gehört");
     expect(t.replace("(Wohnungen, Häuser, Stellplätze)", "")).not.toMatch(/Wohnung(en)?\b/);
-    expect(RECHTLICHES_FASSUNG).toBe("26.12.2026, Fassung 27");
+    expect(RECHTLICHES_FASSUNG).toBe("26.12.2026, Fassung 28");
   });
 });

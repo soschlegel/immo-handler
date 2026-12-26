@@ -11,7 +11,7 @@ import { INTERESSENT_STAENDE, type InteressentStand } from "@/lib/interessenten/
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
-import type { Akteur } from "@/server/access/regeln";
+import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
@@ -131,7 +131,7 @@ export async function neuvermietungAmMietverhaeltnis(akteur: Akteur, mietverhael
     select: { wohnungId: true, beginn: true, ende: true, _count: { select: { kuendigungen: { where: { status: { not: "ZURUECKGENOMMEN" } } } } } },
   });
   if (!mv || (!mv.ende && mv._count.kuendigungen === 0)) return null;
-  if (akteur.art !== "sitzung" || !(await darfAmOrt(akteur, { wohnungId: mv.wohnungId }, "aendern"))) return null;
+  if (akteur.art !== "sitzung" || !darfSchreiben(akteur) || !(await darfAmOrt(akteur, { wohnungId: mv.wohnungId }, "aendern"))) return null;
   const [spaeter, selbst, offen] = await Promise.all([
     db.mietverhaeltnis.count({ where: { wohnungId: mv.wohnungId, beginn: { gt: mv.beginn } } }),
     db.selbstnutzung.count({ where: { wohnungId: mv.wohnungId, beginn: { gt: mv.beginn } } }),

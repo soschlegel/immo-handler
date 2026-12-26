@@ -2,6 +2,28 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (neuvermietung)
+
+### Neu
+
+- **Neuvermietung:** ein Vorgang je Einheit mit Angebot, Exposé, Besichtigungen, Interessenten und Links. Beginnen an der Einheit, im Exposé oder am endenden Mietverhältnis; mit dem ersten Interessenten beginnt sie von selbst. Unter Mieter › Interessenten stehen jetzt die Neuvermietungen, die Interessenten einzeln unter „Alle Interessenten einzeln“.
+- **Ein Angebot für alles:** Kaltmiete, Nebenkosten, Kaution, frei ab, Haustiere und die Vorgaben für Links stehen einmal in der Neuvermietung. Alle Link-Dialoge, das Exposé und „Als Mieter übernehmen“ sind daraus vorbelegt.
+- **Abschließen:** Die Übernahme als Mieter schließt die Neuvermietung ab und widerruft den offenen Link; von Hand geht es als vermietet oder ohne Vermietung (dann sind alle offenen Interessenten abgesagt). Danach ist der Vorgang nur noch lesbar.
+- **Nebenkosten getrennt:** kalte Nebenkosten, Heizkosten und, falls er über die Nebenkosten läuft, Haushaltsstrom, dazu die Bruttokaltmiete. Vorschlag aus der letzten versendeten Nebenkostenabrechnung mit Rechenweg; Posten lassen sich vor dem Übernehmen umschieben.
+- **Wenn das Amt die Miete übernimmt:** „Mietangebot“ als PDF zum Vorlegen und der Mietvertrag als gekennzeichneter Entwurf ohne Unterschrift, beides ab „will anmieten“ und ohne Mietverhältnis; Schrittfolge am Interessenten, Hinweis im Link-Dialog und im öffentlichen Formular.
+
+### Geändert
+
+- Ein Interessent lässt sich gleich mit Stand und Besichtigungstermin anlegen. Auf seiner Seite ist der zum Stand passende Link hervorgehoben.
+- Miete, Kaution und „frei ab“ sind im Exposé nur noch zu sehen. Vorhandene Werte gehen ins Angebot über; für Einheiten ohne Neuvermietung bleiben sie als Vorschlag.
+- „Offene Links“: Filter und Spalte Neuvermietung.
+- REST und MCP: neu `neuvermietungen` (lesen, Angebot ändern). `exposes` nimmt `kaltmieteCent`, `nebenkostenCent`, `kautionCent` und `freiAb` nicht mehr an, sondern nennt den neuen Weg.
+- Datenschutzerklärung, Fassung 28: Mietangebot und Vertragsentwurf für Interessenten.
+
+### Technisch
+
+- Migration `neuvermietung`, rein ergänzend: `Neuvermietung`, `InteressentSchreiben`, Verweise an `Interessent` und `InteressentLink`, `Interessent.amtZahlt`. Sie überführt vorhandene Interessenten und Links: je Einheit eine Neuvermietung, offen, solange jemand offen ist oder der offene Link gilt. Die vier alten Spalten am Exposé bleiben, werden aber nicht mehr geschrieben.
+
 ## 0.2.95 – 26.12.2026
 
 ### Neu

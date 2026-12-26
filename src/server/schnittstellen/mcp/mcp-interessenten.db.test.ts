@@ -88,6 +88,17 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „interessenten“ (
     expect((await ruf("liste_einladungslinks", { zustand: "falsch" })).isError).toBe(true);
     expect((await liste.POST(anfrage("einladungslinks", key, { method: "POST", body: "{}" }), ctx({ art: "einladungslinks" }))).status).toBeGreaterThanOrEqual(403);
 
+    // Neuvermietung: Angebot lesen und ändern, Interessenten nur als Zahl
+    const nvs = await ruf("liste_neuvermietungen", { wohnung: w1.id });
+    const nv = nvs.structuredContent!.daten!.eintraege![0];
+    expect(nv).toMatchObject({ zustand: "OFFEN", anfragen: 2, interessentenJeStand: { ANFRAGE: 1, WILL_ANMIETEN: 1 } });
+    const neu = await ruf("update_neuvermietung", { id: nv.id, base_version: nv.version, kaltmieteCent: 60000, kalteNebenkostenCent: 12000, heizkostenCent: 8000 });
+    expect(neu.structuredContent!.daten).toMatchObject({ bruttokaltmieteCent: 72000, heizkostenCent: 8000 });
+    expect((await ruf("update_neuvermietung", { id: nv.id, base_version: nv.version, kaltmieteCent: 1 })).content[0].text).toContain("409");
+    for (const args of [{ abschluss: "VERMIETET" }, { kaltmieteCent: -1 }]) expect((await ruf("update_neuvermietung", { id: nv.id, base_version: 1, ...args })).isError).toBe(true);
+    const eine = await ruf("get_neuvermietung", { id: nv.id });
+    for (const x of [JSON.stringify(nvs), JSON.stringify(eine)]) expect(x).not.toMatch(/Mara|Muster|Olga/);
+
     // REST: kein Anlegen, kein Löschen, kein Weg zu den Nachweisen
     expect((await liste.POST(anfrage("interessenten", key, { method: "POST", body: JSON.stringify({ wohnungId: w1.id }) }), ctx({ art: "interessenten" }))).status).toBe(403);
     expect((await einzel.GET(anfrage(`interessenten/${id}`, key), ctx({ art: "interessenten", id }))).status).toBe(200);

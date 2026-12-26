@@ -11,6 +11,7 @@ import { lesePdf, riesenPng, testPng } from "@/server/pdf/test-hilfe";
 import { aendereDokument, legeDokumentAn } from "./dokumente";
 import { aendereEnergieausweis, legeEnergieausweisAn, loescheEnergieausweis, MELDUNG_NUR_HAUS } from "./energieausweise";
 import { entferneExposeDatei, erzeugeExposePdf, holeExpose, fuegeExposeDateiHinzu, speichereExpose } from "./expose";
+import { beginneNeuvermietung } from "./neuvermietungen";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { admin, adminKey, editor, hatTestDatenbank, mieterEingabe, mitLeererDatenbank, viewer } from "./test-hilfe";
 import { legeHausAn, legeWohnobjektAn } from "./wohnobjekte";
@@ -77,12 +78,13 @@ describe.skipIf(!hatTestDatenbank)("Paket „Exposé“ (Datenbank)", () => {
     await legeMietverhaeltnisAn(editor, w.id, { beginn: "2020-01-01", ende: "2026-11-30", kaltmiete: "780", nebenkostenVorauszahlung: "190", kaution: "2340", mieter: mieterEingabe });
     await db.vermieterangaben.create({ data: { name: "Vera Vermieter", anschrift: "Am Markt 1, 12345 Musterstadt", email: "vera@example.com", telefon: "0123 456" } });
     const x = await holeExpose(viewer, w.id);
-    expect(x.vorschlaege).toMatchObject({ kaltmieteCent: 78000, nebenkostenCent: 19000, kautionCent: 234000, kontaktName: "Vera Vermieter" });
+    expect(x.vorschlaege).toMatchObject({ kontaktName: "Vera Vermieter" });
+    expect(x.angebot).toMatchObject({ quelle: "vorschlag", kaltmieteCent: 78000, nebenkostenCent: 19000, kautionCent: 234000 });
     expect(x.vorschlaege.ueberschrift).toBe("2,5-Zimmer-Wohnung zur Miete in Musterstadt");
     expect(JSON.stringify(x)).not.toContain("Erika");
 
-    const e1 = await speichereExpose(editor, w.id, 0, { ueberschrift: "Helle Wohnung", merkmale: "BALKON,KELLER", freieMerkmale: "Dachboden\nKamin", kaltmiete: "800" });
-    expect(e1).toMatchObject({ merkmale: ["BALKON", "KELLER"], freieMerkmale: ["Dachboden", "Kamin"], kaltmieteCent: 80000, version: 1 });
+    const e1 = await speichereExpose(editor, w.id, 0, { ueberschrift: "Helle Wohnung", merkmale: "BALKON,KELLER", freieMerkmale: "Dachboden\nKamin" });
+    expect(e1).toMatchObject({ merkmale: ["BALKON", "KELLER"], freieMerkmale: ["Dachboden", "Kamin"], version: 1 });
     const e2 = await speichereExpose(adminKey, w.id, 1, { beschreibung: "Text" });
     expect(e2).toMatchObject({ ueberschrift: "Helle Wohnung", beschreibung: "Text", version: 2 });
     await expect(speichereExpose(editor, w.id, 1, { beschreibung: "alt" })).rejects.toBeInstanceOf(KonfliktFehler);
@@ -124,7 +126,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „Exposé“ (Datenbank)", () => {
 
   it("Exposé als PDF: nur Web-Sitzung ab EDITOR, als Dokument EXPOSE an der Einheit, nicht für Mieter, ohne Mieterdaten", async () => {
     const { objekt, w } = await wohnung();
-    await legeMietverhaeltnisAn(editor, w.id, { beginn: "2020-01-01", ende: "2026-11-30", kaltmiete: "780", mieter: mieterEingabe });
+    await legeMietverhaeltnisAn(editor, w.id, { beginn: "2020-01-01", ende: "2026-11-30", kaltmiete: "780", nebenkostenVorauszahlung: "190", mieter: mieterEingabe });
     for (let i = 1; i <= 7; i++) await fuegeExposeDateiHinzu(editor, w.id, "FOTO", png(i), `Raum ${i}`);
     const gr = await fuegeExposeDateiHinzu(editor, w.id, "GRUNDRISS", { name: "grundriss.png", inhalt: new Uint8Array(testPng(300, 200, [250, 250, 250])) });
     await speichereExpose(editor, w.id, 0, {
@@ -133,8 +135,8 @@ describe.skipIf(!hatTestDatenbank)("Paket „Exposé“ (Datenbank)", () => {
       merkmale: ["BALKON", "EINBAUKUECHE"],
       rundgangUrl: "https://rundgang.example.com/whg-3",
       grundrissId: gr.id,
-      freiAb: "2027-01-01",
     });
+    await beginneNeuvermietung(editor, w.id, { heizkosten: "60", freiAb: "2099-01-01" });
     await legeEnergieausweisAn(editor, { wohnobjektId: objekt.id, art: "VERBRAUCH", kennwert: "112,5", energietraeger: "Gas", baujahr: "1994", effizienzklasse: "D" });
 
     await expect(erzeugeExposePdf(adminKey, w.id)).rejects.toBeInstanceOf(VerbotenFehler);
@@ -147,7 +149,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „Exposé“ (Datenbank)", () => {
     const pdf = await lesePdf(await leseAbgelegteDatei(dok.sha256));
     const text = normal(pdf.text);
     expect(pdf.titel).toBe("Exposé – Helle 2,5-Zimmer-Wohnung mit Balkon");
-    for (const t of ["Eckdaten", "65,5 m²", "780,00 € monatlich", "Einbauküche", "Fotos", "Raum 7", "Grundriss", "Energieverbrauchsausweis", "112,5 kWh/(m²·a)", "Virtueller Rundgang", "https://rundgang.example.com/whg-3", "01.01.2027"]) {
+    for (const t of ["Eckdaten", "65,5 m²", "780,00 € monatlich", "davon Heizkosten 60,00 €", "Einbauküche", "Fotos", "Raum 7", "Grundriss", "Energieverbrauchsausweis", "112,5 kWh/(m²·a)", "Virtueller Rundgang", "https://rundgang.example.com/whg-3", "01.01.2099"]) {
       expect(text).toContain(t);
     }
     expect(text).not.toContain("Erika");

@@ -126,6 +126,8 @@ const LESEN = [
   "get_interessent",
   "liste_einladungslinks",
   "get_einladungslink",
+  "liste_neuvermietungen",
+  "get_neuvermietung",
 ].sort();
 const SCHREIBEN = [
   "hausverwaltung",
@@ -168,6 +170,7 @@ const SCHREIBEN = [
     "update_dokument",
     // Paket „interessenten“: nur Stand und Notiz (kein create_)
     "update_interessent",
+    "update_neuvermietung",
     // Paket „MCP-Upload“: Eingang lesen und zuordnen, hochladen (nur mit Schreib-Key).
     "liste_eingang",
     "get_eingang",

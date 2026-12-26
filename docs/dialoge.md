@@ -13,6 +13,7 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Mietverhältnis anlegen | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Einheit (Überblick, Vermietung) | 10 + 5 je Mieter (mit Anrede) + Mietkonto-Rückfrage | `/mietverhaeltnisse/neu?wohnung=…` | umgestellt |
 | Mietverhältnis bearbeiten | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Mietverhältnis | 10 + 5 je Mieter (mit Anrede) | `/mietverhaeltnisse/[id]/bearbeiten` | umgestellt |
 | Interessent anlegen, bearbeiten (Paket „interessenten“) | `interessenten/interessent-formular.tsx`, Personen in `interessenten/personen-felder.tsx` | Einheit, Interessent | 3–8 + 6–7 je Person | `/interessenten/neu?wohnung=…`, `/interessenten/[id]/bearbeiten` | neu |
+| Nebenkosten aus der letzten Abrechnung ermitteln (Paket „neuvermietung“) | `neuvermietung/ermittlung-formular.tsx`, Rechenweg in `neuvermietung/ermittlung-ansicht.tsx` | Neuvermietung | 3 + 1 je Posten | `/neuvermietungen/[id]/ermittlung` | neu |
 | Als Mieter übernehmen (Prüfmaske) | `formular/mietverhaeltnis-formular.tsx`, `app/interessenten/[id]/uebernehmen/page.tsx`, Nachweise in `interessenten/nachweise-uebernehmen.tsx` | Interessent | 13 + 7 je Mieter + 1–2 je Nachweis | `/interessenten/[id]/uebernehmen` | neu |
 | Öffentliche Formulare für Interessenten (ohne Anmeldung) | `interessenten/oeffentliches-formular.tsx`, `interessenten/nachweise-formular.tsx`, PIN-Abfrage `interessenten/pin-formular.tsx` | `/angaben/[token]` | je Zeitpunkt | eigene Seite | neu |
 | Wohnobjekt anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 10 | `/wohnobjekte/neu` | umgestellt |
@@ -88,7 +89,9 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Stand und Notiz zum Interessenten (Paket „interessenten“) | `app/interessenten/[id]/page.tsx`, Felder `interessenten/felder.ts` | Interessent | 4 (`mindestens`) | `interessentenstand-neu` | neu |
 | Link für Interessenten erzeugen (je Zeitpunkt; danach Popup mit Link und PIN zum Kopieren) | `interessenten/link-dialog.tsx`, `interessenten/links-karte.tsx` | Interessent, Offene Links (Verweis) | 7–10 | `interessentenlink-besichtigung-neu`, `interessentenlink-anmietung-neu`, `interessentenlink-entscheidung-neu` | neu |
-| Offenen Link einer Einheit erzeugen | `interessenten/link-dialog.tsx`, `interessenten/interessenten-am-ort.tsx` | Einheit | 6 | `offenerlink-neu` | neu |
+| Neuvermietung beginnen (Paket „neuvermietung“) | `neuvermietung/beginnen-dialog.tsx`, Felder `neuvermietung/felder.ts` | Einheit, Exposé, endendes Mietverhältnis | 6 | `neuvermietung-neu` | neu |
+| Angebot der Neuvermietung ändern | `neuvermietung/angebot-karte.tsx`, Felder `neuvermietung/felder.ts` | Neuvermietung | 13 | `angebot` | neu |
+| Offenen Link einer Einheit erzeugen | `interessenten/link-dialog.tsx`, `interessenten/offener-link.tsx` | Neuvermietung | 6 | `offenerlink-neu` | neu |
 | Wohnungsgeberbestätigung und Bestätigung des Auszugs erzeugen | `wohnungsgeber/wohnungsgeber-karte.tsx` | Mietverhältnis | 6, 3 | `wohnungsgeber-neu`, `auszugsbestaetigung-neu` | neu |
 | Angaben des Betreibers | `einstellungen/vermieter-abschnitt.tsx` | Einstellungen | 9 | `betreiber-neu`, `betreiber:<id>` | umgestellt |
 | KI-Endpunkt anlegen, bearbeiten | `einstellungen/ki-endpunkte.tsx` | `einstellungen/ki-abschnitt.tsx`, `app/einstellungen/automatik/page.tsx` | 7 | `ki-endpunkt-neu`, `ki-endpunkt:<id>` | umgestellt |
@@ -119,6 +122,8 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Kontakt: Objekt zuordnen, Freigabe für Mieter je Objekt, Zuordnung entfernen (Paket „kontakte“) | `kontakte/objekte-karte.tsx`, `kontakte/kontakt-liste.tsx` | 0–2 |
 | Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
 | Schaden: Buchung bzw. Dokument verknüpfen, Herkunft einer Einnahme („Woher?“), Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
+| Neuvermietung: als vermietet abschließen (1 Feld), ohne Vermietung beenden, Übrigen absagen (Paket „neuvermietung“) | `app/neuvermietungen/[id]/page.tsx` | Neuvermietung | 0–1 | – | neu |
+| Mietangebot erzeugen (1 Feld), Vertragsentwurf erzeugen, löschen (Paket „neuvermietung“) | `interessenten/schreiben-karte.tsx` | Interessent | 0–1 | – | neu |
 | Interessent: Link widerrufen, Frist zum Löschen ändern, Prüfangaben oder Interessent löschen, Übrigen absagen (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/links-karte.tsx`, `interessenten/interessenten-am-ort.tsx`, `app/interessenten/[id]/page.tsx` | 0–1 |
 | Einladungslink: Widerrufen, Entsperren, Neue PIN (danach Popup mit der PIN); Übersicht „Offene Links“ (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/link-dialog.tsx`, `interessenten/linkliste.tsx` | 0 |
 | Wohnungsgeberbestätigung: Ausstellung festhalten; Bankverbindung des Mieters | `wohnungsgeber/wohnungsgeber-karte.tsx`, `wohnungsgeber/mieter-bank-karte.tsx` | 3, 2 |
