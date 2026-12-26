@@ -25,6 +25,10 @@ import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
+import * as mailEinstellung from "./mail-einstellung";
+import * as mailEntwuerfe from "./mail-entwuerfe";
+import * as mailListen from "./mail-listen";
+import * as mailVersand from "./mail-versand";
 import * as kuendigungen from "./kuendigungen";
 import * as kuendigungAblauf from "./kuendigung-ablauf";
 import * as auszugAufgaben from "./auszug-aufgaben";
@@ -149,7 +153,7 @@ type Aufruf = [string, (a: Akteur) => Promise<unknown>];
 
 /** Schreibende Dienstfunktionen (am Namen erkannt): Betrachter und READ-Keys müssen hier abgelehnt werden. */
 const SCHREIBEND =
-  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm|fuehre|loeseKontakt)/;
+  /^(lege|aendere|loesche|setze|beende|uebernimm|ordne|verwerfe|schliesse|fuege|entferne|erzeuge|kopiere|sperre|entsperre|widerrufe|trenne|stosse|schalte|teste|sende|ladeEin|starte|speichere|bestaetige|rufe|erfasse|erstelle|aktualisiere|buche|importiere|verknuepfe|uebergehe|nimm|fuehre|loeseKontakt|entwirf|haenge|klaere)/;
 
 // Eigenes Zeitlimit: Diese Tests rufen jeden Dienst der App auf und wachsen mit jedem Paket; unter Last reichten die
 // allgemeinen 5 Sekunden nicht mehr (Fehlschlag am 23.12.2026 nur durch das Zeitlimit).
@@ -240,6 +244,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     const nachweis = await db.interessentUnterlage.create({ data: { interessentId: interessent.id, linkId: interessentLink.id, art: "EINKOMMEN", dateiname: "x.pdf", mimeTyp: "application/pdf", groesse: 1, sha256: "5".repeat(64) } });
     // Paket „schaeden“: auch die eigene Meldung ist über die Dienste der Verwaltung nicht erreichbar
     const schaden = await db.schaden.create({ data: { titel: "X", wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, gemeldetVon: "MIETERBEREICH", gemeldetAm: new Date("2024-02-10") } });
+    const mail = await db.ausgehendeMail.create({ data: { art: "AUFTRAG", schadenId: schaden.id, an: ["a@example.com"], betreff: "x", text: "x" } });
     const schadenFoto = await db.schadenFoto.create({ data: { schadenId: schaden.id, vomMieter: true, dateiname: "foto-1.jpg", mimeTyp: "image/jpeg", groesse: 1, sha256: "7".repeat(64), reihenfolge: 1 } });
     const ms = await db.mahnschreiben.create({ data: { mietverhaeltnisId: b.mvA.id, art: "ERINNERUNG", datum: new Date("2024-02-10"), fristBis: new Date("2024-02-20"), rueckstandCent: 100 } });
     const { akteur: m } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
@@ -436,6 +441,28 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "unbekannt", 1, { muster: "x@example.com" })],
       ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "unbekannt")],
       ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
+      // Paket „mailversand“
+      ["beginneGmailVerbindung", (a) => gmailVerbindung.beginneGmailVerbindung(a, "http://localhost", true)],
+      ["holeMailEinstellung", (a) => mailEinstellung.holeMailEinstellung(a)],
+      ["setzeMailEinstellung", (a) => mailEinstellung.setzeMailEinstellung(a, 1, { weg: "" })],
+      ["holeMailBereit", (a) => mailEinstellung.holeMailBereit(a)],
+      ["entwirfSchreibenMail", (a) => mailEntwuerfe.entwirfSchreibenMail(a, exFoto.id)],
+      ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, schaden.id, { beschreibung: "x" })],
+      ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, "x")],
+      ["aendereMailEntwurf", (a) => mailEntwuerfe.aendereMailEntwurf(a, mail.id, 1, { an: "a@example.com", betreff: "x", text: "x" })],
+      ["haengeMailDokumentAn", (a) => mailEntwuerfe.haengeMailDokumentAn(a, mail.id, 1, exFoto.id)],
+      ["entferneMailAnhang", (a) => mailEntwuerfe.entferneMailAnhang(a, mail.id, 1, "x")],
+      ["loescheMail", (a) => mailEntwuerfe.loescheMail(a, mail.id)],
+      ["kopiereMailAlsEntwurf", (a) => mailEntwuerfe.kopiereMailAlsEntwurf(a, mail.id)],
+      ["listeMails", (a) => mailListen.listeMails(a)],
+      ["holeMail", (a) => mailListen.holeMail(a, mail.id)],
+      ["holeZitatQuelle", (a) => mailListen.holeZitatQuelle(a, mail.id)],
+      ["versandVermerke", (a) => mailListen.versandVermerke(a, [exFoto.id])],
+      ["mailbareSchreiben", (a) => mailListen.mailbareSchreiben(a, [exFoto.id])],
+      ["holeMailStand", (a) => mailListen.holeMailStand(a, [exFoto.id])],
+      ["sendeMail", (a) => mailVersand.sendeMail(a, mail.id, 1)],
+      ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a)],
+      ["klaereMail", (a) => mailVersand.klaereMail(a, mail.id, 1, true)],
       ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "unbekannt")],
       ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "unbekannt", 1, "12")],
       ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "unbekannt")],
@@ -994,6 +1021,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "emails.ts:emailBedingung": "reine Filterfunktion",
   "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (bereits geprüft)",
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
+  "gmail-verbindung.ts:istSendenZweck": "liest nur den Zweck aus dem eigenen OAuth-Cookie",
   "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",

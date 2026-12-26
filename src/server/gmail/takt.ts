@@ -3,13 +3,13 @@
 //
 // Grenzen laut Gmail-API-Dokumentation („Usage limits“, nachgesehen am 20.12.2026): 6.000 Quota-Einheiten je
 // Minute je Nutzer und Projekt. Kosten: users.getProfile 1, messages.list 5, messages.get 20 (60 bei format=full),
-// messages.attachments.get 20. Wir nutzen höchstens die Hälfte (3.000 Einheiten je Minute = 20 ms je Einheit),
+// messages.attachments.get 20, messages.send 100 (nachgesehen am 26.12.2026). Wir nutzen höchstens die Hälfte (3.000 Einheiten je Minute = 20 ms je Einheit),
 // weil Gmail andere Clients desselben Projekts mitzählt und die Grenze gleitend misst.
 
 import { GoogleNichtErreichbarFehler } from "./http";
 
 /** Quota-Einheiten je Aufruf (siehe oben). */
-export const GMAIL_KOSTEN = { profil: 1, liste: 5, nachricht: 60, anhang: 20 } as const;
+export const GMAIL_KOSTEN = { profil: 1, liste: 5, nachricht: 60, anhang: 20, senden: 100 } as const;
 
 export interface GmailTakt {
   jetzt: () => number;

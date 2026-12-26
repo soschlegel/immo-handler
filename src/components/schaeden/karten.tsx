@@ -18,6 +18,7 @@ import { KOSTENTRAEGER_TEXT, VERSICHERUNG_STATUS_TEXT } from "@/lib/schaeden/art
 import { istMietermeldung, terminText, type SchadenKosten } from "@/lib/schaeden/regeln";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
 import { AuftragDialog } from "./auftrag-dialog";
+import { AuftragMailDialog } from "./auftrag-mail-dialog";
 import { KOSTENTRAEGER_FELDER, TERMIN_FELDER, versicherungFelder, vorgangFelder, vorgangWerte, type HandwerkerWahl } from "./felder";
 
 type Auswahl = {
@@ -26,7 +27,7 @@ type Auswahl = {
 } | null;
 const versteckt = (s: SchadenAnsicht) => ({ id: s.id, baseVersion: String(s.version) });
 
-export function VorgangKarte({ s, auswahl, mensch, rechnungAn }: { s: SchadenAnsicht; auswahl: Auswahl; mensch: boolean; rechnungAn: string }) {
+export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s: SchadenAnsicht; auswahl: Auswahl; mensch: boolean; rechnungAn: string; /** Paket „mailversand“ */ mailBereit: boolean }) {
   const k = s.kontakt;
   const telefon = k?.telefon || k?.mobil;
   return (
@@ -61,6 +62,15 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn }: { s: SchadenAns
               />
             ) : (
               <p className="text-xs text-gedaempft">Mit einem Handwerker lässt sich hier ein Auftrag schreiben, mit einem Termin auch die Ankündigung an den Mieter.</p>
+            )}
+            {k && mailBereit && (
+              <AuftragMailDialog
+                schadenId={s.id}
+                fotoIds={s.fotos.map((f) => f.id)}
+                mitMieter={s.mietverhaeltnisId !== null}
+                an={k.email}
+                werte={{ beschreibung: s.beschreibung || s.titel, wunschtermin: terminText(s), angebot: "nein", mieterNennen: "nein" }}
+              />
             )}
             {k && s.mietverhaeltnisId && s.terminAm && (
               <FormularDialog

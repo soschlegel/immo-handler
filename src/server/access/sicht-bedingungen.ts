@@ -129,6 +129,21 @@ export function emailBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.Emai
   return { OR: [...vierOrte(s.bereich, recht), ...eigenePost(s, recht)] };
 }
 
+/**
+ * Ausgehende E-Mails (Paket „mailversand“): wie ihr Bezug – Mietverhältnis, Schaden bzw. beantwortete E-Mail. Testnachrichten und Mails, deren
+ * Bezug gelöscht ist, sehen nur Personen mit uneingeschränkter Sicht.
+ */
+export function ausgehendeMailBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.AusgehendeMailWhereInput | undefined {
+  if (!s.bereich) return undefined;
+  return {
+    OR: [
+      { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } },
+      { schaden: objektOderWohnungBedingung(s, recht) },
+      { email: emailBedingung(s, recht) },
+    ],
+  };
+}
+
 /** Dokumente: an einem Ort des Bereichs, oder ohne Ort an einer eigenen, nicht zugeordneten E-Mail. */
 export function dokumentBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.DokumentWhereInput | undefined {
   if (!s.bereich) return undefined;

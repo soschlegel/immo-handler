@@ -44,5 +44,14 @@ export const unterlagenDokumentWahl = (wohnobjektId: string): Wo => {
   return { kategorie: { not: "FOTO" }, OR: [w, { wohnung: w }, { mietverhaeltnis: { wohnung: w } }, { abrechnung: { wohnung: w } }] };
 };
 
+/**
+ * Anhang einer ausgehenden E-Mail (Paket „mailversand“): am Schreiben an die Mieter nur, was zu ihrem Mietverhältnis gehört; an einer Antwort
+ * alles mit einem Ort. Ein Auftrag trägt nur Fotos des Schadens (null). Geschützte Dokumente nie.
+ */
+export function mailDokumentWahl(m: { art: string; mietverhaeltnisId: string | null }): Wo | null {
+  if (m.art === "SCHREIBEN" && m.mietverhaeltnisId) return { geschuetzt: false, OR: [{ mietverhaeltnisId: m.mietverhaeltnisId }, { abrechnung: { mietverhaeltnisId: m.mietverhaeltnisId } }] };
+  return m.art === "ANTWORT" ? { AND: [{ geschuetzt: false }, MIT_ORT] } : null;
+}
+
 /** Irgendein Ort (Anhänge ohne Zuordnung sind keine Belege). */
 export const MIT_ORT: Wo = { OR: [{ wohnobjektId: { not: null } }, { wohnungId: { not: null } }, { mietverhaeltnisId: { not: null } }, { abrechnungId: { not: null } }] };

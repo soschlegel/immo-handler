@@ -137,6 +137,7 @@ export async function speichereNachricht(
             datum: n.datum,
             text: n.text,
             messageId: n.messageId,
+            referenzen: n.referenzen,
             wohnobjektId: zuordnung.wohnobjektId,
             wohnungId: zuordnung.wohnungId,
             mietverhaeltnisId: zuordnung.mietverhaeltnisId,

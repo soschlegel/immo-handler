@@ -28,6 +28,9 @@ import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import { finanzOrtFelder, finanzOrtVon } from "@/server/dienste/finanz-ort";
 import { holeSchaden } from "@/server/dienste/schaeden";
 import { holeSchadenBezuege, schadenAuswahl } from "@/server/dienste/schaeden-bezuege";
+import { MailListe } from "@/components/mail/mail-liste";
+import { holeMailBereit } from "@/server/dienste/mail-einstellung";
+import { listeMails } from "@/server/dienste/mail-listen";
 import { schadenSchreibenVorgaben } from "@/server/dienste/schaeden-schreiben";
 import { aendereSchadenAktion, entferneSchadenFotoAktion, fuegeSchadenFotosHinzuAktion, loescheSchadenAktion, trageVerlaufEinAktion } from "../aktionen";
 
@@ -48,6 +51,8 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
     rechte.schreiben ? finanzAuswahl(akteur, ort) : null,
     rechte.schreiben && mensch && s.kontakt ? schadenSchreibenVorgaben(akteur, s.id) : { rechnungAn: "" },
   ]);
+  // Paket „mailversand“
+  const [bereit, mails] = await Promise.all([holeMailBereit(akteur), listeMails(akteur, { schadenId: s.id, proSeite: 20 })]);
   const vomMieter = istMietermeldung(s);
   const versteckt = { id: s.id, baseVersion: String(s.version) };
   const buchungOpt = finanzen && buchungsOptionen(finanzen);
@@ -149,9 +154,10 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
             <DokumenteKarte s={s} bezuege={bezuege} auswahl={auswahl} />
             <AufgabenKarte s={s} bezuege={bezuege} optionen={aufgaben && aufgabenOptionen(aufgaben)} ort={ortWert} />
           </div>
+          <MailListe mails={mails.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${mails.gesamt})`} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          <VorgangKarte s={s} auswahl={auswahl} mensch={mensch} rechnungAn={vorgaben.rechnungAn} />
+          <VorgangKarte s={s} auswahl={auswahl} mensch={mensch} rechnungAn={vorgaben.rechnungAn} mailBereit={bereit.darfSenden} />
           <KostentraegerKarte s={s} schreiben={rechte.schreiben} optionen={buchungOpt} ort={ortWert} />
           <VersicherungKarte s={s} auswahl={auswahl} optionen={buchungOpt} ort={ortWert} kosten={bezuege.kosten} />
         </div>

@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { verlangeAkteur } from "@/server/access/akteur";
 import { mitFehlerbehandlung } from "@/server/access/antwort";
 import { VerbotenFehler } from "@/server/access/fehler";
-import { starteGmailVerbindung } from "@/server/dienste/gmail-verbindung";
+import { beginneGmailVerbindung } from "@/server/dienste/gmail-verbindung";
 import { appBasis, vomEigenenUrsprung } from "@/server/gmail/basis";
 import { OAUTH_COOKIE, OAUTH_COOKIE_PFAD, OAUTH_DAUER_MS } from "@/server/gmail/oauth";
 
@@ -13,7 +13,9 @@ export const POST = mitFehlerbehandlung(async (request: Request) => {
   const akteur = await verlangeAkteur();
   if (!vomEigenenUrsprung(request)) throw new VerbotenFehler("Anfrage von fremder Seite.");
   const basis = appBasis(request);
-  const { url, cookie } = starteGmailVerbindung(akteur, basis);
+  // „Senden erlauben“ schickt `senden=ja` mit; der gewöhnliche Knopf schickt keine Felder.
+  const senden = (request.headers.get("content-type") ?? "").includes("form") && (await request.formData()).get("senden") === "ja";
+  const { url, cookie } = await beginneGmailVerbindung(akteur, basis, senden);
   const antwort = NextResponse.redirect(url, 303);
   antwort.cookies.set(OAUTH_COOKIE, cookie, {
     httpOnly: true,

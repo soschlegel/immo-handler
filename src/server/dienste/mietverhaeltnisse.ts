@@ -302,11 +302,14 @@ export async function setzeMietendeInTx(
 export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
   await verlangeZusatzrecht(akteur, { mietverhaeltnisId: id }, UNBEKANNT);
   return db.$transaction(async (tx) => {
+    // Nie gesendete Entwürfe halten das Mietverhältnis nicht fest; scheitert das Löschen, bleiben auch sie.
+    await tx.ausgehendeMail.deleteMany({ where: { mietverhaeltnisId: id, status: "ENTWURF" } });
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id },
       include: {
         _count: {
           select: {
+            mails: true,
             abrechnungen: true,
             dokumente: true,
             emails: true,
@@ -334,6 +337,7 @@ export async function loescheMietverhaeltnis(akteur: Akteur, id: string) {
       [mv._count.abrechnungen, "Abrechnung", "Abrechnungen"],
       [mv._count.dokumente, "Dokument", "Dokumente"],
       [mv._count.emails, "E-Mail", "E-Mails"],
+      [mv._count.mails, "gesendete E-Mail", "gesendete E-Mails"],
       [mv._count.emailRegeln, "E-Mail-Regel", "E-Mail-Regeln"],
       [mv._count.kontakte, "Kontakt", "Kontakte"],
       [mv._count.buchungen, "Buchung", "Buchungen"],

@@ -61,7 +61,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
     <>
       <Seitenkopf
         titel="Postfach"
-        beschreibung="E-Mails hinterlegter Adressen aus Gmail (nur gelesen): zuordnen, Regeln, Anhänge."
+        beschreibung="E-Mails hinterlegter Adressen aus Gmail: zuordnen, beantworten, Regeln, Anhänge."
         aktionen={
           <>
             {darfVerwalten(akteur) && (

@@ -56,6 +56,13 @@ const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: string 
     ton: "fehler",
     text: "Google hat den Code nicht angenommen (abgelaufen oder schon benutzt). Bitte erneut „Gmail verbinden“ wählen. Bleibt es dabei, AUTH_GOOGLE_SECRET und die Weiterleitungs-URI „{callback}“ in der Google Cloud Console prüfen.",
   },
+  // Paket „mailversand“: „Senden erlauben“
+  "senden-erlaubt": { ton: "hinweis", text: "Google erlaubt der App jetzt das Senden aus diesem Postfach. Bitte unten „Gmail“ als Versandweg wählen." },
+  "senden-fehlt": {
+    ton: "fehler",
+    text: "Das Senden wurde nicht erlaubt; der Lesezugriff bleibt wie bisher. Bitte erneut „Senden erlauben“ wählen und bei Google das Häkchen bei „E-Mails senden“ setzen.",
+  },
+  "anderes-konto": { ton: "fehler", text: "Bei Google wurde ein anderes Konto gewählt als das verbundene Postfach. Es hat sich nichts geändert. Bitte erneut „Senden erlauben“ und das verbundene Postfach wählen." },
   google: { ton: "fehler", text: "Google hat das Verbinden abgelehnt. Einzelheiten stehen im Server-Log." },
   erreichbar: { ton: "fehler", text: "Google war nicht erreichbar. Bitte später erneut versuchen." },
   verboten: { ton: "fehler", text: "Nur Administratoren dürfen Gmail verbinden." },
@@ -107,7 +114,7 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
             {v.neuVerbindenNoetig ? <Abzeichen ton="fehler">neu verbinden nötig</Abzeichen> : <Abzeichen ton="erfolg">verbunden</Abzeichen>}
             {v.abrufGeplant && !v.neuVerbindenNoetig && <Abzeichen ton="akzent">Abruf geplant</Abzeichen>}
           </div>
-          <div className="mt-0.5 text-sm text-gedaempft">verbunden von {v.nutzer} · nur lesend</div>
+          <div className="mt-0.5 text-sm text-gedaempft">verbunden von {v.nutzer} · {v.sendenErlaubt ? "lesen und senden" : "nur lesend"}</div>
         </div>
         <div className="flex flex-wrap items-start gap-1">
           {v.neuVerbindenNoetig && v.eigene && <VerbindenKnopf text="Neu verbinden" primaer />}
@@ -171,6 +178,12 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
       </dl>
     </li>
   );
+}
+
+/** Fester Text zum Ergebnis des Verbindens; unbekannte Kennungen zeigen nichts. */
+export function GmailMeldung({ meldung, callback }: { meldung: string | null; callback: string }) {
+  const m = meldung && Object.hasOwn(GMAIL_MELDUNGEN, meldung) ? GMAIL_MELDUNGEN[meldung] : null;
+  return m && <Meldung ton={m.ton}>{m.text.replaceAll("{callback}", callback)}</Meldung>;
 }
 
 /**

@@ -10,17 +10,16 @@ import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { ANGEBOT_TITEL, AUFTRAG_TITEL, AUFTRAG_VORLAGE, baueAuftrag, baueTerminankuendigung, KOSTEN_ARTEN, TERMIN_TITEL, TERMIN_VORLAGE } from "@/lib/schaeden/schreiben";
 import { MAX_BESCHREIBUNG, MAX_TITEL } from "@/lib/schaeden/arten";
-import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { EingabeFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { betreiberAngaben, eigentumDesObjekts, vermieterAus, vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { plaetze } from "@/server/last/plaetze";
 import { bildFuerPdf, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { briefAlsPdf, briefSatz, setzeBrief } from "@/server/pdf/brief";
+import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
 import { leseAbgelegteDatei } from "@/server/speicher";
 import { mitAbgelegterDatei } from "./beleg-buchung";
 import { erzeugeDokument, pruefeNeuesDokument } from "./dokumente";
@@ -43,24 +42,9 @@ async function lade(akteur: Akteur, id: string) {
   return x;
 }
 
-/** Vermieter, Name und Anschrift des Orts (Einheit mit eigener Anschrift, sonst Objekt). */
-async function ortDaten(x: { wohnobjektId: string | null; wohnungId: string | null }) {
-  if (x.wohnungId) {
-    const w = await db.wohnung.findUniqueOrThrow({
-      where: { id: x.wohnungId },
-      select: { bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { name: true, strasse: true, plz: true, ort: true } } },
-    });
-    return { ortName: `${w.wohnobjekt.name} · ${w.bezeichnung}`, anschrift: mietsacheAnschrift(w, w.wohnobjekt), vermieter: (await vermieterDerEinheit(db, x.wohnungId)).vermieter };
-  }
-  const id = x.wohnobjektId!;
-  const o = await db.wohnobjekt.findUniqueOrThrow({ where: { id }, select: { name: true, strasse: true, plz: true, ort: true } });
-  const { anteile } = await eigentumDesObjekts(db, id);
-  return { ortName: o.name, anschrift: { strasse: o.strasse, plz: o.plz, ort: o.ort }, vermieter: vermieterAus(anteile, anteile.length > 0 ? null : await betreiberAngaben(db)).vermieter };
-}
-
 /** Vorbelegung der Dialoge: Rechnungsanschrift (Vermieter). */
 export async function schadenSchreibenVorgaben(akteur: Akteur, id: string) {
-  const v = (await ortDaten(await lade(akteur, id))).vermieter;
+  const v = (await schadenOrtDaten(await lade(akteur, id))).vermieter;
   return { rechnungAn: v.length ? [v.map((y) => y.name).join(", "), v[0].anschrift].filter(Boolean).join("\n") : "" };
 }
 
@@ -105,7 +89,7 @@ export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, einga
   if (!x.kontakt) throw new RegelFehler(MELDUNG_OHNE_HANDWERKER);
   const datum = d.datum ?? heute();
   const k = await db.kontakt.findUniqueOrThrow({ where: { id: x.kontakt.id }, select: { name: true, firma: true, anschrift: true } });
-  const o = await ortDaten(x);
+  const o = await schadenOrtDaten(x);
   // Name und Telefon des Mieters nur mit ausdrücklichem Haken; ohne ihn werden sie gar nicht erst geladen.
   const vorOrt =
     d.mieterNennen && x.mietverhaeltnisId

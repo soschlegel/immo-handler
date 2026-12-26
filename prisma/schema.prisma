@@ -77,6 +77,9 @@ model User {
   ansicht                  Ansicht                  @default(BEIDES)
   /// Beim Foto-Upload den erkannten Zuschnitt vorauswählen
   zuschnittVorschlagen     Boolean                  @default(true)
+  /// Paket „mailversand“: angelegte und gesendete E-Mails
+  mailsErstellt            AusgehendeMail[]         @relation("MailErstellt")
+  mailsGesendet            AusgehendeMail[]         @relation("MailGesendet")
 }
 
 model Account {
@@ -513,6 +516,8 @@ model Mietverhaeltnis {
   wgbWeg                       WohnungsgeberWeg?
   wgbZuordnungsmerkmal         String?
   interessenten                Interessent[]
+  /// Paket „mailversand“: Schreiben, die per E-Mail an die Mieter gehen
+  mails                        AusgehendeMail[]
 
   @@index([wohnungId, beginn])
   @@index([ende])
@@ -1108,6 +1113,8 @@ model Dokument {
   schadenId             String?
   schadenRolle          SchadenDokumentRolle?
   schaden               Schaden?            @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+  /// Paket „mailversand“: als Anhang ausgehender E-Mails (Versandvermerk)
+  mailAnhaenge          AusgehenderAnhang[]
 
   @@index([schadenId])
 
@@ -1149,11 +1156,14 @@ model GmailVerbindung {
   abrufLaeuftBis               DateTime?
   /// Paket „pflege3“: übersprungene und nicht passende Nachrichten, Fortsetzungsmarken je Suche (gmail/gedaechtnis.ts)
   abrufGedaechtnis             Json?
+  /// Paket „mailversand“: von Google tatsächlich erteilte Scopes aus der letzten Token-Antwort beim Verbinden; leer = unbekannt (vor diesem Paket verbunden) und zählt als „Senden nicht erlaubt“
+  scopes                       String[]  @default([])
   version                      Int       @default(1)
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt
 
-  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+  nutzer      User         @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
+  mailversand Mailversand?
 }
 
 /// Muster: vollständige Adresse oder „@domain“. Ziel: genau eines der vier Felder; prüft der Dienst.
@@ -1198,6 +1208,8 @@ model Email {
   vonAdresse             String   @default("")
   cc                     String   @default("")
   messageId              String?
+  /// Paket „mailversand“: Kopfzeile References (nur gültige Kennungen), damit eine Antwort im Gesprächsfaden bleibt; älter: leer
+  referenzen             String?
   /// Kontakt, über dessen Adresse die E-Mail zugeordnet wurde
   kontaktId              String?
   /// von Hand zugeordnet: ein späterer Lauf oder eine Regel ändert die Zuordnung nicht
@@ -1218,6 +1230,7 @@ model Email {
   kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
   anhaenge        Dokument[]
   aufgaben        Aufgabe[]
+  antworten       AusgehendeMail[]
 
   @@index([datum])
   @@index([vonAdresse])
@@ -2989,6 +3002,7 @@ model Schaden {
   dokumente           Dokument[]
   buchungen           Buchung[]
   aufgaben            Aufgabe[]
+  mails               AusgehendeMail[]
 
   @@index([status, dringlichkeit])
   @@index([wohnobjektId])
@@ -3048,7 +3062,8 @@ model SchadenFoto {
   reihenfolge Int
   erstelltAm  DateTime @default(now())
 
-  schaden Schaden @relation(fields: [schadenId], references: [id], onDelete: Cascade)
+  schaden      Schaden             @relation(fields: [schadenId], references: [id], onDelete: Cascade)
+  mailAnhaenge AusgehenderAnhang[]
 
   @@index([schadenId, reihenfolge])
   @@index([sha256])
@@ -3259,4 +3274,130 @@ model InteressentVerlauf {
   interessent Interessent @relation(fields: [interessentId], references: [id], onDelete: Cascade)
 
   @@index([interessentId, erstelltAm])
+}
+
+// ---------------------------------------------------------------------------
+// Paket „mailversand“: E-Mails aus der App senden. Nichts geht ohne Klick eines Menschen in der Web-Oberfläche hinaus; jeder Versand
+// läuft durch src/server/dienste/mail-versand.ts. Regeln: src/lib/mail/regeln.ts
+// ---------------------------------------------------------------------------
+
+enum MailWeg {
+  GMAIL
+  SMTP
+}
+
+/// Unverschlüsselt gibt es nicht: TLS ab der ersten Verbindung oder STARTTLS als Pflicht.
+enum SmtpSicherheit {
+  TLS
+  STARTTLS
+}
+
+/// Versandweg der Installation, höchstens eine Zeile (id = „app“, CHECK). Weg leer = ausgeschaltet. Das SMTP-Passwort ist mit
+/// secret-box verschlüsselt und geht nie an den Browser, ins Log oder ins AuditLog.
+model Mailversand {
+  id                       String          @id @default("app")
+  weg                      MailWeg?
+  absenderName             String?
+  /// Reply-To; leer = Antworten gehen an die Absenderadresse
+  antwortAdresse           String?
+  gmailVerbindungId        String?         @unique
+  smtpHost                 String?
+  smtpPort                 Int?
+  smtpSicherheit           SmtpSicherheit?
+  smtpBenutzer             String?
+  smtpPasswortVerschluesselt String?
+  smtpAdresse              String?
+  version                  Int             @default(1)
+  erstelltAm               DateTime        @default(now())
+  geaendertAm              DateTime        @updatedAt
+
+  gmailVerbindung GmailVerbindung? @relation(fields: [gmailVerbindungId], references: [id], onDelete: SetNull)
+}
+
+/// SCHREIBEN: PDF an Mieter (mietverhaeltnisId), AUFTRAG: an den Handwerker (schadenId), ANTWORT: auf eine E-Mail (emailId), TEST
+enum MailArt {
+  SCHREIBEN
+  AUFTRAG
+  ANTWORT
+  TEST
+}
+
+/// WIRD_GESENDET entsteht unter Sperre vor dem Netzaufruf; bleibt es stehen (Absturz), zeigt die App „unklar“. Aus keinem Zustand
+/// führt ein Weg zurück nach ENTWURF: Ein Entwurf wird höchstens einmal gesendet.
+enum MailStatus {
+  ENTWURF
+  WIRD_GESENDET
+  GESENDET
+  FEHLGESCHLAGEN
+  UNKLAR
+}
+
+/// Ausgehende E-Mail. Rechte wie am Bezug (genau der zur Art passende, CHECK); fällt er weg (Schaden oder E-Mail gelöscht), sehen
+/// sie nur Personen mit uneingeschränkter Sicht.
+model AusgehendeMail {
+  id                String     @id @default(cuid())
+  art               MailArt
+  status            MailStatus @default(ENTWURF)
+  an                String[]   @default([])
+  betreff           String
+  text              String
+  mietverhaeltnisId String?
+  schadenId         String?
+  emailId           String?
+  /// Kopfzeilen einer Antwort, aus der beantworteten E-Mail (nur gültige Kennungen)
+  inReplyTo         String?
+  referenzen        String?
+  /// ab dem Versand: Weg, Absender und Antwortadresse, wie sie hinausgingen
+  weg               MailWeg?
+  absender          String?
+  antwortAn         String?
+  /// von der App vergebene Message-ID
+  messageId         String?
+  /// Id bei Gmail (Weg GMAIL)
+  gmailId           String?
+  /// Empfänger, die der Server beim Versand abgelehnt hat
+  abgelehnt         String[]   @default([])
+  versuchAm         DateTime?
+  gesendetAm        DateTime?
+  /// fester Text der App, nie die Meldung des Servers
+  fehler            String?
+  erstelltVonId     String?
+  gesendetVonId     String?
+  version           Int        @default(1)
+  erstelltAm        DateTime   @default(now())
+  geaendertAm       DateTime   @updatedAt
+
+  mietverhaeltnis Mietverhaeltnis?    @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
+  schaden         Schaden?            @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+  email           Email?              @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  erstelltVon     User?               @relation("MailErstellt", fields: [erstelltVonId], references: [id], onDelete: SetNull)
+  gesendetVon     User?               @relation("MailGesendet", fields: [gesendetVonId], references: [id], onDelete: SetNull)
+  anhaenge        AusgehenderAnhang[]
+
+  @@index([status, versuchAm])
+  @@index([mietverhaeltnisId])
+  @@index([schadenId])
+  @@index([emailId])
+  @@index([erstelltVonId])
+  @@index([gesendetVonId])
+}
+
+/// Anhang als Verweis, keine Kopie: ein Dokument oder ein Foto des Schadens. Name und Größe bleiben stehen, wenn die Quelle gelöscht wird.
+model AusgehenderAnhang {
+  id            String  @id @default(cuid())
+  mailId        String
+  dokumentId    String?
+  schadenFotoId String?
+  name          String
+  mimeTyp       String
+  groesse       Int
+  reihenfolge   Int
+
+  mail        AusgehendeMail @relation(fields: [mailId], references: [id], onDelete: Cascade)
+  dokument    Dokument?      @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
+  schadenFoto SchadenFoto?   @relation(fields: [schadenFotoId], references: [id], onDelete: SetNull)
+
+  @@index([mailId, reihenfolge])
+  @@index([dokumentId])
+  @@index([schadenFotoId])
 }

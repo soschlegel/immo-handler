@@ -142,7 +142,7 @@ export async function legeVorgaengeAn(a: Akteur, b: Bestand) {
     ccText: "",
     betreff,
     datum: new Date(datum),
-    messageId: null,
+    messageId: null, referenzen: null,
     text,
     anhaenge,
   });

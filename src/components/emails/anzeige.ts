@@ -12,11 +12,7 @@ export const ZEITPUNKT = new Intl.DateTimeFormat("de-DE", {
   minute: "2-digit",
 });
 
-/** „Name“ aus „Name <adresse>“, sonst die Angabe selbst. */
-export function absenderAnzeige(von: string): string {
-  const m = /^\s*"?([^"<]*?)"?\s*<[^>]*>\s*$/.exec(von);
-  return (m && m[1].trim()) || von.replace(/^<|>$/g, "") || "(unbekannt)";
-}
+export { absenderAnzeige } from "@/lib/mail/absender";
 
 interface OrtAngaben {
   wohnobjekt: { id: string; name: string } | null;

@@ -3,7 +3,8 @@
 // (Zusatzrecht „Eigenes Gmail-Postfach“, Paket „zugang“). Tokens gehen nie in Rückgaben, Log oder AuditLog.
 
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import type { Akteur } from "@/server/access/regeln";
+import { verlangeVerwalten } from "@/server/access/pruefen";
+import { darfVerwalten, type Akteur } from "@/server/access/regeln";
 import { istEingeschraenkt, ladeSicht, verlangeEigeneGmail, verlangeGmailStart } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
@@ -20,6 +21,7 @@ import {
   entpackeCookie,
   erzeugePkce,
   erzeugeState,
+  GMAIL_SENDE_SCOPE,
   OAUTH_DAUER_MS,
   packeCookie,
   pruefeCallback,
@@ -52,6 +54,8 @@ export interface GmailVerbindungAnsicht {
   adresse: string;
   nutzer: string;
   eigene: boolean;
+  /** Paket „mailversand“: Google hat das Senden erlaubt */
+  sendenErlaubt: boolean;
   neuVerbindenNoetig: boolean;
   letzterAbrufAm: Date | null;
   letzterFehler: string | null;
@@ -94,6 +98,7 @@ export async function gmailZustand(akteur: Akteur): Promise<GmailZustand> {
       letzterAbrufAm: true,
       letzterFehler: true,
       letztesErgebnis: true,
+      scopes: true,
       importMonate: true,
       nutzer: { select: { name: true, email: true } },
     },
@@ -109,6 +114,7 @@ export async function gmailZustand(akteur: Akteur): Promise<GmailZustand> {
     adresse: v.adresse,
     nutzer: v.nutzer.name ?? v.nutzer.email,
     eigene: v.nutzerId === akteur.nutzer.id,
+    sendenErlaubt: v.scopes.includes(GMAIL_SENDE_SCOPE),
     neuVerbindenNoetig: v.neuVerbindenNoetig,
     letzterAbrufAm: v.letzterAbrufAm,
     letzterFehler: v.letzterFehler,
@@ -125,7 +131,12 @@ export async function gmailZustand(akteur: Akteur): Promise<GmailZustand> {
 }
 
 /** Start: Adresse der Zustimmungsseite und der Wert des kurzlebigen Cookies (state, PKCE-Verifier, Nutzer). */
-export function starteGmailVerbindung(akteur: Akteur, basis: string, jetzt = Date.now()): { url: string; cookie: string } {
+export function starteGmailVerbindung(
+  akteur: Akteur,
+  basis: string,
+  jetzt = Date.now(),
+  o: { mitSenden?: boolean; zweckSenden?: boolean; loginHint?: string } = {},
+): { url: string; cookie: string } {
   verlangeGmailStart(akteur);
   const client = clientDaten();
   if (!client) throw new RegelFehler("Google ist nicht eingerichtet (AUTH_GOOGLE_ID und AUTH_GOOGLE_SECRET fehlen).");
@@ -137,9 +148,27 @@ export function starteGmailVerbindung(akteur: Akteur, basis: string, jetzt = Dat
     redirectUri: callbackAdresse(basis),
     state,
     challenge,
+    loginHint: o.loginHint,
+    senden: o.mitSenden,
   });
-  return { url, cookie: packeCookie({ state, verifier, nutzerId: akteur.nutzer.id, ablauf: jetzt + OAUTH_DAUER_MS }) };
+  return { url, cookie: packeCookie({ state, verifier, nutzerId: akteur.nutzer.id, ablauf: jetzt + OAUTH_DAUER_MS, ...(o.zweckSenden ? { senden: true } : {}) }) };
 }
+
+/**
+ * Start aus der Oberfläche. `senden` = der ausdrückliche Schritt „Senden erlauben“ (nur Administratoren, nur für das eigene, schon
+ * verbundene Postfach). „Neu verbinden“ fragt das Senden nur mit an, wenn es für diese Verbindung schon erlaubt war – sonst bleibt es beim Lesen.
+ */
+export async function beginneGmailVerbindung(akteur: Akteur, basis: string, senden: boolean): Promise<{ url: string; cookie: string }> {
+  verlangeGmailStart(akteur);
+  if (senden) verlangeVerwalten(akteur);
+  const eigene = await db.gmailVerbindung.findUnique({ where: { nutzerId: akteur.nutzer.id }, select: { adresse: true, scopes: true } });
+  if (senden && !eigene) throw new RegelFehler("Bitte zuerst das Gmail-Postfach verbinden (Einstellungen › Automatik › Gmail).");
+  const schonErlaubt = darfVerwalten(akteur) && (eigene?.scopes.includes(GMAIL_SENDE_SCOPE) ?? false);
+  return starteGmailVerbindung(akteur, basis, Date.now(), { mitSenden: senden || schonErlaubt, zweckSenden: senden, loginHint: senden ? eigene?.adresse : undefined });
+}
+
+/** Wurde dieser Rückweg über „Senden erlauben“ gestartet? Bestimmt nur, auf welche Seite der Browser zurückkehrt. */
+export const istSendenZweck = (cookie: string | undefined): boolean => entpackeCookie(cookie)?.senden === true;
 
 /** Gründe, die der Callback anzeigt (feste Texte; nichts von außen wird gespiegelt). */
 export type CallbackGrund =
@@ -156,7 +185,8 @@ export type CallbackGrund =
   | "weiterleitung"
   | "code-ungueltig"
   | "google"
-  | "erreichbar";
+  | "erreichbar"
+  | "anderes-konto";
 
 /** Ursache einer Ablehnung durch Google → Grund für die Anzeige. Unbekannte Ursachen bleiben „google“. */
 const GRUND_FUER_URSACHE: Record<GoogleUrsache, CallbackGrund> = {
@@ -195,7 +225,7 @@ export class CallbackFehler extends Error {
 export async function schliesseGmailVerbindungAb(
   akteur: Akteur,
   p: { code: string | null; state: string | null; fehler: string | null; cookie: string | undefined; basis: string },
-): Promise<{ adresse: string }> {
+): Promise<{ adresse: string; sendenErlaubt: boolean }> {
   await verlangeEigeneGmail(akteur);
   const client = clientDaten();
   if (!client) throw new RegelFehler("Google ist nicht eingerichtet.");
@@ -204,7 +234,7 @@ export async function schliesseGmailVerbindungAb(
   if (p.fehler) throw new CallbackFehler("abgelehnt", "Die Zustimmung bei Google wurde nicht erteilt.");
   if (!p.code || p.code.length > 2000) throw new CallbackFehler("code", "Google hat keinen Code geliefert.");
 
-  let tokens: { accessToken: string; refreshToken: string };
+  let tokens: { accessToken: string; refreshToken: string; scopes: string[] };
   let adresse: string;
   try {
     tokens = await tauscheCode({ code: p.code, verifier: pruefung.verifier, redirectUri: callbackAdresse(p.basis) }, client);
@@ -215,7 +245,17 @@ export async function schliesseGmailVerbindungAb(
     throw new CallbackFehler(grundFuerGoogleFehler(fehler), "Google hat das Verbinden abgelehnt.");
   }
 
+  // „Senden erlauben“ gilt dem verbundenen Postfach: Wer bei Google ein anderes Konto wählt, wechselt nicht still den Absender.
+  if (istSendenZweck(p.cookie)) {
+    const eigene = await db.gmailVerbindung.findUnique({ where: { nutzerId: akteur.nutzer.id }, select: { adresse: true } });
+    if (eigene?.adresse !== adresse) {
+      await widerrufeToken(tokens.refreshToken).catch(() => undefined);
+      throw new CallbackFehler("anderes-konto", "Bei Google wurde ein anderes Konto gewählt.");
+    }
+  }
+
   const box = verschluesseln(tokens.refreshToken, ZWECK_REFRESH_TOKEN);
+  const sendenErlaubt = tokens.scopes.includes(GMAIL_SENDE_SCOPE);
   await db.$transaction(async (tx) => {
     const alt = await tx.gmailVerbindung.findUnique({ where: { nutzerId: akteur.nutzer.id } });
     const v = alt
@@ -224,6 +264,7 @@ export async function schliesseGmailVerbindungAb(
           data: {
             adresse,
             refreshTokenVerschluesselt: box,
+            scopes: tokens.scopes,
             neuVerbindenNoetig: false,
             letzterFehler: null,
             abrufLaeuftBis: null,
@@ -232,11 +273,13 @@ export async function schliesseGmailVerbindungAb(
             ...(alt.adresse !== adresse ? { erledigteAdressen: [], letzterVollstaendigerAbrufAm: null } : {}),
           },
         })
-      : await tx.gmailVerbindung.create({ data: { nutzerId: akteur.nutzer.id, adresse, refreshTokenVerschluesselt: box } });
-    await auditEintrag(tx, akteur, alt ? "neu_verbinden" : "verbinden", "GmailVerbindung", v.id, { adresse });
+      : await tx.gmailVerbindung.create({ data: { nutzerId: akteur.nutzer.id, adresse, refreshTokenVerschluesselt: box, scopes: tokens.scopes } });
+    // Anderes Postfach: Der Versand läuft nicht still unter der neuen Adresse weiter, ein Administrator wählt ihn neu.
+    if (alt && alt.adresse !== adresse) await tx.mailversand.updateMany({ where: { gmailVerbindungId: alt.id }, data: { gmailVerbindungId: null, version: { increment: 1 } } });
+    await auditEintrag(tx, akteur, alt ? "neu_verbinden" : "verbinden", "GmailVerbindung", v.id, { adresse, sendenErlaubt });
     await legeJobAn(tx, JOB_GMAIL_ABRUF, { objekt: v.id });
   });
-  return { adresse };
+  return { adresse, sendenErlaubt };
 }
 
 /** Verbindung zum Pflegen: eingeschränkte Personen nur die eigene (fremde → 404). */

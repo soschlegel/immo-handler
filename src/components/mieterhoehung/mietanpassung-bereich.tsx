@@ -1,10 +1,11 @@
 // Bereich „Mietanpassung“ am Mietverhältnis (Paket „mieterhoehung“): Art (Vergleichs-, Index-, Staffelmiete), Weg zur Prüfung
-// bzw. zu den Staffeln und Verlauf der Schreiben mit Versand, Zustimmung und Übernahme. Server-Komponente; nichts wird
-// verschickt.
+// bzw. zu den Staffeln und Verlauf der Schreiben mit Versand, Zustimmung und Übernahme. Server-Komponente. Per
+// E-Mail geht ein Schreiben nur über Entwurf und Vorschau hinaus (Paket „mailversand“); „versendet“ vermerkt auch danach ein Mensch.
 
 import { nimmErhoehungErgebnisZurueckAktion, setzeErhoehungErgebnisAktion, setzeMietanpassungAktion, uebernimmMieterhoehungAktion, vermerkeErhoehungVersandAktion } from "@/app/(app)/mietverhaeltnisse/mieterhoehung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
+import { SchreibenSendenKnopf, VersandVermerke, versandWerte } from "@/components/mail/mail-am-dokument";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -15,6 +16,7 @@ import { VERSAND_TEXT } from "@/lib/mahnwesen/regeln";
 import { ERHOEHUNG_TEXT, MIETANPASSUNG_TEXT, offen, zustandText, zustandVon, type Zustand } from "@/lib/mieterhoehung/arten";
 import { offeneErhoehungHinweise, stufenNachEndeHinweis } from "@/lib/mieterhoehung/mietende";
 import { indexStandText, indexwertText } from "@/lib/mieterhoehung/indexmiete";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import type { holeMietanpassung } from "@/server/dienste/mietanpassung";
 import type { listeMieterhoehungen } from "@/server/dienste/mieterhoehungen";
 import { ANPASSUNG_ART_FELDER, ERGEBNIS_FELDER, ERHOEHUNG_VERSAND_FELDER, UEBERNAHME_FELDER } from "./felder";
@@ -39,7 +41,7 @@ const WEG = {
   STAFFELMIETE: "Staffeln erfassen",
 } as const;
 
-function Aktionen({ m, heute }: { m: Schreiben; heute: Date }) {
+function Aktionen({ m, heute, mail }: { m: Schreiben; heute: Date; mail: MailStand }) {
   const versteckt = { id: m.id, baseVersion: String(m.version) };
   const verlangen = m.art === "VERGLEICHSMIETE";
   if (!offen(m)) {
@@ -63,10 +65,10 @@ function Aktionen({ m, heute }: { m: Schreiben; heute: Date }) {
         knopf={m.versendetAm ? "Versand oder Zugang ändern" : "Als versendet vermerken"}
         knopfVariante={m.versendetAm ? "geist" : "sekundaer"}
         titel={m.versendetAm ? "Versand oder Zugang ändern" : "Als versendet vermerken"}
-        beschreibung="Die App verschickt nichts; hier halten Sie fest, wann und wie das Schreiben rausging und wann es angekommen ist."
+        beschreibung="Hier halten Sie nur fest, wann und wie das Schreiben rausging und wann es angekommen ist; dabei wird nichts verschickt."
         aktion={vermerkeErhoehungVersandAktion}
         felder={ERHOEHUNG_VERSAND_FELDER}
-        werte={{ versendetAm: datumZuEingabe(m.versendetAm ?? heute), versandWeg: m.versandWeg ?? "POST", zugangAm: datumZuEingabe(m.zugangAm) }}
+        werte={{ ...(m.versendetAm ? { versendetAm: datumZuEingabe(m.versendetAm), versandWeg: m.versandWeg ?? "POST" } : versandWerte(mail, m.dokumentId, heute)), zugangAm: datumZuEingabe(m.zugangAm) }}
         versteckt={versteckt}
       />
       {m.versendetAm && (
@@ -107,7 +109,7 @@ function Aktionen({ m, heute }: { m: Schreiben; heute: Date }) {
   );
 }
 
-export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten }: { stand: Stand; schreiben: Schreiben[]; heute: Date; /** Web-Sitzung mit Schreibrecht */ bearbeiten: boolean }) {
+export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten, mail }: { stand: Stand; schreiben: Schreiben[]; heute: Date; /** Web-Sitzung mit Schreibrecht */ bearbeiten: boolean; mail: MailStand }) {
   const { art, index } = stand;
   const beendet = stand.ende !== null && stand.ende.getTime() < heute.getTime();
   const gesperrt = art === "VERGLEICHSMIETE" ? stand.ausschluss558 : null;
@@ -185,8 +187,10 @@ export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten }: { 
                 {m.dokumentId && (
                   <Verweis href={`/dokumente/${m.dokumentId}`}>PDF ansehen</Verweis>
                 )}
-                {bearbeiten && <Aktionen m={m} heute={heute} />}
+                {m.dokumentId && <SchreibenSendenKnopf dokumentId={m.dokumentId} stand={mail} />}
+                {bearbeiten && <Aktionen m={m} heute={heute} mail={mail} />}
               </div>
+              {m.dokumentId && <VersandVermerke dokumentId={m.dokumentId} stand={mail} />}
             </li>
           ))}
         </ul>

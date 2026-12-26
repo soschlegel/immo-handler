@@ -191,6 +191,13 @@ export async function bauePruefbestand(admin: Akteur) {
   const eingangAdmin = await eingang.legeInEingangAb(admin, [datei(`${MARKE}.txt`, MARKE)], { titel: `Eingang ${MARKE}` });
 
   // Erna: eingeschränkte Bearbeiterin für E (über ihre Einladung)
+  // Paket „mailversand“: ein fremder Entwurf je Bezug, eine gesendete und eine unklare E-Mail; dazu eine Testnachricht ohne Bezug
+  const mailBasis = { an: ["zacharias@fremd.test"], betreff: `${MARKE} Betreff`, text: `${MARKE} Text` };
+  const mail = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "SCHREIBEN", mietverhaeltnisId: mv2.id, anhaenge: { create: { dokumentId: fremd.dokW2.id, name: "x.pdf", mimeTyp: "application/pdf", groesse: 1, reihenfolge: 0 } } } });
+  const mailSchaden = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "AUFTRAG", schadenId: schaden.id } });
+  const mailAntwort = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "ANTWORT", emailId: fremd.email.id } });
+  const mailUnklar = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "SCHREIBEN", mietverhaeltnisId: mv2.id, status: "UNKLAR", versuchAm: new Date(), anhaenge: { create: { dokumentId: fremd.dokW2.id, name: "x.pdf", mimeTyp: "application/pdf", groesse: 1, reihenfolge: 0 } } } });
+  const mailTest = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "TEST" } });
   await nutzer.ladeEin(admin, { email: ERNA, rolle: "EDITOR", eingeschraenkt: true, eigentuemerIds: [E.id] });
   const u = await db.user.create({ data: { email: ERNA, name: "Erna", rolle: "EDITOR" } });
 
@@ -206,6 +213,11 @@ export async function bauePruefbestand(admin: Akteur) {
     foto.id,
     schaden.id,
     schadenFoto.id,
+    mail.id,
+    mailSchaden.id,
+    mailAntwort.id,
+    mailUnklar.id,
+    mailTest.id,
     interessent.id,
     interessentLink.id,
     offenerLink.id,
@@ -226,7 +238,7 @@ export async function bauePruefbestand(admin: Akteur) {
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
+    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, mail, mailSchaden, mailAntwort, mailUnklar, mailTest, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,
@@ -246,7 +258,7 @@ export function fremdesIn(antwort: unknown, fremdeIds: Set<string>): string[] {
 /** Fingerabdruck des Bestands (Zeilen und Versionen), um „keine Änderung“ zu prüfen. */
 export async function fingerabdruck(): Promise<string> {
   const zeilen = await db.$queryRawUnsafe<{ t: string; n: bigint; v: bigint | null }[]>(
-    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung", "Vertragsunterschrift", "Mietanpassung", "Mieterhoehung", "Kuendigung", "Aufhebungsvertrag", "Schaden", "Interessent", "MieterBankverbindung"]
+    ["Wohnobjekt", "Wohnung", "Mietverhaeltnis", "Mieter", "Kontakt", "Abrechnung", "Dokument", "Email", "Buchung", "Darlehen", "Grundsteuer", "Aufgabe", "Vertrag", "Zaehler", "Zaehlerstand", "Uebergabeprotokoll", "Mietvertragsentwurf", "Energieausweis", "Expose", "Selbstnutzung", "Hausverwaltung", "Eigentuemer", "Szenario", "Auslesevorschlag", "BauteilZustand", "Besichtigung", "Unterlage", "UnterlagenHinweis", "RichtwertAnpassung", "Mietstufe", "MietkontoAnpassung", "Vertragsunterschrift", "Mietanpassung", "Mieterhoehung", "Kuendigung", "Aufhebungsvertrag", "Schaden", "Interessent", "MieterBankverbindung", "AusgehendeMail"]
       .map((t) => `SELECT '${t}' AS t, count(*) AS n, sum(version) AS v FROM "${t}"`)
       .join(" UNION ALL "),
   );

@@ -27,6 +27,7 @@
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
     "next-auth": "5.0.0-beta.32",
+    "nodemailer": "^11.4.0",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
@@ -37,13 +38,15 @@
   },
   "overrides": {
     "effect": "^3.22.6",
-    "mysql2": "^3.27.0"
+    "mysql2": "^3.27.0",
+    "nodemailer": "$nodemailer"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4.3.3",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",

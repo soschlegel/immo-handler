@@ -6,6 +6,7 @@ import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -13,14 +14,15 @@ import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
 import { SchrittKnoepfe } from "./schritte-kosten";
 
-type Props = { s: NebenkostenStand; schreiben: boolean; /** Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“) */ gesperrt?: string; dokumente: { id: string; titel: string }[] };
+type Props = { s: NebenkostenStand; schreiben: boolean; /** Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“) */ gesperrt?: string; dokumente: { id: string; titel: string }[]; /** Paket „mailversand“ */ mail: MailStand };
 const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
 const istFest = (s: NebenkostenStand) => istFesteAbrechnung({ art: "NEBENKOSTEN", status: s.abrechnung.status });
 
-export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "dokumente">) {
+export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "dokumente" | "mail">) {
   const v = s.vorauszahlung;
   const a = s.abrechnung;
   return (
@@ -92,7 +94,7 @@ function SchreibenHinweise({ s }: { s: NebenkostenStand }) {
   );
 }
 
-export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
+export function SchrittErgebnis({ s, schreiben, dokumente, mail }: Props) {
   const a = s.abrechnung;
   const co2 = a.co2AnteilVermieterCent ?? 0;
   const e = a.ergebnisCent;
@@ -216,10 +218,12 @@ export function SchrittErgebnis({ s, schreiben, dokumente }: Props) {
           {dokumente.length === 0 ? (
             <p className="text-sm text-gedaempft">Noch keins.</p>
           ) : (
-            <ul className="text-sm">
+            <ul className="flex flex-col gap-3 text-sm">
               {dokumente.map((d) => (
-                <li key={d.id}>
+                <li key={d.id} className="flex flex-col items-start gap-1.5">
                   <Verweis href={`/api/dokumente/${d.id}/datei`} target="_blank">{d.titel}</Verweis>
+                  <VersandVermerke dokumentId={d.id} stand={mail} />
+                  <SchreibenSendenKnopf dokumentId={d.id} stand={mail} />
                 </li>
               ))}
             </ul>

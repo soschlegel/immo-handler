@@ -155,7 +155,7 @@ export const NAVIGATION: NavGruppe[] = [
         id: "post",
         titel: "Post",
         icon: Inbox,
-        reiter: [einfach("postfach", "Postfach", "/postfach"), { ...einfach("eingang", "Eingang", "/eingang"), recht: "eingang" }],
+        reiter: [einfach("postfach", "Postfach", "/postfach"), einfach("gesendet", "Gesendet", "/postfach/gesendet"), { ...einfach("eingang", "Eingang", "/eingang"), recht: "eingang" }],
         zaehler: "eingang",
       },
     ],

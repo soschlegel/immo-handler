@@ -56,6 +56,8 @@ import {
 } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
+import { MailListe } from "@/components/mail/mail-liste";
+import { holeMailStand, listeMails } from "@/server/dienste/mail-listen";
 import { listeZugaenge } from "@/server/dienste/mieter-zugang";
 import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
@@ -157,6 +159,9 @@ export default async function MietverhaeltnisSeite({
   });
   // Paket „mieterhoehung“: Art der Mietanpassung, Verlangen und Indexerklärungen
   const [mietanpassung, mieterhoehungen] = await Promise.all([holeMietanpassung(akteur, mv.id), listeMieterhoehungen(akteur, mv.id)]);
+  // Paket „mailversand“: Versandvermerke und Sende-Knöpfe an den Schreiben, gesendete E-Mails
+  const [mailStand, gesendete] = await Promise.all([holeMailStand(akteur, dokumente.map((d) => d.id)), listeMails(akteur, { mietverhaeltnisId: mv.id, proSeite: 20 })]);
+  const wgbDokument = dokumente.find((d) => d.eintrag.vorgang?.startsWith("Wohnungsgeberbestaetigung:"))?.id ?? null;
   const zugangVon = new Map(zugaenge?.map((z) => [z.mieterId, z]) ?? []);
   // Paket „nebenkosten“: geführter Weg (Kosten aus Grundlage, Buchungen oder Hauskosten, Verteilung, Schreiben).
   // Paket „navigation“: ein Knopf – „erstellen“ bzw. „weiter“, wenn für das vorgeschlagene Jahr ein Entwurf besteht
@@ -287,6 +292,7 @@ export default async function MietverhaeltnisSeite({
             </KarteInhalt>
           </Karte>
           <KuendigungBereich
+            mail={mailStand}
             mv={{ ...mv, einheitArt: mv.wohnung.art, anzahlMieter: mv.mieter.length }}
             kuendigungen={kuendigungen}
             auszug={auszug}
@@ -357,7 +363,7 @@ export default async function MietverhaeltnisSeite({
             <p className="border-t border-rand px-5 py-3 text-xs text-gedaempft">Anrede in Schreiben: „{anredeZeile(mv.mieter)}“</p>
           </Karte>
 
-          <WohnungsgeberKarte mietverhaeltnisId={mv.id} w={wohnungsgeber} schreiben={schreiben && mensch} heute={heuteText} />
+          <WohnungsgeberKarte mietverhaeltnisId={mv.id} w={wohnungsgeber} schreiben={schreiben && mensch} heute={heuteText} mail={mailStand} dokumentId={wgbDokument} />
           {mieterBank !== undefined && <MieterBankKarte mietverhaeltnisId={mv.id} bank={mieterBank} />}
 
           <KontaktListe
@@ -371,6 +377,7 @@ export default async function MietverhaeltnisSeite({
           <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />
 
           <KautionBereich
+            mail={mailStand}
             k={kaution}
             abrechenbar={mv.ende !== null}
             heute={heute}
@@ -388,8 +395,8 @@ export default async function MietverhaeltnisSeite({
             loeschen={rechte.unterangabeLoeschen}
             mensch={akteur.art === "sitzung"}
           />
-          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis} />
-          {mietkonto.konto && <MietanpassungBereich stand={mietanpassung} schreiben={mieterhoehungen} heute={heute} bearbeiten={schreiben && mensch} />}
+          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis} mail={mailStand} />
+          {mietkonto.konto && <MietanpassungBereich stand={mietanpassung} schreiben={mieterhoehungen} heute={heute} bearbeiten={schreiben && mensch} mail={mailStand} />}
           <div className="spalten-liste">
           <SchaedenAmOrt akteur={akteur} ort={{ art: "wohnung", id: mv.wohnung.id }} mietverhaeltnisId={mv.id} rechte={rechte} ueberschrift="Schäden" />
           <section aria-labelledby="abrechnungen-titel" className="min-w-0">
@@ -431,6 +438,7 @@ export default async function MietverhaeltnisSeite({
             schreiben={schreiben}
             standardKategorie="MIETVERTRAG"
             ueberschrift="Vertrag und Korrespondenz"
+            vermerke={mailStand.vermerke}
           />
 
         <EmailListe
@@ -444,6 +452,7 @@ export default async function MietverhaeltnisSeite({
             )
           }
         />
+        <MailListe mails={gesendete.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${gesendete.gesamt})`} />
           </div>
         </div>
       </div>

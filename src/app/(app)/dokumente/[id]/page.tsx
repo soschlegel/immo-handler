@@ -11,6 +11,8 @@ import { TextQuelleAbzeichen, TexterkennungTeil } from "@/components/dokumente/t
 import { dokumentBearbeitenFelder, dokumentWerte, groesseText, KATEGORIE_BEZEICHNUNG, KI_STATUS } from "@/components/dokumente/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
+import { holeMailStand } from "@/server/dienste/mail-listen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Meldung } from "@/components/ui/meldung";
@@ -50,6 +52,8 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   // Rückfrage beim Löschen: Verweise als Beleg, die dabei entfallen (nur sichtbare, nur wer löschen darf).
   const verweisText = rechte.verwalten ? belegVerweisText(await belegVerweiseAufDokument(akteur, d.id)) : null;
   const schreiben = rechte.schreiben;
+  // Paket „mailversand“
+  const mail = await holeMailStand(akteur, [d.id]);
   // Paket „interessenten“: Inhalt geschützter Dokumente nur mit Schreibrecht (prüft auch der Dienst)
   const mitDatei = !d.geschuetzt || schreiben;
   const ort = ortVon(d);
@@ -110,6 +114,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 Herunterladen
               </a>
             )}
+            {schreiben && <SchreibenSendenKnopf dokumentId={d.id} stand={mail} />}
             {schreiben && (
               <FormularDialog
                 adresse={formularName("dokument", d.id)}
@@ -192,6 +197,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                   : []),
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
                 ...(d.loeschenAb ? [{ titel: "Zu löschen ab", wert: formatiereDatum(d.loeschenAb) }] : []),
+                ...(mail.vermerke.has(d.id) ? [{ titel: "Versand", wert: <VersandVermerke dokumentId={d.id} stand={mail} />, breit: true }] : []),
                 { titel: "Notiz", wert: d.notiz, aufklappbar: true },
                 ...(d.email
                   ? [

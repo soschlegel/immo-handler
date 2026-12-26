@@ -4,7 +4,7 @@
 // Fassungen eingeklappt; ab zehn Dokumenten mit Suche und Filtern. Die Regeln stehen in `src/lib/dokumente/`. An einer
 // Abrechnung (`gegliedert={false}`) eine Liste in der Reihenfolge der Rollen, ebenfalls mit eingeklappten Fassungen.
 
-import { ChevronRight, Download, FileImage, FileText, Search } from "lucide-react";
+import { ChevronRight, Download, FileImage, FileText, Mail, Search } from "lucide-react";
 import { useId, useState } from "react";
 import { aendereDokumentAktion } from "@/app/(app)/dokumente/aktionen";
 import { EintragMarke } from "@/components/formular/detailfeld";
@@ -37,6 +37,8 @@ export interface ListenDokument extends DokumentEintrag {
   anAbrechnung: { id: string; jahr: number } | null;
   /** gesetzt, wenn der Titel nach Dateiname aussieht */
   titelVorschlag: TitelVorschlag | null;
+  /** Paket „mailversand“: Versandvermerke als Text */
+  versand?: string[];
 }
 
 const SPALTEN = 5;
@@ -221,6 +223,12 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
             {d.anAbrechnung && (
               <span className="block text-xs text-gedaempft">liegt an der Nebenkostenabrechnung {d.anAbrechnung.jahr}</span>
             )}
+            {d.versand?.map((v) => (
+              <span key={v} className="mt-0.5 flex items-start gap-1.5 text-xs text-gedaempft" data-versandvermerk>
+                <Mail className="mt-0.5 size-3 shrink-0" aria-hidden />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{v}</span>
+              </span>
+            ))}
             {d.notiz && <Klapptext text={d.notiz} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
             {schreiben && d.titelVorschlag && <TitelHinweis d={d} vorschlag={d.titelVorschlag} />}
             {children}

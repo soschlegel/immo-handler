@@ -15,6 +15,7 @@ export const EINSTELLUNGS_BEREICHE = [
   { id: "allgemein", titel: "Allgemein", href: "/einstellungen", nurVerwalten: false },
   { id: "zugang", titel: "Zugang", href: "/einstellungen/zugang", nurVerwalten: true },
   { id: "automatik", titel: "Automatik", href: "/einstellungen/automatik", nurVerwalten: true },
+  { id: "versand", titel: "E-Mail-Versand", href: "/einstellungen/versand", nurVerwalten: true },
   { id: "schnittstellen", titel: "Schnittstellen", href: "/einstellungen/schnittstellen", nurVerwalten: false },
   { id: "erinnerungen", titel: "Erinnerungen", href: "/einstellungen/erinnerungen", nurVerwalten: false },
   { id: "kaufrechner", titel: "Kaufrechner", href: "/einstellungen/kaufrechner", nurVerwalten: true },

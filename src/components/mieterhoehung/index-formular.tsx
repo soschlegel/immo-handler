@@ -44,7 +44,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: Formular
     <FormularSeitenRahmen
       {...kopf}
       breit
-      beschreibung={`Anpassung der Miete nach dem Verbraucherpreisindex (§ 557b BGB). Den neuen Indexstand tragen Sie selbst ein; das Schreiben ist ein Muster ohne Rechtsberatung (Mustertext ${MIETERHOEHUNG_VORLAGE.version}, Stand ${MIETERHOEHUNG_VORLAGE.stand}). Die App verschickt nichts.`}
+      beschreibung={`Anpassung der Miete nach dem Verbraucherpreisindex (§ 557b BGB). Den neuen Indexstand tragen Sie selbst ein; das Schreiben ist ein Muster ohne Rechtsberatung (Mustertext ${MIETERHOEHUNG_VORLAGE.version}, Stand ${MIETERHOEHUNG_VORLAGE.stand}). Dabei wird nichts verschickt.`}
     >
       <form
         aria-label={kopf.titel}

@@ -4,6 +4,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { nachRolleSortiert } from "@/lib/abrechnungs-rolle";
 import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
 import type { TitelOrt } from "@/lib/dokumente/titel";
+import { vermerkText, type MailVermerk } from "@/lib/mail/vermerk";
 import type { listeDokumente } from "@/server/dienste/dokumente";
 import { DokumentenAbschnitte } from "./dokumenten-abschnitte";
 import { dokumentFelder } from "./felder";
@@ -17,6 +18,7 @@ export function DokumentenListe({
   schreiben,
   standardKategorie,
   ueberschrift,
+  vermerke,
 }: {
   dokumente: Awaited<ReturnType<typeof listeDokumente>>;
   ort: Ort;
@@ -26,6 +28,8 @@ export function DokumentenListe({
   standardKategorie?: string;
   /** Überschrift über der Liste (ohne: nur der Knopf). */
   ueberschrift?: string;
+  /** Paket „mailversand“: Versandvermerke je Dokument */
+  vermerke?: ReadonlyMap<string, MailVermerk[]>;
 }) {
   // An einer Abrechnung: Rolle beim Hochladen wählbar, Liste nach Rolle sortiert.
   const anAbrechnung = ort.art === "abrechnung";
@@ -55,7 +59,7 @@ export function DokumentenListe({
           ortArt={ort.art}
           schreiben={schreiben}
           gegliedert={!anAbrechnung}
-          dokumente={liste.map((d) => ({ ...d.eintrag, version: d.version, notiz: d.notiz, kiStatus: d.kiStatus, anAbrechnung: d.anAbrechnung, titelVorschlag: d.titelVorschlag }))}
+          dokumente={liste.map((d) => ({ ...d.eintrag, version: d.version, notiz: d.notiz, kiStatus: d.kiStatus, anAbrechnung: d.anAbrechnung, titelVorschlag: d.titelVorschlag, versand: vermerke?.get(d.id)?.map(vermerkText) }))}
         />
       )}
     </section>

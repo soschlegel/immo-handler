@@ -43,6 +43,7 @@ import { loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion
 import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
+import { versandVermerke } from "@/server/dienste/mail-listen";
 
 export const metadata: Metadata = { title: "Abrechnung" };
 
@@ -58,6 +59,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
     kiVerfuegbarPruefen(),
     schreiben ? grundsteuerVorschlag(akteur, a.id) : null,
   ]);
+  const vermerke = await versandVermerke(akteur, dokumente.map((d) => d.id));
   const versteckt = { id: a.id, baseVersion: String(a.version) };
   const status = STATUS[a.status];
   // Paket „sperre2“: versendet bzw. erledigt = fest (Regeln in `src/lib/abrechnung-sperre.ts`)
@@ -335,6 +337,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
             schreiben={schreiben}
             standardKategorie="ABRECHNUNG"
             ueberschrift="Dokumente"
+            vermerke={vermerke}
           />
         </div>
 

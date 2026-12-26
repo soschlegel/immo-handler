@@ -17,13 +17,18 @@ import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
+import { MailKnopf } from "@/components/mail/mail-knopf";
+import { MailListe } from "@/components/mail/mail-liste";
 import { listeOrte } from "@/server/dienste/dokumente";
+import { holeMailBereit } from "@/server/dienste/mail-einstellung";
+import { listeMails } from "@/server/dienste/mail-listen";
 import { holeEmail } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { aufgabenAuswahl, aufgabenVorlageAusEmail } from "@/server/dienste/aufgaben";
 import { AufgabeDialog } from "@/components/aufgaben/aufgabe-dialog";
 import { aufgabenOptionen } from "@/components/aufgaben/felder";
 import { legeAufgabeAnAktion } from "../../aufgaben/aktionen";
+import { entwirfAntwortMailAktion } from "../gesendet/aktionen";
 import { legeRegelAnAktion, loescheEmailAktion, ordneEmailZuAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "E-Mail" };
@@ -51,6 +56,8 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
     ? await Promise.all([aufgabenAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(suche) }), aufgabenVorlageAusEmail(akteur, e.id)])
     : [null, null];
 
+  // Paket „mailversand“: Antworten auf diese E-Mail
+  const [bereit, antworten] = await Promise.all([holeMailBereit(akteur), listeMails(akteur, { emailId: e.id, proSeite: 20 })]);
   const eingebettet = e.uebersprungeneAnhaenge.filter((u) => u.art === "eingebettet");
   const domain = e.vonAdresse.includes("@") ? e.vonAdresse.slice(e.vonAdresse.lastIndexOf("@")) : "";
   const musterOptionen = [
@@ -66,6 +73,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
         beschreibung={`${ZEITPUNKT.format(e.datum)} · ${absenderAnzeige(e.von)}`}
         aktionen={
           <>
+            {schreiben && bereit.darfSenden && <MailKnopf aktion={entwirfAntwortMailAktion} versteckt={{ emailId: e.id }} text="Antworten" variante="primaer" />}
             {orte && (
               <FormularDialog
                 knopf="Zuordnen"
@@ -234,6 +242,9 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
             )}
           </Karte>
         </div>
+      </div>
+      <div className="mt-6">
+        <MailListe mails={antworten.eintraege} ohneBezug ueberschrift={`Antworten aus der App (${antworten.gesamt})`} />
       </div>
     </>
   );

@@ -22,30 +22,37 @@ export function AuftragDialog({ schadenId, fotoIds, mitMieter, werte, aktion }: 
       absenden="PDF erzeugen"
       zusatz={(fehler) =>
         fotoIds.length > 0 && (
-          <fieldset aria-describedby={fehler.fotoIds ? `${id}-fehler` : undefined}>
-            <legend className="mb-2 text-sm font-medium">Fotos als Anlage</legend>
-            <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-              {fotoIds.map((f, i) => (
-                <li key={f}>
-                  <label className="flex flex-col items-center gap-1 text-xs">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/api/schaeden/${schadenId}/fotos/${f}?klein=1`} alt="" loading="lazy" className="aspect-square w-full rounded-lg border border-rand bg-flaeche-2 object-cover" />
-                    <span className="flex items-center gap-1.5">
-                      <input type="checkbox" name="fotoIds" value={f} className="size-4 accent-akzent" />
-                      Foto {i + 1}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            {fehler.fotoIds && (
-              <p id={`${id}-fehler`} role="alert" className="mt-1 text-xs font-medium text-fehler">
-                {fehler.fotoIds}
-              </p>
-            )}
-          </fieldset>
+<FotoWahl schadenId={schadenId} fotoIds={fotoIds} fehler={fehler.fotoIds} id={id} />
         )
       }
     />
+  );
+}
+
+/** Fotos des Schadens zum Ankreuzen (PDF-Auftrag und Auftrag per E-Mail). */
+export function FotoWahl({ schadenId, fotoIds, fehler, id }: { schadenId: string; fotoIds: string[]; fehler?: string; id: string }) {
+  return (
+    <fieldset aria-describedby={fehler ? `${id}-fehler` : undefined}>
+      <legend className="mb-2 text-sm font-medium">Fotos als Anlage</legend>
+      <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+        {fotoIds.map((f, i) => (
+          <li key={f}>
+            <label className="flex flex-col items-center gap-1 text-xs">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/schaeden/${schadenId}/fotos/${f}?klein=1`} alt="" loading="lazy" className="aspect-square w-full rounded-lg border border-rand bg-flaeche-2 object-cover" />
+              <span className="flex items-center gap-1.5">
+                <input type="checkbox" name="fotoIds" value={f} className="size-4 accent-akzent" />
+                Foto {i + 1}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {fehler && (
+        <p id={`${id}-fehler`} role="alert" className="mt-1 text-xs font-medium text-fehler">
+          {fehler}
+        </p>
+      )}
+    </fieldset>
   );
 }

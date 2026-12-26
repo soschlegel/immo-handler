@@ -278,6 +278,7 @@ export async function loescheEmail(akteur: Akteur, id: string) {
     await tx.job.deleteMany({
       where: { status: "OFFEN", typ: { in: [JOB_TEXT_AUSLESEN, JOB_KI_AUSWERTUNG] }, OR: ids.map((d) => ({ nutzlast: { path: ["objekt"], equals: d } })) },
     });
+    await tx.ausgehendeMail.deleteMany({ where: { emailId: id, status: "ENTWURF" } });
     await tx.email.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Email", id, { betreff: e.betreff.slice(0, 200), dokumente: ids.length });
     return { hashes: [...new Set(nurAnEmail.map((d) => d.sha256))] };

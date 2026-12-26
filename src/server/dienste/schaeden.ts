@@ -276,6 +276,7 @@ export async function loescheSchaden(akteur: Akteur, id: string): Promise<Finanz
     if (!x) throw new NichtGefundenFehler(UNBEKANNT_SCHADEN);
     const ort = finanzOrtVon(x);
     await verlangeOrt(akteur, finanzOrtFelder(ort), "aendern", UNBEKANNT_SCHADEN);
+    await tx.ausgehendeMail.deleteMany({ where: { schadenId: id, status: "ENTWURF" } });
     await tx.schaden.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Schaden", id, { ...finanzOrtFelder(ort), titel: x.titel, fotos: x.fotos.length, gemeldetVon: x.gemeldetVon });
     return { ort, hashes: x.fotos.map((f) => f.sha256) };

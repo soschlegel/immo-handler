@@ -1,12 +1,14 @@
 import { erzeugeAuszugsbestaetigungAktion, erzeugeWgbAktion, setzeWgbStandAktion } from "@/app/(app)/mietverhaeltnisse/wohnungsgeber-aktionen";
 import { KopierKnopf } from "@/components/einstellungen/api-keys";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { WGB_WEG_TEXT } from "@/lib/wohnungsgeber/regeln";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import type { WohnungsgeberAnsicht } from "@/server/dienste/wohnungsgeber";
 
 const TON = { ausgestellt: "erfolg", offen: "warnung", unbekannt: "neutral", entfaellt: "neutral" } as const;
@@ -28,7 +30,22 @@ const STAND_FELDER: FeldDefinition[] = [
 ];
 
 /** Wohnungsgeberbestätigung am Mietverhältnis: Stand, PDF, Angaben für den Onlinedienst, freiwillige Bestätigung des Auszugs. */
-export function WohnungsgeberKarte({ mietverhaeltnisId, w, schreiben, heute }: { mietverhaeltnisId: string; w: WohnungsgeberAnsicht; schreiben: boolean; heute: string }) {
+export function WohnungsgeberKarte({
+  mietverhaeltnisId,
+  w,
+  schreiben,
+  heute,
+  mail,
+  dokumentId,
+}: {
+  mietverhaeltnisId: string;
+  w: WohnungsgeberAnsicht;
+  schreiben: boolean;
+  heute: string;
+  mail: MailStand;
+  /** die zuletzt erzeugte Bestätigung als PDF */
+  dokumentId: string | null;
+}) {
   if (w.stand.art === "entfaellt") return null;
   return (
     <Karte data-testid="wohnungsgeber-karte">
@@ -45,6 +62,7 @@ export function WohnungsgeberKarte({ mietverhaeltnisId, w, schreiben, heute }: {
             <KopierKnopf text={w.zuordnungsmerkmal} />
           </div>
         )}
+        {dokumentId && <VersandVermerke dokumentId={dokumentId} stand={mail} />}
         {!w.vollstaendig && <p className="lesebreite text-gedaempft">Name und Anschrift des Vermieters fehlen. Bitte dem Objekt Eigentümer zuordnen oder unter Einstellungen die Angaben des Betreibers eintragen.</p>}
         {schreiben && (
           <div className="flex flex-wrap gap-2">
@@ -69,6 +87,7 @@ export function WohnungsgeberKarte({ mietverhaeltnisId, w, schreiben, heute }: {
               werte={{ ausgestelltAm: datumZuEingabe(w.ausgestelltAm), weg: w.weg ?? "", zuordnungsmerkmal: w.zuordnungsmerkmal ?? "" }}
               versteckt={{ mietverhaeltnisId, baseVersion: String(w.version) }}
             />
+            {dokumentId && <SchreibenSendenKnopf dokumentId={dokumentId} stand={mail} />}
           </div>
         )}
         {w.vollstaendig && (

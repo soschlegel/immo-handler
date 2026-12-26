@@ -5,6 +5,8 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
 
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+/** Paket „mailversand“: Senden. Nur über den eigenen Schritt „Senden erlauben“, nie beim gewöhnlichen Verbinden. */
+export const GMAIL_SENDE_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 export const OAUTH_COOKIE = "immo-gmail-oauth";
 export const OAUTH_COOKIE_PFAD = "/api/gmail/callback";
 /** Gültigkeit des Cookies (Zeit für die Zustimmung bei Google). */
@@ -28,7 +30,7 @@ export function erzeugeState(zufall: Buffer = randomBytes(24)): string {
   return zufall.toString("base64url");
 }
 
-/** Adresse der Zustimmungsseite: nur gmail.readonly, Offline-Zugriff, Zustimmung immer neu, PKCE S256. */
+/** Adresse der Zustimmungsseite: gmail.readonly (mit `senden` dazu gmail.send), Offline-Zugriff, Zustimmung immer neu, PKCE S256. */
 export function zustimmungsUrl(p: {
   basis: string;
   clientId: string;
@@ -36,13 +38,14 @@ export function zustimmungsUrl(p: {
   state: string;
   challenge: string;
   loginHint?: string;
+  senden?: boolean;
 }): string {
   const url = new URL(p.basis);
   const q = url.searchParams;
   q.set("client_id", p.clientId);
   q.set("redirect_uri", p.redirectUri);
   q.set("response_type", "code");
-  q.set("scope", GMAIL_SCOPE);
+  q.set("scope", p.senden ? `${GMAIL_SCOPE} ${GMAIL_SENDE_SCOPE}` : GMAIL_SCOPE);
   q.set("access_type", "offline");
   q.set("prompt", "consent");
   q.set("include_granted_scopes", "false");
@@ -59,6 +62,8 @@ export interface OauthCookieInhalt {
   nutzerId: string;
   /** Ablauf in ms seit 1970 */
   ablauf: number;
+  /** Paket „mailversand“: gestartet über „Senden erlauben“ */
+  senden?: boolean;
 }
 
 /** Cookie-Wert: verschlüsselt und authentisiert (secret-box), damit niemand state oder Verifier unterschiebt. */
@@ -72,7 +77,7 @@ export function entpackeCookie(wert: string | undefined | null, geheimnis?: stri
     const j = JSON.parse(entschluesseln(wert, ZWECK_COOKIE, geheimnis)) as Partial<OauthCookieInhalt>;
     if (typeof j.state !== "string" || typeof j.verifier !== "string" || typeof j.nutzerId !== "string") return null;
     if (typeof j.ablauf !== "number") return null;
-    return { state: j.state, verifier: j.verifier, nutzerId: j.nutzerId, ablauf: j.ablauf };
+    return { state: j.state, verifier: j.verifier, nutzerId: j.nutzerId, ablauf: j.ablauf, ...(j.senden === true ? { senden: true } : {}) };
   } catch {
     return null;
   }

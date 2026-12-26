@@ -13,6 +13,7 @@ import {
 } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
 import { EintragMarke } from "@/components/formular/detailfeld";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
@@ -23,6 +24,7 @@ import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { ANLAGE_TEXT, BEWEGUNG_TEXT, GRUND_TEXT, istGeldkaution, STATUS_TEXT, type KautionStatus } from "@/lib/kaution/regeln";
 import type { KautionAnsicht } from "@/server/dienste/kaution";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import { FormularLink } from "@/components/formular/formular-link";
 import { formularSeite } from "@/lib/formular/adresse";
 import { ANGABEN_FELDER, BEWEGUNG_AENDERN_FELDER, BEWEGUNG_FELDER, ERLEDIGT_FELDER } from "./felder";
@@ -36,8 +38,10 @@ export function KautionBereich({
   schreiben,
   loeschen,
   mensch,
+  mail,
 }: {
   k: KautionAnsicht;
+  mail: MailStand;
   /** „Kaution abrechnen“ anbieten: nur bei Mietverhältnissen mit Ende */
   abrechenbar: boolean;
   heute: Date;
@@ -182,6 +186,8 @@ export function KautionBereich({
               </>
             )}
           </p>
+          {k.angaben?.abrechnungDokumentId && <VersandVermerke dokumentId={k.angaben.abrechnungDokumentId} stand={mail} />}
+          {k.angaben?.abrechnungDokumentId && <SchreibenSendenKnopf dokumentId={k.angaben.abrechnungDokumentId} stand={mail} text="Abrechnung per E-Mail senden" />}
           {geld && k.raten.length > 0 && k.status === "offen" && (
             <div className="border-t border-rand pt-3">
               <p className="text-xs font-medium text-gedaempft">Raten nach § 551 Abs. 2 BGB (höchstens drei, wenn der Mieter in Raten zahlt)</p>

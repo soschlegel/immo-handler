@@ -64,6 +64,14 @@ export interface ScheinZustand {
   anhangNichtLesbar: Set<string>;
   /** Seitenmarken, die Google einmal nicht (mehr) annimmt: 400 „Invalid pageToken“ */
   ungueltigeSeiten: Set<string>;
+  /** Paket „mailversand“: weitere Scopes, die der Mensch beim nächsten Verbinden erteilt (gmail.readonly kommt immer dazu) */
+  erteilt: string[];
+  /** Scopes je Refresh-Token; ohne Eintrag nur gmail.readonly */
+  scopes: Map<string, string[]>;
+  /** gesendete Nachrichten, wie sie ankamen */
+  gesendet: { raw: string; threadId: string | null; weg: "json" | "upload" }[];
+  /** messages.send: normal, 500 vor dem Annehmen, angenommen ohne lesbare Antwort bzw. mit Abbruch, abgelehnt */
+  sendeModus: "ok" | "fehler500" | "kein-json" | "abbruch" | "abgelehnt";
 }
 
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
@@ -165,9 +173,16 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
     nichtLesbar: new Set(),
     anhangNichtLesbar: new Set(),
     ungueltigeSeiten: new Set(),
+    erteilt: [],
+    scopes: new Map(),
+    gesendet: [],
+    sendeModus: "ok",
   };
   let zaehler = 0;
   const zugriff = new Set<string>();
+  const LESEN = "https://www.googleapis.com/auth/gmail.readonly";
+  const SENDEN = "https://www.googleapis.com/auth/gmail.send";
+  const sendeZugriff = new Set<string>();
 
   const server: Server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
@@ -191,7 +206,8 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
         const access = `ya29.access-${zaehler}-geheim`;
         z.refreshTokens.add(refresh);
         zugriff.add(access);
-        const scope = z.codeModus === "ohne-scope" ? "openid" : "https://www.googleapis.com/auth/gmail.readonly";
+        const scope = z.codeModus === "ohne-scope" ? "openid" : [LESEN, ...z.erteilt].join(" ");
+        z.scopes.set(refresh, scope.split(" "));
         return json(200, { access_token: access, ...(z.codeModus === "ohne-refresh" ? {} : { refresh_token: refresh }), expires_in: 3600, scope });
       }
       const rt = f.get("refresh_token") ?? "";
@@ -201,7 +217,9 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
       }
       const access = `ya29.access-${++zaehler}-geheim`;
       zugriff.add(access);
-      return json(200, { access_token: access, expires_in: 3600 });
+      const scopes = z.scopes.get(rt) ?? [LESEN];
+      if (scopes.includes(SENDEN)) sendeZugriff.add(access);
+      return json(200, { access_token: access, expires_in: 3600, scope: scopes.join(" ") });
     }
     if (req.method === "POST" && url.pathname === "/revoke") {
       const token = new URLSearchParams(await koerper(req)).get("token") ?? "";
@@ -209,6 +227,28 @@ export async function starteScheinGoogle(adresse = "ich@gmail.test") {
       z.widerrufen.push(token);
       z.refreshTokens.delete(token);
       return json(200, {});
+    }
+    if (req.method === "POST" && /^\/(upload\/)?gmail\/v1\/users\/me\/messages\/send$/.test(url.pathname)) {
+      const rumpf = await koerper(req);
+      const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+      if (!zugriff.has(token)) return json(401, { error: { code: 401, message: "Invalid Credentials", status: "UNAUTHENTICATED" } });
+      if (!sendeZugriff.has(token)) {
+        return json(403, { error: { code: 403, message: "Request had insufficient authentication scopes.", errors: [{ reason: "insufficientPermissions" }], status: "PERMISSION_DENIED" } });
+      }
+      if (/"threadId":"weg"/.test(rumpf)) return json(404, { error: { code: 404, message: "Requested entity was not found.", status: "NOT_FOUND" } });
+      if (z.sendeModus === "fehler500") return json(500, { error: { code: 500, message: "Backend Error" } });
+      if (z.sendeModus === "abgelehnt") return json(400, { error: { code: 400, message: "Invalid To header", status: "INVALID_ARGUMENT" } });
+      if (url.pathname.startsWith("/upload/")) {
+        const grenze = /boundary=(\S+)/.exec(req.headers["content-type"] ?? "")?.[1] ?? "?";
+        const teile = rumpf.split(`--${grenze}`).slice(1, -1).map((t) => t.slice(t.indexOf("\r\n\r\n") + 4).replace(/\r\n$/, ""));
+        z.gesendet.push({ raw: teile[1], threadId: (JSON.parse(teile[0]) as { threadId?: string }).threadId ?? null, weg: "upload" });
+      } else {
+        const j = JSON.parse(rumpf) as { raw: string; threadId?: string };
+        z.gesendet.push({ raw: Buffer.from(j.raw, "base64url").toString("latin1"), threadId: j.threadId ?? null, weg: "json" });
+      }
+      if (z.sendeModus === "abbruch") return req.socket.destroy();
+      if (z.sendeModus === "kein-json") return res.writeHead(200).end("<html>");
+      return json(200, { id: `gesendet-${z.gesendet.length}`, threadId: z.gesendet.at(-1)!.threadId ?? "neu", labelIds: ["SENT"] });
     }
     const pfad = url.pathname.replace(/^\/gmail\/v1\/users\/me\//, "");
     if (url.pathname.startsWith("/gmail/v1/users/me/")) {

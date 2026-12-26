@@ -1,10 +1,12 @@
 // Bereich „Zahlungserinnerungen und Mahnungen“ am Mietkonto (Paket „kaution“): bei Rückstand (nach der Schonfrist) die
 // Aktionen „Zahlungserinnerung erstellen“ und – wenn es eine nicht erledigte Erinnerung gibt – „Mahnung erstellen“, der
 // Verlauf (Art, Datum, Rückstand, Frist, Dokument, versendet, erledigt durch Zahlung am) und der sachliche Hinweis auf die
-// Schwelle zur außerordentlichen Kündigung. Server-Komponente; nichts wird verschickt.
+// Schwelle zur außerordentlichen Kündigung. Server-Komponente. Per E-Mail geht ein Schreiben nur über Entwurf und Vorschau hinaus (Paket
+// „mailversand“); „versendet“ vermerkt auch danach ein Mensch.
 
 import { erstelleMahnschreibenAktion, vermerkeVersandAktion } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { SchreibenSendenKnopf, VersandVermerke, versandWerte } from "@/components/mail/mail-am-dokument";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -13,6 +15,7 @@ import { euroText } from "@/lib/geld";
 import { FRIST_VORGABE, MAHN_ART_TEXT, VERSAND_TEXT, type MahnArt } from "@/lib/mahnwesen/regeln";
 import { fristLaeuftText, mindestTage } from "@/lib/mahnwesen/reihenfolge";
 import { MAHN_VORLAGE, postenText } from "@/lib/mahnwesen/schreiben";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import type { holeMahnStand } from "@/server/dienste/mahnwesen";
 import { MAHN_FELDER, VERSAND_FELDER } from "./felder";
 
@@ -36,7 +39,7 @@ function ErstellenDialog({ art, stand, mietverhaeltnisId, heute, hinweis }: { ar
       knopfVariante={art === "MAHNUNG" ? "primaer" : "sekundaer"}
       icon="plus"
       titel={`${MAHN_ART_TEXT[art]} erstellen`}
-      beschreibung={`Muster ohne Rechtsberatung (Mustertext ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}). Die App verschickt nichts und rechnet keine Mahngebühren und keine Verzugszinsen; das PDF liegt danach als Dokument am Mietverhältnis.`}
+      beschreibung={`Muster ohne Rechtsberatung (Mustertext ${MAHN_VORLAGE.version}, Stand ${MAHN_VORLAGE.stand}). Dabei wird nichts verschickt, und die App rechnet keine Mahngebühren und keine Verzugszinsen; das PDF liegt danach als Dokument am Mietverhältnis.`}
       vorspann={
         <div className="flex flex-col gap-2 text-sm">
           {hinweis && <Meldung ton="hinweis">{hinweis}</Meldung>}
@@ -76,6 +79,7 @@ export function MahnBereich({
   schreiben,
   mensch,
   anschriftHinweis = null,
+  mail,
 }: {
   stand: Stand;
   mietverhaeltnisId: string;
@@ -84,6 +88,7 @@ export function MahnBereich({
   mensch: boolean;
   /** Paket „schreiben“: Hinweis zur Anschrift nach Auszug (`empfaengerAnschrift`) */
   anschriftHinweis?: string | null;
+  mail: MailStand;
 }) {
   if (!stand.konto) return null;
   const rueckstand = stand.offen.length > 0;
@@ -136,19 +141,21 @@ export function MahnBereich({
                 {m.dokumentId && (
                   <Verweis href={`/dokumente/${m.dokumentId}`}>PDF ansehen</Verweis>
                 )}
+                {m.dokumentId && <SchreibenSendenKnopf dokumentId={m.dokumentId} stand={mail} />}
                 {schreiben && !m.versendetAm && (
                   <FormularDialog
                     knopf="Als versendet vermerken"
                     knopfVariante="geist"
                     titel="Als versendet vermerken"
-                    beschreibung="Die App verschickt nichts; hier halten Sie fest, wann und wie das Schreiben rausging."
+                    beschreibung="Hier halten Sie nur fest, wann und wie das Schreiben rausging; dabei wird nichts verschickt."
                     aktion={vermerkeVersandAktion}
                     felder={VERSAND_FELDER}
-                    werte={{ versendetAm: datumZuEingabe(heute), versandWeg: "POST" }}
+                    werte={versandWerte(mail, m.dokumentId, heute)}
                     versteckt={{ id: m.id, baseVersion: String(m.version) }}
                   />
                 )}
               </div>
+              {m.dokumentId && <VersandVermerke dokumentId={m.dokumentId} stand={mail} />}
             </li>
           ))}
         </ul>

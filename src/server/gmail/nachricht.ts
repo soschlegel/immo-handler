@@ -1,6 +1,7 @@
 // Auswertung einer Gmail-Nachricht (format=full): Kopfzeilen, Klartext, Anhänge. Reine Funktionen.
 // Gmail liefert Inhalte bereits ohne Transfer-Kodierung, aber als base64url; der Zeichensatz steht im Content-Type.
 
+import { leseKennungen } from "@/lib/mail/regeln";
 import { cidVerweise, einbettungsMerkmal, type EinbettungsMerkmal } from "./bilder";
 import { htmlZuText } from "./html-text";
 
@@ -49,6 +50,8 @@ export interface AusgewerteteNachricht {
   betreff: string;
   datum: Date;
   messageId: string | null;
+  /** Paket „mailversand“: gültige Kennungen aus References, für eine Antwort im Gesprächsfaden */
+  referenzen: string | null;
   text: string;
   anhaenge: AnhangInfo[];
 }
@@ -239,6 +242,7 @@ export function werteNachrichtAus(n: GmailNachricht): AusgewerteteNachricht {
     betreff: saeubere(dekodiereKopf(kopf(p, "Subject") ?? ""), 1000),
     datum: leseDatum(kopf(p, "Date"), n.internalDate),
     messageId: kopf(p, "Message-ID") ? saeubere(kopf(p, "Message-ID")!, 500) : null,
+    referenzen: leseKennungen(kopf(p, "References")).join(" ").slice(0, 5000) || null,
     text,
     anhaenge,
   };

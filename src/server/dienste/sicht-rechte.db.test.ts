@@ -107,6 +107,10 @@ import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
+import * as mailEinstellung from "./mail-einstellung";
+import * as mailEntwuerfe from "./mail-entwuerfe";
+import * as mailListen from "./mail-listen";
+import * as mailVersand from "./mail-versand";
 import * as mieterportalMitteilungen from "./mieterportal-mitteilungen";
 import * as mieterportalSchaeden from "./mieterportal-schaeden";
 import * as kuendigungen from "./kuendigungen";
@@ -392,6 +396,26 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeRegelAn", (a) => emailRegeln.legeRegelAn(a, { muster: "x@example.com", wohnungId: b.eigen.w1.id })],
     ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "x", 1, { muster: "x@example.com" })],
     ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "x")],
+    // Paket „mailversand“
+    ...[f.mail, f.mailSchaden, f.mailAntwort, f.mailUnklar, f.mailTest].flatMap((m): Aufruf[] => [
+      [`holeMail (${m.art} ${m.status})`, (a) => mailListen.holeMail(a, m.id)],
+      [`holeZitatQuelle (${m.art})`, (a) => mailListen.holeZitatQuelle(a, m.id)],
+      [`sendeMail (${m.art} ${m.status})`, (a) => mailVersand.sendeMail(a, m.id, m.version)],
+      [`klaereMail (${m.art} ${m.status})`, (a) => mailVersand.klaereMail(a, m.id, m.version, true)],
+      [`aendereMailEntwurf (${m.art})`, (a) => mailEntwuerfe.aendereMailEntwurf(a, m.id, m.version, { an: "a@example.com", betreff: "x", text: "x" })],
+      [`haengeMailDokumentAn (${m.art})`, (a) => mailEntwuerfe.haengeMailDokumentAn(a, m.id, m.version, b.eigen.dok1.id)],
+      [`entferneMailAnhang (${m.art})`, (a) => mailEntwuerfe.entferneMailAnhang(a, m.id, m.version, "x")],
+      [`kopiereMailAlsEntwurf (${m.art} ${m.status})`, (a) => mailEntwuerfe.kopiereMailAlsEntwurf(a, m.id)],
+      [`loescheMail (${m.art} ${m.status})`, (a) => mailEntwuerfe.loescheMail(a, m.id)],
+      [`sucheAuswahlDokumente (Anhang: ${m.art})`, (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `mail:${m.id}`)],
+    ]),
+    ["entwirfSchreibenMail", (a) => mailEntwuerfe.entwirfSchreibenMail(a, f.dokW2.id)],
+    ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, f.schaden.id, { beschreibung: "x" })],
+    ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, f.email.id)],
+    ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a)],
+    ["holeMailEinstellung", (a) => mailEinstellung.holeMailEinstellung(a)],
+    ["setzeMailEinstellung", (a) => mailEinstellung.setzeMailEinstellung(a, 1, { weg: "" })],
+    ["beginneGmailVerbindung (Senden erlauben)", (a) => gmailVerbindung.beginneGmailVerbindung(a, "http://localhost", true)],
     ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "x")],
     ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "x", 1, "12")],
     ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "x")],
@@ -796,6 +820,14 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["ladeKennzahlen", (a) => uebersicht.ladeKennzahlen(a)],
     ["listeEmails", (a) => emails.listeEmails(a)],
     ["neuesteEmails", (a) => emails.neuesteEmails(a)],
+    // Paket „mailversand“
+    ["listeMails (Entwürfe)", (a) => mailListen.listeMails(a, { entwuerfe: true })],
+    ["listeMails (gesendet)", (a) => mailListen.listeMails(a)],
+    ["listeMails (fremder Bezug: leer)", (a) => mailListen.listeMails(a, { mietverhaeltnisId: b.fremd.mv2.id })],
+    ["versandVermerke (fremdes Dokument: leer)", async (a) => [...(await mailListen.versandVermerke(a, [b.fremd.dokW2.id]))]],
+    ["holeMailStand (fremdes Dokument: leer)", async (a) => [...(await mailListen.holeMailStand(a, [b.fremd.dokW2.id])).vermerke]],
+    ["mailbareSchreiben", async (a) => [...(await mailListen.mailbareSchreiben(a, [b.fremd.dokW2.id]))]],
+    ["holeMailBereit", (a) => mailEinstellung.holeMailBereit(a)],
     ["listeDarlehen", (a) => darlehen.listeDarlehen(a)],
     ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a)],
     ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a)],
@@ -1091,6 +1123,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
   "gmail-verbindung.ts:schliesseGmailVerbindungAb":
     "speichert die eigene Verbindung (Zusatzrecht) nur mit dem OAuth-Cookie der Person selbst (pruefeCallback bindet an den Nutzer); ohne Google-Zugangsdaten im Test nicht ausführbar",
+  "gmail-verbindung.ts:istSendenZweck": "liest nur den Zweck aus dem eigenen OAuth-Cookie",
   "gmail-verbindung.ts:starteGmailVerbindung": "startet nur den OAuth-Ablauf (ohne Daten); Speichern prüft schliesseGmailVerbindungAb (oben abgelehnt ohne passendes Cookie)",
   "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",

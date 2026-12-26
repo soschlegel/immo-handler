@@ -6,7 +6,7 @@ import { bereichAdresse } from "@/lib/einstellungen/bereiche";
 import { ladeAkteur } from "@/server/access/akteur";
 import { ZugriffsFehler } from "@/server/access/fehler";
 import { istEingeschraenkt } from "@/server/access/sicht";
-import { CallbackFehler, schliesseGmailVerbindungAb } from "@/server/dienste/gmail-verbindung";
+import { CallbackFehler, istSendenZweck, schliesseGmailVerbindungAb } from "@/server/dienste/gmail-verbindung";
 import { appBasis } from "@/server/gmail/basis";
 import { OAUTH_COOKIE, OAUTH_COOKIE_PFAD } from "@/server/gmail/oauth";
 
@@ -19,14 +19,17 @@ function lesenCookie(request: Request): string | undefined {
   return undefined;
 }
 
-function zurueck(basis: string, ergebnis: string, aufsKonto = false): NextResponse {
+function zurueck(basis: string, ergebnis: string, aufsKonto = false, senden = false): NextResponse {
   // Ergebnis im Bereich Automatik › Gmail; „verboten“ dorthin nicht (für Nicht-Admins gibt es den Bereich nicht).
   // Eingeschränkte Sicht (Paket „zugang“): die eigene Verbindung liegt auf dem Konto.
   const ziel = aufsKonto
     ? `/konto?gmail=${encodeURIComponent(ergebnis)}#gmail`
     : ergebnis === "verboten"
       ? bereichAdresse("allgemein")
-      : bereichAdresse("automatik", { abfrage: `gmail=${encodeURIComponent(ergebnis)}`, anker: "gmail" });
+      : senden
+        ? // Paket „mailversand“: „Senden erlauben“ gehört zum Bereich E-Mail-Versand
+          bereichAdresse("versand", { abfrage: `gmail=${encodeURIComponent(ergebnis)}` })
+        : bereichAdresse("automatik", { abfrage: `gmail=${encodeURIComponent(ergebnis)}`, anker: "gmail" });
   const antwort = NextResponse.redirect(`${basis}${ziel}`, 303);
   antwort.cookies.set(OAUTH_COOKIE, "", { httpOnly: true, sameSite: "lax", path: OAUTH_COOKIE_PFAD, maxAge: 0 });
   antwort.headers.set("Cache-Control", "no-store");
@@ -40,19 +43,20 @@ export async function GET(request: Request): Promise<Response> {
   if (!akteur) return zurueck(basis, "anmelden");
   const q = new URL(request.url).searchParams;
   const konto = istEingeschraenkt(akteur);
+  const senden = istSendenZweck(lesenCookie(request));
   try {
-    await schliesseGmailVerbindungAb(akteur, {
+    const r = await schliesseGmailVerbindungAb(akteur, {
       code: q.get("code"),
       state: q.get("state"),
       fehler: q.get("error"),
       cookie: lesenCookie(request),
       basis,
     });
-    return zurueck(basis, "verbunden", konto);
+    return zurueck(basis, senden ? (r.sendenErlaubt ? "senden-erlaubt" : "senden-fehlt") : "verbunden", konto, senden);
   } catch (fehler) {
-    if (fehler instanceof CallbackFehler) return zurueck(basis, fehler.grund, konto);
-    if (fehler instanceof ZugriffsFehler) return zurueck(basis, fehler.status === 403 ? "verboten" : "fehler", konto);
+    if (fehler instanceof CallbackFehler) return zurueck(basis, fehler.grund, konto, senden);
+    if (fehler instanceof ZugriffsFehler) return zurueck(basis, fehler.status === 403 ? "verboten" : "fehler", konto, senden);
     console.error("Gmail-Callback:", fehler instanceof Error ? fehler.name : "Fehler");
-    return zurueck(basis, "fehler", konto);
+    return zurueck(basis, "fehler", konto, senden);
   }
 }

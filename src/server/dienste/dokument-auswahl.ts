@@ -13,7 +13,8 @@ import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { dokumentBedingung, ladeSicht, undBereich, verlangeOrt, type OrtRecht } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { kuendigungsDokumentWahl, MIT_ORT, schadenDokumentWahl, unterlagenDokumentWahl, vertragsDokumentWahl } from "@/server/dokumente/auswahl-bedingungen";
+import { kuendigungsDokumentWahl, mailDokumentWahl, MIT_ORT, schadenDokumentWahl, unterlagenDokumentWahl, vertragsDokumentWahl } from "@/server/dokumente/auswahl-bedingungen";
+import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen } from "@/server/dokumente/eintrag";
 import { KATEGORIEN } from "./dokument-schemata";
 import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt } from "./finanz-ort";
@@ -41,7 +42,7 @@ async function ladeMv(akteur: Akteur, id: string, recht: OrtRecht) {
   return mv;
 }
 
-/** Quelle „art:id“ aus dem Baustein: „vertrag:<mv>“, „kuendigung:<mv>“, „schaden:<id>“, „unterlage:<objekt>“, „protokoll:<mv>“, „beleg:<ort>“ oder „beleg:“. */
+/** Quelle „art:id“ aus dem Baustein: „vertrag:<mv>“, „kuendigung:<mv>“, „schaden:<id>“, „unterlage:<objekt>“, „protokoll:<mv>“, „mail:<ausgehende E-Mail>“, „beleg:<ort>“ oder „beleg:“. */
 async function vorgabeAus(akteur: Akteur, quelle: string): Promise<Vorgabe> {
   const trenner = quelle.indexOf(":");
   const art = quelle.slice(0, trenner);
@@ -64,6 +65,13 @@ async function vorgabeAus(akteur: Akteur, quelle: string): Promise<Vorgabe> {
       return { where: unterlagenDokumentWahl(id), recht: "lesen", vorrang: null };
     case "protokoll":
       return { where: { mietverhaeltnisId: (await ladeMv(akteur, id, "aendern")).id }, recht: "lesen", vorrang: { kategorie: "PROTOKOLL" } };
+    case "mail": {
+      await verlangeMail(akteur, id, "aendern");
+      const m = await db.ausgehendeMail.findUnique({ where: { id }, select: { art: true, mietverhaeltnisId: true } });
+      const where = m && mailDokumentWahl(m);
+      if (!where) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
+      return { where, recht: "lesen", vorrang: null };
+    }
     case "beleg":
       return { where: id ? belegBedingung(leseFinanzOrt({ ort: id })) : MIT_ORT, recht: "lesen", vorrang: { kategorie: { in: ["RECHNUNG", "KAUFVERTRAG"] } } };
     default:

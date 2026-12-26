@@ -1,5 +1,6 @@
 // Aufrufe an Google: Code tauschen, Token erneuern, widerrufen, Profil lesen, Nachrichten suchen und lesen,
-// Anhänge laden. Nur lesend (gmail.readonly); es gibt keine Funktion zum Senden, Ändern oder Löschen.
+// Anhänge laden. Nur lesend (gmail.readonly). Diese Datei lädt auch der Worker; das Senden steht deshalb getrennt in senden.ts, das nur
+// der Versanddienst der Web-Oberfläche nutzt (Paket „mailversand“). Ändern oder Löschen gibt es nicht.
 
 import { anfrage, GoogleAbgelehntFehler, wirfFuerStatus } from "./http";
 import type { GmailNachricht } from "./nachricht";
@@ -39,6 +40,9 @@ function json<T>(text: string, was: string): T {
 
 const FORM = { "content-type": "application/x-www-form-urlencoded", accept: "application/json" };
 
+/** Erteilte Scopes aus einer Token-Antwort; ohne Angabe leer (dann gilt nichts als erlaubt). Google lässt Menschen einzelne abwählen. */
+const scopesAus = (wert: unknown): string[] => (typeof wert === "string" ? wert.split(/\s+/).filter((s) => /^[\x21-\x7e]{1,200}$/.test(s)).slice(0, 50) : []);
+
 /**
  * Tauscht den Code gegen Tokens (mit PKCE-Verifier). Verlangt den Scope gmail.readonly und ein Refresh-Token;
  * Ablehnungen tragen eine `ursache` (scope-fehlt, kein-refresh-token, client-abgelehnt, weiterleitung-falsch,
@@ -48,7 +52,7 @@ export async function tauscheCode(
   p: { code: string; verifier: string; redirectUri: string },
   client: ClientDaten,
   ziele: GoogleZiele = aktuelleZiele(),
-): Promise<{ accessToken: string; refreshToken: string }> {
+): Promise<{ accessToken: string; refreshToken: string; scopes: string[] }> {
   const geheim = [p.code, p.verifier, client.clientSecret];
   const a = await anfrage(
     ziele.token,
@@ -80,11 +84,16 @@ export async function tauscheCode(
       "kein-refresh-token",
     );
   }
-  return { accessToken: j.access_token, refreshToken: j.refresh_token };
+  return { accessToken: j.access_token, refreshToken: j.refresh_token, scopes: scopesAus(j.scope) };
 }
 
 /** Neues Zugriffstoken aus dem Refresh-Token. invalid_grant → GoogleTokenUngueltigFehler. */
 export async function erneuereToken(refreshToken: string, client: ClientDaten, ziele: GoogleZiele = aktuelleZiele()): Promise<string> {
+  return (await erneuereTokenMitScopes(refreshToken, client, ziele)).accessToken;
+}
+
+/** Wie `erneuereToken`, dazu die Scopes des Tokens; null, wenn Google keine nennt. */
+export async function erneuereTokenMitScopes(refreshToken: string, client: ClientDaten, ziele: GoogleZiele = aktuelleZiele()): Promise<{ accessToken: string; scopes: string[] | null }> {
   const a = await anfrage(
     ziele.token,
     {
@@ -100,9 +109,9 @@ export async function erneuereToken(refreshToken: string, client: ClientDaten, z
     MAX_KLEIN,
   );
   if (a.status !== 200) wirfFuerStatus(a, "Token erneuern", [refreshToken, client.clientSecret], true);
-  const j = json<{ access_token?: unknown }>(a.text, "Token erneuern");
+  const j = json<{ access_token?: unknown; scope?: unknown }>(a.text, "Token erneuern");
   if (typeof j.access_token !== "string" || !j.access_token) throw new GoogleAbgelehntFehler("Google hat kein Zugriffstoken geliefert.", 200);
-  return j.access_token;
+  return { accessToken: j.access_token, scopes: typeof j.scope === "string" ? scopesAus(j.scope) : null };
 }
 
 /** Widerruft ein Token bei Google. */

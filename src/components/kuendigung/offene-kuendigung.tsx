@@ -12,6 +12,7 @@ import {
 } from "@/app/(app)/mietverhaeltnisse/kuendigung-aktionen";
 import { BeendenDialog } from "@/components/formular/beenden-dialog";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import type { MietzeitFrageDaten } from "@/components/formular/mietzeit-frage";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
@@ -24,6 +25,7 @@ import { ART_TEXT, endeBeimBestaetigen, endeNachRuecknahme, FORM_TEXT, STATUS_TE
 import { BESTAETIGUNG_VORLAGE } from "@/lib/kuendigung/schreiben";
 import type { holeAuszugAufgaben } from "@/server/dienste/auszug-aufgaben";
 import type { KuendigungAnsicht } from "@/server/dienste/kuendigungen";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import { AuszugAufgabenDialog } from "./auszug-aufgaben-dialog";
 import { BESTAETIGUNG_FELDER, dokumentFelder, kuendigungFelder, type WaehlbaresSchreiben } from "./felder";
 import { KuendigungDialog, type FristDaten } from "./kuendigung-dialog";
@@ -43,6 +45,7 @@ export interface KuendigungMv {
 }
 
 export interface KuendigungProps {
+  mail: MailStand;
   mv: KuendigungMv;
   kuendigungen: KuendigungAnsicht[];
   auszug: Awaited<ReturnType<typeof holeAuszugAufgaben>>;
@@ -98,7 +101,7 @@ function Rechenweg({ k }: { k: KuendigungAnsicht }) {
   );
 }
 
-function Angaben({ k, zwei }: { k: KuendigungAnsicht; zwei: boolean }) {
+function Angaben({ k, zwei, mail }: { k: KuendigungAnsicht; zwei: boolean; mail: MailStand }) {
   const abweichend = k.festgelegtesEnde && k.berechnetesEnde && k.festgelegtesEnde.getTime() !== k.berechnetesEnde.getTime();
   return (
     <Datenliste
@@ -111,7 +114,7 @@ function Angaben({ k, zwei }: { k: KuendigungAnsicht; zwei: boolean }) {
         { titel: "Form", wert: FORM_TEXT[k.form], breit: true },
         ...(k.grund ? [{ titel: "Grund", wert: k.grund, breit: true }] : []),
         ...(k.dokument ? [{ titel: "Dokument", wert: <DokumentLink d={k.dokument} />, breit: true }] : []),
-        ...(k.bestaetigungDokument ? [{ titel: "Schreiben an die Mieter", wert: <DokumentLink d={k.bestaetigungDokument} />, breit: true }] : []),
+        ...(k.bestaetigungDokument ? [{ titel: "Schreiben an die Mieter", wert: <div className="flex flex-col items-start gap-1.5"><DokumentLink d={k.bestaetigungDokument} /><VersandVermerke dokumentId={k.bestaetigungDokument.id} stand={mail} /></div>, breit: true }] : []),
         { titel: "Notiz", wert: k.notiz, aufklappbar: true },
       ]}
     />
@@ -138,7 +141,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
         <Abzeichen ton={TON[k.status]}>{STATUS_TEXT[k.status]}</Abzeichen>
         {zwei && k.bestimmtMietende && <Abzeichen ton="akzent">bestimmt das Mietende</Abzeichen>}
       </div>
-      <Angaben k={k} zwei={zwei} />
+      <Angaben k={k} zwei={zwei} mail={p.mail} />
       <Rechenweg k={k} />
       {k.hinweise.length > 0 && (
         <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-gedaempft" aria-label="Hinweise zur Kündigung">
@@ -188,7 +191,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
             <FormularDialog
               knopf={k.bestaetigungHinweis ? "Bestätigung neu erzeugen" : "Bestätigung schreiben"}
               titel="Bestätigung Ihrer Kündigung"
-              beschreibung={`Schreiben an die Mieter: Eingang, Mietende, Übergabe, Kaution und Betriebskosten. Muster ohne Rechtsberatung (Mustertext ${BESTAETIGUNG_VORLAGE.version}, Stand ${BESTAETIGUNG_VORLAGE.stand}). Die App verschickt nichts; das PDF liegt danach als Dokument am Mietverhältnis.`}
+              beschreibung={`Schreiben an die Mieter: Eingang, Mietende, Übergabe, Kaution und Betriebskosten. Muster ohne Rechtsberatung (Mustertext ${BESTAETIGUNG_VORLAGE.version}, Stand ${BESTAETIGUNG_VORLAGE.stand}). Dabei wird nichts verschickt; das PDF liegt danach als Dokument am Mietverhältnis.`}
               vorspann={
                 frueher || p.anschriftHinweis ? (
                   <div className="flex flex-col gap-3">
@@ -209,6 +212,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
               absenden="PDF erzeugen"
             />
           )}
+          {k.bestaetigungDokument && !k.bestaetigungHinweis && <SchreibenSendenKnopf dokumentId={k.bestaetigungDokument.id} stand={p.mail} text="Bestätigung per E-Mail senden" />}
           {erfasst ? (
             <KuendigungDialog
               adresse={formularName("kuendigung", k.id)}
