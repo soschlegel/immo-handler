@@ -3600,6 +3600,7 @@ test("Eigentümer als Person kennzeichnen; Mietvertrag übernimmt Anschrift und 
   await page.goto("/mieter");
   await page.getByRole("link", { name: `Max Anrede${lauf}` }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(`Max Anrede${lauf}`) })).toBeVisible();
+  await mvReiter(page, "Vertrag");
   await page.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
   await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
   await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
@@ -4550,7 +4551,7 @@ test("Foto eines Blatts: Vorschlag zum Zuschneiden, Ecken mit der Tastatur, Orig
   const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
   const oeffne = async (titel: string) => {
-    await page.goto(fotosMvPfad);
+    await page.goto(`${fotosMvPfad}?reiter=dokumente`);
     await dokumente.getByRole("button", { name: "Hochladen" }).click();
     await feld(dialog, "Titel").fill(titel);
   };
@@ -4672,6 +4673,7 @@ test("Mietkonto am Handy: letzte drei Monate, der Rest klappt auf und blättert;
   await expect(sichtbar).toHaveCount(3);
 
   // Rechnung hochladen: eigener Abschnitt
+  await mvReiter(page, "Dokumente & Post");
   const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   await dokumente.getByRole("button", { name: "Hochladen", exact: true }).click();
   const hochladen = page.getByRole("dialog", { name: "Dokument hochladen" });
@@ -4988,7 +4990,7 @@ test("Konto: „Zuschneiden vorschlagen“ aus – das Foto bleibt, der Vorschla
     await expect(page.getByText("Gespeichert", { exact: true })).toBeVisible();
     await page.reload();
     await expect(schalter).not.toBeChecked();
-    await page.goto(fotosMvPfad);
+    await page.goto(`${fotosMvPfad}?reiter=dokumente`);
     await page.getByRole("region", { name: "Vertrag und Korrespondenz" }).getByRole("button", { name: "Hochladen" }).click();
     const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
     await feld(dialog, "Datei").setInputFiles(await blattFoto("blatt.jpg"));
