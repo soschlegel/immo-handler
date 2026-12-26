@@ -1,11 +1,12 @@
 // Entscheidungen zu gesetzlichen Stichtagen (Paket „stichtage“, Regeln in src/lib/nebenkosten/stichtage.ts): Ein Mensch bestätigt den
 // Betrag eines Postens, übernimmt die Aufteilung nach Tagen oder nimmt den Posten aus der Umlage. Versendete und erledigte Abrechnungen
-// bleiben, wie sie sind. Rechte wie beim Ändern der Abrechnung bzw. der Hauskosten; nicht über REST oder MCP angeboten.
+// bleiben, wie sie sind. Paket „co2angaben“: „trifft nicht zu“ zu den CO2-Angaben (src/lib/nebenkosten/pflichtangaben.ts). Rechte wie beim Ändern der Abrechnung bzw. der Hauskosten; nicht über REST oder MCP angeboten.
 
 import { z } from "zod";
 import { regelnFuer, stichtagsLage } from "@/lib/nebenkosten/stichtage";
-import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeSchreiben } from "@/server/access/pruefen";
+import { CO2_AUSNAHME_IDS, CO2_TEXT_MAX } from "@/lib/nebenkosten/pflichtangaben";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
@@ -14,7 +15,7 @@ import { db } from "@/server/db";
 import { sperreUndPruefeHauskosten, verlangeNichtFest } from "./abrechnung-fest";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { nimmVersion, pruefeBearbeitbar, rechneErgebnisNeu, UNBEKANNT } from "./nebenkosten-gemeinsam";
-import { ladeNebenkostenKontext } from "./nebenkosten-kontext";
+import { co2FundZu, ladeNebenkostenKontext } from "./nebenkosten-kontext";
 import { betragBisStichtag } from "./nebenkosten-plan";
 
 const HK_UNBEKANNT = "Diese Hauskosten gibt es nicht.";
@@ -77,6 +78,35 @@ export async function entscheideStichtag(akteur: Akteur, abrechnungId: string, b
       });
     }
     await auditEintrag(tx, akteur, "stichtag_entscheiden", "Abrechnung", abrechnungId, { postenId: p.id, regel: regel.id, entscheidung: d.entscheidung, betragVorherCent: p.betragCent, betragCent: neu.betragCent });
+    return neu;
+  });
+}
+
+const co2Schema = z.object({
+  entscheidung: z.enum(["TRIFFT_NICHT_ZU", "ZURUECKNEHMEN"], { error: "Bitte eine Entscheidung wählen." }),
+  grund: z.string().trim().optional(),
+  text: z.string().trim().max(CO2_TEXT_MAX, `Höchstens ${CO2_TEXT_MAX} Zeichen.`).optional(),
+});
+
+/** „CO2-Angaben treffen nicht zu“ mit Grund, oder zurück. Nur ein Mensch in der Web-Oberfläche; Beträge ändern sich nie. */
+export async function entscheideCo2Angaben(akteur: Akteur, abrechnungId: string, baseVersion: unknown, eingabe: unknown) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  const version = pruefeVersion(baseVersion);
+  const d = pruefe(co2Schema, eingabe);
+  const setzen = d.entscheidung === "TRIFFT_NICHT_ZU";
+  const grund = CO2_AUSNAHME_IDS.find((x) => x === d.grund);
+  if (setzen && !grund) throw new EingabeFehler({ grund: "Bitte einen Grund wählen." });
+  if (setzen && grund === "ANDERER" && !d.text) throw new EingabeFehler({ text: "Bitte den Grund kurz nennen." });
+  await verlangeOrt(akteur, { abrechnungId }, "aendern", UNBEKANNT);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Abrechnung" WHERE id = ${abrechnungId} FOR UPDATE`;
+    const k = await ladeNebenkostenKontext(tx, abrechnungId);
+    pruefeBearbeitbar(k.a);
+    if (setzen && !co2FundZu(k)) throw new RegelFehler("An dieser Abrechnung fehlen keine CO2-Angaben. Bitte die Seite neu laden.");
+    await nimmVersion(tx, abrechnungId, version);
+    const neu = await tx.abrechnung.update({ where: { id: abrechnungId }, data: { co2AusnahmeGrund: setzen ? grund! : null, co2AusnahmeText: setzen ? d.text || null : null } });
+    await auditEintrag(tx, akteur, "co2_entscheiden", "Abrechnung", abrechnungId, { entscheidung: d.entscheidung, grund: neu.co2AusnahmeGrund });
     return neu;
   });
 }

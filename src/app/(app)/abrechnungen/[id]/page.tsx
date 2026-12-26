@@ -40,6 +40,7 @@ import { holeAbrechnung } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { kiVerfuegbar as kiVerfuegbarPruefen } from "@/server/ki/aufruf";
 import { StichtagHinweis } from "@/components/nebenkosten/stichtag-hinweis";
+import { VERSENDET_ZUSATZ } from "@/lib/nebenkosten/pflichtangaben";
 import { hinweisVersendet } from "@/lib/nebenkosten/stichtage";
 import { entscheideStichtagAktion } from "../nebenkosten-aktionen";
 import { loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion, setzeVersandAktion } from "../aktionen";
@@ -343,6 +344,18 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
               })}
             </div>
           )}
+          {/* Paket „co2angaben“: Hinweis hier, entschieden wird an den Heizkosten im geführten Weg */}
+          {a.co2?.stand === "offen" && !fest && (
+            <Meldung data-testid="co2-angaben" className="mb-3 border-warnung/30 bg-warnung-weich text-warnung">
+              {a.co2.text}{" "}
+              <Verweis imText href={`/abrechnungen/${a.id}/nebenkosten?schritt=verteilung`}>In der Verteilung klären</Verweis>
+            </Meldung>
+          )}
+          {a.co2 && (fest ? a.co2.stand === "offen" : a.co2.stand !== "offen") && (
+            <p data-testid="co2-angaben" className="lesebreite mb-3 text-xs text-gedaempft">
+              {a.co2.stand === "offen" ? `${a.co2.text} ${VERSENDET_ZUSATZ}` : `CO2-Angaben: trifft nicht zu. ${a.co2.begruendung}`}
+            </p>
+          )}
           {a.posten.length === 0 ? (
             <LeererZustand
               icon={ListOrdered}
@@ -351,7 +364,17 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
               className="py-8"
             />
           ) : (
-            <PostenTabelle posten={a.posten} hinweise={Object.fromEntries(a.stichtage.filter((f) => f.stand === "offen" && !fest).map((f) => [f.postenId, f.kurz]))} />
+            <PostenTabelle
+              posten={a.posten}
+              hinweise={
+                fest
+                  ? {}
+                  : Object.fromEntries([
+                      ...a.stichtage.filter((f) => f.stand === "offen").map((f) => [f.postenId, f.kurz]),
+                      ...(a.co2?.stand === "offen" ? a.co2.postenIds.map((id) => [id, a.co2!.kurz]) : []),
+                    ])
+              }
+            />
           )}
         </section>
 

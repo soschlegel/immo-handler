@@ -265,5 +265,14 @@ describe.skipIf(!hatTestDatenbank)("Neuvermietung (Datenbank)", () => {
     expect(e.abrechnung).toMatchObject({ id: juengste.id, jahr: 2024, personen: 2, bewohnerGeaendert: false });
     expect(e.eingabe).toMatchObject({ co2AnteilCent: 3_000, zeitraumVon: "2024-01-01", zeitraumBis: "2024-12-31", mietzeitTage: 366 });
     expect(e.eingabe!.posten.map((p) => p.betragCent)).toEqual([42_000, 99_000, 36_600]);
+    expect(e.eingabe!.posten.map((p) => p.entfaellt)).toEqual([null, null, null]);
+    // Paket „co2angaben“: Kabelgebühr im Jahr 2025 ist gekennzeichnet; als umlagefähig bestätigt (z. B. nur Betriebsstrom) nicht
+    await db.abrechnung.updateMany({ where: { jahr: 2025 }, data: { status: "VERSENDET" } });
+    const jahr25 = await db.abrechnung.findFirstOrThrow({ where: { jahr: 2025 } });
+    const kabel = await db.abrechnungsposten.create({ data: { abrechnungId: jahr25.id, bezeichnung: "Kabelanschluss", betragCent: 12_000, umlagefaehig: true, kostenart: 15, reihenfolge: 9 } });
+    const kabelIn = async () => (await holeNebenkostenErmittlung(ed, id)).eingabe!.posten.find((p) => p.id === kabel.id)!.entfaellt;
+    expect(await kabelIn()).toBe("seit 01.07.2024 nicht mehr umlagefähig");
+    await db.abrechnungsposten.update({ where: { id: kabel.id }, data: { stichtagBestaetigt: ["kabel-2024"] } });
+    expect(await kabelIn()).toBeNull();
   });
 });

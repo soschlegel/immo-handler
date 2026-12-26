@@ -2,7 +2,7 @@
 // Formulare sind Client-Komponenten (FormularDialog, KostenAuswahl) mit einfachen Werten.
 
 import type { ReactNode } from "react";
-import { aktualisiereNebenkostenAktion, entscheideStichtagAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
+import { aktualisiereNebenkostenAktion, entscheideCo2Aktion, entscheideStichtagAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
@@ -19,6 +19,7 @@ import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
 import { FALL_TEXT } from "@/server/dienste/nebenkosten-kontext";
 import { NEBENKOSTEN_POSTEN_FELDER, postenFelder } from "./felder";
+import { Co2Hinweis } from "./co2-hinweis";
 import { StichtagHinweis } from "./stichtag-hinweis";
 import { KostenAuswahl, type KostenZeile } from "./kosten-auswahl";
 
@@ -236,6 +237,11 @@ export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
               p.stichtage.map((f) => (
                 <StichtagHinweis key={f.regel} fund={f} betragCent={p.betragCent} vorschlag={f.vorschlag} aktion={schreiben ? entscheideStichtagAktion : undefined} versteckt={versteckt(s)} className="col-span-full mt-3" />
               ))}
+            {/* Paket „co2angaben“: Entscheidung am ersten Heizposten, an den übrigen nur der Verweis */}
+            {!gesperrt && s.co2 && s.co2.postenIds[0] === p.id && (
+              <Co2Hinweis fund={s.co2} aktion={schreiben ? entscheideCo2Aktion : undefined} versteckt={versteckt(s)} bearbeitenHref={`/abrechnungen/${s.abrechnung.id}/bearbeiten`} className="col-span-full mt-3" />
+            )}
+            {!gesperrt && s.co2?.stand === "offen" && s.co2.postenIds.indexOf(p.id) > 0 && <p className="lesebreite col-span-full mt-2 text-xs text-warnung">{s.co2.kurz}, siehe Hinweis oben.</p>}
             {p.heizungHinweis && (
               <p className="lesebreite col-span-full mt-2 text-xs text-gedaempft">
                 Kürzungsrecht bei den Heizkosten prüfen: siehe Hinweis oben und <Verweis imText href={objektAbschnittHref(s.wohnung.wohnobjekt.id, "verbrauchserfassung")}>Prüfpunkt am Wohnobjekt</Verweis>.

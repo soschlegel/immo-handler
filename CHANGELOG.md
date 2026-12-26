@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.103 – 27.12.2026
+
+### Neu
+
+- **Fehlende CO2-Angaben:** Enthält eine Nebenkostenabrechnung Heiz- oder Warmwasserkosten, aber keine CO2-Kosten oder keinen Anteil des Vermieters, steht das oben und an den Heizkosten, mit dem Kürzungsrecht des Mieters (3 %, § 7 Abs. 4 CO2KostAufG). Sie tragen die Angaben ein oder wählen „Trifft nicht zu“ mit einem Grund; das bleibt beim Neurechnen erhalten und lässt sich zurücknehmen. Gilt für Zeiträume, die ab dem 01.01.2023 beginnen. Die App kürzt nichts; versendete Abrechnungen bleiben unverändert.
+- **Hinweise über REST und MCP:** `get_abrechnung` nennt in `hinweise`, was die Oberfläche an der Abrechnung zeigt (Kennung, Text, betroffene Posten); nur lesen.
+- **Zahlen an den Reitern der Einheit:** „Vermietung“ und „Zähler & Dokumente“.
+
+### Geändert
+
+- **Neuvermietung, Nebenkosten ermitteln:** Kabelgebühren sind als „seit 01.07.2024 nicht mehr umlagefähig“ gekennzeichnet und stehen nicht mehr im Vorschlag. Ist es nur Betriebsstrom, nehmen Sie den Posten über die Gruppe wieder hinein.
+- Der Reiter „Überblick“ der Einheit steht nicht mehr in der Adresse; alte Links gelten weiter.
+
+### Technisch
+
+- Migration `co2angaben`, rein ergänzend: `co2AusnahmeGrund` und `co2AusnahmeText` an der `Abrechnung`.
+
 ## 0.2.102 – 27.12.2026
 
 ### Neu

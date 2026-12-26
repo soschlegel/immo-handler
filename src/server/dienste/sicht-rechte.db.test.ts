@@ -3,6 +3,7 @@
 // AuditLog-Eintrag und ohne Änderung; Listen, Summen, Auswahl und Suche enthalten nichts Fremdes (Ids und Marke).
 // Ein Test ohne Datenbank verlangt, dass jede exportierte Dienstfunktion hier aufgerufen wird oder begründet fehlt.
 
+import * as einheitReiter from "./einheit-reiter";
 import * as objektReiter from "./objekt-reiter";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -205,6 +206,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     // Paket „schnell“
     ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, f.o2.id)],
     ["zaehleObjektReiter", (a) => objektReiter.zaehleObjektReiter(a, f.o2.id)],
+    ["zaehleEinheitReiter", (a) => einheitReiter.zaehleEinheitReiter(a, f.w2.id)],
     ["zaehleMietverhaeltnisReiter", (a) => mietverhaeltnisReiter.zaehleMietverhaeltnisReiter(a, f.mv2.id)],
     ["holeSzenario", (a) => szenarien.holeSzenario(a, f.sz.id)],
     ["legeSzenarioAn", (a) => szenarien.legeSzenarioAn(a, { wohnobjektId: f.o2.id, name: "X" })],
@@ -301,6 +303,8 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, f.nebenkosten.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
     ["entscheideStichtag", (a) => stichtage.entscheideStichtag(a, f.nebenkosten.id, 1, { postenId: "x", regel: "kabel-2024", entscheidung: "BESTAETIGT" })],
     ["entscheideHauspostenStichtag", (a) => stichtage.entscheideHauspostenStichtag(a, f.hauskosten.id, 1, { postenId: "x", regel: "kabel-2024", entscheidung: "BESTAETIGT" })],
+    ["entscheideCo2Angaben", (a) => stichtage.entscheideCo2Angaben(a, f.nebenkosten.id, 1, { entscheidung: "ZURUECKNEHMEN" })],
+    ["holeAbrechnungsHinweise", (a) => nebenkostenStand.holeAbrechnungsHinweise(a, f.nebenkosten.id)],
     ["holeFernablesung", (a) => fernablesung.holeFernablesung(a, f.o2.id)],
     ["setzeFernablesung", (a) => fernablesung.setzeFernablesung(a, f.o2.id, 1, { fernablesbar: "JA" })],
     ["entferneNebenkostenPosten", (a) => nebenkosten.entferneNebenkostenPosten(a, f.nebenkosten.id, 1, "x")],

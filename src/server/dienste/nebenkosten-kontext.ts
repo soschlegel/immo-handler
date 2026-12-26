@@ -11,6 +11,7 @@ import { perioden, schnitt, type Periode, type Zeitraum } from "@/lib/nebenkoste
 import { BRIEF_MIETER_AUSWAHL } from "@/lib/schreiben/anrede";
 import { kalenderjahr, vorauszahlungenVorschlag } from "@/lib/abrechnung";
 import { heute } from "@/lib/datum";
+import { co2AngabenFraglich, co2Fund, type Co2Fund, type Co2PflichtEingabe } from "@/lib/nebenkosten/pflichtangaben";
 import { verteileHausposten, type HausEinheit, type HausPosten } from "@/lib/nebenkosten/haus";
 import type { Umlageschluessel } from "@/lib/nebenkosten/schluessel";
 import { NichtGefundenFehler } from "@/server/access/fehler";
@@ -169,6 +170,19 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
 }
 
 export type NebenkostenKontext = Awaited<ReturnType<typeof ladeNebenkostenKontext>>;
+
+type Co2Abrechnung = Omit<Co2PflichtEingabe, "co2AnteilVermieterProzent"> & { co2AnteilVermieterProzent: { toString(): string } | null };
+const co2Eingabe = (a: Co2Abrechnung): Co2PflichtEingabe => ({ ...a, co2AnteilVermieterProzent: a.co2AnteilVermieterProzent?.toString() ?? null });
+
+/** Paket „co2angaben“: fehlende CO2-Angaben an den Heizkosten; maßgeblich ist der Zeitraum der Kosten. */
+export function co2FundZu(k: Pick<NebenkostenKontext, "a" | "kostenzeitraum">): Co2Fund | null {
+  return co2Fund(co2Eingabe(k.a), k.kostenzeitraum.von);
+}
+
+/** Wie `co2FundZu` für eine schon geladene Abrechnung; lädt nur nach, wenn Heizkosten ohne CO2-Angaben darin stehen. */
+export async function ladeCo2Fund(client: Client, a: Co2Abrechnung & { id: string }): Promise<Co2Fund | null> {
+  return co2AngabenFraglich(co2Eingabe(a)) ? co2FundZu(await ladeNebenkostenKontext(client, a.id)) : null;
+}
 
 /** Ausgabe-Buchungen des Zeitraums, die als Betriebskosten in Frage kommen (Regel 3 in `kostenarten.ts`). */
 export async function kostenBuchungen(client: Client, orte: { wohnungId?: string; wohnobjektId?: string }, zeitraum: Zeitraum) {

@@ -6,7 +6,8 @@
 
 import { co2AnteilWirksam } from "@/lib/abrechnung";
 import { bindendeAbrechnungBedingung } from "@/lib/buchung-sperre";
-import { datumZuEingabe } from "@/lib/datum";
+import { datumZuEingabe, heute } from "@/lib/datum";
+import { heuteNichtUmlagefaehig, seitVermerk } from "@/lib/nebenkosten/stichtage";
 import { tage } from "@/lib/nebenkosten/zeit";
 import type { ErmittlungsEingabe } from "@/lib/neuvermietung/nebenkosten-ermittlung";
 import { NichtGefundenFehler } from "@/server/access/fehler";
@@ -14,6 +15,7 @@ import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { ladeStichtagsFunde } from "@/server/nebenkosten/stichtage";
 import { ladeNebenkostenKontext } from "./nebenkosten-kontext";
 import { UNBEKANNT_NEUVERMIETUNG } from "./neuvermietungen";
 
@@ -37,6 +39,11 @@ export async function holeNebenkostenErmittlung(akteur: Akteur, neuvermietungId:
   await verlangeOrt(akteur, { abrechnungId: juengste.id }, "lesen", UNBEKANNT_NEUVERMIETUNG);
   const k = await ladeNebenkostenKontext(db, juengste.id);
   const bruch = (z: { toString(): string } | null, m: { toString(): string } | null) => (z !== null && m !== null ? { zaehler: Number(z), nenner: Number(m) } : null);
+  const funde = await ladeStichtagsFunde(db, k.a);
+  const entfaellt = (p: (typeof k.a.posten)[number]) => {
+    const regel = heuteNichtUmlagefaehig(p, funde.find((f) => f.postenId === p.id), heute());
+    return regel && seitVermerk(regel);
+  };
   const eingabe: ErmittlungsEingabe = {
     posten: k.a.posten.map((p) => ({
       id: p.id,
@@ -49,6 +56,7 @@ export async function holeNebenkostenErmittlung(akteur: Akteur, neuvermietungId:
       anteil: bruch(p.anteilZaehler, p.anteilNenner),
       zeit: bruch(p.zeitZaehler, p.zeitNenner),
       vermerk: p.aufteilungVermerk,
+      entfaellt: entfaellt(p),
     })),
     co2AnteilCent: co2AnteilWirksam({ ...k.a, co2AnteilVermieterProzent: k.a.co2AnteilVermieterProzent?.toString() ?? null }) ?? 0,
     zeitraumVon: datumZuEingabe(k.kostenzeitraum.von),

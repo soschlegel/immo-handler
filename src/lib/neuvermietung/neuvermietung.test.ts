@@ -69,6 +69,15 @@ describe("Ermittlung aus der Nebenkostenabrechnung", () => {
     expect(e.co2OhneHeizung).toBe(true);
     expect(e.zeilen.find((z) => z.id === "s")!.verschoben).toBe(true);
   });
+  it("heute nicht mehr umlagefähig (Kabel): gekennzeichnet, in keiner Summe; mit gewählter Gruppe zählt der Posten wieder", () => {
+    const mitKabel = { ...JAHR, posten: [...JAHR.posten, posten("k", "Kabelanschluss", 15, 12_000, { entfaellt: "seit 01.07.2024 nicht mehr umlagefähig" })] };
+    const ohne = ermittleNebenkosten(mitKabel);
+    expect(ohne.zeilen.find((z) => z.id === "k")).toMatchObject({ gruppe: "OHNE", entfaellt: "seit 01.07.2024 nicht mehr umlagefähig", verschoben: false, einheitCent: 12_000 });
+    expect([ohne.summeCent, ohne.ohneCent, ohne.nichtUmlagefaehigCent]).toEqual([14_600, 12_000, 30_000]);
+    const mit = ermittleNebenkosten(mitKabel, { k: "KALT" });
+    expect(mit.zeilen.find((z) => z.id === "k")!.verschoben).toBe(true);
+    expect([mit.gruppen.KALT.zeitraumCent, mit.summeCent, mit.ohneCent]).toEqual([54_000, 15_600, 0]);
+  });
   it("Teiljahr: Kosten der Einheit im ganzen Zeitraum, nicht der Anteil des Mieters durch zwölf", () => {
     const halb = { zaehler: 90, nenner: 365 };
     const gradtage = { zaehler: 450, nenner: 1000 };

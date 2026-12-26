@@ -5,6 +5,8 @@
 import { z } from "zod";
 import { EingabeFehler, KonfliktFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { holeAbrechnungsHinweise } from "@/server/dienste/nebenkosten-stand";
 import { pruefeVersion } from "@/server/dienste/gemeinsam";
 import { kiVorschlaegeFuerAbrechnung } from "@/server/dienste/abrechnung-ki";
 import {
@@ -184,6 +186,8 @@ function filterAus(f: Filter) {
 // Art
 // ---------------------------------------------------------------------------
 
+const holeMitHinweisen = async (a: Akteur, id: string) => abrechnungDetailAus(await holeAbrechnung(a, id), await holeAbrechnungsHinweise(a, id));
+
 export const abrechnungen: Art = {
   name: "abrechnungen",
   einzahl: "abrechnung",
@@ -199,12 +203,13 @@ export const abrechnungen: Art = {
   aendernFelder: ABRECHNUNG_FELDER,
   blaettern: true,
   liste: (a, f) => seiteAusDienst(f, "Abrechnungen", (b) => listeAbrechnungen(a, filterAus(f), b), abrechnungListeAus),
-  hole: async (a, id) => abrechnungDetailAus(await holeAbrechnung(a, id)),
+  holeBeschreibung: "hinweise nennt, was vor dem Versand zu prüfen ist (Frist, Stichtag bei Kabelgebühren, fehlende CO2-Angaben, Fernablesung, abweichender Umlageschlüssel …), je mit kennung, text und betroffenen Posten; entschieden wird nur in der Web-Oberfläche.",
+  hole: holeMitHinweisen,
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const { wohnungId, ...daten } = pruefeEingabe(ABRECHNUNG_ANLEGEN_FELDER, eingabe);
     const neu = await mitAussenNamen(() => legeAbrechnungAn(a, wohnungId as string, abrechnungZuDienst(daten)));
-    return abrechnungDetailAus(await holeAbrechnung(a, neu.id));
+    return holeMitHinweisen(a, neu.id);
   },
   // Fehlende Felder (auch Posten) kommen aus dem gespeicherten Stand; Posten mit id bleiben erhalten (samt
   // Herkunft). `status` allein ändert nur den Status; zusammen mit anderen Feldern erst die Felder, dann den Status.
@@ -236,7 +241,7 @@ export const abrechnungen: Art = {
     } else if (status !== undefined && Object.keys(daten).length === 0 && (await mitAussenNamen(async () => pruefeVersion(baseVersion))) !== gespeichert.version) {
       throw new KonfliktFehler();
     }
-    return abrechnungDetailAus(await holeAbrechnung(a, id));
+    return holeMitHinweisen(a, id);
   },
   unterpfade: {
     "ki-vorschlaege": {

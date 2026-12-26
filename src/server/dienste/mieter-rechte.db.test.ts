@@ -2,6 +2,7 @@
 // Mietverhältnisses. Neue Dienste hier ergänzen. Dieselbe Liste prüft, dass schreibende Dienste Betrachter und
 // READ-Keys ablehnen; ein Test ohne Datenbank prüft, dass jede exportierte Dienstfunktion hier vorkommt.
 
+import * as einheitReiter from "./einheit-reiter";
 import * as objektReiter from "./objekt-reiter";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -323,6 +324,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, nk.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
       ["entscheideStichtag", (a) => stichtage.entscheideStichtag(a, nk.id, 1, { postenId: "x", regel: "kabel-2024", entscheidung: "BESTAETIGT" })],
       ["entscheideHauspostenStichtag", (a) => stichtage.entscheideHauspostenStichtag(a, hk.id, 1, { postenId: "x", regel: "kabel-2024", entscheidung: "BESTAETIGT" })],
+      ["entscheideCo2Angaben", (a) => stichtage.entscheideCo2Angaben(a, nk.id, 1, { entscheidung: "ZURUECKNEHMEN" })],
+      ["holeAbrechnungsHinweise", (a) => nebenkostenStand.holeAbrechnungsHinweise(a, nk.id)],
       ["holeFernablesung", (a) => fernablesung.holeFernablesung(a, b.objekt.id)],
       ["setzeFernablesung", (a) => fernablesung.setzeFernablesung(a, b.objekt.id, 1, { fernablesbar: "JA" })],
       ["entferneNebenkostenPosten", (a) => nebenkosten.entferneNebenkostenPosten(a, nk.id, 1, "x")],
@@ -861,6 +864,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       // Paket „schnell“
       ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, kid)],
       ["zaehleObjektReiter", (a) => objektReiter.zaehleObjektReiter(a, kid)],
+      ["zaehleEinheitReiter", (a) => einheitReiter.zaehleEinheitReiter(a, b.wohnungA.id)],
       ["zaehleMietverhaeltnisReiter", (a) => mietverhaeltnisReiter.zaehleMietverhaeltnisReiter(a, b.mvA.id)],
       ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
       ["setzeUnterlage", (a) => unterlagen.setzeUnterlage(a, kid, 0, { schluessel: "grundbuch", status: "LIEGT_VOR" })],

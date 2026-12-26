@@ -111,6 +111,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Löschen, Entfernen, Verwerfen (`LoeschenDialog`, rund 40 Stellen) | `formular/formular-dialog.tsx`; weitere Stellen: `app/besichtigungen/[id]/page.tsx`, `app/wohnobjekte/[id]/page.tsx`, `app/wohnungen/[id]/page.tsx` | 0 |
 | Gesperrte Aktion mit Grund und Weg (`GesperrtKnopf`) | `formular/gesperrt-knopf.tsx` | 0 |
 | Entscheidung zu einem gesetzlichen Stichtag am Posten (Paket „stichtage“: Aufteilung übernehmen, bestätigen, nicht umlagefähig, zurücknehmen) | `nebenkosten/stichtag-hinweis.tsx` | 0 |
+| CO2-Angaben „Trifft nicht zu“ mit Grund, zurücknehmen (Paket „co2angaben“) | `nebenkosten/co2-hinweis.tsx` | 0–2 |
 | „Änderungen verwerfen?“ | `formular/ungespeichert.tsx` | 0 |
 | Status, Versand und Fälligkeit, Notiz einer Abrechnung | `app/abrechnungen/[id]/page.tsx` | 1–2 |
 | Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |
