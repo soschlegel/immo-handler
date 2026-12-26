@@ -13,6 +13,7 @@ describe("CO2-Angaben", () => {
   it("Hinweis mit Fundstelle und Kürzungsrecht; die App kürzt nicht", () => {
     const f = co2Fund(a(), AB)!;
     expect(f).toMatchObject({ stand: "offen", postenIds: ["h"], kurz: "CO2-Angaben fehlen: CO2-Kosten und Anteil des Vermieters", begruendung: null });
+    expect(f.text).toContain("Es fehlen die CO2-Kosten und der Anteil des Vermieters.");
     expect(f.text).toContain("um 3 % kürzen (§ 7 Abs. 3 und 4, § 11 Abs. 2 CO2KostAufG). Die App kürzt nicht.");
   });
 
@@ -39,7 +40,7 @@ describe("CO2-Angaben", () => {
     expect(fehlendeCo2Angaben({ ...OHNE, co2KostenCent: 6000, co2AnteilVermieterProzent: "0" })).toEqual([]);
     expect(fehlendeCo2Angaben({ ...OHNE, co2KostenCent: 6000, co2AnteilVermieterCent: 0 })).toEqual([]);
     expect(fehlendeCo2Angaben({ ...OHNE, co2KostenCent: 0 })).toEqual([]);
-    expect(co2Fund(a({ co2KostenCent: 6000 }), AB)!.text).toMatch(/Es fehlt Anteil des Vermieters\. Eingetragen sind CO2-Kosten von 60,00\s€\./);
+    expect(co2Fund(a({ co2KostenCent: 6000 }), AB)!.text).toMatch(/Es fehlt der Anteil des Vermieters\. Eingetragen sind CO2-Kosten von 60,00\s€\./);
   });
 
   it("trifft nicht zu: Grund mit Fundstelle und eigener Text; unbekannter Grund zählt nicht", () => {

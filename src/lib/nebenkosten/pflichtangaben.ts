@@ -100,7 +100,7 @@ export function co2Fund(a: Co2PflichtEingabe, kostenBeginn: Date): Co2Fund | nul
     postenIds: heizPosten(a.posten).map((p) => p.id),
     kurz: `CO2-Angaben fehlen: ${fehlt.join(" und ")}`,
     text:
-      `Heizkosten ohne CO2-Angaben: Es ${fehlt.length > 1 ? "fehlen" : "fehlt"} ${fehlt.join(" und ")}.${eingetragen} Die Abrechnung muss den Anteil des Mieters an den CO2-Kosten, die Einstufung des Gebäudes und die Berechnung nennen; ` +
+      `Heizkosten ohne CO2-Angaben: Es ${fehlt.length > 1 ? "fehlen" : "fehlt"} ${fehlt.map((x) => `${x === "CO2-Kosten" ? "die" : "der"} ${x}`).join(" und ")}.${eingetragen} Die Abrechnung muss den Anteil des Mieters an den CO2-Kosten, die Einstufung des Gebäudes und die Berechnung nennen; ` +
       `sonst darf der Mieter seinen Anteil an den Heizkosten um 3 % kürzen (${CO2_FUNDSTELLE}). Die App kürzt nicht.`,
     begruendung: grund ? [grund.id === "ANDERER" ? null : `${grund.text}${grund.fundstelle ? ` (${grund.fundstelle} CO2KostAufG)` : ""}`, a.co2AusnahmeText].filter(Boolean).join(" – ") : null,
   };
