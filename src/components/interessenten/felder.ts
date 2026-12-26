@@ -60,7 +60,7 @@ export const STAND_FELDER: FeldDefinition[] = [
 
 /** Stand schon beim Anlegen: nur offene */
 export const ANLAGE_STAND_FELDER: FeldDefinition[] = [
-  { name: "stand", beschriftung: "Stand", typ: "auswahl", abschnitt: "Stand", optionen: STAND_OPTIONEN.filter((o) => !istBeendet(o.wert)), breit: true },
+  { name: "stand", beschriftung: "Stand", typ: "auswahl", abschnitt: "Stand der Anfrage", optionen: STAND_OPTIONEN.filter((o) => !istBeendet(o.wert)), breit: true },
   { name: "besichtigungAm", beschriftung: "Tag der Besichtigung", typ: "datum", pflicht: true, nurWenn: TERMIN, hinweis: "Dazu entsteht eine Aufgabe an der Einheit." },
   { name: "besichtigungUm", beschriftung: "Uhrzeit", platzhalter: "17:30", nurWenn: TERMIN },
 ];
