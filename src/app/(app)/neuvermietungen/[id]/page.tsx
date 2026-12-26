@@ -105,7 +105,7 @@ function FehltKarte({ fehlt, id, wohnungId }: { fehlt: Fehlend[]; id: string; wo
     ),
     kaltmiete: <>Kaltmiete. {angebot}</>,
     nebenkosten: <>Nebenkosten. {angebot}</>,
-    aufteilung: <>Aufteilung prüfen: Die Nebenkosten stammen aus einem Gesamtbetrag. Sind Heizkosten darin enthalten? {angebot}</>,
+    aufteilung: <>Aufteilung prüfen: Die Nebenkosten stammen aus einem Gesamtbetrag. Sind Heizkosten darin enthalten? {angebot} oder <Verweis imText href={`/neuvermietungen/${id}/ermittlung`}>aus der letzten Abrechnung ermitteln</Verweis></>,
     expose: (
       <>
         Exposé: noch keine Beschreibung und keine Fotos. <Verweis imText href={`/wohnungen/${wohnungId}?reiter=expose`}>Zum Exposé</Verweis>
@@ -245,7 +245,7 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
             {interessenten.gesamt > interessenten.eintraege.length && <Verweis href={`/interessenten/alle?ort=wohnung:${n.wohnungId}&stand=alle`} className="mt-2 text-sm">{`Alle ${interessenten.gesamt}`}</Verweis>}
           </section>
           <div className="raster-karte items-start">
-            <TermineKarte interessenten={interessenten.eintraege} heute={heute} />
+            {n.offen && <TermineKarte interessenten={interessenten.eintraege} heute={heute} />}
             {vorgaben && (
               <Karte>
                 <KarteKopf titel="Offener Link" />

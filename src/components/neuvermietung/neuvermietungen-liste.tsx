@@ -52,8 +52,8 @@ export function NeuvermietungenListe({ neuvermietungen, leerText, leerHinweis }:
                 {termin && <span className={cn(stattSpalte("neuvermietungen", "besichtigung"), klein)}>Nächste Besichtigung {termin}</span>}
                 <span className={cn(stattSpalte("neuvermietungen", "zeitraum"), klein)}>{zeitraumNeuvermietung(n)}</span>
               </Zelle>
-              <Zelle className={cn(spalte("neuvermietungen", "angebot"), "align-top")}>{angebotKurz(n)}</Zelle>
-              <Zelle className={cn(spalte("neuvermietungen", "interessenten"), "align-top text-gedaempft")}>{staendeText(n)}</Zelle>
+              <Zelle className={cn(spalte("neuvermietungen", "angebot"), "min-w-64 align-top")}>{angebotKurz(n)}</Zelle>
+              <Zelle className={cn(spalte("neuvermietungen", "interessenten"), "min-w-48 align-top text-gedaempft")}>{staendeText(n)}</Zelle>
               <Zelle className={cn(spalte("neuvermietungen", "besichtigung"), "align-top text-gedaempft tabular-nums")}>{termin || "–"}</Zelle>
               <Zelle className={cn(spalte("neuvermietungen", "zeitraum"), "align-top whitespace-nowrap text-gedaempft tabular-nums")}>{zeitraumNeuvermietung(n)}</Zelle>
               <Zelle className={cn(KARTE_UNTEN, "align-top")}>

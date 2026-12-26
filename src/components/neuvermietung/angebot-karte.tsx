@@ -21,7 +21,7 @@ export function AngebotKarte({ n, bearbeiten }: { n: NeuvermietungZeile; bearbei
     <Karte data-testid="angebot-karte">
       <KarteKopf
         titel="Angebot"
-        beschreibung="Gilt für neue Links, das Exposé, das Mietangebot und die Übernahme als Mieter."
+        beschreibung={n.offen ? "Gilt für neue Links, das Exposé, das Mietangebot und die Übernahme als Mieter." : undefined}
         aktionen={
           bearbeiten && (
             <FormularDialog
