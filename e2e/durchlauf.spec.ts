@@ -4704,11 +4704,6 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(text);
   };
-  await page.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
-  await page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" }).getByRole("button", { name: "PDF erzeugen", exact: true }).click();
-  const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Vertragsentwurf/ }).getAttribute("href");
-  const entwurfPdf = (await lesePdf(await (await page.request.get(entwurfHref!)).body())).text.replace(/\s+/g, " ");
-  for (const t of ["zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert"]) expect(entwurfPdf).toContain(t);
   // Selbstauskunft ab „will anmieten“ (gleich beim Anlegen gewählt), Nachweise erst nach der Auswahl
   await expect(page.getByRole("heading", { level: 1 })).toContainText("will anmieten");
   const phase = page.locator('[data-phase="ANMIETUNG"]');
@@ -4823,6 +4818,12 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await page.goto(interessent);
   await page.getByRole("button", { name: "Alle übernehmen" }).click();
   await expect(page.getByTestId("vorschlaege")).toHaveCount(0);
+  // Vertragsentwurf aus Angebot und Vertragsbedingungen
+  await page.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
+  await page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" }).getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Vertragsentwurf/ }).getAttribute("href");
+  const entwurfPdf = (await lesePdf(await (await page.request.get(entwurfHref!)).body())).text.replace(/\s+/g, " ");
+  for (const t of ["zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert"]) expect(entwurfPdf).toContain(t);
   await page.getByRole("link", { name: "Als Mieter übernehmen" }).click();
   const maske = formular(page, "Als Mieter übernehmen");
   const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
