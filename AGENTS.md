@@ -234,6 +234,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Schreiben an Interessenten:** Mietangebot und Vertragsentwurf liegen in `InteressentSchreiben`, nie als gewöhnliches Dokument, solange jemand Interessent ist; erst bei der Übernahme als Mieter wird das Mietangebot ein Dokument am Mietverhältnis.
 - **Gruppen nur über `ermittleNebenkosten`:** Kalte Nebenkosten, Heizung mit Warmwasser und Haushaltsstrom gruppiert nur `ermittleNebenkosten` (`src/lib/neuvermietung/nebenkosten-ermittlung.ts`); eine Zuordnung nach Wörtern der Bezeichnung ist nur ein Vorschlag, den der Mensch bestätigt.
 - **Sperrreihenfolge Neuvermietung:** Sperren immer in der Reihenfolge Neuvermietung, Interessent, Link.
+- **Wissen nur mit Quelle:** Aussagen in `src/lib/wissen/artikel/` nur nach Lesen am Original (Gesetz, amtliche Fassung eines Urteils); bei Änderungen `stand` und „gelesen am“ neu setzen; keine Werte einzelner Orte (dafür sind die eigenen Notizen da); Artikel-Ids nie umbenennen.
+- **Rechtsregel geändert, Artikel mitziehen:** Wer eine Rechtsregel im Code oder in einer Vorlage ändert, prüft den passenden Wissens-Artikel im selben Commit.
+- **Nach dem Zusammenführen migrieren:** Nach dem Einarbeiten eines anderen Pakets in einen Worktree `prisma generate` und `migrate deploy` auf dessen Entwicklungs- und Test-Datenbank, bevor geprüft wird.
+- **Menühöhe:** Ein neuer Menüpunkt muss bei 1280 × 720 ohne Scrollen ins Menü passen; der Browser-Schritt „Navigation“ prüft das.
 
 ## Sparsam mit Kontext arbeiten
 
