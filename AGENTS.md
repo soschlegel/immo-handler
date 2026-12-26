@@ -238,6 +238,13 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Rechtsregel geändert, Artikel mitziehen:** Wer eine Rechtsregel im Code oder in einer Vorlage ändert, prüft den passenden Wissens-Artikel im selben Commit.
 - **Nach dem Zusammenführen migrieren:** Nach dem Einarbeiten eines anderen Pakets in einen Worktree `prisma generate` und `migrate deploy` auf dessen Entwicklungs- und Test-Datenbank, bevor geprüft wird.
 - **Menühöhe:** Ein neuer Menüpunkt muss bei 1280 × 720 ohne Scrollen ins Menü passen; der Browser-Schritt „Navigation“ prüft das.
+- **Lange Listen kürzen:** Listen auf Detailseiten nur über `KurzTabelle` bzw. `KurzListe`; die Zahl sichtbarer Einträge kommt aus `src/lib/kurzliste.ts`.
+- **Links aufs Wohnobjekt:** Auf Abschnitte der Objektseite nur über `objektReiterHref` und `objektAbschnittHref` verlinken; ein neues Formular am Objekt bekommt einen Eintrag in `FORMULAR_ABSCHNITT`.
+- **Zahlen an Reitern:** Nur zählen (keine Listen laden), mit denselben Bedingungen wie die Liste dahinter.
+- **Sammelvorschläge:** Nichts ist vorausgewählt; übernommen wird nur Angehaktes, je Eintrag mit eigener Version.
+- **Vertragsangaben aus einer Quelle:** Vorbelegung von Vertragsentwurf und Mietvertrag nur über `bestandsAngaben` und `mitBedingungen` (`src/server/mietvertrag/bestand.ts`); neue Angaben, die vor der Übernahme feststehen können, auch in `BEDINGUNGEN` (`src/lib/mietvertrag/bedingungen.ts`) eintragen.
+- **Umlageschlüssel im Vertrag nur über `umlage.ts`:** Schlüssel je Kostenart nur über `src/lib/mietvertrag/umlage.ts`; die Kostenarten 4 bis 6 (Heizung, Warmwasser) sind nie wählbar, dort gilt die Heizkostenverordnung.
+- **Haushaltsstrom nie in Betriebskosten:** Strom der Wohnung steht weder in der Betriebskosten-Vorauszahlung noch unter „sonstige Betriebskosten“ eines Vertrags; einen Vertragstext zur Stromlieferung erzeugt die App nicht.
 
 ## Sparsam mit Kontext arbeiten
 
