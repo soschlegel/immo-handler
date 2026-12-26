@@ -20,9 +20,10 @@ export const OBJEKT_ABSCHNITTE = {
   einheiten: "einheiten",
   zaehler: "einheiten",
   dokumente: "dokumente",
-  verbrauchserfassung: "geld",
   buchungen: "geld",
   vertraege: "geld",
+  // nach den Buchungen: Der erste Abschnitt eines Reiters ist das Sprungziel ohne Anker (Kaufkandidat)
+  verbrauchserfassung: "geld",
   schaeden: "vorgaenge",
   aufgaben: "vorgaenge",
   emails: "vorgaenge",
