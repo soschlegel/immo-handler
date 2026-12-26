@@ -150,7 +150,8 @@ export async function ReiterUebersicht({ hauptteil, ...angaben }: ObjektAngaben 
   return (
     <>
       <div className="detail">
-        <div className="spalten-karte">
+        {/* Am Handy zuerst, was sich ändert (Einheiten, „Was steht an“); der Steckbrief rückt darunter. Ab 64rem nebeneinander wie gehabt. */}
+        <div className="spalten-karte max-lg:order-2">
           <Stammdaten objekt={objekt} />
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
         </div>

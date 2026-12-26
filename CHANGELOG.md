@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Geändert
 
 - **Wohnobjekt mit Reitern:** Übersicht, Einheiten, Dokumente, Geld, Vorgänge und Zustand statt einer langen Seite, mit Zahlen an den Reitern. Die Übersicht zeigt Einheiten und offene Vorgänge in Kürze. Hauskosten öffnen Sie jetzt im Reiter „Geld“. Kaufkandidaten behalten ihre Reiter. Alte Links führen auf den passenden Reiter.
+- **Übersicht am Handy:** Einheiten und „Was steht an“ stehen vor Stammdaten und Eigentümer.
 - **Lange Listen kurz:** Auf den Seiten von Wohnobjekt, Einheit, Mietverhältnis, Eigentümer, Kontakt, Neuvermietung und Schaden stehen je Liste nur die ersten Einträge offen, „Weitere … anzeigen“ klappt den Rest auf.
 - **Dokumentenliste:** je Abschnitt bzw. Jahr die fünf neuesten, Abschnitte lassen sich zuklappen, niedrigere Zeilen am Handy. Lange Listen laden erst beim Ausklappen, Suchen oder Filtern ganz.
 - **Titel gesammelt vorschlagen:** Statt eines Knopfs je Zeile gibt es „Titel für … Dokumente vorschlagen“ über der Liste. Übernommen wird nur, was angehakt ist.
