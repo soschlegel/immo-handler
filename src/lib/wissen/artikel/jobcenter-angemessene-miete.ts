@@ -43,7 +43,11 @@ export const jobcenterAngemesseneMiete: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Kaltmiete und Vorauszahlung stehen am Mietverhältnis getrennt. Wie viel der Vorauszahlung auf kalte Betriebskosten und wie viel auf Heizung entfällt, sehen Sie an den Posten der letzten [Nebenkostenabrechnung](/abrechnungen?art=NEBENKOSTEN). Die Tabelle Ihres Jobcenters tragen Sie unten als eigene Notiz mit „Prüfen am“ ein; solche Werte ändern sich.`,
+      text: `Im Angebot einer [Neuvermietung](/interessenten) stehen kalte Nebenkosten, Heizung mit Warmwasser und Haushaltsstrom getrennt; Kaltmiete plus kalte Nebenkosten zeigt die App als **Bruttokaltmiete**. „Nebenkosten ermitteln“ teilt die letzte versendete Nebenkostenabrechnung der Einheit in diese drei Gruppen, mit Rechenweg und zum Umschieben ([Hilfe](/hilfe#neuvermietung)). Die Werte zeigen den Verbrauch des bisherigen Haushalts.
+
+Bei einem laufenden Mietverhältnis kennt die App nur die Vorauszahlung insgesamt; die Aufteilung lesen Sie an den Posten der letzten [Nebenkostenabrechnung](/abrechnungen?art=NEBENKOSTEN) ab.
+
+Die Tabelle Ihres Jobcenters tragen Sie unten als eigene Notiz mit „Prüfen am“ ein; solche Werte ändern sich.`,
     },
     {
       id: "offen",

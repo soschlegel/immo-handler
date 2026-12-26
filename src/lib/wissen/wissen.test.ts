@@ -23,7 +23,7 @@ describe("Artikel", () => {
   });
 
   it("haben Stand, Kurzfassung, Abschnitte und mindestens eine Quelle mit Fundstelle, amtlicher Adresse und Lesedatum", () => {
-    const AMTLICH = ["www.gesetze-im-internet.de", "dserver.bundestag.de", "www.bundestag.de"];
+    const AMTLICH = ["www.gesetze-im-internet.de", "dserver.bundestag.de", "www.bundestag.de", "www.bundesgerichtshof.de"];
     const fehler: string[] = [];
     for (const a of WISSEN_ARTIKEL) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(a.stand) || !leseDatum(a.stand)) fehler.push(`${a.id}: Stand`);
@@ -53,6 +53,11 @@ describe("Artikel", () => {
     expect(fehler).toEqual([]);
   });
 
+  it("jedes im Text genannte Urteil steht in den Quellen", () => {
+    const fehler = WISSEN_ARTIKEL.flatMap((a) => [...suchText(a).matchAll(/[IVX]+ Z[RB] \d+\/\d+/g)].map((m) => m[0]).filter((az) => !a.quellen.some((q) => q.bezeichnung.includes(az))).map((az) => `${a.id}: ${az}`));
+    expect(fehler).toEqual([]);
+  });
+
   it("jedes Thema ist belegt", () => {
     expect(nachThemen().map((t) => t.id)).toEqual(WISSEN_THEMEN.map((t) => t.id));
     for (const t of nachThemen()) expect(t.artikel.length, t.id).toBeGreaterThan(0);
@@ -79,7 +84,7 @@ describe("Artikel", () => {
     const dateien = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((p) => p.endsWith(".tsx") && !p.includes("mehr-im-wissen"));
     const stellen = dateien.map((p) => readFileSync(join("src", p), "utf8")).filter((t) => t.includes("<MehrImWissen"));
     expect(stellen.length).toBeGreaterThan(0);
-    expect(stellen.length).toBeLessThanOrEqual(6);
+    expect(stellen.length).toBeLessThanOrEqual(8);
     for (const t of stellen) for (const m of t.matchAll(/"\/wissen\/([^"#]+)/g)) expect(findeArtikel(m[1]), m[1]).toBeDefined();
   });
 

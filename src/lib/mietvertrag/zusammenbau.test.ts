@@ -104,6 +104,13 @@ describe("Zusammenbau des Vertrags", () => {
     const p = (aendern: (a: Angaben) => void, id: string) => text(paragraph(vollstaendig(aendern), id));
     expect(p(() => {}, "mietzeit")).toContain("auf unbestimmte Zeit");
     expect(p(() => {}, "mietzeit")).not.toContain("verzichten");
+    // Ab Vorlage 1.3: gesetzliche Fristen als Wiedergabe des Gesetzes, auch mit Kündigungsverzicht, nie beim Zeitmietvertrag
+    for (const i of [0, 3]) {
+      expect(p(VARIANTEN[i][1], "mietzeit")).toContain("spätestens am dritten Werktag eines Kalendermonats zum Ablauf des übernächsten Monats");
+      expect(p(VARIANTEN[i][1], "mietzeit")).toContain("auf sechs und dann auf neun Monate; für den Mieter bleibt es bei der Grundfrist");
+      expect(p(VARIANTEN[i][1], "mietzeit")).toContain("treffen keine eigene Regelung");
+    }
+    expect(p(VARIANTEN[4][1], "mietzeit")).not.toMatch(/dritten Werktag|573c/);
     expect(p(VARIANTEN[3][1], "mietzeit")).toContain("verzichten bis zum 31.01.2029");
     const zeit = p(VARIANTEN[4][1], "mietzeit");
     expect(zeit).toContain("endet am 31.01.2029");

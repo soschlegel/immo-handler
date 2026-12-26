@@ -42,7 +42,7 @@ export const heizkosten: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Die Verteilung nach Verbrauch rechnet der Messdienst; seine Abrechnung übernehmen Sie als Posten und hängen sie an ([Hilfe](/hilfe#nebenkostenabrechnung)). Bei einem Mieterwechsel teilt die App Heizkosten nach Zählerständen auf, ersatzweise nach Gradtagen. Zählerstände erfassen Sie an der Einheit ([Hilfe](/hilfe#zaehler-uebergabe)).`,
+      text: `Die Verteilung nach Verbrauch rechnet der Messdienst; seine Abrechnung übernehmen Sie als Posten und hängen sie an ([Hilfe](/hilfe#nebenkostenabrechnung)). Bei einem Mieterwechsel teilt die App Heizkosten nach Zählerständen auf, ersatzweise nach Gradtagen. Für eine Neuvermietung ermittelt sie den Monatsbetrag für Heizung und Warmwasser aus der letzten Abrechnung ([Hilfe](/hilfe#neuvermietung)). Zählerstände erfassen Sie an der Einheit ([Hilfe](/hilfe#zaehler-uebergabe)).`,
     },
     {
       id: "offen",

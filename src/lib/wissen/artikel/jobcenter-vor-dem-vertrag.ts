@@ -25,7 +25,7 @@ export const jobcenterVorDemVertrag: WissenArtikel = {
     {
       id: "fuer-mich",
       titel: "Was heißt das für mich",
-      text: `- Geben Sie der Person ein **Mietangebot mit getrennten Beträgen**: Kaltmiete, kalte Betriebskosten, Heizung und Warmwasser, dazu Wohnfläche, Zahl der Personen, Kaution und Beginn. Damit kann das Amt prüfen; viele Ämter haben dafür einen eigenen Vordruck (übliche Praxis, nicht gesetzlich geregelt).
+      text: `- Geben Sie der Person ein **Mietangebot mit getrennten Beträgen**: Kaltmiete, kalte Betriebskosten, Heizung und Warmwasser, dazu Wohnfläche, Zahl der Personen, Kaution und Beginn. Damit kann das Amt prüfen. Die App erzeugt es als PDF (siehe unten); viele Ämter haben zusätzlich einen eigenen Vordruck (übliche Praxis, nicht gesetzlich geregelt).
 - Den Antrag stellt die Person, nicht Sie. Lassen Sie sich die Zusicherung zeigen: Welche Beträge sind genannt, ab wann, und umfasst sie die Kaution?
 - Die Zusicherung ersetzt keinen Vertrag. Vertragspartner und Schuldner der Miete bleibt der Mieter.
 - Zieht jemand mit eigenem Einkommen ein, gibt es nichts zuzusichern. Was gilt, wenn später Leistungen nötig werden, steht unter [Direktzahlung, Rückstände und späterer Leistungsbezug](/wissen/jobcenter-direktzahlung).`,
@@ -33,7 +33,12 @@ export const jobcenterVorDemVertrag: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Im Bereich [Interessenten](/interessenten) fragt der Link für die Entscheidung auch, ob eine öffentliche Stelle die Miete vollständig und direkt zahlt; dann nimmt er nur deren Nachweis an ([Hilfe](/hilfe#interessenten)). Ansprechpartner und örtliche Vordrucke halten Sie am besten unten als eigene Notiz fest.`,
+      text: `Die [Neuvermietung](/interessenten) begleitet den ganzen Weg ([Hilfe](/hilfe#neuvermietung)):
+- **Angebot:** Kaltmiete, kalte Nebenkosten, Heizung mit Warmwasser und gegebenenfalls Haushaltsstrom stehen getrennt; die Bruttokaltmiete rechnet die App aus. Die Nebenkosten lassen sich aus der letzten Abrechnung ermitteln.
+- **Mietangebot zur Vorlage beim Amt:** eine Seite als PDF, sobald die Person „will anmieten“ ist. Auf Wunsch gibt es auch den **Vertragsentwurf ohne Unterschrift**.
+- **Schrittfolge:** Zahlt eine öffentliche Stelle, führt die Seite des Interessenten durch Mietangebot, Bescheid und Übernahme als Mieter. Den Bescheid lädt die Person über ihren Link hoch.
+
+Die App verschickt nichts und sagt nicht, ob das Amt zustimmt. Ansprechpartner und örtliche Vordrucke halten Sie am besten unten als eigene Notiz fest.`,
     },
     {
       id: "offen",

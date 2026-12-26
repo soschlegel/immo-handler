@@ -16,6 +16,7 @@ import { mieterhoehungVergleichsmiete } from "./mieterhoehung-vergleichsmiete";
 import { mietpreisbremse } from "./mietpreisbremse";
 import { nebenkostenAbrechnung } from "./nebenkosten-abrechnung";
 import { schriftformUndLaufzeit } from "./schriftform-und-laufzeit";
+import { schoenheitsreparaturen } from "./schoenheitsreparaturen";
 import { sozialamt } from "./sozialamt";
 import { umlagefaehigeKosten } from "./umlagefaehige-kosten";
 import { wohngeld } from "./wohngeld";
@@ -30,6 +31,7 @@ export const WISSEN_ARTIKEL: readonly WissenArtikel[] = [
   eigentuemerwechsel,
   schriftformUndLaufzeit,
   zeitmietvertragUndBedingungen,
+  schoenheitsreparaturen,
   kuendigung,
   mieterhoehungVergleichsmiete,
   indexUndStaffelmiete,

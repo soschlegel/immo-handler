@@ -42,7 +42,9 @@ export const wohngeld: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Miete und Vorauszahlung stehen am Mietverhältnis, die Verteilung auf kalte Kosten und Heizung in der letzten [Nebenkostenabrechnung](/abrechnungen?art=NEBENKOSTEN). Eine Mietbescheinigung als Vordruck erzeugt die App nicht.`,
+      text: `**Vor dem Einzug:** Das Angebot der [Neuvermietung](/interessenten) führt kalte Nebenkosten, Heizung mit Warmwasser und Haushaltsstrom getrennt. Das Mietangebot als PDF nennt diese Beträge und hilft beim Schätzen; es ersetzt keine Mietbescheinigung ([Hilfe](/hilfe#neuvermietung)).
+
+**Im laufenden Mietverhältnis:** Miete und Vorauszahlung stehen am Mietverhältnis, die Verteilung auf kalte Kosten und Heizung in der letzten [Nebenkostenabrechnung](/abrechnungen?art=NEBENKOSTEN). Den Vordruck der Wohngeldbehörde füllt die App nicht aus.`,
     },
     {
       id: "offen",

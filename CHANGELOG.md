@@ -6,20 +6,22 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 ### Neu
 
-- **Bereich „Wissen“** im Menü neben der Hilfe: 18 kurze Fachartikel fürs Vermieten – an Leistungsbezieher (Jobcenter, Sozialamt, Wohngeld), Vertrag und Kündigung, Mieterhöhung und Mietpreisbremse, Nebenkosten, Heiz- und CO2-Kosten, Kabelanschluss, Kaution. Jeder nennt Stand, Quellen mit Fundstelle und Lesedatum und was offen bleibt. Einordnung, keine Rechtsberatung; örtliche Werte stehen nicht darin.
+- **Bereich „Wissen“** im Menü neben der Hilfe: 19 kurze Fachartikel fürs Vermieten – an Leistungsbezieher (Jobcenter, Sozialamt, Wohngeld), Vertrag, Kündigung und Schönheitsreparaturen, Mieterhöhung und Mietpreisbremse, Nebenkosten, Heiz- und CO2-Kosten, Kabelanschluss, Kaution. Jeder nennt Stand, Quellen mit Fundstelle und Lesedatum und was offen bleibt. Einordnung, keine Rechtsberatung; örtliche Werte stehen nicht darin.
 - **Eigene Notizen** je Artikel oder ohne Artikel, z. B. zuständige Stelle oder örtliche Obergrenzen, mit „Gilt bis / prüfen am“ (danach ein Hinweis am Artikel). Alle Personen der Verwaltung lesen sie; schreiben und löschen dürfen Bearbeiter und Administratoren mit uneingeschränktem Zugriff. Updates ändern sie nicht.
-- „Mehr dazu im Wissen“ an Mietanpassung, Kündigung, Kaution, Nebenkostenabrechnung und bei Interessenten, deren Miete eine öffentliche Stelle zahlt.
+- „Mehr dazu im Wissen“ an Mietanpassung, Kündigung, Kaution, Nebenkostenabrechnung, Neuvermietung und Mietangebot sowie bei Interessenten, deren Miete eine öffentliche Stelle zahlt.
 - Die Suche findet Artikel und Notizen (Quelle „Wissen“).
 - Schnittstellen: `wissensartikel` (nur lesen) und `wissensnotizen` (lesen, anlegen, ändern) über REST und MCP.
 
 ### Geändert
 
 - Neue Hilfe „Wissen: Fachartikel und eigene Notizen“. Datenschutzerklärung, Fassung 29: eigene Notizen.
+- **Mietvertrag, Vorlage 1.3:** § „Mietzeit und Kündigung“ nennt bei unbefristeten Verträgen die gesetzlichen Kündigungsfristen im Klartext (§ 573c Abs. 1 BGB), als Wiedergabe des Gesetzes. Der übrige Text ist wortgleich zu 1.2; erzeugte Verträge ändern sich nicht.
 - In der Ansicht „Eigenheim“ fehlt „Wissen“ im Menü; die Adressen bleiben erreichbar.
 
 ### Technisch
 
 - Migration `wissen`, rein ergänzend: `WissenNotiz`.
+
 ## 0.2.96 – 26.12.2026
 
 ### Neu

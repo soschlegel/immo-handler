@@ -1,6 +1,6 @@
 import { quellenVom, type WissenArtikel } from "../typ";
 
-const { bgb, andere } = quellenVom("2026-12-26");
+const { bgb, bgh, andere } = quellenVom("2026-12-26");
 
 export const kuendigung: WissenArtikel = {
   id: "kuendigung",
@@ -52,12 +52,12 @@ Eine Kündigung, um die Miete zu erhöhen, ist ausgeschlossen. Die Gründe müss
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Am Mietverhältnis erfassen Sie eine Kündigung mit dem Tag des Zugangs. Die App rechnet das Mietende mit Rechenweg, erzeugt die Bestätigung und schlägt Aufgaben zum Auszug vor; auch einen Aufhebungsvertrag setzt sie auf ([Hilfe](/hilfe#kuendigung)). Ein Kündigungsschreiben erzeugt sie bewusst nicht.`,
+      text: `Am Mietverhältnis erfassen Sie eine Kündigung mit dem Tag des Zugangs. Die App rechnet das Mietende mit Rechenweg, erzeugt die Bestätigung und schlägt Aufgaben zum Auszug vor; auch einen Aufhebungsvertrag setzt sie auf ([Hilfe](/hilfe#kuendigung)). Ihr Mietvertrag nennt die gesetzlichen Fristen ab Vorlage 1.3 im Klartext. Ein Kündigungsschreiben erzeugt sie bewusst nicht.`,
     },
     {
       id: "offen",
       titel: "Was offen ist, wo Rat nötig ist",
-      text: `- Ob der Samstag beim dritten Werktag mitzählt, steht nicht in § 573c BGB. Die App zählt ihn mit und nennt das im Rechenweg; fällt der dritte Werktag selbst auf einen Samstag, weist sie darauf hin. Am sichersten geht die Kündigung vorher zu.
+      text: `- Beim dritten Werktag zählt der Samstag mit, außer der letzte Tag der Frist fällt selbst auf ihn (BGH, VIII ZR 206/04). Die App rechnet so und weist auf diesen Fall hin. Am sichersten geht die Kündigung vorher zu.
 - Der Bundestag hat am 17.12.2026 beschlossen, dass Mieter auch eine ordentliche Kündigung wegen Zahlungsverzugs einmal durch Nachzahlung abwenden können (mit einer Ausnahme für Vermieter mit höchstens drei Wohnungen außerhalb von Gebieten mit abgesenkter Kappungsgrenze). Am 26.12.2026 stand das noch nicht im Gesetz. Prüfen Sie vor einer Kündigung den aktuellen Stand.`,
     },
   ],
@@ -72,6 +72,7 @@ Eine Kündigung, um die Miete zu erhöhen, ist ausgeschlossen. Die Gründe müss
     bgb("574b", "Form und Frist des Widerspruchs", "Abs. 1 und 2"),
     bgb("543", "Außerordentliche fristlose Kündigung aus wichtigem Grund", "Abs. 2 Satz 1 Nr. 3"),
     bgb("569", "Außerordentliche fristlose Kündigung aus wichtigem Grund", "Abs. 3 Nr. 1"),
+    bgh("VIII ZR 206/04", "27.04.2005", 2004, "Samstag als Werktag bei der Kündigungsfrist", "Leitsatz"),
     andere("Deutscher Bundestag, Drucksache 21/9936 – Beschlussempfehlung zum Mietrecht", "Artikel 1 Nr. 14 (§ 573 Abs. 4 neu)", "https://dserver.bundestag.de/btd/21/099/2109936.pdf"),
   ],
 };

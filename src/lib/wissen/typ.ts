@@ -73,6 +73,13 @@ export function quellenVom(gelesenAm: string) {
     heizkostenv: gesetz("HeizkostenV", "heizkostenv"),
     co2: gesetz("CO2KostAufG", "co2kostaufg"),
     tkg: gesetz("TKG", "tkg_2021"),
+    /** Urteil des VIII. Zivilsenats; `jahr` = Ordner beim BGH (Jahr des Aktenzeichens) */
+    bgh: (aktenzeichen: string, vom: string, jahr: number, thema: string, fundstelle: string): WissenQuelle => ({
+      bezeichnung: `BGH, Urteil vom ${vom}, ${aktenzeichen} – ${thema}`,
+      fundstelle,
+      adresse: `https://www.bundesgerichtshof.de/SharedDocs/Entscheidungen/DE/Zivilsenate/VIII_ZS/${jahr}/${aktenzeichen.replace(/ /g, "_").replace("/", "-")}.pdf?__blob=publicationFile`,
+      gelesenAm,
+    }),
     andere: (bezeichnung: string, fundstelle: string, adresse: string): WissenQuelle => ({ bezeichnung, fundstelle, adresse, gelesenAm }),
   };
 }
