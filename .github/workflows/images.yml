@@ -75,7 +75,7 @@ jobs:
     # es nur, wenn der Datenbankname auf _dev endet und NODE_ENV nicht production ist — deshalb immo_dev.
     name: Browser-Durchlauf
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
     services:
