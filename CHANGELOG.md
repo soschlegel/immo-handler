@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (wissen)
+
+### Neu
+
+- **Bereich „Wissen“** im Menü neben der Hilfe: 18 kurze Fachartikel fürs Vermieten – an Leistungsbezieher (Jobcenter, Sozialamt, Wohngeld), Vertrag und Kündigung, Mieterhöhung und Mietpreisbremse, Nebenkosten, Heiz- und CO2-Kosten, Kabelanschluss, Kaution. Jeder nennt Stand, Quellen mit Fundstelle und Lesedatum und was offen bleibt. Einordnung, keine Rechtsberatung; örtliche Werte stehen nicht darin.
+- **Eigene Notizen** je Artikel oder ohne Artikel, z. B. zuständige Stelle oder örtliche Obergrenzen, mit „Gilt bis / prüfen am“ (danach ein Hinweis am Artikel). Alle Personen der Verwaltung lesen sie; schreiben und löschen dürfen Bearbeiter und Administratoren mit uneingeschränktem Zugriff. Updates ändern sie nicht.
+- „Mehr dazu im Wissen“ an Mietanpassung, Kündigung, Kaution, Nebenkostenabrechnung und bei Interessenten, deren Miete eine öffentliche Stelle zahlt.
+- Die Suche findet Artikel und Notizen (Quelle „Wissen“).
+- Schnittstellen: `wissensartikel` (nur lesen) und `wissensnotizen` (lesen, anlegen, ändern) über REST und MCP.
+
+### Geändert
+
+- Neue Hilfe „Wissen: Fachartikel und eigene Notizen“. Datenschutzerklärung, Fassung 28: eigene Notizen.
+- In der Ansicht „Eigenheim“ fehlt „Wissen“ im Menü; die Adressen bleiben erreichbar.
+
+### Technisch
+
+- Migration `wissen`, rein ergänzend: `WissenNotiz`.
+
 ## 0.2.95 – 26.12.2026
 
 ### Neu

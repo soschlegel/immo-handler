@@ -103,7 +103,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet. Fotos von Blättern schneidet die App dabei auf Wunsch zu.",
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
-      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",
+      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
+      "Wissen: kurze Fachartikel fürs Vermieten (Leistungsbezieher und Wohngeld, Vertrag und Kündigung, Mieterhöhung, Nebenkosten, Kaution) mit Stand und Quellen, dazu eigene Notizen, etwa örtliche Tabellen mit Prüfdatum. Eine Einordnung, keine Rechtsberatung.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
       "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; beim Ablegen schlägt die App einen lesbaren Titel vor.",
     ]);

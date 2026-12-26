@@ -39,6 +39,7 @@ export const ANSICHT_BEREICHE = {
   mietbank: { titel: "Bankverbindung für Schreiben an Mieter", eigenheim: false, vermietung: true },
   mieterzugang: { titel: "Mieterbereich und Freigaben für Mieter", eigenheim: false, vermietung: true },
   steuerVermietung: { titel: "Steuer-Report für Vermietung, Abschreibung und Anfahrten", eigenheim: false, vermietung: true },
+  wissen: { titel: "Wissen zum Vermieten", eigenheim: false, vermietung: true },
   selbstnutzung: { titel: "Selbstnutzung eintragen", eigenheim: true, vermietung: false },
   steuerSelbst: { titel: "Steuer-Report für selbst genutzte Einheiten (§ 35a)", eigenheim: true, vermietung: false },
 } as const satisfies Record<string, BereichAngabe>;
@@ -98,6 +99,7 @@ const SEITEN: { pfad: string; bereich: AnsichtBereich; abfrage?: [string, string
   { pfad: "/mietvertraege", bereich: "mietvertraege" },
   { pfad: "/aufhebungsvertraege", bereich: "mietvertraege" },
   { pfad: "/uebergaben", bereich: "uebergaben" },
+  { pfad: "/wissen", bereich: "wissen" },
   { pfad: "/abrechnungen", bereich: "nebenkosten", abfrage: ["art", "NEBENKOSTEN"] },
   { pfad: "/abrechnungen/*/nebenkosten", bereich: "nebenkosten" },
   { pfad: "/wohnobjekte/*/hauskosten", bereich: "nebenkosten" },

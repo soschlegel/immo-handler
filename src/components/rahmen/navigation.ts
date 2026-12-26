@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Building2,
   Calculator,
   ClipboardCheck,
@@ -57,7 +58,7 @@ export interface NavGruppe {
   /** Dezente Zwischenüberschrift; ohne Titel keine Überschrift. */
   titel?: string;
   punkte: NavPunkt[];
-  /** Gruppe am unteren Ende (Einstellungen, Hilfe). */
+  /** Gruppe am unteren Ende (Einstellungen, Wissen, Hilfe). */
   unten?: boolean;
 }
 
@@ -170,6 +171,7 @@ export const NAVIGATION: NavGruppe[] = [
     unten: true,
     punkte: [
       { id: "einstellungen", titel: "Einstellungen", icon: Settings, reiter: [einfach("einstellungen", "Einstellungen", "/einstellungen")], auch: ["/konto"] },
+      { id: "wissen", titel: "Wissen", icon: BookOpen, reiter: [einfach("wissen", "Wissen", "/wissen", "wissen")] },
       { id: "hilfe", titel: "Hilfe", icon: LifeBuoy, reiter: [einfach("hilfe", "Hilfe", "/hilfe")] },
     ],
   },

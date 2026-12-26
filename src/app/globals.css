@@ -343,6 +343,39 @@
   }
 
   /*
+   * Artikel im Bereich „Wissen“ (Paket „wissen“): Inhaltsverzeichnis, Text, eigene Notizen. Schmal untereinander in dieser
+   * Reihenfolge; ab 52 rem steht das Verzeichnis links und läuft mit, ab 80 rem stehen die Notizen rechts neben dem Text.
+   */
+  .wissen-artikel {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  @container (width >= 52rem) {
+    .wissen-artikel {
+      grid-template-columns: 14rem minmax(0, 1fr);
+      > :nth-child(3) {
+        grid-column: 2;
+      }
+    }
+    .wissen-inhalt {
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100dvh - 3rem);
+      overflow-y: auto;
+    }
+  }
+  @container (width >= 80rem) {
+    .wissen-artikel {
+      grid-template-columns: 14rem minmax(0, 3fr) minmax(20rem, 2fr);
+      > :nth-child(3) {
+        grid-column: 3;
+      }
+    }
+  }
+
+  /*
    * Tabelle als Kartenliste (Paket „optik“, `Tabelle karten` in src/components/ui/tabelle.tsx): unter 32 rem Breite der
    * Tabelle, nicht des Fensters. Kopfzeile: erste Zelle, Betrag, Aktionen; `karte-unten` in eigenen Zeilen darunter. Die
    * Spaltenköpfe hören nur noch Vorleseprogramme.

@@ -48,7 +48,7 @@ const BISHERIGES_MENUE = [
 ];
 
 describe("Hauptnavigation", () => {
-  it("hat zehn Menüpunkte in vier Gruppen, dazu Suche oben und Einstellungen · Hilfe unten", () => {
+  it("hat zehn Menüpunkte in vier Gruppen, dazu Suche oben und Einstellungen · Wissen · Hilfe unten", () => {
     const mitte = NAVIGATION.filter((g) => !g.unten);
     expect(mitte.flatMap((g) => g.punkte.map((p) => p.titel))).toEqual([
       "Übersicht",
@@ -63,7 +63,7 @@ describe("Hauptnavigation", () => {
       "Kaufkandidaten",
     ]);
     expect(mitte.map((g) => g.titel).filter(Boolean)).toEqual(["Bestand", "Geld", "Vorgänge", "Kauf"]);
-    expect(NAVIGATION.find((g) => g.unten)?.punkte.map((p) => p.titel)).toEqual(["Einstellungen", "Hilfe"]);
+    expect(NAVIGATION.find((g) => g.unten)?.punkte.map((p) => p.titel)).toEqual(["Einstellungen", "Wissen", "Hilfe"]);
   });
 
   it("ordnet jede Seite genau einem Menüpunkt zu", () => {

@@ -81,6 +81,7 @@ model User {
   versandwege              Versandweg[]
   mailsErstellt            AusgehendeMail[]         @relation("MailErstellt")
   mailsGesendet            AusgehendeMail[]         @relation("MailGesendet")
+  wissenNotizen            WissenNotiz[]
 }
 
 model Account {
@@ -3442,4 +3443,24 @@ model AusgehenderAnhang {
   @@index([mailId, reihenfolge])
   @@index([dokumentId])
   @@index([schadenFotoId])
+}
+
+/// Eigene Notiz im Bereich „Wissen“ (Paket „wissen“). Die Artikel sind Dateien im Repository (src/lib/wissen/artikel), darum ist
+/// artikelId ein Text ohne Fremdschlüssel; ohne ihn oder nach Wegfall des Artikels steht die Notiz unter „Sonstiges“.
+model WissenNotiz {
+  id            String    @id @default(cuid())
+  artikelId     String?
+  titel         String
+  text          String
+  /// „gilt bis / prüfen am“: danach ein Hinweis am Artikel, keine Erinnerung
+  pruefenAm     DateTime? @db.Date
+  erstelltVonId String?
+  version       Int       @default(1)
+  erstelltAm    DateTime  @default(now())
+  geaendertAm   DateTime  @updatedAt
+
+  erstelltVon User? @relation(fields: [erstelltVonId], references: [id], onDelete: SetNull)
+
+  @@index([artikelId])
+  @@index([erstelltVonId])
 }

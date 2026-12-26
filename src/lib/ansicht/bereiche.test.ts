@@ -39,6 +39,7 @@ describe("Bereich einer Adresse", () => {
     expect(adresse("/mietverhaeltnisse/abc")).toBe("mietverhaeltnisse");
     expect(adresse("/interessenten/links?ort=wohnung:x")).toBe("interessenten");
     expect(adresse("/mietvertraege/abc")).toBe("mietvertraege");
+    expect(adresse("/wissen/kaution")).toBe("wissen");
     expect(adresse("/uebergaben/abc/drucken")).toBe("uebergaben");
     expect(adresse("/abrechnungen/abc/nebenkosten?schritt=kosten")).toBe("nebenkosten");
     expect(adresse("/wohnobjekte/abc/hauskosten?jahr=2025")).toBe("nebenkosten");

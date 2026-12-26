@@ -47,7 +47,7 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
   const gemeinsam = { ...verknuepfung, name: def.name, defaultValue: wert, placeholder: def.platzhalter };
   switch (def.typ) {
     case "textbereich":
-      return <Textbereich rows={3} {...gemeinsam} />;
+      return <Textbereich rows={def.zeilen ?? 3} {...gemeinsam} />;
     case "auswahl":
       return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "ort":

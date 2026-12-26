@@ -133,8 +133,9 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
           ))}
       </div>
       <ul className="grid grid-cols-[minmax(0,1fr)_auto] gap-0.5 border-t border-rand pt-2">
-        {unten.map((p) => (
-          <li key={p.id} className="min-w-0">
+        {unten.map((p, i) => (
+          // Ungerade Anzahl: Der erste Punkt bekommt eine eigene Zeile, sonst wäre „Einstellungen“ abgeschnitten.
+          <li key={p.id} className={cn("min-w-0", i === 0 && unten.length % 2 === 1 && "col-span-2")}>
             <NavLink punkt={p} href={p.href} beiKlick={beiKlick} eingang={eingang} kompakt />
           </li>
         ))}

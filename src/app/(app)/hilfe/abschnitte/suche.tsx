@@ -7,7 +7,7 @@ export const Suche: HilfeAbschnitt = {
   id: "suche",
   gruppe: "erste-schritte",
   titel: "Suche",
-  kurz: "Volltextsuche über Dokumente, E-Mails, Bestand, Buchungen, Aufgaben und Verträge.",
+  kurz: "Volltextsuche über Dokumente, E-Mails, Bestand, Buchungen, Aufgaben, Verträge und Wissen.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -16,7 +16,7 @@ export const Suche: HilfeAbschnitt = {
         Textdateien und im erkannten Text von Scans –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Einheiten,
         Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten), in den Beschreibungen von Buchungen sowie in Aufgaben
         (Titel, Beschreibung, Kategorie; erledigte nach den offenen) und Verträgen (Name, Anbieter, Vertragsnummer,
-        Notiz). Die Treffer
+        Notiz) sowie in den Artikeln und Notizen unter „Wissen“. Die Treffer
         stehen nach Art gruppiert, die passendsten zuerst; „mehr“ zeigt alle Treffer einer Art.
       </p>
       <p>

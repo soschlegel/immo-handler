@@ -61,6 +61,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | In den Bestand übernehmen | `kaufrechner/kandidat-leiste.tsx` | Kaufkandidat | 3 + Darlehen (`mindestens`) | `bestand:<Objekt>` | umgestellt |
 | Eigentümer anlegen, bearbeiten | `app/eigentuemer/page.tsx`, `app/eigentuemer/[id]/page.tsx` | dort | 12 | `eigentuemer-neu`, `eigentuemer:<id>` | umgestellt |
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
+| Eigene Notiz anlegen, bearbeiten (Paket „wissen“), Löschen als Popup | `wissen/notizen-karte.tsx` | `app/wissen/page.tsx`, `app/wissen/[id]/page.tsx` | 4, langer Text (`mindestens`) | `wissensnotiz-neu`, `wissensnotiz:<id>` | neu |
 | Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
 | Dokument bearbeiten | `app/dokumente/[id]/page.tsx` | dort | 7 | `dokument:<id>` | umgestellt |
 | Eingang zuordnen | `app/eingang/page.tsx` | dort | 6 + Zuschnitt | `zuordnen:<id>` | umgestellt |

@@ -44,6 +44,7 @@ import { SchreibenAnMieter } from "./schreiben-an-mieter";
 import { Suche } from "./suche";
 import { Texterkennung } from "./texterkennung";
 import type { HilfeAbschnitt } from "./typ";
+import { WissenAbschnitt } from "./wissen";
 import { Wohnungsgeber } from "./wohnungsgeber";
 import { ZaehlerUebergabe } from "./zaehler-uebergabe";
 
@@ -53,6 +54,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   AnsichtUndLinks,
   AppInstallieren,
   Suche,
+  WissenAbschnitt,
   BestandErfassen,
   Haeuser,
   Expose,

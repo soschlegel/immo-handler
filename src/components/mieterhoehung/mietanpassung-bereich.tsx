@@ -9,6 +9,7 @@ import { SchreibenSendenKnopf, VersandVermerke, versandWerte } from "@/component
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
 import { centZuEingabe, euroText } from "@/lib/geld";
@@ -167,6 +168,7 @@ export function MietanpassungBereich({ stand, schreiben, heute, bearbeiten, mail
           </Meldung>
         ))}
         {offene && <p className="text-xs text-gedaempft">Solange kein Ergebnis eingetragen ist, bleibt die Miete unverändert.</p>}
+        <MehrImWissen href={art === "VERGLEICHSMIETE" ? "/wissen/mieterhoehung-vergleichsmiete" : "/wissen/index-und-staffelmiete"} />
       </div>
       {schreiben.length > 0 && (
         <ul className="mt-3 divide-y divide-rand rounded-xl border border-rand bg-flaeche text-sm" aria-label="Verlauf der Mieterhöhungen">

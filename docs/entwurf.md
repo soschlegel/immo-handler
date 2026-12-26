@@ -281,6 +281,7 @@ Mieter.geburtsdatum?, Mieter.bisherigeAnschrift? (nur Verwaltung), Dokument.gesc
 User.ansicht (BEIDES | EIGENHEIM | VERMIETUNG), User.zuschnittVorschlagen (Vorgabe true)   (Paket „ansicht“, nur Anzeige)
 Mietverhaeltnis.wgbAusgestelltAm?/-Weg?/-Zuordnungsmerkmal?, Wohnobjekt.meldebehoerdeUrl?, Aufgabe.interessentId? (SetNull), Aufgabe.einzugSchritt?   (Paket „interessenten“)
 Dokument.schadenId? + schadenRolle?, Buchung.schadenId? (+ schadenRolle? VERSICHERUNG|MIETER|SONSTIGES, Paket „nacharbeit6“), Aufgabe.schadenId? (alle SetNull)   (Paket „schaeden“)
+WissenNotiz artikelId? (Text ohne Fremdschlüssel), titel, text, pruefenAm?, erstelltVonId? (SetNull), version   (Paket „wissen“, Abschnitt 9c)
 Zaehlerstand.dokumentId? (SetNull)  Foto der Ablesung (Paket „kaution“)
 Mietvertragsentwurf mietverhaeltnisId, angaben Json (Zod-Schema mit Feld version, src/lib/mietvertrag/angaben.ts),
                  vorlageVersion, status ENTWURF|ERZEUGT, dokumentId? (das erzeugte PDF, SET NULL), erzeugtAm?
@@ -620,6 +621,16 @@ Vorgaben des Eigentümers (26.12.2026): Nichts geht ohne Klick eines Menschen hi
 - Betreiber = `Vermieterangaben` ohne Wohnobjekt; veröffentlicht nur Name, Anschrift, vertreten durch, E-Mail, Telefon. Keine Schemaänderung (E-Mail und Telefon gab es schon). Gelesen über `oeffentlicheAngaben()` (`src/server/dienste/rechtliches.ts`) – bewusst ohne Akteur, nur lesend, nur die veröffentlichten Felder; begründete Ausnahme im Rechte-Test. Ohne Angaben neutrale Formulierung („der Betreiber dieser Installation“), im Impressum der Hinweis „Die Angaben zum Betreiber wurden noch nicht hinterlegt“; Administratoren sehen unter Einstellungen › Vermieter, wenn Angaben oder E-Mail fehlen. Die Angaben stehen nie im Repository oder in Umgebungsvariablen; das AuditLog der Vermieter-Angaben enthält wie bisher Name, Wohnobjekt und „Bankverbindung hinterlegt/keine“, nicht Anschrift, E-Mail oder Telefon.
 - Kein Cookie-Banner: nur technisch notwendige Cookies (Sitzung, Cookies des Anmeldeablaufs von Auth.js, `immo-gmail-oauth` 10 min); `localStorage` nur `thema` und `immo-installieren-hinweis`; der Service Worker speichert nur Build-Dateien, Icons und die Offline-Seite.
 - Regel: Verarbeitet ein Paket neue Daten oder kommt ein Empfänger dazu, werden die Texte im selben Commit angepasst und die Fassung erhöht (AGENTS.md). Keine Rechtsberatung.
+
+## 9c. Wissen (Paket „wissen“)
+
+Bereich `/wissen`: mitgelieferte Fachartikel fürs Vermieten plus eigene Notizen des Betreibers (Entscheidungen des Eigentümers: feste Artikel plus eigene Notizen; örtliche Zahlen nur als Notiz). Hilfe = Bedienung, Wissen = Fachliches.
+
+- **Artikel** sind Dateien in `src/lib/wissen/artikel/` (Typ und Inhaltsregeln: `src/lib/wissen/typ.ts`) mit Thema, Kurzfassung, Stand, Abschnitten und Quellen (Bezeichnung, Fundstelle, amtliche Adresse, gelesen am). Text statt JSX (Agent: Oberfläche, Suche, REST und MCP lesen denselben Text). Aussagen zur Rechtslage nur, wenn im Original nachgelesen; Praxis und Offenes sind als solches gekennzeichnet; keine Werte einzelner Orte. `wissen.test.ts` prüft Pflichtangaben, Verweise und dass jeder genannte Paragraf in den Quellen steht. Ids nie umbenennen: Links und Notizen hängen daran.
+- **Pflege:** Bei einer Gesetzesänderung den Artikel am Original prüfen, Text, `stand` und `gelesenAm` setzen. Beschlossenes, noch nicht verkündetes Recht steht als solches da, mit Datum.
+- **Notizen** (`WissenNotiz`: artikelId als Text ohne Fremdschlüssel oder null, titel, text, pruefenAm, erstelltVon, version): kein Ort. Lesen alle Personen der Verwaltung und jeder Key, auch mit eingeschränkter Sicht; anlegen, ändern und löschen ab Bearbeiter mit uneingeschränktem Zugriff (Agent: Texte für alle soll niemand schreiben, der nur einzelne Objekte sieht), Löschen nur in der Web-Oberfläche. AuditLog ohne Titel und Text. Fehlt der Artikel nach einem Update, steht die Notiz unter „Sonstige Notizen“. „Gilt bis / prüfen am“ ergibt nur einen Hinweis am Artikel, keine Erinnerung.
+- **Ausgabe** nur als Text (`src/lib/wissen/text.ts`, `src/components/wissen/wissen-text.tsx`): Absätze, Listen, http(s)-Adressen als Link; kein HTML, kein Markdown in Notizen.
+- **Suche:** Quelle `wissen` (Artikel als Parameter an Postgres, damit Wortformen und Auszug wie überall gelten). **Ansicht:** Bereich `wissen`, in „Eigenheim“ ausgeblendet. **Verweise** „Mehr dazu im Wissen“ (`MehrImWissen`) an höchstens einer Handvoll Stellen.
 
 ## 10. Pakete
 

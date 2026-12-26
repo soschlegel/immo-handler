@@ -16,6 +16,7 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
+import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -254,6 +255,7 @@ export function KautionBereich({
               )}
             </div>
           )}
+          <MehrImWissen href="/wissen/kaution" />
         </KarteInhalt>
       </Karte>
 
