@@ -84,7 +84,7 @@ export function MailEinstellungKarte({ e }: { e: MailEinstellung }) {
           <Datenliste
             eintraege={[
               { titel: "Weg", wert: WEG_TEXT[e.weg] },
-              { titel: "Absender", wert: s.bereit ? `${s.absender.name ? `${s.absender.name} · ` : ""}${s.absender.adresse}` : null },
+              { titel: "Absender", wert: s.bereit ? `${s.absender.name ? `${s.absender.name} · ` : ""}${s.absender.adresse}` : null, breit: true },
               ...(e.weg === "SMTP"
                 ? [
                     { titel: "Server", wert: e.smtp.host && `${e.smtp.host}:${e.smtp.port}` },

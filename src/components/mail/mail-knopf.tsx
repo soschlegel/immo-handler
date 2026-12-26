@@ -14,6 +14,7 @@ export function MailKnopf({
   laeuftText = "Wird geöffnet …",
   variante = "sekundaer",
   senden = false,
+  ohneSymbol = false,
   okText,
 }: {
   aktion: Aktion;
@@ -23,6 +24,7 @@ export function MailKnopf({
   variante?: ButtonVariante;
   /** löst einen Versand aus (Symbol) */
   senden?: boolean;
+  ohneSymbol?: boolean;
   okText?: string;
 }) {
   const [zustand, ausloesen, laeuft] = useActionState(aktion, START);
@@ -39,7 +41,7 @@ export function MailKnopf({
           startTransition(() => ausloesen(daten));
         }}
       >
-        <Icon aria-hidden />
+        {!ohneSymbol && <Icon aria-hidden />}
         {laeuft ? laeuftText : text}
       </Button>
       {zustand.status === "fehler" && (

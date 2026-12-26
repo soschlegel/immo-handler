@@ -80,7 +80,7 @@ export function auftragMail(e: AuftragMail): { betreff: string; text: string } {
 }
 
 /** Antwort: Anrede und Gruß als Gerüst, dazwischen schreibt der Mensch. */
-export const antwortText = (absender: string | null) => `Guten Tag${absender ? ` ${absender}` : ""},\n\n\n\nMit freundlichen Grüßen`;
+export const antwortText = (absender: string | null, vonName: string | null = null) => `Guten Tag${absender ? ` ${absender}` : ""},\n\n\n\nMit freundlichen Grüßen${vonName ? `\n${vonName}` : ""}`;
 
 export const TEST_MAIL = {
   betreff: "Testnachricht der Immobilienverwaltung",

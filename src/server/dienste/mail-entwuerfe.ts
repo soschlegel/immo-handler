@@ -159,7 +159,7 @@ export async function entwirfAntwortMail(akteur: Akteur, emailId: string): Promi
     return legeEntwurfAn(
       tx,
       akteur,
-      { art: "ANTWORT", emailId, an: istMailAdresse(e.vonAdresse) ? [e.vonAdresse] : [], betreff: antwortBetreff(e.betreff), text: antwortText(name.includes("@") || name.startsWith("(") ? null : name), ...antwortKopf(e) },
+      { art: "ANTWORT", emailId, an: istMailAdresse(e.vonAdresse) ? [e.vonAdresse] : [], betreff: antwortBetreff(e.betreff), text: antwortText(name.includes("@") || name.startsWith("(") ? null : name, akteur.nutzer.name), ...antwortKopf(e) },
       [],
     );
   });

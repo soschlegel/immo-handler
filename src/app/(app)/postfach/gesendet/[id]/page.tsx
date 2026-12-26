@@ -234,7 +234,8 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                         </span>
                       </p>
                     )}
-                    {absender && <p className="text-sm text-gedaempft">Versand über {MAIL_WEG_TEXT[absender.weg]}. Nach dem Klick lässt sich die E-Mail nicht zurückholen.</p>}
+                    {m.an.length === 0 && <p className="text-sm font-medium text-warnung">Es fehlt noch ein Empfänger. Bitte unter „Bearbeiten“ eintragen.</p>}
+                    {absender && m.an.length > 0 && <p className="text-sm text-gedaempft">Versand über {MAIL_WEG_TEXT[absender.weg]}. Nach dem Klick lässt sich die E-Mail nicht zurückholen.</p>}
                     <div className="flex flex-wrap items-start gap-2">
                       {bereit?.darfSenden && m.an.length > 0 && <MailKnopf aktion={sendeMailAktion} versteckt={versteckt} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />}
                       <Link href={`/postfach/gesendet/${m.id}`} className={buttonKlassen("sekundaer", "klein")}>
@@ -267,8 +268,8 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                     <div className="flex flex-wrap items-start gap-2 border-t border-rand pt-4">
                       {m.zustand === "UNKLAR" && (
                         <>
-                          <MailKnopf aktion={klaereMailAktion} versteckt={{ ...versteckt, gesendet: "ja" }} text="Ist angekommen" laeuftText="Wird eingetragen …" />
-                          <MailKnopf aktion={klaereMailAktion} versteckt={{ ...versteckt, gesendet: "nein" }} text="Ging nicht hinaus" laeuftText="Wird eingetragen …" />
+                          <MailKnopf aktion={klaereMailAktion} versteckt={{ ...versteckt, gesendet: "ja" }} ohneSymbol text="Ist angekommen" laeuftText="Wird eingetragen …" />
+                          <MailKnopf aktion={klaereMailAktion} versteckt={{ ...versteckt, gesendet: "nein" }} ohneSymbol text="Ging nicht hinaus" laeuftText="Wird eingetragen …" />
                         </>
                       )}
                       <MailKnopf aktion={kopiereMailAktion} versteckt={{ id: m.id }} text="Als neuen Entwurf öffnen" />
