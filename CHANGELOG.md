@@ -11,6 +11,10 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - Links aus Mietrückständen, Fristen, Erinnerungen (auch `ziel` über MCP), „Was noch fehlt“, Kontoabgleich und Dialogen führen direkt auf den passenden Reiter. Alte Links führen weiter ans Ziel.
 - Reiter sehen überall gleich aus und sind am Handy mindestens 44 Pixel hoch (Einheit, Buchungen, Einstellungen).
 
+### Behoben
+
+- Reiterleiste am Handy: Wer sofort nach dem Öffnen wischt, wird nicht mehr zum ersten Reiter zurückgeworfen; ein schneller Tipp ging dabei verloren.
+
 ### Technisch
 
 - Gemeinsamer Kern der Reiter an Wohnobjekt und Mietverhältnis: `src/lib/detail-reiter.ts`.

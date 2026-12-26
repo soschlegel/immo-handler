@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 /** Verlauf an den Rändern einer Reiterleiste, wenn dort weitere Reiter verborgen sind (schmale Bildschirme). */
 function randMaske(links: boolean, rechts: boolean): string | undefined {
@@ -17,6 +17,8 @@ export function useLeistenRand(
   aktivFinden: (leiste: HTMLElement) => HTMLElement | null | undefined,
 ): string | undefined {
   const [rand, setRand] = useState({ links: false, rechts: false });
+  /** zuletzt ins Bild gerückter Reiter; undefined: noch keiner */
+  const gerueckt = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     const el = leiste.current;
@@ -35,6 +37,11 @@ export function useLeistenRand(
   // Nur der Schlüssel als Abhängigkeit: Das Messen am Rand rendert neu, das darf das Scrollen nicht zurücksetzen.
   useEffect(() => {
     const el = leiste.current;
+    // Wer schon wischt, bevor die Seite bereit ist, behält seine Stelle: sonst springt die Leiste unter dem Finger zurück.
+    const gewischt = gerueckt.current === undefined && el !== null && el.scrollLeft > 0;
+    const schonDa = gerueckt.current === aktivSchluessel;
+    gerueckt.current = aktivSchluessel ?? null;
+    if (gewischt || schonDa) return;
     const ziel = el ? aktivFinden(el) : null;
     if (!el || !ziel) return;
     const links = ziel.offsetLeft;
