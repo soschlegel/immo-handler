@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useLeistenRand } from "./leisten-rand";
+import { reiterKlassen } from "./reiter-stil";
 
 export interface LeistenReiter {
   id: string;
@@ -29,10 +30,7 @@ export function ReiterLeiste({ reiter, aktiv, name }: { reiter: LeistenReiter[];
           replace
           scroll={false}
           aria-current={r.id === aktiv ? "page" : undefined}
-          className={cn(
-            "-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors",
-            r.id === aktiv ? "border-akzent text-text" : "border-transparent text-gedaempft hover:border-rand-stark hover:text-text",
-          )}
+          className={reiterKlassen(r.id === aktiv)}
         >
           <Titel>
             {r.text}

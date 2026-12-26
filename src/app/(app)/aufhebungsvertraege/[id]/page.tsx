@@ -1,4 +1,5 @@
 import { FileSignature, FileText } from "lucide-react";
+import { mvAbschnittHref, mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AufhebungFormular } from "@/components/aufhebung/aufhebung-formular";
@@ -78,7 +79,7 @@ export default async function AufhebungsvertragSeite({ params }: PageProps<"/auf
             pfad={[
               { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
               { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-              { text: "Mietverhältnis", href: `/mietverhaeltnisse/${mv.id}` },
+              { text: "Mietverhältnis", href: mvAbschnittHref(mv.id, "kuendigung") },
               { text: "Aufhebungsvertrag" },
             ]}
           />
@@ -136,7 +137,7 @@ export default async function AufhebungsvertragSeite({ params }: PageProps<"/auf
                   {endeGesetzt ? (
                     <>
                       <p>Das Mietende am {formatiereDatum(a.ende)} ist am Mietverhältnis eingetragen.</p>
-                      <Link href={`/mietverhaeltnisse/${mv.id}?formular=auszug-aufgaben`} className={buttonKlassen("primaer", "klein")}>
+                      <Link href={`${mvReiterHref(mv.id, "vertrag")}&formular=auszug-aufgaben#kuendigung`} className={buttonKlassen("primaer", "klein")}>
                         Weiter: Aufgaben zum Auszug
                       </Link>
                     </>

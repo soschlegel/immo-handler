@@ -42,7 +42,7 @@ export const mieterhoehungVergleichsmiete: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Unter „Mietanpassung“ am Mietverhältnis prüft die App beide Grenzen und die Fristen, zeigt den Rechenweg und erzeugt das Verlangen mit vorbereiteter Zustimmungserklärung ([Hilfe](/hilfe#mieterhoehung)). Vergleichsmiete und Kappungsgrenze tragen Sie am Wohnobjekt ein; die App schätzt nichts.`,
+      text: `Am Mietverhältnis im Reiter „Geld“ unter „Mietanpassung“ prüft die App beide Grenzen und die Fristen, zeigt den Rechenweg und erzeugt das Verlangen mit vorbereiteter Zustimmungserklärung ([Hilfe](/hilfe#mieterhoehung)). Vergleichsmiete und Kappungsgrenze tragen Sie am Wohnobjekt ein; die App schätzt nichts.`,
     },
     {
       id: "offen",

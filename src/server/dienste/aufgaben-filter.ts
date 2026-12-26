@@ -22,6 +22,8 @@ export interface AufgabenFilter {
   prioritaet?: AufgabenPrioritaet;
   /** genau dieser Ort (bei einem Wohnobjekt nur die Aufgaben am Objekt, nicht die seiner Wohnungen) */
   ort?: FinanzOrt;
+  /** nur Aufgaben zu diesem Mietverhältnis (Seite des Mietverhältnisses, Paket „mietreiter“) */
+  mietverhaeltnisId?: string;
   /** „ueberfaellig“: fällig vor heute; „bald“: fällig heute bis heute + 7 Tage (beides nur nicht erledigte) */
   faellig?: FaelligFilter;
   seite?: number;
@@ -36,6 +38,7 @@ export function aufgabenBedingung(f: AufgabenFilter, heute: Date): Prisma.Aufgab
   else if (f.status) und.push({ status: f.status });
   if (f.prioritaet) und.push({ prioritaet: f.prioritaet });
   if (f.ort) und.push(finanzOrtFelder(f.ort));
+  if (f.mietverhaeltnisId) und.push({ mietverhaeltnisId: f.mietverhaeltnisId });
   if (f.faellig === "ueberfaellig") und.push({ status: { not: "ERLEDIGT" }, faelligAm: { lt: heute } });
   if (f.faellig === "bald") und.push({ status: { not: "ERLEDIGT" }, faelligAm: { gte: heute, lte: plusTage(heute, BALD_FAELLIG_TAGE) } });
   return und.length ? { AND: und } : {};

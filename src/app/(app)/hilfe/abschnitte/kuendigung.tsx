@@ -15,7 +15,7 @@ export const Kuendigung: HilfeAbschnitt = {
         wirksam ist. Ein Kündigungsschreiben erzeugt sie nicht, weder für Mieter noch für Vermieter.
       </p>
       <p>
-        <strong>Erfassen.</strong> Am Mietverhältnis in der Karte <strong>Kündigung und Auszug</strong> halten Sie fest, wer
+        <strong>Erfassen.</strong> Am Mietverhältnis im Reiter <strong>Vertrag</strong> unter <strong>Kündigung und Auszug</strong> halten Sie fest, wer
         gekündigt hat, wann die Kündigung zugegangen ist, Art, Form und auf Wunsch Grund, genannten Tag, Notiz und das Schreiben
         selbst (Datei, Foto oder abgelegtes Dokument). Das Mietverhältnis ändert sich dadurch noch nicht.
       </p>

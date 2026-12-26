@@ -24,7 +24,7 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
         sich mit einem Klick; beim Löschen des Stands bleibt das Dokument erhalten.
       </p>
       <p>
-        Bei Ein- und Auszug nehmen Sie am Mietverhältnis unter <strong>Übergaben</strong> ein Protokoll auf – gedacht
+        Bei Ein- und Auszug nehmen Sie am Mietverhältnis im Reiter <strong>Vertrag</strong> unter <strong>Übergaben</strong> ein Protokoll auf – gedacht
         fürs Handy vor Ort: Angaben, Zählerstände (der letzte Stand steht als Hinweis daneben, fehlende Zähler legen Sie
         direkt an), Schlüssel, Räume mit Zustand, Mängeln und Fotos aus der Kamera, Zusammenfassung, zum Schluss
         unterschreiben Vermieter und Mieter mit dem Finger auf dem Bildschirm. Jeder Schritt wird beim Weitergehen sofort

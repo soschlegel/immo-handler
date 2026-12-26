@@ -3,6 +3,8 @@
 // Kaufkandidaten und verworfene Objekte haben wenig Einträge und schon sechs Reiter: Dort bleibt alles auf der Übersicht
 // (`gefaltet`), dieselben Adressen springen zum Abschnitt. Reine Funktionen, auch für Links.
 
+import { detailReiter } from "./detail-reiter";
+
 export const OBJEKT_REITER = [
   // Ein Reiter je Zeile. Ids nie umbenennen (AGENTS.md, „Reiter-Ids nie umbenennen“).
   "uebersicht",
@@ -49,56 +51,25 @@ const FORMULAR_ABSCHNITT: Record<string, ObjektAbschnitt> = {
   aufgabe: "aufgaben",
 };
 
-const istAbschnitt = (wert: string): wert is ObjektAbschnitt => Object.hasOwn(OBJEKT_ABSCHNITTE, wert);
+/** Mechanik wie am Mietverhältnis (`detail-reiter.ts`). */
+export const OBJEKT_SEITE = detailReiter<ObjektBereich, ObjektAbschnitt>({
+  pfad: "/wohnobjekte",
+  reiter: OBJEKT_REITER,
+  abschnitte: OBJEKT_ABSCHNITTE,
+  fruehereAnker: FRUEHERE_ANKER,
+  formulare: FORMULAR_ABSCHNITT,
+});
 
-/** Abschnitt zu einem Anker (mit oder ohne „#“), auch zu einem früheren; null: gehört zu keinem oder zur Übersicht. */
-export function abschnittZuAnker(anker: string): ObjektAbschnitt | null {
-  const a = anker.replace(/^#/, "");
-  for (const name of [a, a.split("-")[0]]) {
-    if (istAbschnitt(name)) return name;
-    if (Object.hasOwn(FRUEHERE_ANKER, name)) return FRUEHERE_ANKER[name];
-  }
-  return null;
-}
-
-/** Abschnitt zu einem Formular der Adresse („zaehlerstand-neu.<id>“, „buchung:<id>“). */
-export function abschnittZuFormular(name: string): ObjektAbschnitt | null {
-  const art = name.replace(/[:.].*$/, "").replace(/-neu$/, "");
-  return Object.hasOwn(FORMULAR_ABSCHNITT, art) ? FORMULAR_ABSCHNITT[art] : null;
-}
-
-export interface ObjektReiterWahl {
-  reiter: ObjektBereich;
-  /** Sprung nach der Weiterleitung */
-  abschnitt: ObjektAbschnitt | null;
-  umleiten: boolean;
-}
+export const { abschnittZuAnker, abschnittZuFormular } = OBJEKT_SEITE;
 
 /**
  * Welcher Reiter offen ist. `gefaltet`: alles steht auf der Übersicht. `eintraege`: Einträge am Objekt lesbar; wer nur einzelne
  * Einheiten sieht, hat Übersicht und Einheiten.
  */
-export function waehleObjektReiter(roh: string | string[] | undefined, o: { gefaltet: boolean; eintraege: boolean; formular?: string | string[] }): ObjektReiterWahl {
-  const wert = Array.isArray(roh) ? roh[0] : roh;
-  const formular = Array.isArray(o.formular) ? o.formular[0] : o.formular;
-  const bleibt: ObjektReiterWahl = { reiter: "uebersicht", abschnitt: null, umleiten: false };
-  const reiter = OBJEKT_REITER.find((r) => r === wert);
-  if (!wert && formular && !o.gefaltet) {
-    const abschnitt = abschnittZuFormular(formular);
-    return abschnitt ? waehleObjektReiter(OBJEKT_ABSCHNITTE[abschnitt], { ...o, formular: undefined }).reiter === "uebersicht" ? bleibt : { reiter: OBJEKT_ABSCHNITTE[abschnitt], abschnitt, umleiten: true } : bleibt;
-  }
-  if (!reiter || reiter === "uebersicht") return bleibt;
-  if (o.gefaltet) return { reiter: "uebersicht", abschnitt: ERSTER_ABSCHNITT[reiter], umleiten: true };
-  if (!o.eintraege && reiter !== "einheiten") return { reiter: "uebersicht", abschnitt: null, umleiten: true };
-  return { reiter, abschnitt: null, umleiten: false };
+export function waehleObjektReiter(roh: string | string[] | undefined, o: { gefaltet: boolean; eintraege: boolean; formular?: string | string[] }) {
+  return OBJEKT_SEITE.waehle(roh, { gefaltet: o.gefaltet, formular: o.formular, nur: o.eintraege ? undefined : ["uebersicht", "einheiten"] });
 }
 
-const ERSTER_ABSCHNITT: Record<Exclude<ObjektBereich, "uebersicht">, ObjektAbschnitt> = { einheiten: "einheiten", dokumente: "dokumente", geld: "buchungen", vorgaenge: "schaeden" };
-
-/** Adresse eines Reiters am Wohnobjekt, auf Wunsch mit Sprung zum Abschnitt. */
-export function objektReiterHref(wohnobjektId: string, reiter: ObjektBereich): string {
-  return reiter === "uebersicht" ? `/wohnobjekte/${wohnobjektId}` : `/wohnobjekte/${wohnobjektId}?reiter=${reiter}`;
-}
-export function objektAbschnittHref(wohnobjektId: string, abschnitt: ObjektAbschnitt): string {
-  return `${objektReiterHref(wohnobjektId, OBJEKT_ABSCHNITTE[abschnitt])}#${abschnitt}`;
-}
+/** Adresse eines Reiters am Wohnobjekt bzw. mit Sprung zum Abschnitt. */
+export const objektReiterHref = OBJEKT_SEITE.reiterHref;
+export const objektAbschnittHref = OBJEKT_SEITE.abschnittHref;

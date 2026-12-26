@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { notFound, redirect } from "next/navigation";
 import { IndexFormular } from "@/components/mieterhoehung/index-formular";
 import { StaffelFormular } from "@/components/mieterhoehung/staffel-formular";
@@ -23,7 +24,7 @@ export default async function MieterhoehungSeite({ params, searchParams }: PageP
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
   if (akteur.art !== "sitzung" || !(await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id })).schreiben) notFound();
-  const zurueck = ruecksprung(von, `/mietverhaeltnisse/${mv.id}#mietanpassung-titel`);
+  const zurueck = ruecksprung(von, mvAbschnittHref(mv.id, "mietanpassung"));
   const stand = await holeMietanpassung(akteur, mv.id);
   // Kein Weg: Stellplatz, Mietverhältnis ohne Stufe oder Indexmiete ohne Indexstand – der Bereich dort nennt den Grund.
   if (stand.stufen.length === 0 || (stand.art === "VERGLEICHSMIETE" && stand.ausschluss558) || (stand.art === "INDEXMIETE" && !stand.index)) redirect(zurueck);

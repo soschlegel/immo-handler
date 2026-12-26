@@ -3,6 +3,7 @@
 // Schalter „Für Mieter freigeben“ des Dokuments (derselbe Weg wie am Dokument, nur in der Web-Oberfläche).
 
 import { KurzListe } from "@/components/ui/kurz-liste";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { FileText } from "lucide-react";
 import {
   aendereVertragsdokumentAktion,
@@ -227,7 +228,7 @@ function Zeile({ e, namen, mietverhaeltnisId, schreiben, waehlbar }: { e: Vertra
       {e.art === "NACHTRAG" && (
         <p className="text-xs text-gedaempft">
           Miete geändert?{" "}
-          <Verweis imText href={`/mietverhaeltnisse/${mietverhaeltnisId}#mietkonto-titel`}>Mietstufe am Mietverhältnis anpassen</Verweis>{" "}
+          <Verweis imText href={mvAbschnittHref(mietverhaeltnisId, "miete")}>Mietstufe am Mietverhältnis anpassen</Verweis>{" "}
           – der Nachtrag ändert nichts von selbst.
         </p>
       )}

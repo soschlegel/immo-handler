@@ -37,6 +37,10 @@ describe("Bereich einer Adresse", () => {
   it("Seiten rund ums Vermieten, samt Unterseiten", () => {
     expect(adresse("/mieter")).toBe("mietverhaeltnisse");
     expect(adresse("/mietverhaeltnisse/abc")).toBe("mietverhaeltnisse");
+    expect(adresse("/mietverhaeltnisse/abc?reiter=geld")).toBe("mietkonto");
+    expect(adresse("/mietverhaeltnisse/abc?reiter=vertrag")).toBe("mietvertraege");
+    expect(adresse("/mietverhaeltnisse/abc?reiter=abrechnungen")).toBe("nebenkosten");
+    expect(adresse("/mietverhaeltnisse/abc?reiter=dokumente")).toBe("mietverhaeltnisse");
     expect(adresse("/interessenten/links?ort=wohnung:x")).toBe("interessenten");
     expect(adresse("/mietvertraege/abc")).toBe("mietvertraege");
     expect(adresse("/wissen/kaution")).toBe("wissen");

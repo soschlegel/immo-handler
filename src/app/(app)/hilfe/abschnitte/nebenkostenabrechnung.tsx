@@ -11,7 +11,7 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        <strong>Ablauf.</strong> Am Mietverhältnis <strong>Nebenkostenabrechnung erstellen</strong> wählen und das Jahr
+        <strong>Ablauf.</strong> Am Mietverhältnis im Reiter <strong>Abrechnungen</strong> die <strong>Nebenkostenabrechnung erstellen</strong> wählen und das Jahr
         angeben. Die App legt einen Entwurf an und führt in fünf Schritten weiter: <strong>Zeitraum</strong> (Abrechnungszeitraum,
         Mietzeit darin, alle Zeiträume der Einheit mit Leerstand, Frist), <strong>Kosten</strong> (Vorschläge zum Ankreuzen),
         <strong> Verteilung</strong> (je Posten Gesamtbetrag, Schlüssel, Anteil, Zeitanteil und „So gerechnet“),

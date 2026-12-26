@@ -10,7 +10,7 @@ import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { StatusAbzeichen } from "@/components/ui/status-filter";
-import { waehleObjektReiter, type ObjektBereich } from "@/lib/objekt-reiter";
+import { OBJEKT_SEITE, waehleObjektReiter, type ObjektBereich } from "@/lib/objekt-reiter";
 import { istKandidat } from "@/lib/objekt-status";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
@@ -20,7 +20,7 @@ import { abschreibungsVorschlaege } from "@/server/dienste/kaufkandidaten-uebern
 import { listeSzenarien } from "@/server/dienste/szenarien";
 import { holeWohnobjekt, mitgeloeschtMitWohnobjekt } from "@/server/dienste/wohnobjekte";
 import { loescheWohnobjektAktion } from "../aktionen";
-import { AlterAnker } from "./alter-anker";
+import { AlterAnker } from "@/components/ui/alter-anker";
 import type { ObjektAngaben } from "./objekt";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { UmlageKarte } from "@/components/mietvertrag/umlage-karte";
@@ -35,7 +35,7 @@ function Inhalt({ reiter, ...a }: ObjektAngaben & { reiter: ObjektBereich }) {
     case "uebersicht":
       return (
         <>
-          <AlterAnker wohnobjektId={a.objekt.id} />
+          <AlterAnker seite="wohnobjekt" id={a.objekt.id} />
           <ReiterUebersicht {...a} />
         </>
       );
@@ -106,12 +106,7 @@ export default async function WohnobjektSeite({ params, searchParams }: PageProp
   // Paket „kaufrechner“: Kaufkandidat oder verworfen – Leiste mit Status und Übernahme in den Bestand.
   const kandidat = objekt.status !== "BESTAND";
   const wahl = waehleObjektReiter(suche.reiter, { gefaltet: kandidat, eintraege, formular: suche.formular });
-  if (wahl.umleiten) {
-    const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(suche)) if (typeof v === "string" && k !== "reiter") p.set(k, v);
-    if (wahl.reiter !== "uebersicht") p.set("reiter", wahl.reiter);
-    redirect(`/wohnobjekte/${objekt.id}${p.size > 0 ? `?${p.toString()}` : ""}${wahl.abschnitt ? `#${wahl.abschnitt}` : ""}`);
-  }
+  if (wahl.umleiten) redirect(OBJEKT_SEITE.umleitung(objekt.id, suche, wahl));
   const [szenarien, mitgeloescht, afaVorschlaege] = await Promise.all([
     kandidat && eintraege ? listeSzenarien(akteur, { wohnobjektId: objekt.id }).then((x) => x.eintraege, () => []) : [],
     // Rückfrage beim Löschen nennt, was mitgeht (nur für Administratoren, die löschen dürfen).

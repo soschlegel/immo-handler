@@ -81,6 +81,13 @@ function formular(page: Page, titel: string): Locator {
   return page.getByRole("dialog", { name: titel }).or(page.getByRole("form", { name: titel }));
 }
 
+/** Reiter am offenen Mietverhältnis wechseln (Paket „mietreiter“). */
+async function mvReiter(page: Page, name: "Übersicht" | "Geld" | "Vertrag" | "Abrechnungen" | "Dokumente & Post" | "Vorgänge") {
+  const link = page.getByRole("navigation", { name: "Bereiche des Mietverhältnisses" }).getByRole("link", { name: new RegExp(`^${name}`) });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+}
+
 /** Rückfrage „Änderungen verwerfen?“ bestätigen. */
 async function verwerfen(page: Page) {
   await page.getByRole("dialog", { name: "Änderungen verwerfen?" }).getByRole("button", { name: "Änderungen verwerfen", exact: true }).click();
@@ -198,7 +205,7 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
   await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
   await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2025", Jahresbetrag: "240" }, "Anlegen");
   await expect(page.getByRole("dialog", { name: "Grundsteuer anlegen" })).toBeHidden();
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=abrechnungen`);
   // Paket „navigation“: am Mietverhältnis nur noch ein Knopf (geführt); von Hand an der Einheit im Reiter „Geld“
   await expect(page.getByRole("button", { name: "Nebenkostenabrechnung anlegen" })).toHaveCount(0);
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
@@ -232,7 +239,7 @@ test("Mietzahlung am Mietverhältnis erfassen (vorbelegt, aufgeteilt); Hinweis b
 
 test("Admin lädt ein Dokument hoch und gibt es für den Mieter frei", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
 
   const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   await dokumente.getByRole("button", { name: "Hochladen" }).click();
@@ -266,7 +273,7 @@ test("Admin sieht unter Einstellungen › Automatik den Stand der Texterkennung"
 
 test("Admin lädt dasselbe Dokument noch einmal hoch und löscht das Duplikat unter Postfach › Bereinigen", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
   const kopie = `Kopie ${lauf}`;
   const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   await dokumente.getByRole("button", { name: "Hochladen" }).click();
@@ -292,14 +299,14 @@ test("Admin lädt dasselbe Dokument noch einmal hoch und löscht das Duplikat un
   await frage.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(auswahl).toHaveCount(0);
 
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
   await expect(dokumente.getByRole("link", { name: kopie, exact: true })).toHaveCount(0);
   await expect(dokumente.getByRole("link", { name: dokumentTitel, exact: true })).toBeVisible();
 });
 
 test("Admin nimmt ein Übergabeprotokoll auf und schließt es mit Unterschriften auf Papier ab", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=vertrag`);
 
   await page.getByRole("button", { name: "Protokoll aufnehmen" }).first().click();
   const start = page.getByRole("dialog", { name: "Übergabeprotokoll Einzug" });
@@ -737,7 +744,7 @@ test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; B
 
 test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restzahlung → ausgeglichen", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=geld`);
   const jetzt = new Date();
   const tag = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const vormonat = tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 1, 1));
@@ -783,7 +790,7 @@ test("Miete ändern, Mietzahlung: Teilzahlung → Rückstand (Übersicht), Restz
   await expect(page.getByText(mieterName).first()).toBeVisible();
 
   // Restzahlung: Rest des Vormonats und der laufende Monat → ausgeglichen
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Mietzahlung erfassen" }).click();
   zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
   await expect(feld(zahlung, "Betrag")).toHaveValue("480,00");
@@ -841,6 +848,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await page.getByRole("link", { name: neuName }).first().click();
   await expect(page).toHaveURL(/\/mietverhaeltnisse\//);
   const mvPfad = new URL(page.url()).pathname;
+  await mvReiter(page, "Abrechnungen");
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
   await expect(feld(erstellen, "Abrechnungsjahr")).toHaveValue("2025");
@@ -874,7 +882,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
 
   // Mietkonto zeigt das Ergebnis, Mietverlauf die Stufe „Betriebskosten“
-  await page.goto(mvPfad);
+  await page.goto(`${mvPfad}?reiter=geld`);
   await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
   await expect(page.getByText("Betriebskosten", { exact: true }).first()).toBeVisible();
 });
@@ -1083,7 +1091,7 @@ test("Mieter setzt sein Passwort, meldet sich an und sieht seine Mieteransicht",
 
 test("Admin macht das Mietkonto für den Mieter sichtbar; der Mieter sieht Saldo und Monate", async ({ page, browser, baseURL }) => {
   await alsAdmin(page);
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Für Mieter sichtbar machen" }).click();
   const dialog = page.getByRole("dialog", { name: "Mietkonto für Mieter sichtbar machen?" });
   await dialog.getByRole("button", { name: "Sichtbar machen", exact: true }).click();
@@ -1559,6 +1567,7 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   const kaution = page.locator("[data-umsatz]").filter({ hasText: `Kaution ${lauf}` });
   await expect(kaution.getByText("Kaution", { exact: true })).toBeVisible();
   const mvLink = kaution.getByRole("link", { name: new RegExp(mieter) });
+  // Der Link führt direkt in den Reiter „Geld“.
   const mvPfad = await mvLink.getAttribute("href");
   await kaution.getByRole("button", { name: "Buchen", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "Kaution buchen" });
@@ -1624,6 +1633,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await page.getByRole("link", { name: kautionMieter }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: kautionMieter })).toBeVisible();
   const mvPfad = new URL(page.url()).pathname;
+  await mvReiter(page, "Geld");
 
   // Kaution: zwei von drei Raten erfasst → „nicht vollständig“ (dritte Rate längst fällig)
   for (const datum of [tag(beginn), tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 3, 5))]) {
@@ -1638,7 +1648,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await expect(page.getByText(/Kaution nicht vollständig eingegangen: 600,00\s€ offen/)).toBeVisible();
 
   // Zahlungserinnerung, dann Mahnung (erst nach der Erinnerung angeboten)
-  const mahnungen = page.locator("section", { has: page.getByRole("heading", { name: "Zahlungserinnerungen und Mahnungen" }) });
+  const mahnungen = page.getByRole("region", { name: "Zahlungserinnerungen und Mahnungen" });
   await expect(mahnungen.getByRole("button", { name: "Mahnung erstellen" })).toHaveCount(0);
   await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
   let d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
@@ -1690,7 +1700,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await expect(ab.getByText(/Sonstige \(steuerrelevant; bitte prüfen\) 200,00\s€/)).toBeVisible();
   await ab.getByRole("button", { name: "Abrechnung erstellen", exact: true }).click();
   await expect(ab).toBeHidden();
-  const kaution = page.locator("section", { has: page.getByRole("heading", { name: /^Kaution/ }) });
+  const kaution = page.getByRole("region", { name: /^Kaution/ });
   await expect(kaution.getByText("abgerechnet", { exact: true })).toBeVisible();
   await expect(kaution.getByRole("link", { name: "Schreiben" })).toHaveAttribute("href", /^\/dokumente\//);
   await expect(page.locator('[data-bewegung="EINBEHALT"]')).toContainText("gebucht");
@@ -1747,8 +1757,9 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await page.getByRole("link", { name: mieter }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
 
+  await mvReiter(page, "Geld");
   // Erinnerung heute; die Mahnung danach warnt, verlangt die Bestätigung und schlägt eine Frist nach der Erinnerung vor
-  const mahnungen = page.locator("section", { has: page.getByRole("heading", { name: "Zahlungserinnerungen und Mahnungen" }) });
+  const mahnungen = page.getByRole("region", { name: "Zahlungserinnerungen und Mahnungen" });
   await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
   let d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
   await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
@@ -1768,7 +1779,6 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   // Auszug zum Ende des Vormonats: ohne neue Anschrift ein Hinweis vor dem Erzeugen
   await page.getByRole("button", { name: "Beenden", exact: true }).click();
   await dialogAbschicken(page, "Mietverhältnis beenden", { "Letzter Tag des Mietverhältnisses": tag(new Date(jetzt.getFullYear(), jetzt.getMonth(), 0)) }, "Beenden");
-  await expect(page.getByText("Anschrift nach Auszug", { exact: true })).toBeVisible();
   await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
   d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
   await expect(d.getByText(/Neue Anschrift fehlt – das Schreiben geht an die alte Anschrift/)).toBeVisible();
@@ -1777,13 +1787,14 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   // Neue Anschrift eintragen → angezeigt, kein Hinweis mehr, Schreiben entsteht
   await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
   await dialogAbschicken(page, "Mietverhältnis bearbeiten", { "Anschrift nach Auszug: Straße": "Birkenstraße 4", "PLZ (nach Auszug)": "09112", "Ort (nach Auszug)": "Chemnitz" }, "Speichern");
-  await expect(page.getByText("Birkenstraße 4, 09112 Chemnitz")).toBeVisible();
   await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
   d = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
   await expect(d.getByText(/Neue Anschrift fehlt/)).toHaveCount(0);
   await d.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(d).toBeHidden();
   await expect(mahnungen.locator('[data-mahnschreiben="ERINNERUNG"]')).toHaveCount(2);
+  await mvReiter(page, "Übersicht");
+  await expect(page.getByText("Birkenstraße 4, 09112 Chemnitz")).toBeVisible();
 });
 
 // Paket „aufteilen“: eine Lastschrift der Gemeinde für zwei Einheiten
@@ -1980,6 +1991,7 @@ test("Erster Tag und Nachtragen: eingeladene Person mit Zuordnung sieht ihr Obje
   await expect(mvDialog).toBeHidden();
   await person.getByRole("link", { name: mieter }).first().click();
   await expect(person.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
+  await mvReiter(person, "Geld");
   const konto = person.locator('section[aria-labelledby="mietkonto-titel"]');
   await expect(konto.locator("[data-konto-ab]")).toContainText(/ab dem 01\.\d{2}\.\d{4} geführt/);
   // nur der laufende Monat zählt: 500 €, nicht 25 Monate
@@ -2067,7 +2079,7 @@ test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit
 
   // Übergabe am Handy: Schritt in der Adresse, Schlüsselarten bleiben nach dem Neuladen, Leiste überdeckt die Unterschrift nicht
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=vertrag`);
   await page.getByRole("button", { name: "Protokoll aufnehmen" }).first().click();
   // Einzug ist im Durchlauf schon abgeschlossen, dann ist es der Auszug.
   const start = page.getByRole("dialog", { name: /^Übergabeprotokoll / });
@@ -2108,8 +2120,8 @@ test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit
 // für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
 test("Mietvertrag: erzeugen, unterschriebenes Exemplar anhängen, Nachtrag, für Mieter freigeben; Mieter sieht es", async ({ page, browser, baseURL }) => {
   await alsAdmin(page);
-  await page.goto(mietverhaeltnisPfad);
-  const abschnitt = page.locator("section", { has: page.locator("#mietvertrag-titel") });
+  await page.goto(`${mietverhaeltnisPfad}?reiter=vertrag`);
+  const abschnitt = page.getByRole("region", { name: "Mietvertrag", exact: true });
   await abschnitt.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
   await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
   await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
@@ -2159,8 +2171,8 @@ test("Mietvertrag: erzeugen, unterschriebenes Exemplar anhängen, Nachtrag, für
   await expect(karte.getByText("für Mieter", { exact: true })).toHaveCount(2);
 
   // Liste am Mietverhältnis: Zustand und geltender Vertrag
-  await page.goto(mietverhaeltnisPfad);
-  const liste = page.locator("section", { has: page.locator("#mietvertrag-titel") });
+  await page.goto(`${mietverhaeltnisPfad}?reiter=vertrag`);
+  const liste = page.getByRole("region", { name: "Mietvertrag", exact: true });
   await expect(liste.locator(`a[href="${vertragPfad}"]`)).toBeVisible();
   await expect(liste.getByText("unterschrieben", { exact: true }).first()).toBeVisible();
   await expect(page.getByTestId("geltender-vertrag").getByText(/unterschrieben am \d\d\.\d\d\.\d{4}/)).toBeVisible();
@@ -2362,10 +2374,10 @@ test("Mietverhältnis nutzt einen breiten Monitor und bleibt am Handy einspaltig
   const kasten = async (name: string) => (await page.getByRole("heading", { level: 2, name, exact: true }).boundingBox())!;
 
   await page.setViewportSize({ width: 2560, height: 1300 });
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=geld`);
   await expect(page.getByRole("heading", { level: 2, name: "Mietkonto", exact: true })).toBeVisible();
   expect((await page.locator("#inhalt .detail").boundingBox())!.width).toBeGreaterThan(1152);
-  expect((await kasten("Mietkonto")).x).toBeGreaterThan((await kasten("Vertrag")).x + 300);
+  expect((await kasten("Mietkonto")).x).toBeGreaterThan((await kasten("Miete")).x + 300);
   expect(await ohneQuerScrollen()).toBe(true);
   // Der Seitenkopf beginnt auf breiten und schmalen Seiten an derselben Kante.
   const links = (await page.getByRole("heading", { level: 1 }).boundingBox())!.x;
@@ -2373,12 +2385,24 @@ test("Mietverhältnis nutzt einen breiten Monitor und bleibt am Handy einspaltig
   expect((await page.getByRole("heading", { level: 1 }).boundingBox())!.x).toBeCloseTo(links, 0);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=geld`);
   await expect(page.getByRole("heading", { level: 2, name: "Mietkonto", exact: true })).toBeVisible();
-  const [vertrag, konto] = [await kasten("Vertrag"), await kasten("Mietkonto")];
-  expect(konto.y).toBeGreaterThan(vertrag.y + 300);
-  expect(Math.abs(konto.x - vertrag.x)).toBeLessThan(40);
+  // am Handy zuerst, was sich ändert: Konto vor Mietverlauf
+  const [miete, konto] = [await kasten("Miete"), await kasten("Mietkonto")];
+  expect(miete.y).toBeGreaterThan(konto.y + 300);
+  expect(Math.abs(konto.x - miete.x)).toBeLessThan(40);
   expect(await ohneQuerScrollen()).toBe(true);
+
+  // Alte Adresse mit Anker führt in den Reiter; von der Übersicht führt „Was steht an“ bzw. die Leiste weiter
+  await page.goto(`${mietverhaeltnisPfad}#mietvertrag-titel`);
+  await expect(page).toHaveURL(/\?reiter=vertrag#mietvertrag$/);
+  await expect(page.getByRole("region", { name: "Mietvertrag", exact: true })).toBeInViewport();
+  await page.goto(`${mietverhaeltnisPfad}?formular=mietstufe-neu`);
+  await expect(page.getByRole("dialog", { name: "Miete ändern ab …" })).toBeVisible();
+  await expect(page).toHaveURL(/[?&]reiter=geld/);
+  await page.goto(mietverhaeltnisPfad);
+  await mvReiter(page, "Vorgänge");
+  await expect(page.getByRole("navigation", { name: "Bereiche des Mietverhältnisses" }).getByRole("link", { name: /^Vorgänge/ })).toBeInViewport({ ratio: 1 });
 });
 
 // Paket „sperre“: Eine Buchung, aus der ein Posten einer versendeten Nebenkostenabrechnung stammt, lässt sich nicht
@@ -2420,6 +2444,7 @@ test("Buchung in versendeter Abrechnung: Löschen erklärt und abgelehnt", async
 
   await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
   await page.getByRole("link", { name: mieterin }).first().click();
+  await mvReiter(page, "Abrechnungen");
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
   await expect(feld(erstellen, "Abrechnungsjahr")).toHaveValue("2025");
@@ -2819,6 +2844,7 @@ test("Drei Fotos am Mietverhältnis als ein PDF ablegen: Reihenfolge ändern, ge
   await expect(page.getByRole("heading", { level: 1, name: `Fina Foto${lauf}` })).toBeVisible();
   fotosMvPfad = new URL(page.url()).pathname;
 
+  await mvReiter(page, "Dokumente & Post");
   const dokumente = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   await dokumente.getByRole("button", { name: "Hochladen" }).click();
   const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
@@ -2860,7 +2886,7 @@ test("Drei Fotos am Mietverhältnis als ein PDF ablegen: Reihenfolge ändern, ge
 
 test("Unterschriebenes Exemplar aus zwei Fotos anhängen", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(fotosMvPfad);
+  await page.goto(`${fotosMvPfad}?reiter=vertrag`);
   await expect(page.getByText("Noch kein Mietvertrag erstellt")).toBeVisible();
   await page.getByRole("button", { name: "Unterschriebenen Vertrag kennzeichnen" }).click();
   const dialog = page.getByRole("dialog", { name: "Geltenden, unterschriebenen Vertrag kennzeichnen" });
@@ -3290,6 +3316,7 @@ test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und a
   const mvPfad = new URL(page.url()).pathname;
 
   // Abrechnung mit einem Posten und der Abrechnung des Messdienstes (vier Seiten)
+  await mvReiter(page, "Abrechnungen");
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
   await feld(erstellen, "Abrechnungsjahr").fill("2025");
@@ -3353,7 +3380,7 @@ test("Schreiben: Anrede setzen → „Sehr geehrter Herr …“; Anschrift und a
   await expect(versand).toBeHidden();
   await page.goto(wegPfad.replace("/nebenkosten", ""));
   await expect(page.getByText("15.01.2027").first()).toBeVisible();
-  await page.goto(mvPfad);
+  await page.goto(`${mvPfad}?reiter=geld`);
   await expect(page.getByText(/Nebenkostenabrechnung 2025/).first()).toBeVisible();
 });
 
@@ -3381,6 +3408,7 @@ test("Kaution eines beendeten Mietverhältnisses als erledigt markieren und zur�
     await expect(mv).toBeHidden();
   }
   await page.getByRole("link", { name: kaution2.alt }).first().click();
+  await mvReiter(page, "Geld");
   const bereich = page.getByRole("region", { name: /^Kaution/ });
   await expect(bereich.getByText("die Kaution ist noch nicht abgerechnet", { exact: false })).toBeVisible();
   await bereich.getByRole("button", { name: "Als erledigt markieren" }).click();
@@ -3420,6 +3448,7 @@ test("Mietende ändern fragt bei versendeter Abrechnung nach; nachgetragene Vora
   await page.getByRole("link", { name: kaution2.neu }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(kaution2.neu) })).toBeVisible();
   const mvPfad = new URL(page.url()).pathname;
+  await mvReiter(page, "Abrechnungen");
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   await dialogAbschicken(page, "Nebenkostenabrechnung erstellen", { Abrechnungsjahr: "2025" }, "Erstellen");
   await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
@@ -3648,6 +3677,7 @@ test("Mieterhöhung prüfen, Verlangen als PDF, Zustimmung legt die Stufe an; In
   await page.getByRole("link", { name: mieter }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(mieter) })).toBeVisible();
   const mv = new URL(page.url()).pathname;
+  await mvReiter(page, "Geld");
   const bereich = page.getByRole("region", { name: "Mietanpassung" });
 
   // Ohne Vergleichsmiete: Was fehlt, steht mit Link da; eingetragen wird es an der Einheit.
@@ -3684,7 +3714,7 @@ test("Mieterhöhung prüfen, Verlangen als PDF, Zustimmung legt die Stufe an; In
   expect(pdf.text).toMatch(/Mietspiegel Musterstadt 2026, Feld B 4/);
 
   // Versand, Zustimmung → neue Stufe; vorher ist die Miete unverändert
-  await page.goto(mv);
+  await page.goto(`${mv}?reiter=geld`);
   await verlangen.getByRole("button", { name: "Als versendet vermerken" }).click();
   await page.getByRole("dialog", { name: "Als versendet vermerken" }).getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(verlangen).toContainText("versendet am");
@@ -3774,6 +3804,7 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
   const mvPfad = new URL(page.url()).pathname;
 
+  await mvReiter(page, "Vertrag");
   // Erfassen: Zugang Montag, 03.08.2026 → Ende 31.10.2026; Abweichung verlangt eine Begründung
   await page.getByRole("button", { name: "Kündigung erfassen" }).click();
   const erfassen = page.getByRole("dialog", { name: "Kündigung erfassen" });
@@ -3882,6 +3913,7 @@ test("Kündigungen beider Seiten: das frühere Ende gilt, beim Zurücknehmen das
   await page.getByRole("link", { name: mieter }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
 
+  await mvReiter(page, "Vertrag");
   const karte = page.locator("#kuendigung");
   const seite = (von: "Mieters" | "Vermieters") => karte.getByRole("region", { name: `Kündigung des ${von}`, exact: true });
   const bestaetigen = async (von: "Mieters" | "Vermieters", text: RegExp) => {
@@ -4138,6 +4170,7 @@ test("Überholte Bestätigung einer Kündigung: Hinweis in der Karte, neu erzeug
   await page.getByRole("link", { name: mieter }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: mieter })).toBeVisible();
 
+  await mvReiter(page, "Vertrag");
   const karte = page.locator("#kuendigung");
   const seite = (von: "Mieters" | "Vermieters") => karte.getByRole("region", { name: `Kündigung des ${von}`, exact: true });
   const bestaetigen = async (von: "Mieters" | "Vermieters") => {
@@ -4285,7 +4318,7 @@ test("Adressbuch: allgemeinen Handwerker anlegen, zwei Objekten zuordnen, filter
 test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit Abschnitten, eingeklappter Fassung und Titelvorschlag", async ({ page }) => {
   await alsAdmin(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(mietverhaeltnisPfad);
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
   const liste = page.getByRole("region", { name: "Vertrag und Korrespondenz" });
   const datei = (name: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from(`${name} ${lauf}`, "utf8") });
   const lege = async (dateiname: string, datum: string, titel: string | null) => {
@@ -4605,7 +4638,7 @@ test("Mietkonto am Handy: letzte drei Monate, der Rest klappt auf und blättert;
   const pfad = (await page.getByRole("link", { name: `Nils Nachtrag${lauf}` }).first().getAttribute("href"))!;
   expect(pfad).toMatch(/^\/mietverhaeltnisse\//);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(pfad);
+  await page.goto(`${pfad}?reiter=geld`);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Konto führen ab …" }).click();
   const ab = page.getByRole("dialog", { name: "Konto führen ab …" });
@@ -4852,12 +4885,15 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await maske.getByRole("button", { name: "Mietverhältnis anlegen", exact: true }).click();
   await expect(page).toHaveURL(/\/mietverhaeltnisse\/[^/?]+\?uebernommen=1$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Nele ${nachname}`);
+  const uebernommen = page.url();
+  await mvReiter(page, "Dokumente & Post");
   const geschuetzt = page.getByRole("row").filter({ hasText: "geschützt" });
   await expect(geschuetzt).toHaveCount(2);
   await expect(geschuetzt.filter({ hasText: "Einkommensnachweis" })).toContainText("zu löschen ab");
   const auskunft = await geschuetzt.locator('a[href^="/dokumente/"]').filter({ hasText: "Selbstauskunft vom" }).getAttribute("href");
   const niederschrift = await lesePdf(await (await page.request.get(`/api${auskunft}/datei`)).body());
   for (const t of [`Beruf ${lauf}`, `Altweg ${lauf}`, "06.05.1990", "Vorgelegte Nachweise"]) expect(niederschrift.text).toContain(t);
+  await mvReiter(page, "Vertrag");
   const karte = page.getByTestId("wohnungsgeber-karte");
   await expect(karte).toContainText("offen, Frist");
   await karte.getByRole("button", { name: "PDF erzeugen" }).click();
@@ -4865,12 +4901,12 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await feld(erzeugen, "Weitere einziehende Personen").fill(`Kind ${lauf}`);
   await erzeugen.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(karte).toContainText("ausgestellt am");
+  await mvReiter(page, "Dokumente & Post");
   const dokument = await page.locator('a[href^="/dokumente/"]').filter({ hasText: "Wohnungsgeberbestätigung" }).first().getAttribute("href");
   const pdf = await lesePdf(await (await page.request.get(`/api${dokument}/datei`)).body());
   for (const t of [`Nele ${nachname}`, `Kind ${lauf}`, "Durchlaufweg 7", "10115 Berlin"]) expect(pdf.text).toContain(t);
 
   // Die Neuvermietung ist damit abgeschlossen und nur noch lesbar
-  const uebernommen = page.url();
   await page.goto(neuvermietung);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("vermietet");
   await expect(page.getByRole("link", { name: "Interessent anlegen" })).toHaveCount(0);
@@ -5047,7 +5083,8 @@ test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben 
     await page.getByRole("link", { name: mieterin }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: mieterin })).toBeVisible();
     const mvPfad = new URL(page.url()).pathname;
-    const mahnungen = page.locator("section", { has: page.getByRole("heading", { name: "Zahlungserinnerungen und Mahnungen" }) });
+    await mvReiter(page, "Geld");
+    const mahnungen = page.getByRole("region", { name: "Zahlungserinnerungen und Mahnungen" });
     await mahnungen.getByRole("button", { name: "Zahlungserinnerung erstellen" }).click();
     const dialog = page.getByRole("dialog", { name: "Zahlungserinnerung erstellen" });
     await dialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
@@ -5082,14 +5119,15 @@ test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben 
     expect(schreiben.anhaenge[0].inhalt.subarray(0, 5).toString()).toBe("%PDF-");
 
     // Vermerk am Schreiben und in der Dokumentenliste; „versendet“ bleibt beim Menschen, ist aber vorbelegt
-    await page.goto(mvPfad);
+    await page.goto(`${mvPfad}?reiter=geld`);
     await expect(erinnerung.locator("[data-versandvermerk]")).toContainText(new RegExp(`an ${adresse} \\(von .+ über „SMTP Verwaltung“, verwaltung@example\\.com\\)`));
-    await expect(page.getByRole("region", { name: "Vertrag und Korrespondenz" }).locator("[data-versandvermerk]")).toContainText("per E-Mail gesendet am");
     await expect(erinnerung).not.toContainText("versendet am");
     await erinnerung.getByRole("button", { name: "Als versendet vermerken" }).click();
     const vermerken = page.getByRole("dialog", { name: "Als versendet vermerken" });
     await expect(feld(vermerken, "Weg")).toHaveValue("EMAIL");
     await vermerken.getByRole("button", { name: "Abbrechen", exact: true }).click();
+    await mvReiter(page, "Dokumente & Post");
+    await expect(page.getByRole("region", { name: "Vertrag und Korrespondenz" }).locator("[data-versandvermerk]")).toContainText("per E-Mail gesendet am");
 
     // Auftrag an den Handwerker: Name des Mieters nur mit Haken
     const mvId = mvPfad.split("/").pop()!;

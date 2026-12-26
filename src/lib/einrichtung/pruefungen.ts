@@ -54,6 +54,7 @@
 //     sie sieht nichts und kann kein Wohnobjekt anlegen (nötig, nur Administratoren).
 
 import { objektAbschnittHref, objektReiterHref } from "@/lib/objekt-reiter";
+import { mvAbschnittHref, mvReiterHref, type MvAbschnitt } from "@/lib/mietverhaeltnis-reiter";
 import { plusJahre } from "@/lib/datum";
 import { GANZ } from "@/lib/eigentum";
 import { pruefPunkte, type PruefWohnung } from "@/lib/steuer/pruefen";
@@ -112,13 +113,13 @@ function mitEinheit(d: EinrichtungsDaten): { mv: EMietverhaeltnis; w: EEinheit }
   });
 }
 
-function mvEintrag(mv: EMietverhaeltnis, w: EEinheit, anker = "", zusatz?: string): Eintrag {
+function mvEintrag(mv: EMietverhaeltnis, w: EEinheit, abschnitt?: MvAbschnitt, zusatz?: string): Eintrag {
   const namen = mv.mieter.map((m) => m.name).join(", ");
   return {
     art: "mietverhaeltnis",
     id: mv.id,
     titel: `${einheitTitel(w)}${namen ? ` · ${namen}` : ""}`,
-    href: `/mietverhaeltnisse/${mv.id}${anker}`,
+    href: abschnitt ? mvAbschnittHref(mv.id, abschnitt) : mvReiterHref(mv.id, "uebersicht"),
     wohnobjektId: w.wohnobjektId,
     ...(zusatz ? { zusatz } : {}),
   };
@@ -274,7 +275,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
       d.kaution
         ? mitEinheit(d)
             .filter(({ mv }) => laufend(mv, d.heute) && (mv.kautionCent ?? 0) > 0 && !d.kaution!.buergschaft.has(mv.id) && !(d.kaution!.eingezahlt.get(mv.id) ?? 0))
-            .map(({ mv, w }) => mvEintrag(mv, w, "#kaution-titel"))
+            .map(({ mv, w }) => mvEintrag(mv, w, "kaution"))
         : [],
   },
   {
@@ -310,7 +311,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
             const stand = d.unterschriften!.get(mv.id);
             const e = stand ? unterschriftErinnerung(stand, d.heute) : null;
             if (!e) return [];
-            return [mvEintrag(mv, w, "#mietvertrag-titel", e.art === "verknuepfen" ? "Unterschriebenes Exemplar verknüpfen?" : "unterschriebenes Exemplar fehlt")];
+            return [mvEintrag(mv, w, "mietvertrag", e.art === "verknuepfen" ? "Unterschriebenes Exemplar verknüpfen?" : "unterschriebenes Exemplar fehlt")];
           })
         : [],
   },
@@ -340,7 +341,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
       return mitEinheit(d)
         .filter(({ mv }) => mv.kontoAb === null && mv.rueckstandSeit !== null && mv.rueckstandSeit.getTime() < grenze)
         .map(({ mv, w }) =>
-          mvEintrag(mv, w, "#mietkonto-titel", `offen seit ${monat.format(mv.rueckstandSeit!)} – „Konto geführt ab“ setzen oder Zahlungen erfassen`),
+          mvEintrag(mv, w, "mietkonto", `offen seit ${monat.format(mv.rueckstandSeit!)} – „Konto geführt ab“ setzen oder Zahlungen erfassen`),
         );
     },
   },
@@ -356,7 +357,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
         const n = d.mietbuchungenOhneMv.filter(
           (b) => b.wohnungId === mv.wohnungId && b.datum.getTime() >= mv.beginn.getTime() && (mv.ende === null || b.datum.getTime() <= mv.ende.getTime()),
         ).length;
-        return n > 0 ? [mvEintrag(mv, w, "#mietkonto-titel", n === 1 ? "1 Buchung zuordnen" : `${n} Buchungen zuordnen`)] : [];
+        return n > 0 ? [mvEintrag(mv, w, "mietkonto", n === 1 ? "1 Buchung zuordnen" : `${n} Buchungen zuordnen`)] : [];
       }),
   },
   {

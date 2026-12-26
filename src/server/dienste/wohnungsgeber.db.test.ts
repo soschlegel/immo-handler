@@ -41,14 +41,14 @@ describe.skipIf(!hatTestDatenbank)("Wohnungsgeberbestätigung (Datenbank)", () =
     const ed = n.editor.sitzung;
     const { w1 } = await interessentenBestand(n.admin.sitzung);
     const mv = await legeMietverhaeltnisAn(ed, w1.id, { ...MV, beginn: datumZuEingabe(beginn), wgbAufgabe: "ja" });
-    expect(await holeWohnungsgeber(n.viewer.sitzung, mv.id)).toMatchObject({ stand: { art: "offen" }, vollstaendig: true, quelle: "betreiber", personen: ["Mara Muster", "Kim Muster"] });
+    expect(await holeWohnungsgeber(n.viewer.sitzung, mv.id)).toMatchObject({ stand: { art: "offen" }, dokumentId: null, vollstaendig: true, quelle: "betreiber", personen: ["Mara Muster", "Kim Muster"] });
     const { dokumentId } = await erzeugeWohnungsgeberbestaetigung(ed, mv.id, { einzug: datumZuEingabe(beginn), weiterePersonen: "Lou Muster\nAri Muster", eigentuemer: "Otto Eigentümer", festhalten: "ja" });
     const { d, text: t } = await text(dokumentId);
     expect(d).toMatchObject({ mietverhaeltnisId: mv.id, fuerMieter: false, kategorie: "KORRESPONDENZ" });
     for (const w of ["Vera Vermieter", "Musterweg 1, 04109 Leipzig", "Seeweg 1", "12345 Berlin", "Mara Muster", "Kim Muster", "Lou Muster", "Ari Muster", "Otto Eigentümer"]) expect(t).toContain(w);
     expect(await db.mieter.count()).toBe(2);
     expect(await db.auditLog.findFirst({ where: { aktion: "exportieren", objektId: mv.id } })).toMatchObject({ details: { dokumentId } });
-    expect(await holeWohnungsgeber(ed, mv.id)).toMatchObject({ stand: { art: "ausgestellt" }, weg: "PAPIER" });
+    expect(await holeWohnungsgeber(ed, mv.id)).toMatchObject({ stand: { art: "ausgestellt" }, weg: "PAPIER", dokumentId });
     const v = (await db.mietverhaeltnis.findUniqueOrThrow({ where: { id: mv.id } })).version;
     await expect(setzeWohnungsgeberStand(ed, mv.id, v, { ausgestelltAm: datumZuEingabe(heute()) })).rejects.toBeInstanceOf(EingabeFehler);
     await setzeWohnungsgeberStand(ed, mv.id, v, { ausgestelltAm: datumZuEingabe(heute()), weg: "ELEKTRONISCH", zuordnungsmerkmal: "AB-12 34" });

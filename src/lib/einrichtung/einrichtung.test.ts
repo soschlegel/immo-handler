@@ -123,7 +123,7 @@ describe("Erster Tag", () => {
     });
     expect(ersteSchritte({ objektId: "o", wohnungId: "w", selbstnutzung: false, mietverhaeltnisId: "m", mietzahlung: false }).naechster).toMatchObject({
       id: "mietzahlung",
-      href: "/mietverhaeltnisse/m#mietkonto-titel",
+      href: "/mietverhaeltnisse/m?reiter=geld#mietkonto",
     });
     const selbst = ersteSchritte({ objektId: "o", wohnungId: "w", selbstnutzung: true, mietverhaeltnisId: null, mietzahlung: false });
     expect(selbst.fertig).toBe(true);

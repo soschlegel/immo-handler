@@ -112,7 +112,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | „Änderungen verwerfen?“ | `formular/ungespeichert.tsx` | 0 |
 | Status, Versand und Fälligkeit, Notiz einer Abrechnung | `app/abrechnungen/[id]/page.tsx` | 1–2 |
 | Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |
-| Nebenkostenabrechnung erstellen (Jahr), Mietverhältnis beenden | `app/mietverhaeltnisse/[id]/page.tsx`, `nebenkosten/fristen-karte.tsx` | 0–1 |
+| Nebenkostenabrechnung erstellen (Jahr), Mietverhältnis beenden | `app/mietverhaeltnisse/[id]/page.tsx`, `app/mietverhaeltnisse/[id]/reiter-weitere.tsx`, `nebenkosten/fristen-karte.tsx` | 0–1 |
 | Vorauszahlungen wählen, neue Vorauszahlung, als versendet markieren | `nebenkosten/schritte-ergebnis.tsx` | 0–3 |
 | Mietzahlung erfassen (mit Aufteilung zur Bestätigung) | `mietkonto/mietzahlung-dialog.tsx` | 3 |
 | Konto führen ab … (mit Vorschau zur Bestätigung) | `mietkonto/konto-ab-dialog.tsx` | 2 |

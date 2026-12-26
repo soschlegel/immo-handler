@@ -16,7 +16,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         Rechtslage kann sich ändern; maßgeblich ist der Stand der Vorlage, der im PDF steht.
       </p>
       <p>
-        Auf der Seite eines Mietverhältnisses legt <strong>Mietvertrag erstellen</strong> (ab Bearbeiter) einen Entwurf
+        Am Mietverhältnis im Reiter <strong>Vertrag</strong> legt <strong>Mietvertrag erstellen</strong> (ab Bearbeiter) einen Entwurf
         an. Vermieter, Mietsache, Mieter, Grundmiete, Vorauszahlung, Kaution und Beginn sind aus dem Bestand vorbelegt
         und lassen sich für diesen Vertrag ändern. Alles Weitere wählen Sie im Formular: Mietzeit (unbefristet, mit
         Kündigungsverzicht oder als Zeitmietvertrag mit gesetzlichem Grund), Staffel- oder Indexmiete, Betriebskosten als

@@ -5,6 +5,7 @@
 // die neue Version zurück, damit jeder Schritt sofort speichert.
 
 import { redirect } from "next/navigation";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import type { AufnahmeErgebnis } from "@/components/uebergabe/typen";
 import { formularDaten } from "@/lib/formular-daten";
@@ -94,7 +95,7 @@ export async function schliesseUebergabeAbAktion(
 /** Entwurf verwerfen (ab EDITOR); danach zurück zum Mietverhältnis. */
 export async function verwerfeUebergabeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => verwerfeUebergabeEntwurf(akteur, text(daten, "id")));
-  if (a.ok) redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}`);
+  if (a.ok) redirect(mvAbschnittHref(a.wert.mietverhaeltnisId, "uebergaben"));
   return a.ergebnis;
 }
 
@@ -109,6 +110,6 @@ export async function erzeugeUebergabePdfAktion(_: AktionsErgebnis, daten: FormD
 /** Abgeschlossenes Protokoll löschen (nur ADMIN, mit Rückfrage); danach zurück zum Mietverhältnis. */
 export async function loescheUebergabeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => loescheUebergabeprotokoll(akteur, text(daten, "id")));
-  if (a.ok) redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}`);
+  if (a.ok) redirect(mvAbschnittHref(a.wert.mietverhaeltnisId, "uebergaben"));
   return a.ergebnis;
 }

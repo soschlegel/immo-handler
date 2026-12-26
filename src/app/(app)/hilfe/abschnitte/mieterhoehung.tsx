@@ -11,7 +11,7 @@ export const Mieterhoehung: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        <strong>Art der Mietanpassung.</strong> Am Mietverhältnis steht unter <strong>Mietanpassung</strong>, wie sich die Miete ändert: Vergleichsmiete
+        <strong>Art der Mietanpassung.</strong> Am Mietverhältnis steht im Reiter <strong>Geld</strong> unter <strong>Mietanpassung</strong>, wie sich die Miete ändert: Vergleichsmiete
         (Vorgabe), Indexmiete oder Staffelmiete. Mit <strong>Art ändern</strong> stellen Sie ein, was im Mietvertrag vereinbart ist. Bei Index- und
         Staffelmiete ist eine Erhöhung bis zur Vergleichsmiete ausgeschlossen; die App bietet sie dann nicht an.
       </p>

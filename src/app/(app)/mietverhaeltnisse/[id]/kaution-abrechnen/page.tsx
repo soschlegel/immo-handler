@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { notFound, redirect } from "next/navigation";
 import { KautionsabrechnungFormular } from "@/components/kaution/abrechnung-formular";
 import { datumZuEingabe, formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
@@ -20,7 +21,7 @@ export default async function KautionAbrechnenSeite({ params, searchParams }: Pa
   const akteur = await akteurFuerSeite();
   const mv = await oder404(holeMietverhaeltnis(akteur, id));
   if (akteur.art !== "sitzung" || !mv.ende || !(await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id })).schreiben) notFound();
-  const zurueck = ruecksprung(von, `/mietverhaeltnisse/${mv.id}#kaution-titel`);
+  const zurueck = ruecksprung(von, mvAbschnittHref(mv.id, "kaution"));
   const heute = heuteBerechnen();
   const k = await holeKaution(akteur, mv.id);
   // Schon zurückgezahlt (auch gleich nach dem Speichern): nichts mehr abzurechnen.

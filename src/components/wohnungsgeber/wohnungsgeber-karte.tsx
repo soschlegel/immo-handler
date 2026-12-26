@@ -36,17 +36,16 @@ export function WohnungsgeberKarte({
   schreiben,
   heute,
   mail,
-  dokumentId,
 }: {
   mietverhaeltnisId: string;
   w: WohnungsgeberAnsicht;
   schreiben: boolean;
   heute: string;
   mail: MailStand;
-  /** die zuletzt erzeugte Bestätigung als PDF */
-  dokumentId: string | null;
 }) {
   if (w.stand.art === "entfaellt") return null;
+  // die zuletzt erzeugte Bestätigung als PDF
+  const { dokumentId } = w;
   return (
     <Karte data-testid="wohnungsgeber-karte">
       <KarteKopf titel="Wohnungsgeberbestätigung" beschreibung="Für die Anmeldung bei der Meldebehörde nach dem Einzug (§ 19 BMG)." />

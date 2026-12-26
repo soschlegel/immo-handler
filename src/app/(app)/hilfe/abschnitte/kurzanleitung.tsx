@@ -40,6 +40,13 @@ export const Kurzanleitung: HilfeAbschnitt = {
         <strong>Kauf</strong>. Ältere Lesezeichen auf frühere Reiter (z. B. „Zähler“) führen an die passende Stelle.
       </p>
       <p>
+        <strong>Mietverhältnis:</strong> Die Seite hat sechs Reiter. <strong>Übersicht</strong> zeigt, was offen ist (Rückstand, Mahnung, Kündigung,
+        Abrechnung, Schäden, Aufgaben; jede Zeile führt an ihre Stelle), Saldo und nächste Fälligkeit, dazu Mieter, Vertragsdaten und weitere
+        Kontakte. <strong>Geld</strong>: Mietkonto, Mahnungen, Mietanpassung, Miete, Kaution und Bankverbindung. <strong>Vertrag</strong>: Mietvertrag,
+        Übergaben, Kündigung und Auszug, Wohnungsgeberbestätigung. Dazu <strong>Abrechnungen</strong>, <strong>Dokumente &amp; Post</strong> und{" "}
+        <strong>Vorgänge</strong> (Schäden, Aufgaben). Am Handy wischen Sie die Leiste zur Seite. Ältere Links führen auf den passenden Reiter.
+      </p>
+      <p>
         <strong>Anlegen und Bearbeiten:</strong> Einträge wie Buchungen, Aufgaben, Verträge oder Kontakte öffnen rechts
         neben der Liste. Die Liste bleibt bedienbar, der gewählte Eintrag ist markiert; ein Klick auf einen anderen Eintrag
         wechselt dorthin. Am Handy und in schmalen Fenstern füllt das Formular den Bildschirm, oben führt{" "}

@@ -1,4 +1,5 @@
 import { FileText, Printer } from "lucide-react";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -89,7 +90,7 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
       pfad={[
         { text: w.wohnobjekt.name, href: `/wohnobjekte/${w.wohnobjekt.id}` },
         { text: w.bezeichnung, href: einheitAbschnittHref(w.id, "zaehler") },
-        { text: "Mietverhältnis", href: `/mietverhaeltnisse/${p.mietverhaeltnisId}` },
+        { text: "Mietverhältnis", href: mvAbschnittHref(p.mietverhaeltnisId, "uebergaben") },
         { text: "Übergabe" },
       ]}
     />

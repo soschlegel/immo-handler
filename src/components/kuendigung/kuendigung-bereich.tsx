@@ -16,6 +16,7 @@ import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { andereSeite, VON_GENITIV } from "@/lib/kuendigung/regeln";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { kuendigungFelder, REGELN_FELDER } from "./felder";
 import { KuendigungDialog, type FristDaten } from "./kuendigung-dialog";
 import { AuszugAufgaben, kopfText, OffeneKuendigung, type KuendigungProps } from "./offene-kuendigung";
@@ -41,7 +42,7 @@ export function KuendigungBereich(p: KuendigungProps) {
   // Stammt das Mietende aus einem Aufhebungsvertrag, stehen die Vorschläge darunter.
   const aufgabenOhneKuendigung = schreiben && !aufgabenBei && p.auszug?.schritte.some((s) => !s.vorhanden && !FREIWILLIG.includes(s.schritt));
   return (
-    <Karte id="kuendigung">
+    <Karte>
       <KarteKopf
         titel={
           <span className="flex items-center gap-2">
@@ -98,7 +99,7 @@ export function KuendigungBereich(p: KuendigungProps) {
         {p.erhoehungHinweise.map((x) => (
           <Meldung key={x} ton="hinweis">
             {x}{" "}
-            <Verweis imText href="#mietanpassung-titel">Zur Mietanpassung</Verweis>
+            <Verweis imText href={mvAbschnittHref(mv.id, "mietanpassung")}>Zur Mietanpassung</Verweis>
           </Meldung>
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rand pt-3 text-sm">

@@ -2,6 +2,7 @@
 // Mietverhältnis Betrag und seit wann; leer „Keine Rückstände“. Server-Komponente.
 
 import { CircleCheck } from "lucide-react";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
@@ -32,7 +33,7 @@ export function RueckstaendeKarte({ eintraege, className }: { eintraege: Awaited
         <ul className="divide-y divide-rand">
           {eintraege.slice(0, HOECHSTENS).map((e) => (
             <li key={e.id}>
-              <ZeilenLink art="zeile" href={`/mietverhaeltnisse/${e.id}#mietkonto-titel`}>
+              <ZeilenLink art="zeile" href={mvAbschnittHref(e.id, "mietkonto")}>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{e.mieter.join(", ")}</span>
                   <span className="block truncate text-xs text-gedaempft">

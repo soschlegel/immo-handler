@@ -18,6 +18,7 @@ import {
   wohnungBedingung,
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { amOrtBedingung } from "@/server/dokumente/am-ort";
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen, type EintragRoh } from "@/server/dokumente/eintrag";
 import { titelVorschlaegeFuer } from "@/server/dokumente/titel";
 import type { KATEGORIEN } from "./dokument-schemata";
@@ -57,12 +58,8 @@ function ohneBezuege<T extends EintragRoh>(d: T) {
 export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSchreiben?: boolean } = {}) {
   verlangeLesen(akteur);
   await verlangeOrt(akteur, ortFelder(ort), "lesen", ortGibtEsNicht(ort.art));
-  const schreiben: Prisma.DokumentWhereInput | null =
-    optionen.mitSchreiben && ort.art === "mietverhaeltnis"
-      ? { abrechnungsRolle: "ANSCHREIBEN", abrechnung: { art: "NEBENKOSTEN", mietverhaeltnisId: ort.id } }
-      : null;
   const liste = await db.dokument.findMany({
-    where: undBereich(schreiben ? { OR: [ortFelder(ort), schreiben] } : ortFelder(ort), dokumentImBereich(await ladeSicht(akteur))),
+    where: undBereich(amOrtBedingung(ort, optionen.mitSchreiben), dokumentImBereich(await ladeSicht(akteur))),
     select: { ...LISTEN_FELDER, ...EINTRAG_AUSWAHL, version: true },
     orderBy: [...NEUESTE_ZUERST],
   });
@@ -70,7 +67,7 @@ export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSc
   const vorschlaege = await titelVorschlaegeFuer(db, ort, eintraege.filter((d) => d.ort?.id === ort.id));
   return liste.map((d, i) => ({
     ...ohneBezuege(d),
-    anAbrechnung: schreiben && d.abrechnung ? { id: d.abrechnung.id, jahr: d.abrechnung.jahr } : null,
+    anAbrechnung: optionen.mitSchreiben && ort.art === "mietverhaeltnis" && d.abrechnung ? { id: d.abrechnung.id, jahr: d.abrechnung.jahr } : null,
     eintrag: eintraege[i],
     titelVorschlag: vorschlaege.get(d.id) ?? null,
   }));

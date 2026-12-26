@@ -12,7 +12,7 @@ export const Kaution: HilfeAbschnitt = {
     <>
       <p>
         <strong>Angaben und Eingänge.</strong> Den vereinbarten Betrag tragen Sie am Mietverhältnis ein (Bearbeiten). Im
-        Bereich <strong>Kaution</strong> darunter halten Sie die Art fest (Sparbuch oder Kautionskonto, Bürgschaft, bar oder
+        Reiter <strong>Geld</strong> unter <strong>Kaution</strong> halten Sie die Art fest (Sparbuch oder Kautionskonto, Bürgschaft, bar oder
         sonstige) mit Bank und Konto, und unter <strong>Bewegung erfassen</strong> jede Einzahlung des Mieters,
         Zinsgutschriften, Einbehalte und die Rückzahlung. Die Kaution ist <strong>kein Mietertrag</strong>: Ihre Bewegungen
         sind keine Buchungen, zählen nicht im Mietkonto und nicht im Steuer-Report.

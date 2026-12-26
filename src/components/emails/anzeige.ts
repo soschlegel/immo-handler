@@ -1,6 +1,7 @@
 // Anzeige-Helfer für E-Mails (ohne Abhängigkeit zum Server).
 
 import { abrechnungTitel } from "@/components/abrechnungen/felder";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export const ZEITPUNKT = new Intl.DateTimeFormat("de-DE", {
@@ -36,7 +37,7 @@ export function emailOrt(e: OrtAngaben): { text: string; href: string; schluesse
     const namen = e.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || "Mietverhältnis";
     return {
       text: `${e.mietverhaeltnis.wohnung.bezeichnung} · ${namen}`,
-      href: `/mietverhaeltnisse/${e.mietverhaeltnis.id}`,
+      href: mvAbschnittHref(e.mietverhaeltnis.id, "emails"),
       schluessel: `mietverhaeltnis:${e.mietverhaeltnis.id}`,
     };
   }

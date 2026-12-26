@@ -31,7 +31,7 @@ export const MailVersand: HilfeAbschnitt = {
       <p>
         <strong>Versandvermerk.</strong> Nach dem Senden steht am Schreiben und am Dokument, wann, von wem, an wen, über welchen
         Versandweg und mit welcher Absenderadresse es hinausging. Alle E-Mails und offenen Entwürfe finden Sie unter{" "}
-        <Verweis imText href="/postfach/gesendet">Post › Gesendet</Verweis>, dazu am Mietverhältnis, am Schaden und an der
+        <Verweis imText href="/postfach/gesendet">Post › Gesendet</Verweis>, dazu am Mietverhältnis (Reiter <strong>Dokumente &amp; Post</strong>), am Schaden und an der
         beantworteten E-Mail. Den Status „versendet“ einer Abrechnung, Mahnung oder Mieterhöhung setzt die App dabei{" "}
         <strong>nicht</strong>: Davon hängen Fristen und das Mietkonto ab. „Als versendet vermerken“ ist mit Tag und Weg der E-Mail
         vorbelegt.

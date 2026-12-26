@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (mietreiter)
+
+### Geändert
+
+- **Mietverhältnis mit Reitern:** Übersicht, Geld, Vertrag, Abrechnungen, Dokumente & Post und Vorgänge statt einer langen Seite, mit Zahlen an den Reitern. Die Übersicht nennt zuerst, was offen ist (Rückstand, Mahnung, Kündigung, fällige Abrechnung, Kaution, Schäden, Aufgaben) mit Link an die Stelle, dann Saldo, nächste Fälligkeit und Kaution; am Handy stehen Mieter und Vertragsdaten darunter.
+- **Aufgaben am Mietverhältnis:** Im Reiter „Vorgänge“ stehen neben den Schäden die offenen Aufgaben zu diesem Mietverhältnis; neue bekommen es vorbelegt.
+- Links aus Mietrückständen, Fristen, Erinnerungen (auch `ziel` über MCP), „Was noch fehlt“, Kontoabgleich und Dialogen führen direkt auf den passenden Reiter. Alte Links führen weiter ans Ziel.
+- Reiter sehen überall gleich aus und sind am Handy mindestens 44 Pixel hoch (Einheit, Buchungen, Einstellungen).
+
+### Technisch
+
+- Gemeinsamer Kern der Reiter an Wohnobjekt und Mietverhältnis: `src/lib/detail-reiter.ts`.
+
 ## 0.2.99 – 26.12.2026
 
 ### Neu

@@ -11,7 +11,7 @@ export const Mahnwesen: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        <strong>Wann.</strong> Besteht nach der Schonfrist ein Rückstand im Mietkonto, bietet das Mietverhältnis unter{" "}
+        <strong>Wann.</strong> Besteht nach der Schonfrist ein Rückstand im Mietkonto, bietet das Mietverhältnis im Reiter <strong>Geld</strong> unter{" "}
         <strong>Zahlungserinnerungen und Mahnungen</strong> den Knopf <strong>Zahlungserinnerung erstellen</strong>. Gibt
         es schon eine Erinnerung und ist der Rückstand nicht beglichen, kommt <strong>Mahnung erstellen</strong> dazu.
       </p>

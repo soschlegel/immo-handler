@@ -82,6 +82,7 @@ import * as mietstufen from "./mietstufen";
 import * as hauskosten from "./hauskosten";
 import * as nebenkosten from "./nebenkosten";
 import * as nebenkostenFristen from "./nebenkosten-fristen";
+import * as mietverhaeltnisReiter from "./mietverhaeltnis-reiter";
 import * as nebenkostenPdf from "./nebenkosten-pdf";
 import * as nebenkostenStand from "./nebenkosten-stand";
 import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
@@ -202,6 +203,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     // Paket „schnell“
     ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, f.o2.id)],
     ["zaehleObjektReiter", (a) => objektReiter.zaehleObjektReiter(a, f.o2.id)],
+    ["zaehleMietverhaeltnisReiter", (a) => mietverhaeltnisReiter.zaehleMietverhaeltnisReiter(a, f.mv2.id)],
     ["holeSzenario", (a) => szenarien.holeSzenario(a, f.sz.id)],
     ["legeSzenarioAn", (a) => szenarien.legeSzenarioAn(a, { wohnobjektId: f.o2.id, name: "X" })],
     ["aendereSzenario", (a) => szenarien.aendereSzenario(a, f.sz.id, 1, { name: "X" })],
@@ -501,6 +503,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeUploadAdresseAn (fremdes Ziel)", () => uploadAdressen.legeUploadAdresseAn(ernaKey, { dateiname: "x.pdf", wohnungId: f.w2.id })],
     ["legeUploadAdresseAn (Foto an fremdem Protokoll)", () => uploadAdressen.legeUploadAdresseAn(ernaKey, { dateiname: "x.jpg", uebergabeprotokollId: f.up.id })],
     // Aufgaben, Verträge
+    ["listeAufgaben (fremdes Mietverhältnis)", (a) => aufgaben.listeAufgaben(a, { mietverhaeltnisId: f.mv2.id })],
     ["listeAufgaben (fremder Ort)", (a) => aufgaben.listeAufgaben(a, { ort: { art: "wohnung", id: f.w2.id } })],
     ["holeAufgabe", (a) => aufgaben.holeAufgabe(a, f.au.id)],
     ["legeAufgabeAn", (a) => aufgaben.legeAufgabeAn(a, { wohnungId: f.w2.id, titel: "X" })],

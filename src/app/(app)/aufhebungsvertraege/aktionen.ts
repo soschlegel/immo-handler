@@ -4,6 +4,7 @@
 // Unterschriften laufen über die Aktionen des Mietvertrags (`haengeVertragsdokumentAnAktion`).
 
 import { redirect } from "next/navigation";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
@@ -32,7 +33,7 @@ export async function kopiereAufhebungsvertragAktion(_: AktionsErgebnis, daten: 
 export async function verwerfeAufhebungsvertragAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => verwerfeAufhebungsvertrag(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}#kuendigung`);
+  redirect(mvAbschnittHref(a.wert.mietverhaeltnisId, "kuendigung"));
 }
 
 export async function uebernimmAufhebungsendeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

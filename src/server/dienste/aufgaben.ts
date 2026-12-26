@@ -86,6 +86,7 @@ export async function listeAufgaben(akteur: Akteur, f: AufgabenFilter = {}) {
   if (f.ort) {
     await verlangeFinanzOrt(akteur, f.ort, "lesen");
   }
+  if (f.mietverhaeltnisId) await verlangeOrt(akteur, { mietverhaeltnisId: f.mietverhaeltnisId }, "lesen", "Dieses Mietverhältnis gibt es nicht.");
   const s = await ladeSicht(akteur);
   const where = undBereich(aufgabenBedingung(f, heuteBerechnen()), objektOderWohnungBedingung(s));
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);

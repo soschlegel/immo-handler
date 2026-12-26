@@ -16,7 +16,7 @@ export const Wohnungsgeber: HilfeAbschnitt = {
         Mietverhältnisses schlägt die App deshalb die Aufgabe „Wohnungsgeberbestätigung ausstellen“ vor.
       </p>
       <p>
-        Am Mietverhältnis unter <strong>Wohnungsgeberbestätigung</strong> erzeugen Sie das <strong>PDF</strong>: Name und Anschrift des
+        Am Mietverhältnis im Reiter <strong>Vertrag</strong> unter <strong>Wohnungsgeberbestätigung</strong> erzeugen Sie das <strong>PDF</strong>: Name und Anschrift des
         Wohnungsgebers, Einzugsdatum, Anschrift der Wohnung und die einziehenden Personen. Kinder und andere Mitziehende tragen Sie im Dialog ein;
         sie stehen nur in der Bescheinigung. Den Eigentümer nennen Sie nur, wenn er nicht selbst der Wohnungsgeber ist. Bitte ausdrucken und
         unterschreiben.

@@ -1,4 +1,5 @@
 import { ortOptionen } from "@/components/emails/optionen";
+import { mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import type { OrtsOption } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, ExternalLink } from "lucide-react";
@@ -68,7 +69,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   } else if (d.mietverhaeltnis) {
     pfad = [
       { text: d.mietverhaeltnis.wohnung.bezeichnung, href: `/wohnungen/${d.mietverhaeltnis.wohnung.id}?reiter=mietverhaeltnisse` },
-      { text: d.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || "Mietverhältnis", href: `/mietverhaeltnisse/${d.mietverhaeltnis.id}` },
+      { text: d.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || "Mietverhältnis", href: mvReiterHref(d.mietverhaeltnis.id, "dokumente") },
     ];
   } else if (d.abrechnung) {
     pfad = [

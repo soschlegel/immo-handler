@@ -110,6 +110,7 @@ import * as mietstufen from "./mietstufen";
 import * as hauskosten from "./hauskosten";
 import * as nebenkosten from "./nebenkosten";
 import * as nebenkostenFristen from "./nebenkosten-fristen";
+import * as mietverhaeltnisReiter from "./mietverhaeltnis-reiter";
 import * as nebenkostenPdf from "./nebenkosten-pdf";
 import * as nebenkostenStand from "./nebenkosten-stand";
 import * as nebenkostenVorauszahlung from "./nebenkosten-vorauszahlung";
@@ -854,6 +855,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       // Paket „schnell“
       ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, kid)],
       ["zaehleObjektReiter", (a) => objektReiter.zaehleObjektReiter(a, kid)],
+      ["zaehleMietverhaeltnisReiter", (a) => mietverhaeltnisReiter.zaehleMietverhaeltnisReiter(a, b.mvA.id)],
       ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
       ["setzeUnterlage", (a) => unterlagen.setzeUnterlage(a, kid, 0, { schluessel: "grundbuch", status: "LIEGT_VOR" })],
       ["listeBesichtigungen", (a) => besichtigungen.listeBesichtigungen(a)],

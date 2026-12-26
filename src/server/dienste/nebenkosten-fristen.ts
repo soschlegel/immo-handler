@@ -23,11 +23,11 @@ export interface NebenkostenFrist extends Frist {
  * Offene Abrechnungen des abgelaufenen Jahres (Stichtag: Berliner Kalendertag), in Reihenfolge des Mietbeginns. Paket
  * „steuer“: Die Regel steht an einer Stelle (`src/lib/nebenkosten/fristen.ts`, geladen über
  * `src/server/nebenkosten/fristen.ts`) und gilt auch für die Erinnerung; ein Entwurf mit abweichendem
- * Abrechnungszeitraum bestimmt die Frist.
+ * Abrechnungszeitraum bestimmt die Frist. `mietverhaeltnisId`: nur dieses Mietverhältnis.
  */
-export async function nebenkostenFristen(akteur: Akteur, stichtag: Date = heute()): Promise<NebenkostenFrist[]> {
+export async function nebenkostenFristen(akteur: Akteur, stichtag: Date = heute(), mietverhaeltnisId?: string): Promise<NebenkostenFrist[]> {
   verlangeLesen(akteur);
-  const fristen = await ladeOffeneFristen(await ladeSicht(akteur), stichtag);
+  const fristen = await ladeOffeneFristen(await ladeSicht(akteur), stichtag, mietverhaeltnisId);
   return fristen.map((f) => ({
     frist: f.frist,
     tageBis: f.tageBis,

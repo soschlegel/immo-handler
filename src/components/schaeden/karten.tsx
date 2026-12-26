@@ -2,6 +2,7 @@
 // und Einnahme, Versicherungsfall. Die App legt aus diesen Karten nichts von selbst an.
 
 import { legeKautionsbewegungAnAktion } from "@/app/(app)/mietverhaeltnisse/kaution-aktionen";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { erzeugeHandwerkerauftragAktion, erzeugeTerminankuendigungAktion, legeSchadenBuchungAnAktion, setzeKostentraegerAktion, setzeVersicherungAktion, setzeVorgangAktion } from "@/app/(app)/schaeden/aktionen";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import type { BuchungsOptionen } from "@/components/finanzen/felder";
@@ -130,7 +131,7 @@ export function KostentraegerKarte({ s, schreiben, optionen, ort }: { s: Schaden
           <div className="border-t border-rand pt-4">
             <p className="lesebreite mb-3 text-xs text-gedaempft">
               Die Vormerkung bucht nichts. Einen Betrag halten Sie als Einbehalt aus der{" "}
-              <Verweis imText href={`/mietverhaeltnisse/${s.mietverhaeltnisId}#kaution-titel`}>Kaution</Verweis>{" "}
+              <Verweis imText href={mvAbschnittHref(s.mietverhaeltnisId, "kaution")}>Kaution</Verweis>{" "}
               fest oder, wenn der Mieter zahlt, als Einnahme.
             </p>
             <div className="flex flex-wrap gap-2">

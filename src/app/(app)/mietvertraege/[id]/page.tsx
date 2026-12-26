@@ -1,4 +1,5 @@
 import { FileSignature, FileText } from "lucide-react";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -93,7 +94,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
             pfad={[
               { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
               { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-              { text: "Mietverhältnis", href: `/mietverhaeltnisse/${mv.id}` },
+              { text: "Mietverhältnis", href: mvAbschnittHref(mv.id, "mietvertrag") },
               { text: "Mietvertrag" },
             ]}
           />

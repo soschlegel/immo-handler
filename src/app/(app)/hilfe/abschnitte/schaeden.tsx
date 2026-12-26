@@ -12,7 +12,7 @@ export const Schaeden: HilfeAbschnitt = {
     <>
       <p>
         Unter <strong>Aufgaben › Schäden</strong> stehen alle Schäden, offene zuerst, darin die dringendsten; dieselbe Liste erscheint
-        am Wohnobjekt im Reiter <strong>Vorgänge</strong> (mit seinen Einheiten), an der Einheit und am Mietverhältnis. <strong>Schaden erfassen</strong> braucht nur
+        am Wohnobjekt im Reiter <strong>Vorgänge</strong> (mit seinen Einheiten), an der Einheit und am Mietverhältnis (ebenfalls <strong>Vorgänge</strong>). <strong>Schaden erfassen</strong> braucht nur
         Ort und Titel, alles andere lässt sich nachtragen. Ein Schaden ist keine Aufgabe: Auf seiner Seite legen Sie bei Bedarf eine
         verknüpfte an, beide haben ihren eigenen Status.
       </p>

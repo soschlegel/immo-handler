@@ -14,12 +14,13 @@ export interface GeladeneFrist extends OffeneFrist {
   wohnung: { id: string; bezeichnung: string; wohnobjekt: string; wohnobjektId: string };
 }
 
-export async function ladeOffeneFristen(sicht: Sicht, stichtag: Date): Promise<GeladeneFrist[]> {
+/** `mietverhaeltnisId`: nur dieses (Seite des Mietverhältnisses). */
+export async function ladeOffeneFristen(sicht: Sicht, stichtag: Date, mietverhaeltnisId?: string): Promise<GeladeneFrist[]> {
   const jahr = jahrVon(stichtag) - 1;
   // großzügig vorfiltern (abweichende Zeiträume reichen ins Vorjahr); genau prüft `offeneFrist`
   const mvs = await db.mietverhaeltnis.findMany({
     where: undBereich(
-      { ...BESTAND_AN_WOHNUNG, beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) }, OR: [{ ende: null }, { ende: { gte: new Date(Date.UTC(jahr - 1, 0, 1)) } }] },
+      { id: mietverhaeltnisId, ...BESTAND_AN_WOHNUNG, beginn: { lte: new Date(Date.UTC(jahr, 11, 31)) }, OR: [{ ende: null }, { ende: { gte: new Date(Date.UTC(jahr - 1, 0, 1)) } }] },
       anWohnungBedingung(sicht),
     ),
     select: {

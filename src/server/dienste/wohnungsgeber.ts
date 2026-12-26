@@ -63,13 +63,24 @@ async function ausgangswerte(mv: Awaited<ReturnType<typeof lade>>) {
   };
 }
 
+/** Die zuletzt erzeugte Bestätigung, soweit das Dokument noch am Mietverhältnis liegt. */
+async function letztesDokument(mietverhaeltnisId: string): Promise<string | null> {
+  const [d] = await db.$queryRaw<{ id: string }[]>`
+    SELECT d.id FROM "AuditLog" a JOIN "Dokument" d ON d.id = a.details->>'dokumentId'
+    WHERE a."objektArt" = 'Wohnungsgeberbestaetigung' AND a."objektId" = ${mietverhaeltnisId} AND a.aktion IN ('exportieren', 'erzeugen')
+      AND d."mietverhaeltnisId" = ${mietverhaeltnisId}
+    ORDER BY a.zeitpunkt DESC, a.id DESC LIMIT 1`;
+  return d?.id ?? null;
+}
+
 /** Stand, Frist und Angaben für den Onlinedienst (ab VIEWER). */
 export async function holeWohnungsgeber(akteur: Akteur, mietverhaeltnisId: string) {
   verlangeLesen(akteur);
   const mv = await lade(akteur, mietverhaeltnisId);
-  const a = await ausgangswerte(mv);
+  const [a, dokumentId] = await Promise.all([ausgangswerte(mv), letztesDokument(mv.id)]);
   return {
     ...a,
+    dokumentId,
     stand: wgbStand({ ...mv, art: mv.wohnung.art }, heute()),
     frist: wgbFrist(mv.beginn),
     einzug: mv.beginn,

@@ -16,16 +16,19 @@ const PRO_SEITE = 50;
 
 /**
  * Offene Aufgaben eines Orts (Wohnung: Reiter „Aufgaben“, Wohnobjekt: Abschnitt) mit Knopf zum Anlegen und Link auf
- * alle Aufgaben des Orts unter /aufgaben (auch erledigte).
+ * alle Aufgaben des Orts unter /aufgaben (auch erledigte). Am Mietverhältnis (`mietverhaeltnisId`) nur dessen Aufgaben.
  */
 export async function AufgabenAmOrt({
   akteur,
   ort,
+  mietverhaeltnisId,
   ueberschrift,
   rechte: rechteVorab,
 }: {
   akteur: Akteur;
   ort: FinanzOrt;
+  /** nur Aufgaben zu diesem Mietverhältnis der Einheit; neue bekommen es vorbelegt */
+  mietverhaeltnisId?: string;
   ueberschrift?: string;
   /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
   rechte?: OrtRechte;
@@ -34,8 +37,8 @@ export async function AufgabenAmOrt({
   const rechte = rechteVorab ?? (await rechteAmOrt(akteur, finanzOrtFelder(ort)));
   const schreiben = rechte.schreiben;
   const [offen, alle, auswahl] = await Promise.all([
-    listeAufgaben(akteur, { ort, status: "offen", proSeite: PRO_SEITE }),
-    listeAufgaben(akteur, { ort, proSeite: 1 }),
+    listeAufgaben(akteur, { ort, mietverhaeltnisId, status: "offen", proSeite: PRO_SEITE }),
+    listeAufgaben(akteur, { ort, mietverhaeltnisId, proSeite: 1 }),
     schreiben ? aufgabenAuswahl(akteur, ort) : Promise.resolve(null),
   ]);
   const optionen = auswahl ? aufgabenOptionen(auswahl) : null;
@@ -43,7 +46,7 @@ export async function AufgabenAmOrt({
   const istWohnung = ort.art === "wohnung";
   const alleLink =
     alle.gesamt > offen.eintraege.length ? (
-      <Verweis href={`/aufgaben?ort=${ortWert}&status=alle`} className="text-sm">Alle {alle.gesamt} unter Aufgaben</Verweis>
+      <Verweis href={`/aufgaben?ort=${ortWert}&status=alle`} className="text-sm">Alle {mietverhaeltnisId ? "an der Einheit" : alle.gesamt} unter Aufgaben</Verweis>
     ) : null;
 
   return (
@@ -60,10 +63,11 @@ export async function AufgabenAmOrt({
               knopf="Aufgabe anlegen"
               icon="plus"
               titel="Aufgabe anlegen"
-              beschreibung={istWohnung ? "für diese Einheit" : "am Wohnobjekt (nicht einer Einheit zugeordnet)"}
+              beschreibung={mietverhaeltnisId ? "zu diesem Mietverhältnis" : istWohnung ? "für diese Einheit" : "am Wohnobjekt (nicht einer Einheit zugeordnet)"}
               aktion={legeAufgabeAnAktion}
               optionen={optionen}
               ortFest={ortWert}
+              werte={mietverhaeltnisId ? { mietverhaeltnisId } : undefined}
               absenden="Anlegen"
             />
           )}
@@ -76,7 +80,7 @@ export async function AufgabenAmOrt({
         heute={heute}
         schreiben={schreiben}
         loeschen={rechte.unterangabeLoeschen}
-        leerText={istWohnung ? "Keine offenen Aufgaben für diese Einheit." : "Keine offenen Aufgaben am Objekt."}
+        leerText={mietverhaeltnisId ? "Keine offenen Aufgaben zu diesem Mietverhältnis." : istWohnung ? "Keine offenen Aufgaben für diese Einheit." : "Keine offenen Aufgaben am Objekt."}
       />
     </section>
   );

@@ -4,6 +4,7 @@
 // Hinweise, deren Verweis nicht mehr sichtbar ist, fehlen (der nächste Abgleich zieht sie zurück).
 
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
+import { mvAbschnittHref, mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import { formatiereDatum } from "@/lib/datum";
 import { ZIEL_LISTE } from "@/lib/erinnerungen/anlaesse";
 import { euroText } from "@/lib/geld";
@@ -171,32 +172,32 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         const x = m.get(b);
         if (!x) break;
         const ort = ortText(x);
-        const ziel = `/mietverhaeltnisse/${x.id}`;
-        if (h.anlass === "rueckstand") t = { titel: `Mietrückstand: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`), ziel };
-        else if (h.anlass === "ausgeglichen") t = { titel: `Mietrückstand ausgeglichen: ${mieterText(x.mieter)}`, text: ort, ziel };
+        const ziel = mvReiterHref(x.id, "uebersicht");
+        if (h.anlass === "rueckstand") t = { titel: `Mietrückstand: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`), ziel: mvAbschnittHref(x.id, "mietkonto") };
+        else if (h.anlass === "ausgeglichen") t = { titel: `Mietrückstand ausgeglichen: ${mieterText(x.mieter)}`, text: ort, ziel: mvAbschnittHref(x.id, "mietkonto") };
         else if (h.anlass === "befristung") t = { titel: `Mietverhältnis endet am ${datum}: ${mieterText(x.mieter)}`, text: ort, ziel };
         // Paket „kaution“
         else if (h.anlass === "kaution-offen") {
           const schwelle = zahl(h.daten, "schwelle") ? "Schwelle des § 569 Abs. 2a BGB erreicht – bitte rechtlich prüfen lassen" : null;
-          t = { titel: `Kaution nicht vollständig: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`, schwelle), ziel: `${ziel}#kaution-titel` };
+          t = { titel: `Kaution nicht vollständig: ${mieterText(x.mieter)}`, text: verbinde(ort, `${euroText(zahl(h.daten, "offenCent"))} offen seit ${datum}`, schwelle), ziel: mvAbschnittHref(x.id, "kaution") };
         } else if (h.anlass === "kaution-abrechnen") {
           const frist = formatiereDatum(verjaehrungNachRueckgabe(h.datum));
           const ab = zahl(h.daten, "abRueckgabe") ? `Rückgabe am ${datum}` : `Mietende am ${datum} (Rückgabe bitte prüfen)`;
-          t = { titel: `Kaution abrechnen: ${mieterText(x.mieter)}`, text: verbinde(ort, ab, `Ersatzansprüche wegen Schäden verjähren sechs Monate nach der Rückgabe (§ 548 BGB), hier am ${frist}`), ziel: `${ziel}#kaution-titel` };
+          t = { titel: `Kaution abrechnen: ${mieterText(x.mieter)}`, text: verbinde(ort, ab, `Ersatzansprüche wegen Schäden verjähren sechs Monate nach der Rückgabe (§ 548 BGB), hier am ${frist}`), ziel: mvAbschnittHref(x.id, "kaution") };
         } else if (h.anlass === "mahnfrist") {
           const art = zahl(h.daten, "mahnung") ? "Mahnung" : "Zahlungserinnerung";
-          t = { titel: `Frist der ${art} abgelaufen: ${mieterText(x.mieter)}`, text: verbinde(ort, `Frist ${datum}`, `${euroText(zahl(h.daten, "offenCent"))} noch offen`), ziel: `${ziel}#mahnungen-titel` };
+          t = { titel: `Frist der ${art} abgelaufen: ${mieterText(x.mieter)}`, text: verbinde(ort, `Frist ${datum}`, `${euroText(zahl(h.daten, "offenCent"))} noch offen`), ziel: mvAbschnittHref(x.id, "mahnungen") };
         } else if (h.anlass === "mieterhoehung-frist") {
           // Paket „mieterhoehung“
           const wort = zahl(h.daten, "abgelaufen") ? "abgelaufen" : "endet";
-          t = { titel: `Zustimmungsfrist ${wort} am ${datum}: ${mieterText(x.mieter)}`, text: verbinde(ort, "Mieterhöhungsverlangen, noch kein Ergebnis festgehalten"), ziel: `${ziel}#mietanpassung-titel` };
+          t = { titel: `Zustimmungsfrist ${wort} am ${datum}: ${mieterText(x.mieter)}`, text: verbinde(ort, "Mieterhöhungsverlangen, noch kein Ergebnis festgehalten"), ziel: mvAbschnittHref(x.id, "mietanpassung") };
         } else if (h.anlass === "index-uebernehmen") {
-          t = { titel: `Indexanpassung ab ${datum} übernehmen: ${mieterText(x.mieter)}`, text: verbinde(ort, `neue Kaltmiete ${euroText(zahl(h.daten, "neuCent"))}`), ziel: `${ziel}#mietanpassung-titel` };
+          t = { titel: `Indexanpassung ab ${datum} übernehmen: ${mieterText(x.mieter)}`, text: verbinde(ort, `neue Kaltmiete ${euroText(zahl(h.daten, "neuCent"))}`), ziel: mvAbschnittHref(x.id, "mietanpassung") };
         } else if (h.anlass === "staffel") {
-          t = { titel: `Neue Staffel ab ${datum}: ${mieterText(x.mieter)}`, text: verbinde(ort, `Kaltmiete dann ${euroText(zahl(h.daten, "neuCent"))}`), ziel: `${ziel}#mietanpassung-titel` };
+          t = { titel: `Neue Staffel ab ${datum}: ${mieterText(x.mieter)}`, text: verbinde(ort, `Kaltmiete dann ${euroText(zahl(h.daten, "neuCent"))}`), ziel: mvAbschnittHref(x.id, "mietanpassung") };
         } else {
           const jahr = zahl(h.daten, "jahr");
-          t = { titel: `Nebenkostenabrechnung ${jahr}: Frist ${datum}`, text: verbinde(mieterText(x.mieter), ort), ziel };
+          t = { titel: `Nebenkostenabrechnung ${jahr}: Frist ${datum}`, text: verbinde(mieterText(x.mieter), ort), ziel: mvAbschnittHref(x.id, "abrechnungen") };
         }
         break;
       }
@@ -207,8 +208,8 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         const erzeugt = x.erzeugtAm ? `erzeugt am ${formatiereDatum(tagVon(x.erzeugtAm))}` : null;
         t =
           h.anlass === "unterschrift-fehlt"
-            ? { titel: `Mietvertrag noch nicht unterschrieben: ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "unterschriebenes Exemplar anhängen"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : `/mietverhaeltnisse/${x.mietverhaeltnis.id}#mietvertrag-titel` }
-            : { titel: `Unterschriebenes Exemplar verknüpfen? ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "später abgelegtes Dokument „Mietvertrag“ gefunden"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : `/mietverhaeltnisse/${x.mietverhaeltnis.id}#mietvertrag-titel` };
+            ? { titel: `Mietvertrag noch nicht unterschrieben: ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "unterschriebenes Exemplar anhängen"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : mvAbschnittHref(x.mietverhaeltnis.id, "mietvertrag") }
+            : { titel: `Unterschriebenes Exemplar verknüpfen? ${mieterText(x.mietverhaeltnis.mieter)}`, text: verbinde(ortText(x.mietverhaeltnis), erzeugt, "später abgelegtes Dokument „Mietvertrag“ gefunden"), ziel: darfSchreiben(akteur) ? `/mietvertraege/${x.id}` : mvAbschnittHref(x.mietverhaeltnis.id, "mietvertrag") };
         break;
       }
       case "schaden-meldung":

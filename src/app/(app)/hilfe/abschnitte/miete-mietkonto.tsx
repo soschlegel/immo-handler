@@ -11,7 +11,7 @@ export const MieteMietkonto: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
-        <strong>Mietverlauf.</strong> Die Miete eines Mietverhältnisses besteht aus <strong>Stufen</strong>: Kaltmiete und
+        <strong>Mietverlauf.</strong> Miete und Mietkonto stehen am Mietverhältnis im Reiter <strong>Geld</strong>. Die Miete besteht aus <strong>Stufen</strong>: Kaltmiete und
         Nebenkosten-Vorauszahlung gelten ab einem Datum bis zur nächsten Stufe, mit Grund (Vereinbarung, Mietspiegel,
         Indexmiete, Staffelmiete, Modernisierung, Sonstiges) und Notiz. Die erste Stufe beginnt mit dem Mietverhältnis.
         Eine Mieterhöhung prüfen und erzeugen Sie unter <strong>Mietanpassung</strong> (Abschnitt „Mieterhöhung, Index- und
@@ -44,7 +44,7 @@ export const MieteMietkonto: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Mietzahlung erfassen.</strong> Die Mieter überweisen meist die Warmmiete in einer Summe. Mit{" "}
-        <strong>Mietzahlung erfassen</strong> am Mietverhältnis geben Sie nur Datum und Betrag ein. Die App verteilt den
+        <strong>Mietzahlung erfassen</strong> oben am Mietverhältnis geben Sie nur Datum und Betrag ein. Die App verteilt den
         Betrag Monat für Monat ab dem ältesten offenen Monat – je Monat erst die Kaltmiete, dann die Vorauszahlung –,
         danach auf bis zu zwölf kommende Monate mit der dann gültigen Miete; ein Rest zählt als Miete (Guthaben).
         Beispiel: 640 € + 130 €, nur der laufende Monat offen, Überweisung 1.540 € → 1.280 € Miete und 260 €

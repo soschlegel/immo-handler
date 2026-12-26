@@ -41,7 +41,7 @@ export const jobcenterDirektzahlung: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Das Mietkonto am Mietverhältnis zeigt je Monat Soll, Eingang und Rückstand, auch wenn Amt und Mieter getrennt zahlen ([Hilfe](/hilfe#miete-mietkonto)). Zahlungserinnerung und Mahnung erzeugt die App als PDF ([Hilfe](/hilfe#mahnwesen)).`,
+      text: `Das Mietkonto am Mietverhältnis (Reiter „Geld“) zeigt je Monat Soll, Eingang und Rückstand, auch wenn Amt und Mieter getrennt zahlen ([Hilfe](/hilfe#miete-mietkonto)). Zahlungserinnerung und Mahnung erzeugt die App als PDF ([Hilfe](/hilfe#mahnwesen)).`,
     },
     {
       id: "offen",

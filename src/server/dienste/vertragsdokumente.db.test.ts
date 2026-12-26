@@ -230,7 +230,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „vertrag“: unterschriebene Exempla
     const texte = await beschreibe(jung.ed, [{ id: "h1", anlass: "unterschrift-fehlt", bezugId: jung.vertrag.id, datum: funde[0].datum, daten: null }]);
     expect(texte.get("h1")).toMatchObject({ titel: "Mietvertrag noch nicht unterschrieben: Anna Mieterin", ziel: `/mietvertraege/${jung.vertrag.id}` });
     const fuerViewer = await beschreibe(n.viewer.sitzung, [{ id: "h1", anlass: "unterschrift-fehlt", bezugId: jung.vertrag.id, datum: funde[0].datum, daten: null }]);
-    expect(fuerViewer.get("h1")?.ziel).toBe(`/mietverhaeltnisse/${jung.mvA.id}#mietvertrag-titel`);
+    expect(fuerViewer.get("h1")?.ziel).toBe(`/mietverhaeltnisse/${jung.mvA.id}?reiter=vertrag#mietvertrag`);
     // abschalten / wieder einschalten
     await setzeUnterschriftErinnerung(jung.ed, jung.vertrag.id, true);
     expect(await erinnerungen(jung.ed)).toHaveLength(0);

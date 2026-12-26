@@ -72,6 +72,7 @@ export async function macheBilder({ repo, port, ziel, stand, log }) {
     ["start-handy", "/", 390],
     ["wohnobjekt", `/wohnobjekte/${s.wohnobjekt}`, 1440],
     ["mietverhaeltnis", `/mietverhaeltnisse/${s.mietverhaeltnis}`, 1440],
+    ["mietverhaeltnis-geld", `/mietverhaeltnisse/${s.mietverhaeltnis}?reiter=geld`, 1440],
     ["abrechnung", `/abrechnungen/${s.abrechnung}`, 1440],
     ["suche", "/suche?q=Heizung", 1440],
     ["postfach", "/postfach", 1440],

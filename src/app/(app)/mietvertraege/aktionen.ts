@@ -3,6 +3,7 @@
 // Server Actions für Mietvertragsentwürfe. Rechte prüfen die Dienste (ab EDITOR, nur Web-Sitzung).
 
 import { redirect } from "next/navigation";
+import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import type { Akteur } from "@/server/access/regeln";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
@@ -48,7 +49,7 @@ export async function kopiereMietvertragsentwurfAktion(_: AktionsErgebnis, daten
 export async function verwerfeMietvertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => verwerfeMietvertragsentwurf(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}`);
+  redirect(mvAbschnittHref(a.wert.mietverhaeltnisId, "mietvertrag"));
 }
 
 // Paket „vertrag“: unterschriebenes Exemplar, Nachträge und Anlagen, Erinnerung abschalten.

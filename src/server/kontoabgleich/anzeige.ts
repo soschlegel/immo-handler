@@ -4,6 +4,7 @@
 // erscheinen nur, wenn sie selbst im Bereich liegen).
 
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
+import { mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
 import type { Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
 import type { Akteur } from "@/server/access/regeln";
@@ -50,7 +51,7 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
       select: { id: true, datum: true, betragCent: true, kategorie: true, wohnungId: true, wohnobjektId: true },
     }),
   ]);
-  const mv = new Map(mvs.map((m) => [m.id, { id: m.id, text: `${m.wohnung.wohnobjekt.name} · ${m.wohnung.bezeichnung}${m.mieter.length ? ` · ${m.mieter.map((x) => x.name).join(", ")}` : ""}`, href: `/mietverhaeltnisse/${m.id}` }]));
+  const mv = new Map(mvs.map((m) => [m.id, { id: m.id, text: `${m.wohnung.wohnobjekt.name} · ${m.wohnung.bezeichnung}${m.mieter.length ? ` · ${m.mieter.map((x) => x.name).join(", ")}` : ""}`, href: mvReiterHref(m.id, "geld") }]));
   const dl = new Map(dls.map((d) => [d.id, { id: d.id, text: `${d.bank}${d.darlehensnummer ? ` (${d.darlehensnummer})` : ""}`, href: `/finanzen?reiter=darlehen` }]));
   const w = new Map(ws.map((x) => [x.id, { id: x.id, text: `${x.wohnobjekt.name} · ${x.bezeichnung}`, href: `/wohnungen/${x.id}` }]));
   const o = new Map(os.map((x) => [x.id, { id: x.id, text: x.name, href: `/wohnobjekte/${x.id}` }]));

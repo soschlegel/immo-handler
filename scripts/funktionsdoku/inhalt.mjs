@@ -44,9 +44,10 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("2  Das Mietverhältnis");
     s.absatz(
-      "Die Seite eines Mietverhältnisses zeigt alles, was zu diesem Mieter gehört: Miete, Vorauszahlung und Kaution, die Mieter selbst, Nebenkostenabrechnungen, Vertrag und Schriftverkehr, Übergabeprotokolle und die E-Mails, die mit ihm gewechselt wurden.",
+      "Die Seite eines Mietverhältnisses zeigt alles, was zu diesem Mieter gehört: Miete, Vorauszahlung und Kaution, die Mieter selbst, Nebenkostenabrechnungen, Vertrag und Schriftverkehr, Übergabeprotokolle und die E-Mails, die mit ihm gewechselt wurden. Sie ist in Reiter geteilt: Übersicht, Geld, Vertrag, Abrechnungen, Dokumente und Post, Vorgänge.",
     );
     s.punkte([
+      "Übersicht: was offen ist – Rückstand, Mahnung, Kündigung, fällige Abrechnung, Schäden, Aufgaben – mit Link an die Stelle, dazu Saldo, nächste Fälligkeit und die Mieter mit Kontakt.",
       "Mietverlauf: Kaltmiete und Vorauszahlung gelten je Stufe ab einem Datum, mit Grund (Mietspiegel, Index, Staffel …). Eine Mieterhöhung überschreibt die alte Miete nicht.",
       "Mieterhöhung: Die App prüft nach den eingetragenen Werten Wartefrist, Kappungsgrenze (20 oder 15 %) und ortsübliche Vergleichsmiete, zeigt den Rechenweg und erzeugt das Mieterhöhungsverlangen mit vorbereiteter Zustimmungserklärung als PDF. Bei Indexmiete rechnet sie aus zwei Ständen des Verbraucherpreisindex die neue Miete samt Schreiben; Staffeln stehen als künftige Mietstufen bereit. Die Miete ändert sich erst nach Zustimmung bzw. Übernahme; Muster ohne Rechtsberatung.",
       "Mietkonto: je Monat die fällige Miete (am dritten Werktag, Ein- und Auszug taggenau), was bezahlt ist, und der Saldo. Zahlungen werden automatisch mit dem ältesten offenen Monat verrechnet; Nachzahlungen und Guthaben versendeter Nebenkostenabrechnungen stehen mit darin.",
@@ -58,6 +59,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Schreiben nach dem Auszug gehen an die „Anschrift nach Auszug“ des Mietverhältnisses (Hinweis, wenn sie fehlt). Eine Mahnung folgt erst nach der Frist der Erinnerung (früher nur mit Bestätigung); die Kautionsabrechnung vor dem Auszug nennt Rückgabe und Überweisung als bevorstehend.",
     ]);
     s.bild("mietverhaeltnis", 430);
+    s.bild("mietverhaeltnis-geld", 430);
   });
 
   // ── Exposé ────────────────────────────────────────────────────────────────

@@ -96,6 +96,10 @@ const SEITEN: { pfad: string; bereich: AnsichtBereich; abfrage?: [string, string
   { pfad: "/interessenten", bereich: "interessenten" },
   { pfad: "/neuvermietungen", bereich: "interessenten" },
   { pfad: "/mieter", bereich: "mietverhaeltnisse" },
+  // Reiter am Mietverhältnis (Paket „mietreiter“) nennen ihren eigenen Bereich, die übrigen gehören zum Mietverhältnis.
+  { pfad: "/mietverhaeltnisse/*", bereich: "mietkonto", abfrage: ["reiter", "geld"] },
+  { pfad: "/mietverhaeltnisse/*", bereich: "mietvertraege", abfrage: ["reiter", "vertrag"] },
+  { pfad: "/mietverhaeltnisse/*", bereich: "nebenkosten", abfrage: ["reiter", "abrechnungen"] },
   { pfad: "/mietverhaeltnisse", bereich: "mietverhaeltnisse" },
   { pfad: "/mietvertraege", bereich: "mietvertraege" },
   { pfad: "/aufhebungsvertraege", bereich: "mietvertraege" },

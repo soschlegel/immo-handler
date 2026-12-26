@@ -1,6 +1,7 @@
 // AuditLog lesen (nur ADMIN über die Web-Sitzung). Kein Ändern, kein Löschen.
 
 import { verlangeVerwalten } from "@/server/access/pruefen";
+import { mvAbschnittHref, type MvAbschnitt } from "@/lib/mietverhaeltnis-reiter";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import {
@@ -38,6 +39,11 @@ function ortSeite(o: { mietverhaeltnisId?: string | null; wohnungId?: string | n
 
 const nurId = { select: { id: true } } as const;
 
+/** Abschnitt am Mietverhältnis; die Id ist die des Mietverhältnisses. */
+function amMietverhaeltnis(abschnitt: MvAbschnitt): LinkFinder {
+  return async (ids) => new Map((await db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })).map(({ id }) => [id, mvAbschnittHref(id, abschnitt)]));
+}
+
 /** Objektarten mit einer Seite: eigene Seite, Seite ihres Orts oder Sammelseite. Andere Arten bleiben ohne Link. */
 export const AUDIT_LINKS: Record<string, LinkFinder> = {
   Hausverwaltung: eigeneSeite("/hausverwaltungen", (ids) => db.hausverwaltung.findMany({ ...wo(ids), ...nurId })),
@@ -49,9 +55,9 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
   Email: eigeneSeite("/postfach", (ids) => db.email.findMany({ ...wo(ids), ...nurId })),
   Schaden: eigeneSeite("/schaeden", (ids) => db.schaden.findMany({ ...wo(ids), ...nurId })),
   // Schreiben am Mietverhältnis (Paket „interessenten“): Id ist die des Mietverhältnisses
-  Wohnungsgeberbestaetigung: eigeneSeite("/mietverhaeltnisse", (ids) => db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })),
-  Auszugsbestaetigung: eigeneSeite("/mietverhaeltnisse", (ids) => db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })),
-  Selbstauskunft: eigeneSeite("/mietverhaeltnisse", (ids) => db.mietverhaeltnis.findMany({ ...wo(ids), ...nurId })),
+  Wohnungsgeberbestaetigung: amMietverhaeltnis("wohnungsgeber"),
+  Auszugsbestaetigung: amMietverhaeltnis("wohnungsgeber"),
+  Selbstauskunft: amMietverhaeltnis("dokumente"),
   Neuvermietung: eigeneSeite("/neuvermietungen", (ids) => db.neuvermietung.findMany({ ...wo(ids), ...nurId })),
   Interessent: eigeneSeite("/interessenten", (ids) => db.interessent.findMany({ ...wo(ids), ...nurId })),
   Aufgabe: sammelSeite("/aufgaben", (ids) => db.aufgabe.findMany({ ...wo(ids), ...nurId })),
