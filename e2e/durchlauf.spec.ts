@@ -4927,7 +4927,7 @@ test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben 
   const [eigentuemer, objekt] = [randomUUID(), randomUUID()];
   const karte = page.getByTestId("versandwege");
   const legeWegAn = async (werte: Record<string, string>) => {
-    await karte.getByRole("link", { name: "Anlegen", exact: true }).click();
+    await karte.getByRole("button", { name: "Anlegen", exact: true }).click();
     const f = formular(page, "Versandweg anlegen");
     for (const [name, wert] of Object.entries({ Server: "localhost", Port: String(smtp.port), Benutzername: "app", Passwort: "smtp-passwort", ...werte })) await feld(f, name).fill(wert);
     await f.getByRole("button", { name: "Anlegen", exact: true }).click();
