@@ -52,9 +52,11 @@ function Inhalt({ reiter, ...a }: ObjektAngaben & { reiter: ObjektBereich }) {
       return (
         <div className="flex flex-col gap-8">
           <HauskostenKarte {...a} />
-          {/* Paket „bedingungen“: Vorgabe der Umlageschlüssel für neue Mietverträge */}
-          {a.eintraege && sichtbarFuer(a.akteur)("mietvertraege") && <UmlageKarte akteur={a.akteur} wohnobjektId={a.objekt.id} schreiben={a.rechte.schreiben} />}
-          <Fernablesung {...a} />
+          <div className="raster-karte items-start empty:hidden">
+            {/* Paket „bedingungen“: Vorgabe der Umlageschlüssel für neue Mietverträge */}
+            {a.eintraege && sichtbarFuer(a.akteur)("mietvertraege") && <UmlageKarte akteur={a.akteur} wohnobjektId={a.objekt.id} schreiben={a.rechte.schreiben} />}
+            <Fernablesung {...a} />
+          </div>
           <Finanzen {...a} />
           <Vertraege {...a} />
         </div>

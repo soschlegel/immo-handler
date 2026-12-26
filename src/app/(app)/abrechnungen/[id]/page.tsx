@@ -351,7 +351,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
               className="py-8"
             />
           ) : (
-            <PostenTabelle posten={a.posten} hinweise={Object.fromEntries(a.stichtage.filter((f) => f.stand === "offen").map((f) => [f.postenId, f.kurz]))} />
+            <PostenTabelle posten={a.posten} hinweise={Object.fromEntries(a.stichtage.filter((f) => f.stand === "offen" && !fest).map((f) => [f.postenId, f.kurz]))} />
           )}
         </section>
 
