@@ -13,7 +13,7 @@ import { darfSchreiben, darfVerwalten, type Akteur } from "@/server/access/regel
 import { istEingeschraenkt, kontaktBedingung, ladeSicht, undBereich, type OrtRecht } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
-import { ladeWegwahl, objektDerMail } from "@/server/mail/weg";
+import { ladeWegwahl, ortDerMail } from "@/server/mail/weg";
 import { MAIL_UNBEKANNT, sichtbareMails, verlangeMail } from "@/server/mail/recht";
 
 export const PRO_SEITE = 25;
@@ -96,7 +96,7 @@ export async function holeMail(akteur: Akteur, id: string) {
   /** für Knöpfe; die Dienste prüfen selbst */
   const rechte = { schreiben: darfSchreiben(akteur) && (await darf("aendern")), loeschen: istEingeschraenkt(akteur) ? darfSchreiben(akteur) && (await darf("zusatz")) : darfVerwalten(akteur) };
   // Nur am Entwurf und nur für die lesende Person: wählbare Wege und der gewählte, wenn sie ihn nutzen kann.
-  const wahl = m.status === "ENTWURF" && rechte.schreiben && m.art !== "TEST" ? await ladeWegwahl(akteur, await objektDerMail(m)) : null;
+  const wahl = m.status === "ENTWURF" && rechte.schreiben && m.art !== "TEST" ? await ladeWegwahl(akteur, await ortDerMail(m)) : null;
   return { ...m, wahl, gewaehlt: wahl?.wege.find((w) => w.id === m.versandwegId) ?? null, rechte, zustand: mailZustand(m), bezug: bezugVon(m), person: personName(m.gesendetVon ?? m.erstelltVon), bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
 }
 export type MailAnsicht = Awaited<ReturnType<typeof holeMail>>;
@@ -152,7 +152,7 @@ export async function holeMailBereit(akteur: Akteur, bezug: { mietverhaeltnisId?
   verlangeWeb(akteur);
   verlangeLesen(akteur);
   if (!darfSchreiben(akteur)) return { schreibbar: false, grund: null, einrichten: null };
-  const { grund, einrichten } = await ladeWegwahl(akteur, await objektDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
+  const { grund, einrichten } = await ladeWegwahl(akteur, await ortDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
   return { schreibbar: true, grund, einrichten };
 }
 export type MailBereit = Awaited<ReturnType<typeof holeMailBereit>>;

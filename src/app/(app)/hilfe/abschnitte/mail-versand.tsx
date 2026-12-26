@@ -69,7 +69,9 @@ export const MailVersand: HilfeAbschnitt = {
       <p>
         <strong>Standard am Objekt und Auswahl beim Senden.</strong> Am Wohnobjekt legt die Karte <strong>E-Mail-Versand</strong> einen
         Standard fest; er ist im Entwurf vorbelegt. Ohne Standard ist der einzige nutzbare Weg vorbelegt, bei mehreren wählen Sie selbst.
-        Zur Wahl stehen die Wege aller Eigentümer, die am Objekt oder an einer seiner Einheiten beteiligt sind. Ist der Standard das
+        Geht es um eine Einheit oder ihr Mietverhältnis, stehen nur die Wege der Eigentümer dieser Einheit zur Wahl; gehört sie nicht dem
+        Eigentümer des Standards, greift er dort nicht. Geht es um das ganze Objekt, sind es die Wege aller, die am Objekt oder an einer
+        seiner Einheiten beteiligt sind. Ist der Standard das
         Gmail-Postfach einer anderen Person, gilt er für Sie nicht. Wird er gelöscht oder ist sein Eigentümer nicht mehr beteiligt, steht
         das am Objekt. Ein getrenntes Gmail-Postfach macht den Weg „nicht nutzbar“, bis es wieder verbunden ist. Antworten auf E-Mails
         gehen von der Adresse des gewählten Wegs hinaus, nicht von der, an die sie kamen.

@@ -13,7 +13,7 @@ import { darfVerwalten, type Akteur } from "@/server/access/regeln";
 import { darfFuerEigentuemer, darfAmOrt, ladeSicht, verlangeFuerEigentuemer, verlangeWohnobjekt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { beteiligteAmObjekt } from "@/server/eigentum/wirksam";
+import { beteiligteAmObjekt, eigentumDerEinheiten } from "@/server/eigentum/wirksam";
 import { GMAIL_SENDE_SCOPE } from "@/server/gmail/oauth";
 import { istSmtpHost } from "@/server/mail/smtp";
 import { hindernis, istFremdesPostfach, ladeWegwahl, WEG_AUSWAHL, wegAngabe, ZWECK_SMTP_PASSWORT, type WegZeile } from "@/server/mail/weg";
@@ -225,12 +225,20 @@ export async function holeObjektVersandweg(akteur: Akteur, wohnobjektId: string)
   else if (w && fremd) hinweis = `Dieser Standard gilt nur für ${w.gmailNutzer?.name ?? w.gmailNutzer?.email ?? "die Person"}, der das Gmail-Postfach gehört. Alle anderen wählen beim Senden selbst.`;
   else if (beteiligte.size === 0) hinweis = "Dem Objekt ist kein Eigentümer zugeordnet. Versandwege gehören zu einem Eigentümer; ohne ihn lässt sich zu diesem Objekt nichts senden.";
   const darfSetzen = await darfStandardSetzen(akteur, wohnobjektId, beteiligte);
+  // Einheiten anderer Eigentümer: Dort greift der Standard nicht (weg.ts, Regel 1). Eingeschränkte Personen erfahren nichts über fremde Einheiten.
+  let nichtUeberall = false;
+  if (w && beteiligt && !s.bereich) {
+    const einheiten = await db.wohnung.findMany({ where: { wohnobjektId }, select: { id: true } });
+    nichtUeberall = [...(await eigentumDerEinheiten(db, einheiten.map((x) => x.id))).values()].some((x) => !x.anteile.some((y) => y.eigentuemerId === w.eigentuemer.id));
+  }
   return {
     standard: w && sichtbar ? { id: w.id, bezeichnung: w.bezeichnung, adresse: wegAngabe(w).adresse, eigentuemer: w.eigentuemer.name, gilt: beteiligt } : null,
     hinweis,
+    /** mindestens eine Einheit gehört anderen: Der Standard greift dort nicht */
+    nichtUeberall,
     version: zeileObjekt?.version ?? 0,
     darfSetzen,
-    optionen: darfSetzen ? (await ladeWegwahl(akteur, wohnobjektId)).wege : [],
+    optionen: darfSetzen ? (await ladeWegwahl(akteur, { wohnobjektId, wohnungId: null })).wege : [],
   };
 }
 
@@ -244,7 +252,7 @@ export async function setzeObjektVersandweg(akteur: Akteur, wohnobjektId: string
     throw new VerbotenFehler("Den Standard setzen nur Administratoren und Personen, deren Zugang mit einem Eigentümer dieses Objekts verknüpft ist.");
   }
   const bisher = await db.objektVersandweg.findUnique({ where: { wohnobjektId }, select: { versandwegId: true } });
-  const wahl = versandwegId ? (await ladeWegwahl(akteur, wohnobjektId)).wege.find((w) => w.id === versandwegId) : null;
+  const wahl = versandwegId ? (await ladeWegwahl(akteur, { wohnobjektId, wohnungId: null })).wege.find((w) => w.id === versandwegId) : null;
   // Die bisherige Wahl bleibt speicherbar, auch wenn sie das Postfach einer anderen Person ist.
   if (versandwegId && !wahl && versandwegId !== bisher?.versandwegId) throw new EingabeFehler({ versandwegId: "Dieser Versandweg steht hier nicht zur Wahl." });
   if (versandwegId && !wahl) return;

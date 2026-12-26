@@ -22,7 +22,7 @@ import { mailDokumentWahl } from "@/server/dokumente/auswahl-bedingungen";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
-import { ladeWegwahl, objektDerMail, type Wegwahl } from "@/server/mail/weg";
+import { ladeWegwahl, ortDerMail, type Wegwahl } from "@/server/mail/weg";
 import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
 import { finanzOrtFelder, finanzOrtVon } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -42,7 +42,7 @@ function beginne(akteur: Akteur) {
 
 /** Entwürfe gibt es nur mit einem nutzbaren Versandweg; sonst sammelten sich Texte, die niemand senden kann. Vorbelegung: weg.ts, Regel 4. */
 async function verlangeWegwahl(akteur: Akteur, bezug: { mietverhaeltnisId?: string | null; schadenId?: string | null; emailId?: string | null }): Promise<Wegwahl> {
-  const wahl = await ladeWegwahl(akteur, await objektDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
+  const wahl = await ladeWegwahl(akteur, await ortDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
   if (wahl.grund) throw new RegelFehler(wahl.grund);
   return wahl;
 }
@@ -209,7 +209,7 @@ export async function aendereMailEntwurf(akteur: Akteur, id: string, baseVersion
   const mitFeld = typeof eingabe === "object" && eingabe !== null && "versandwegId" in eingabe;
   const weg = mitFeld ? versandwegId : m.versandwegId;
   if (zurVorschau && !weg) throw new EingabeFehler({ versandwegId: "Bitte den Versandweg wählen." });
-  if (mitFeld && weg && !(await ladeWegwahl(akteur, await objektDerMail(m))).wege.some((w) => w.id === weg)) throw new EingabeFehler({ versandwegId: "Diesen Versandweg können Sie hier nicht nutzen. Bitte einen anderen wählen." });
+  if (mitFeld && weg && !(await ladeWegwahl(akteur, await ortDerMail(m))).wege.some((w) => w.id === weg)) throw new EingabeFehler({ versandwegId: "Diesen Versandweg können Sie hier nicht nutzen. Bitte einen anderen wählen." });
   return aendereInTx(akteur, id, baseVersion, { ...d, versandwegId: weg });
 }
 

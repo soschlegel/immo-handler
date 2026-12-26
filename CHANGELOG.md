@@ -8,7 +8,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - **E-Mails senden:** Schreiben an Mieter als PDF, Aufträge an Handwerker mit Fotos des Schadens und Antworten auf eingegangene E-Mails. Jede E-Mail beginnt als Entwurf, zeigt in einer Vorschau Absender, Empfänger, Text und Anhänge und geht erst mit „Jetzt senden“ hinaus. Nichts wird von selbst gesendet; API-Keys, Assistenten und der Worker können es nicht.
 - **Versandwege je Eigentümer:** auf der Seite des Eigentümers, mehrere mit eigener Bezeichnung – ein SMTP-Server (TLS oder STARTTLS) oder das eigene Gmail-Postfach nach dem Schritt „Senden erlauben“, jeweils mit „Testnachricht an mich“. Anlegen dürfen sie Administratoren und Personen, deren Zugang mit dem Eigentümer verknüpft ist. Über ein Gmail-Postfach sendet nur die Person, der es gehört.
-- **Standard je Objekt:** Karte „E-Mail-Versand“ am Wohnobjekt; ohne Standard wählen Sie den Versandweg im Entwurf.
+- **Standard je Objekt:** Karte „E-Mail-Versand“ am Wohnobjekt; ohne Standard wählen Sie den Versandweg im Entwurf. Bei einer Einheit stehen nur die Versandwege ihrer Eigentümer zur Wahl, beim ganzen Objekt die aller Beteiligten.
 - Ohne Versandweg ändert sich nichts; bestehende Gmail-Verbindungen lesen weiter nur.
 - **Versandvermerk** am Schreiben und am Dokument (wann, von wem, an wen, über welchen Versandweg und mit welcher Adresse) und Liste **Post › Gesendet** mit offenen Entwürfen; gesendete E-Mails auch am Mietverhältnis, am Schaden und an der beantworteten E-Mail.
 - Den Status „versendet“ (Abrechnung, Mahnung, Mieterhöhung) setzt weiter ein Mensch; „Als versendet vermerken“ ist nach einer E-Mail mit Tag und Weg vorbelegt.

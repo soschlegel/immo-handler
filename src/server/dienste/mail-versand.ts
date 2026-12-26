@@ -4,7 +4,7 @@
 // Ablauf und Regeln:
 // 1. Nur mit Web-Sitzung (`verlangeWeb`), ab EDITOR und mit Änderungsrecht am Bezug; API-Keys, Assistenten und der Worker senden nie. Der Test
 //    mail-wege.test.ts prüft zusätzlich, dass weder Worker noch REST/MCP diese Datei laden.
-// 2. Vor dem Netzaufruf wird alles geprüft und vorbereitet: Weg (gehört einem Eigentümer des Objekts, nutzbar; ein Gmail-Postfach nur durch
+// 2. Vor dem Netzaufruf wird alles geprüft und vorbereitet: Weg (gehört einem Eigentümer der Einheit bzw. des Objekts, nutzbar; ein Gmail-Postfach nur durch
 //    die Person, der es gehört – src/server/mail/weg.ts), Empfänger, Kopfzeilen, Anhänge (lesbar, nicht geschützt, Größe), bei Gmail das
 //    Token mit Scope. Scheitert etwas davon, bleibt der Entwurf ein Entwurf.
 // 3. Dann wechselt der Zustand unter Sperre von ENTWURF auf WIRD_GESENDET, mit der Version, die der Mensch in der Vorschau gesehen hat.
@@ -30,7 +30,7 @@ import { MELDUNG_UNKLAR, type MailAusgang } from "@/server/mail/ausgang";
 import { baueMime, neueMessageId } from "@/server/mail/mime";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { sendeSmtp } from "@/server/mail/smtp";
-import { ladeSendeweg, objektDerMail, type Sendeweg } from "@/server/mail/weg";
+import { ladeSendeweg, ortDerMail, type Sendeweg } from "@/server/mail/weg";
 import { bereinigeDateiname, leseAbgelegteDatei } from "@/server/speicher";
 import { pruefeVersion } from "./gemeinsam";
 import { MELDUNG_GESCHUETZT, MELDUNG_NICHT_ENTWURF, MELDUNG_ZU_GROSS } from "./mail-entwuerfe";
@@ -85,7 +85,7 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
   if (m.art === "SCHREIBEN" && m.anhaenge.length === 0) throw new RegelFehler("Das Schreiben hängt nicht mehr an. Bitte den Entwurf verwerfen und am Dokument neu beginnen.");
   const anhaenge = await ladeAnhaenge(akteur, m.anhaenge, m.schadenId);
 
-  const w = await ladeSendeweg(akteur, m.versandwegId, m.art === "TEST" ? { test: true } : { wohnobjektId: await objektDerMail(m) });
+  const w = await ladeSendeweg(akteur, m.versandwegId, m.art === "TEST" ? { test: true } : { ort: await ortDerMail(m) });
   if (!w.ok) throw new RegelFehler(w.grund);
   const { angabe } = w.weg;
   const absender = { name: angabe.absenderName, adresse: angabe.adresse, antwortAn: angabe.antwortAn };

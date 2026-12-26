@@ -28,7 +28,7 @@ export async function ObjektVersandwegKarte({ akteur, wohnobjektId }: { akteur: 
               knopf={s?.gilt ? "Ändern" : "Standard festlegen"}
               icon="stift"
               titel="Standard-Versandweg"
-              beschreibung="Beim Senden zu diesem Objekt vorbelegt und dort änderbar. Zur Wahl stehen Versandwege der Eigentümer dieses Objekts, die Sie nutzen können."
+              beschreibung="Beim Senden zu diesem Objekt vorbelegt und dort änderbar. Zur Wahl stehen Versandwege der Eigentümer dieses Objekts, die Sie nutzen können. Bei Einheiten anderer Eigentümer greift der Standard nicht."
               aktion={setzeObjektVersandwegAktion}
               felder={[{ name: "versandwegId", beschriftung: "Versandweg", typ: "auswahl", leer: "Kein Standard", optionen, breit: true }]}
               werte={{ versandwegId: s?.gilt ? s.id : "" }}
@@ -47,6 +47,7 @@ export async function ObjektVersandwegKarte({ akteur, wohnobjektId }: { akteur: 
               </span>
             </p>
           )}
+          {v.nichtUeberall && s && <p className="text-gedaempft">Greift nicht bei Einheiten, die {s.eigentuemer} nicht gehören.</p>}
           {v.hinweis && <Meldung ton="hinweis">{v.hinweis}</Meldung>}
         </KarteInhalt>
       )}

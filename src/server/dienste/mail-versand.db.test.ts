@@ -258,6 +258,47 @@ describe.skipIf(!hatTestDatenbank)("Mailversand (Datenbank)", { timeout: 30_000 
       expect(JSON.stringify(await holeObjektVersandweg(erna(), b.eigen.o3.id))).not.toContain("FREMDMARKE");
     });
 
+    it("Haus mit Einheiten verschiedener Eigentümer: an der Einheit nur deren Wege, am Objekt alle; der Standard greift nur, wo er zulässig ist", async () => {
+      // Eigenhof: Objekt und Einheit „E-1“ gehören Erna, die zweite Einheit hat eigene Anteile von Fritz
+      const wegA = await richteSmtpEin();
+      const wegB = b.fremd.versandweg.id;
+      const nachbar = await db.wohnung.create({ data: { wohnobjektId: b.eigen.o1.id, bezeichnung: "E-2", eigentumsanteile: { create: { eigentuemerId: b.fremd.F.id, anteilProzent: 100 } } } });
+      await setzeObjektVersandweg(n.admin.sitzung, b.eigen.o1.id, 0, wegB);
+      expect(await holeObjektVersandweg(n.admin.sitzung, b.eigen.o1.id)).toMatchObject({ standard: { id: wegB, gilt: true }, nichtUeberall: true, hinweis: null });
+      const wahlVon = async (a: Akteur, id: string) => {
+        const m = await holeMail(a, id);
+        return [m.wahl!.wege.map((w) => w.id), m.gewaehlt?.id ?? null];
+      };
+      const auftrag = async (teil: { wohnungId?: string; wohnobjektId?: string }) => {
+        const { kontaktId } = await db.schaden.findUniqueOrThrow({ where: { id: schaden } });
+        const s = await db.schaden.create({ data: { titel: "Schaden", beschreibung: "x", gemeldetAm: new Date("2026-12-01"), kontaktId, ...teil } });
+        return (await entwirfAuftragMail(n.admin.sitzung, s.id, { beschreibung: "x" })).id;
+      };
+      const antwortAuf = async (gmailId: string, teil: { wohnungId?: string; wohnobjektId?: string }) => {
+        const e = await db.email.create({ data: { gmailId, threadId: gmailId, von: "x@example.com", vonAdresse: "x@example.com", an: "y@example.com", betreff: "Frage", datum: new Date(), text: "x", ...teil } });
+        return (await entwirfAntwortMail(n.admin.sitzung, e.id)).id;
+      };
+      // Mietverhältnis, Schaden und E-Mail an Ernas Einheit (ohne eigene Anteile: die des Objekts); an der von Fritz nur seiner
+      const { id: brieflich } = await entwirfSchreibenMail(n.editor.sitzung, brief);
+      expect(await wahlVon(n.editor.sitzung, brieflich)).toEqual([[wegA], wegA]);
+      expect(await wahlVon(n.admin.sitzung, await auftrag({ wohnungId: b.eigen.w1.id }))).toEqual([[wegA], wegA]);
+      expect(await wahlVon(n.admin.sitzung, await antwortAuf("g-w1", { wohnungId: b.eigen.w1.id }))).toEqual([[wegA], wegA]);
+      expect(await wahlVon(n.admin.sitzung, (await entwirfAntwortMail(n.admin.sitzung, email)).id)).toEqual([[wegA], wegA]);
+      expect(await wahlVon(n.admin.sitzung, await auftrag({ wohnungId: nachbar.id }))).toEqual([[wegB], wegB]);
+      // am ganzen Objekt beide, mit dem Standard vorbelegt
+      expect(await wahlVon(n.admin.sitzung, await auftrag({ wohnobjektId: b.eigen.o1.id }))).toEqual([[wegA, wegB], wegB]);
+      expect(await wahlVon(n.admin.sitzung, await antwortAuf("g-o1", { wohnobjektId: b.eigen.o1.id }))).toEqual([[wegA, wegB], wegB]);
+      // Der Weg des Nachbarn: nicht speicherbar, und der Sende-Dienst lehnt ihn ab, auch wenn er am Dienst vorbei eingetragen wäre
+      expect(await fehlerVon(aendereMailEntwurf(n.editor.sitzung, brieflich, 1, { versandwegId: wegB, an: "erik@eigen.test", betreff: "x", text: "x" }))).toMatchObject({ feldFehler: { versandwegId: expect.any(String) } });
+      await db.ausgehendeMail.update({ where: { id: brieflich }, data: { versandwegId: wegB } });
+      expect(await fehlerVon(sendeMail(n.editor.sitzung, brieflich, 1))).toMatchObject({ status: 422, message: expect.stringContaining("gehört zu keinem Eigentümer") });
+      expect([(await stand(brieflich)).status, smtp.zustand.verbindungen]).toEqual(["ENTWURF", 0]);
+      await setzeObjektVersandweg(n.admin.sitzung, b.eigen.o1.id, 1, wegA);
+      expect((await holeObjektVersandweg(n.admin.sitzung, b.eigen.o1.id)).nichtUeberall).toBe(true);
+      await db.eigentumsanteil.deleteMany({ where: { wohnungId: nachbar.id } }); // erbt wieder vom Objekt
+      expect((await holeObjektVersandweg(n.admin.sitzung, b.eigen.o1.id)).nichtUeberall).toBe(false);
+    });
+
     it("Vorschau-Schutz: anderer Weg oder andere Adresse als gezeigt geht nicht hinaus", async () => {
       const weg = await richteSmtpEin();
       const { id } = await wahl(n.editor.sitzung);

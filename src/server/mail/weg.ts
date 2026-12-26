@@ -3,11 +3,11 @@
 // jedem Senden noch einmal hier nach.
 //
 // Regeln:
-// 1. Ein Weg gehört einem Eigentümer. Am Objekt zählen die Wege aller dort Beteiligten (`beteiligteAmObjekt`), für eingeschränkte Personen nur
-//    die von Eigentümern ihres Bereichs. Ohne Objekt (nicht zugeordnete E-Mail): alle Eigentümer, eingeschränkt nur die, für die sie handeln.
+// 1. Ein Weg gehört einem Eigentümer. Betrifft die E-Mail eine Einheit, zählen nur deren wirksame Eigentümer, nie die der Nachbareinheit; betrifft
+//    sie das ganze Objekt, alle dort Beteiligten (`beteiligteAmObjekt`). Eingeschränkte Personen nur mit Eigentümern ihres Bereichs. Ohne Ort (nicht zugeordnete E-Mail): alle Eigentümer, eingeschränkt nur die, für die sie handeln.
 // 2. GMAIL nutzt nur die Person, deren Postfach es ist. Für alle anderen kommt der Weg nirgends in einer Auswahl vor.
 // 3. Nicht nutzbar, mit Grund: ausgeschaltet, Postfach getrennt oder gewechselt, neu verbinden nötig, Senden nicht (mehr) erlaubt.
-// 4. Vorbelegt: der Standard des Objekts, wenn er unter den nutzbaren Wegen ist; sonst der einzige nutzbare; sonst keiner (Pflichtauswahl).
+// 4. Vorbelegt: der Standard des Objekts, wenn er unter den hier zulässigen und nutzbaren Wegen ist; sonst der einzige nutzbare; sonst keiner (Pflichtauswahl).
 // 5. Absender ist immer die Adresse des Wegs, bei Gmail die des Postfachs, wie sie beim Anlegen galt.
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -15,7 +15,7 @@ import type { MailWeg } from "@/lib/mail/regeln";
 import { darfVerwalten, type Akteur } from "@/server/access/regeln";
 import { darfFuerEigentuemer, ladeSicht } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { beteiligteAmObjekt } from "@/server/eigentum/wirksam";
+import { beteiligteAmObjekt, eigentumDerEinheit } from "@/server/eigentum/wirksam";
 import { clientDaten } from "@/server/gmail/google";
 import { GMAIL_SENDE_SCOPE, ZWECK_REFRESH_TOKEN } from "@/server/gmail/oauth";
 import { entschluesseln } from "@/server/secret-box";
@@ -84,11 +84,17 @@ export function hindernis(z: WegZeile): string | null {
 /** Regel 2. */
 export const istFremdesPostfach = (akteur: Akteur, z: Pick<WegZeile, "art" | "gmailNutzerId">) => z.art === "GMAIL" && z.gmailNutzerId !== akteur.nutzer.id;
 
+/** Was eine E-Mail betrifft: eine Einheit oder (`wohnungId` null) das ganze Wohnobjekt. */
+export interface MailOrt {
+  wohnobjektId: string;
+  wohnungId: string | null;
+}
+
 /** Regel 1: Eigentümer, deren Wege die Person hier sehen darf; null = alle. */
-async function eigentuemerFuer(akteur: Akteur, wohnobjektId: string | null): Promise<string[] | null> {
+async function eigentuemerFuer(akteur: Akteur, ort: MailOrt | null): Promise<string[] | null> {
   const s = await ladeSicht(akteur);
-  if (wohnobjektId === null) return s.bereich ? s.bereich.eigentuemerIds : null;
-  const beteiligte = [...(await beteiligteAmObjekt(db, wohnobjektId))];
+  if (ort === null) return s.bereich ? s.bereich.eigentuemerIds : null;
+  const beteiligte = ort.wohnungId ? (await eigentumDerEinheit(db, ort.wohnungId)).anteile.map((a) => a.eigentuemerId) : [...(await beteiligteAmObjekt(db, ort.wohnobjektId))];
   return s.bereich ? beteiligte.filter((id) => s.sichtbareEigentuemer.has(id)) : beteiligte;
 }
 
@@ -101,9 +107,9 @@ export interface Wegwahl {
   einrichten: string | null;
 }
 
-export async function ladeWegwahl(akteur: Akteur, wohnobjektId: string | null): Promise<Wegwahl> {
+export async function ladeWegwahl(akteur: Akteur, ort: MailOrt | null): Promise<Wegwahl> {
   if (akteur.art !== "sitzung") return { wege: [], vorbelegtId: null, grund: "E-Mails sendet nur ein Mensch in der Web-Oberfläche.", einrichten: null };
-  const eigentuemerIds = await eigentuemerFuer(akteur, wohnobjektId);
+  const eigentuemerIds = await eigentuemerFuer(akteur, ort);
   const zeilen = (
     await db.versandweg.findMany({
       where: { ...(eigentuemerIds ? { eigentuemerId: { in: eigentuemerIds } } : {}) },
@@ -113,7 +119,7 @@ export async function ladeWegwahl(akteur: Akteur, wohnobjektId: string | null): 
   ).filter((z) => !istFremdesPostfach(akteur, z));
   const wege = zeilen.filter((z) => hindernis(z) === null).map(wegAngabe);
   if (wege.length > 0) {
-    const standard = wohnobjektId ? await db.objektVersandweg.findUnique({ where: { wohnobjektId }, select: { versandwegId: true } }) : null;
+    const standard = ort ? await db.objektVersandweg.findUnique({ where: { wohnobjektId: ort.wohnobjektId }, select: { versandwegId: true } }) : null;
     const vorbelegt = wege.find((w) => w.id === standard?.versandwegId) ?? (wege.length === 1 ? wege[0] : null);
     return { wege, vorbelegtId: vorbelegt?.id ?? null, grund: null, einrichten: null };
   }
@@ -121,25 +127,27 @@ export async function ladeWegwahl(akteur: Akteur, wohnobjektId: string | null): 
   for (const id of eigentuemerIds ?? []) if (!einrichten && (await darfFuerEigentuemer(akteur, id))) einrichten = `/eigentuemer/${id}#versandwege`;
   if (!eigentuemerIds) einrichten = darfVerwalten(akteur) ? "/eigentuemer" : null;
   if (eigentuemerIds?.length === 0) {
-    const grund = wohnobjektId ? "Dem Objekt ist kein Eigentümer zugeordnet, dessen Versandwege Sie nutzen können. Versandwege gehören zu einem Eigentümer." : "Es gibt keinen Versandweg, den Sie nutzen können.";
+    const grund = ort ? "Hier ist kein Eigentümer zugeordnet, dessen Versandwege Sie nutzen können. Versandwege gehören zu einem Eigentümer." : "Es gibt keinen Versandweg, den Sie nutzen können.";
     return { wege, vorbelegtId: null, grund, einrichten: null };
   }
   const gestoert = zeilen.map((z) => `„${z.bezeichnung}“: ${hindernis(z)}`);
   const wo = einrichten ? "Anlegen lässt er sich auf der Seite des Eigentümers unter „Versandwege“." : "Anlegen können ihn Administratoren und Personen, deren Zugang mit dem Eigentümer verknüpft ist.";
-  return { wege, vorbelegtId: null, grund: `${wohnobjektId ? "Für die Eigentümer dieses Objekts gibt es keinen Versandweg, den Sie nutzen können" : "Es gibt keinen Versandweg, den Sie nutzen können"}${gestoert.length > 0 ? ` (${gestoert.join("; ")})` : ""}. ${wo}`, einrichten };
+  return { wege, vorbelegtId: null, grund: `${ort ? `Für die Eigentümer ${ort.wohnungId ? "dieser Einheit" : "dieses Objekts"} gibt es keinen Versandweg, den Sie nutzen können` : "Es gibt keinen Versandweg, den Sie nutzen können"}${gestoert.length > 0 ? ` (${gestoert.join("; ")})` : ""}. ${wo}`, einrichten };
 }
 
-/** Wohnobjekt einer ausgehenden E-Mail aus ihrem Bezug; null = nicht zugeordnete E-Mail (oder Bezug gelöscht). */
-export async function objektDerMail(m: { mietverhaeltnisId: string | null; schadenId: string | null; emailId: string | null }): Promise<string | null> {
-  const W = { select: { wohnobjektId: true } } as const;
-  if (m.mietverhaeltnisId) return (await db.mietverhaeltnis.findUnique({ where: { id: m.mietverhaeltnisId }, select: { wohnung: W } }))?.wohnung.wohnobjektId ?? null;
+/** Einheit bzw. Wohnobjekt einer ausgehenden E-Mail aus ihrem Bezug; null = nicht zugeordnete E-Mail (oder Bezug gelöscht). */
+export async function ortDerMail(m: { mietverhaeltnisId: string | null; schadenId: string | null; emailId: string | null }): Promise<MailOrt | null> {
+  const W = { select: { id: true, wohnobjektId: true } } as const;
+  const ort = (wohnung: { id: string; wohnobjektId: string } | null | undefined, wohnobjektId?: string | null): MailOrt | null =>
+    wohnung ? { wohnobjektId: wohnung.wohnobjektId, wohnungId: wohnung.id } : wohnobjektId ? { wohnobjektId, wohnungId: null } : null;
+  if (m.mietverhaeltnisId) return ort((await db.mietverhaeltnis.findUnique({ where: { id: m.mietverhaeltnisId }, select: { wohnung: W } }))?.wohnung);
   if (m.schadenId) {
     const s = await db.schaden.findUnique({ where: { id: m.schadenId }, select: { wohnobjektId: true, wohnung: W } });
-    return s?.wohnobjektId ?? s?.wohnung?.wohnobjektId ?? null;
+    return ort(s?.wohnung, s?.wohnobjektId);
   }
   if (m.emailId) {
     const e = await db.email.findUnique({ where: { id: m.emailId }, select: { wohnobjektId: true, wohnung: W, mietverhaeltnis: { select: { wohnung: W } }, abrechnung: { select: { wohnung: W } } } });
-    return e ? (e.wohnobjektId ?? e.wohnung?.wohnobjektId ?? e.mietverhaeltnis?.wohnung.wohnobjektId ?? e.abrechnung?.wohnung.wohnobjektId ?? null) : null;
+    return ort(e?.wohnung ?? e?.mietverhaeltnis?.wohnung ?? e?.abrechnung?.wohnung, e?.wohnobjektId);
   }
   return null;
 }
@@ -150,7 +158,7 @@ export type Sendeweg = { angabe: WegAngabe } & ({ art: "SMTP"; smtp: SmtpZugang 
  * Nur für den Versanddienst: prüft alle Regeln noch einmal und entschlüsselt die Zugangsdaten. Nie zurückgeben oder protokollieren.
  * `test`: Testnachricht des Wegs selbst, ohne Objekt; das Recht am Eigentümer prüft der Aufrufer.
  */
-export async function ladeSendeweg(akteur: Akteur, wegId: string | null, bezug: { wohnobjektId: string | null } | { test: true }): Promise<{ ok: true; weg: Sendeweg } | { ok: false; grund: string }> {
+export async function ladeSendeweg(akteur: Akteur, wegId: string | null, bezug: { ort: MailOrt | null } | { test: true }): Promise<{ ok: true; weg: Sendeweg } | { ok: false; grund: string }> {
   const nein = (grund: string) => ({ ok: false as const, grund });
   if (akteur.art !== "sitzung") return nein("E-Mails sendet nur ein Mensch in der Web-Oberfläche.");
   if (!wegId) return nein("Bitte zuerst den Versandweg wählen.");
@@ -160,7 +168,7 @@ export async function ladeSendeweg(akteur: Akteur, wegId: string | null, bezug: 
   const grund = hindernis(z);
   if (grund) return nein(`Der Versandweg „${z.bezeichnung}“ ist nicht nutzbar: ${grund}.`);
   if (!("test" in bezug)) {
-    const erlaubt = await eigentuemerFuer(akteur, bezug.wohnobjektId);
+    const erlaubt = await eigentuemerFuer(akteur, bezug.ort);
     if (erlaubt && !erlaubt.includes(z.eigentuemer.id)) return nein(`Der Versandweg „${z.bezeichnung}“ gehört zu keinem Eigentümer, der hier in Frage kommt. Bitte einen anderen wählen.`);
   }
   const angabe = wegAngabe(z);
