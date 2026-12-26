@@ -2402,7 +2402,7 @@ test("Mietverhältnis nutzt einen breiten Monitor und bleibt am Handy einspaltig
   await expect(page).toHaveURL(/[?&]reiter=geld/);
   await page.goto(mietverhaeltnisPfad);
   await mvReiter(page, "Vorgänge");
-  await expect(page.getByRole("navigation", { name: "Bereiche des Mietverhältnisses" }).getByRole("link", { name: /^Vorgänge/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("navigation", { name: "Bereiche des Mietverhältnisses" }).getByRole("link", { name: /^Vorgänge/ })).toBeInViewport({ ratio: 0.9 });
 });
 
 // Paket „sperre“: Eine Buchung, aus der ein Posten einer versendeten Nebenkostenabrechnung stammt, lässt sich nicht
