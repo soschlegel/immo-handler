@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (neuvermietung)
+## 0.2.96 – 26.12.2026
 
 ### Neu
 
