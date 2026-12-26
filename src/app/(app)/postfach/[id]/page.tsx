@@ -1,3 +1,4 @@
+import { SICHTBAR } from "@/lib/kurzliste";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, FileImage, FileText, Paperclip } from "lucide-react";
 import type { Metadata } from "next";
@@ -245,7 +246,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
         </div>
       </div>
       <div className="mt-6">
-        <MailListe mails={antworten.eintraege} ohneBezug ueberschrift={`Antworten aus der App (${antworten.gesamt})`} />
+        <MailListe grenze={SICHTBAR} mails={antworten.eintraege} ohneBezug ueberschrift={`Antworten aus der App (${antworten.gesamt})`} />
       </div>
     </>
   );

@@ -3,6 +3,7 @@
 // gehört (`bestand.ts`). Gespeichert ist nur der Bezug (AGENTS.md: gespeicherte Texte nennen keine Titel).
 // Hinweise, deren Verweis nicht mehr sichtbar ist, fehlen (der nächste Abgleich zieht sie zurück).
 
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { formatiereDatum } from "@/lib/datum";
 import { ZIEL_LISTE } from "@/lib/erinnerungen/anlaesse";
 import { euroText } from "@/lib/geld";
@@ -138,7 +139,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
           t = {
             titel: x.titel,
             text: verbinde(`fällig am ${datum}`, ortText(x)),
-            ziel: x.wohnungId ? einheitAbschnittHref(x.wohnungId, "aufgaben") : `/wohnobjekte/${x.wohnobjektId}`,
+            ziel: x.wohnungId ? einheitAbschnittHref(x.wohnungId, "aufgaben") : objektAbschnittHref(x.wohnobjektId!, "aufgaben"),
           };
         break;
       }

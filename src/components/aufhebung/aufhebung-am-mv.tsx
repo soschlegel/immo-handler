@@ -1,5 +1,6 @@
 // Aufhebungsverträge in der Karte „Kündigung und Auszug“ (Paket „kuendigung“): Liste mit Zustand und „erstellen“.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { legeAufhebungsvertragAnAktion } from "@/app/(app)/aufhebungsvertraege/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -40,7 +41,7 @@ export function AufhebungAmMv({ mietverhaeltnisId, eintraege, schreiben }: { mie
       {sichtbar.length === 0 ? (
         <p className="text-gedaempft">Keiner erstellt.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-rand">
+        <KurzListe listenKlasse="flex flex-col divide-y divide-rand" knopfKlasse="pt-2">
           {sichtbar.map((e) => {
             const titel = `Aufhebungsvertrag${e.ende ? ` zum ${formatiereDatum(e.ende)}` : ""}`;
             return (
@@ -55,7 +56,7 @@ export function AufhebungAmMv({ mietverhaeltnisId, eintraege, schreiben }: { mie
               </li>
             );
           })}
-        </ul>
+        </KurzListe>
       )}
     </section>
   );

@@ -2,7 +2,8 @@ import { Inbox, Paperclip } from "lucide-react";
 import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "./anzeige";
 
@@ -27,6 +28,7 @@ export function EmailListe({
   leerText = "Hier erscheinen E-Mails, sobald ein Administrator Gmail verbunden hat und Mails hinterlegter Adressen abgerufen wurden.",
   ueberschrift,
   aktionen,
+  grenze,
 }: {
   emails: EmailZeile[];
   /** Ort-Spalte weglassen (z. B. am Mietverhältnis) */
@@ -34,6 +36,8 @@ export function EmailListe({
   leerText?: ReactNode;
   ueberschrift?: string;
   aktionen?: ReactNode;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   return (
     <section aria-label={ueberschrift ?? "E-Mails"} className="@container min-w-0">
@@ -46,8 +50,11 @@ export function EmailListe({
       {emails.length === 0 ? (
         <LeererZustand icon={Inbox} titel="Keine E-Mails" text={leerText} className="py-10" />
       ) : (
-        <Tabelle className="table-fixed">
-          <TabellenKopf>
+        <KurzTabelle
+          grenze={grenze}
+          karten={false}
+          className="table-fixed"
+          kopf={
             <tr>
               <KopfZelle className="hidden w-44 @2xl:table-cell">Datum</KopfZelle>
               <KopfZelle className="hidden w-48 @4xl:table-cell @7xl:w-80">Absender</KopfZelle>
@@ -57,9 +64,8 @@ export function EmailListe({
                 <span className="sr-only">Anhänge</span>
               </KopfZelle>
             </tr>
-          </TabellenKopf>
-          <TabellenRumpf>
-            {emails.map((e) => {
+          }
+          zeilen={emails.map((e) => {
               const ort = emailZuordnung(e);
               return (
                 <Zeile key={e.id}>
@@ -98,8 +104,7 @@ export function EmailListe({
                 </Zeile>
               );
             })}
-          </TabellenRumpf>
-        </Tabelle>
+        />
       )}
     </section>
   );

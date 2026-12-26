@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
@@ -39,11 +40,12 @@ function eingang(l: LinkZeile): string {
 }
 
 /** Einladungslinks als Tabelle bzw. Karten; ohne `mitOrt` an der Einheit selbst. */
-export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: LinkZeile[]; jetzt: Date; mitOrt?: boolean; leerText: string }) {
+export function LinkListe({ links, jetzt, mitOrt = false, leerText, grenze }: { links: LinkZeile[]; jetzt: Date; mitOrt?: boolean; leerText: string; grenze?: number }) {
   if (links.length === 0) return <LeererZustand kompakt icon={Link2} titel={leerText} />;
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Für</KopfZelle>
           {mitOrt && <KopfZelle className={spalte("einladungslinks", "ort")}>Neuvermietung</KopfZelle>}
@@ -55,9 +57,8 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
             <span className="sr-only">Aktionen</span>
           </KopfZelle>
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {links.map((l) => {
+      }
+      zeilen={links.map((l) => {
           const ort = `${l.wohnung.wohnobjekt.name} · ${l.wohnung.bezeichnung}`;
           const seit = l.neuvermietung && (l.neuvermietung.abgeschlossenAm ? `abgeschlossen am ${formatiereDatum(l.neuvermietung.abgeschlossenAm)}` : `seit ${formatiereDatum(l.neuvermietung.begonnenAm)}`);
           const geoeffnet = l.zuletztGeoeffnetAm ? zeit(l.zuletztGeoeffnetAm) : "noch nie";
@@ -102,7 +103,6 @@ export function LinkListe({ links, jetzt, mitOrt = false, leerText }: { links: L
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

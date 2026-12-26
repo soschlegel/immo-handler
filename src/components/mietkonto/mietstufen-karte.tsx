@@ -1,6 +1,7 @@
 // Karte „Miete“ am Mietverhältnis (Paket „mietkonto“): Verlauf der Mietstufen, neueste zuerst, mit „Miete ändern ab …“,
 // Korrigieren und Löschen (außer der ersten Stufe). Server-Komponente; an Dialoge gehen nur einfache Werte.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { aendereMietstufeAktion, legeMietstufeAnAktion, loescheMietstufeAktion } from "@/app/(app)/mietverhaeltnisse/mietkonto-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
@@ -69,7 +70,7 @@ export function MietstufenKarte({
           )
         }
       />
-      <ul className="divide-y divide-rand">
+      <KurzListe>
         {neueste.map((stufe) => {
           const erste = stufe.gueltigAb.getTime() === beginn.getTime();
           return (
@@ -125,7 +126,7 @@ export function MietstufenKarte({
             </li>
           );
         })}
-      </ul>
+      </KurzListe>
     </Karte>
   );
 }

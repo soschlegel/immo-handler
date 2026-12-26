@@ -17,7 +17,7 @@ export const Finanzen: HilfeAbschnitt = {
         <strong>Grundsteuer</strong>. Die Liste der Buchungen startet im laufenden Jahr; „alle Jahre“ wählen Sie im
         Filter. Jede Buchung und jedes Darlehen gehört entweder zu einer Einheit oder zum Wohnobjekt selbst – etwa die
         Gebäudeversicherung, die nicht einer Einheit zugeordnet ist. Dieselben Angaben finden Sie im Reiter{" "}
-        <strong>Geld</strong> einer Einheit und auf der Seite des Wohnobjekts.
+        <strong>Geld</strong> einer Einheit bzw. des Wohnobjekts.
       </p>
       <p>
         Eine Buchung hat Art, Kategorie, Betrag (immer positiv), Datum und optional eine Beschreibung, das Mietverhältnis

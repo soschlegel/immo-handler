@@ -70,7 +70,7 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
       />
-      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="unterlagen" kandidat={istKandidat(objekt.status)} />
+      <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="unterlagen" status={objekt.status} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Karte className="self-start">
           <KarteKopf

@@ -1,3 +1,4 @@
+import { SICHTBAR } from "@/lib/kurzliste";
 import { legeSchadenAnAktion } from "@/app/(app)/schaeden/aktionen";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
@@ -49,7 +50,7 @@ export async function SchaedenAmOrt({ akteur, ort, mietverhaeltnisId, ueberschri
           )}
         </div>
       </div>
-      <SchaedenListe schaeden={offen.eintraege} mitOrt={ort.art === "wohnobjekt"} leerText="Keine offenen Schäden." />
+      <SchaedenListe grenze={SICHTBAR} schaeden={offen.eintraege} mitOrt={ort.art === "wohnobjekt"} leerText="Keine offenen Schäden." />
     </section>
   );
 }

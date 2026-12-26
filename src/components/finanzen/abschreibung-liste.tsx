@@ -8,7 +8,8 @@ import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { cn } from "@/lib/cn";
@@ -110,6 +111,7 @@ export function AbschreibungListe({
   loeschen,
   satzHinweis,
   belege,
+  grenze,
 }: {
   eintraege: AbschreibungZeile[];
   jahr: number;
@@ -117,13 +119,16 @@ export function AbschreibungListe({
   loeschen: boolean;
   satzHinweis: string;
   belege: BelegWahl;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   if (eintraege.length === 0) {
     return <LeererZustand kompakt icon={Building2} titel="Keine Abschreibung erfasst." />;
   }
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Reihe</KopfZelle>
           <KopfZelle className={spalte("abschreibungen", "grundlage")}>Grundlage</KopfZelle>
@@ -134,9 +139,8 @@ export function AbschreibungListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {eintraege.map((a) => {
+      }
+      zeilen={eintraege.map((a) => {
           const imJahr = afaImJahr(a, jahr);
           return (
             <Zeile key={a.id}>
@@ -191,7 +195,6 @@ export function AbschreibungListe({
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

@@ -1,3 +1,4 @@
+import { KurzListe } from "@/components/ui/kurz-liste";
 import type { ReactNode } from "react";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -53,7 +54,7 @@ export function Zeitstrahl({
   ];
   const eintraege = zeitstrahl(alle, heute);
   return (
-    <ol className="relative flex flex-col gap-3 border-l border-rand pl-5">
+    <KurzListe als="ol" className="relative border-l border-rand pl-5" listenKlasse="flex flex-col gap-3" knopfKlasse="mt-3">
       {eintraege.map((e) => {
         if (e.art === "leerstand") {
           const text = e.bis
@@ -131,6 +132,6 @@ export function Zeitstrahl({
           </li>
         );
       })}
-    </ol>
+    </KurzListe>
   );
 }

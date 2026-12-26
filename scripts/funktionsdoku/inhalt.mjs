@@ -105,7 +105,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
       "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben und Verträge.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
-      "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; beim Ablegen schlägt die App einen lesbaren Titel vor.",
+      "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; lange Listen zeigen die neuesten Einträge und klappen den Rest auf. Beim Ablegen schlägt die App einen lesbaren Titel vor.",
     ]);
     s.bild("suche", 430);
   });

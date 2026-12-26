@@ -1,5 +1,6 @@
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -21,10 +22,11 @@ export interface AbrechnungsZeile {
 }
 
 /** Abrechnungen als Tabelle; `mitWohnung` zeigt Wohnobjekt und Wohnung (in Listen über alle Wohnungen). */
-export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrechnungen: AbrechnungsZeile[]; mitWohnung?: boolean }) {
+export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false, grenze }: { abrechnungen: AbrechnungsZeile[]; mitWohnung?: boolean; grenze?: number }) {
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Abrechnung</KopfZelle>
           {mitWohnung && <KopfZelle className="hidden @2xl:table-cell">Einheit</KopfZelle>}
@@ -39,9 +41,8 @@ export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrec
           </KopfZelle>
           <KopfZelle rechts>Ergebnis</KopfZelle>
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {abrechnungen.map((a) => {
+      }
+      zeilen={abrechnungen.map((a) => {
           const status = STATUS[a.status];
           const mieter = a.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
           return (
@@ -82,7 +83,6 @@ export function AbrechnungsTabelle({ abrechnungen, mitWohnung = false }: { abrec
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

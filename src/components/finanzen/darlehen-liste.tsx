@@ -5,7 +5,8 @@ import { formularName } from "@/lib/formular/adresse";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { OrtName } from "@/components/ui/ort-name";
 import { Klapptext } from "@/components/ui/klapptext";
-import { AKTIONS_ZELLE, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { formatiereDatum } from "@/lib/datum";
 import { zinsbindungAbgelaufen, zinsbindungEndetBald } from "@/lib/finanzen";
@@ -49,12 +50,15 @@ export function DarlehenListe({
   schreiben,
   loeschen,
   mitOrt = false,
+  grenze,
 }: {
   darlehen: DarlehenZeile[];
   heute: Date;
   schreiben: boolean;
   loeschen: boolean;
   mitOrt?: boolean;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   if (darlehen.length === 0) {
     return (
@@ -62,8 +66,9 @@ export function DarlehenListe({
     );
   }
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Darlehen</KopfZelle>
           {mitOrt && <KopfZelle className={spalte("darlehen", "ort")}>Ort</KopfZelle>}
@@ -85,9 +90,8 @@ export function DarlehenListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {darlehen.map((d) => {
+      }
+      zeilen={darlehen.map((d) => {
           const name = `Darlehen ${d.bank}${d.darlehensnummer ? ` ${d.darlehensnummer}` : ""}`;
           const details = [
             formatiereEuro(d.betragCent),
@@ -172,7 +176,6 @@ export function DarlehenListe({
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

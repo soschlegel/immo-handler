@@ -5,7 +5,8 @@ import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Klapptext } from "@/components/ui/klapptext";
 import { Meldung } from "@/components/ui/meldung";
-import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { OrtName } from "@/components/ui/ort-name";
 import { cn } from "@/lib/cn";
@@ -36,12 +37,15 @@ export function GrundsteuerListe({
   loeschen,
   mitWohnung = false,
   sperren = {},
+  grenze,
 }: {
   eintraege: GrundsteuerZeile[];
   schreiben: boolean;
   loeschen: boolean;
   mitWohnung?: boolean;
   sperren?: Record<string, { meldung: string; href: string | null }>;
+  /** nur so viele Zeilen offen, der Rest klappt auf (Detailseiten) */
+  grenze?: number;
 }) {
   if (eintraege.length === 0) {
     return (
@@ -49,8 +53,9 @@ export function GrundsteuerListe({
     );
   }
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle className="w-20">Jahr</KopfZelle>
           {mitWohnung && <KopfZelle>Einheit</KopfZelle>}
@@ -62,9 +67,8 @@ export function GrundsteuerListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {eintraege.map((g) => {
+      }
+      zeilen={eintraege.map((g) => {
           const name = `Grundsteuer ${g.jahr} ${g.wohnung.bezeichnung}`;
           const sperre = sperren[g.id];
           const unten = (g.aktenzeichen || g.notiz) && (
@@ -146,7 +150,6 @@ export function GrundsteuerListe({
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

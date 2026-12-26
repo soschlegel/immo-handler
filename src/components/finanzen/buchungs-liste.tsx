@@ -5,14 +5,13 @@ import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { OrtName } from "@/components/ui/ort-name";
 import { Klapptext } from "@/components/ui/klapptext";
-import { KlappTabelle } from "@/components/ui/klapp-tabelle";
-import { AKTIONS_ZELLE, KARTE_OFFEN, KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, WEITERE_ZEILEN, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { AKTIONS_ZELLE, KARTE_OFFEN, KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
-import { kuerze } from "@/lib/kurzliste";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
 import { BuchungDialog } from "./buchung-dialog";
@@ -120,7 +119,7 @@ function SteuerAbzeichen({ b }: { b: BuchungsZeile }) {
  * `sperren` (Paket „sperre“, gebündelt je Seite über `buchungsSperrenFuer`): statt „Löschen“ ein Schloss mit Grund, im
  * Bearbeiten-Dialog sind die gesperrten Felder ausgegraut. `hinweise` (Paket „sperre2“, `herkunftHinweiseFuer`): Satz für
  * die Rückfrage beim Löschen, welche Posten ihre Herkunft verlieren. `grenze` (Paket „breitbild2“): nur die ersten Zeilen
- * offen, der Rest klappt auf; `id` macht den eingeklappten Teil auf der Seite eindeutig.
+ * offen, der Rest klappt auf.
  */
 export function BuchungsListe({
   buchungen,
@@ -131,7 +130,6 @@ export function BuchungsListe({
   hinweise = {},
   mitOrt = false,
   grenze,
-  id = "buchungen",
 }: {
   buchungen: BuchungsZeile[];
   optionen: BuchungsOptionen | null;
@@ -141,7 +139,6 @@ export function BuchungsListe({
   hinweise?: Record<string, string>;
   mitOrt?: boolean;
   grenze?: number;
-  id?: string;
 }) {
   if (buchungen.length === 0) {
     return (
@@ -149,8 +146,6 @@ export function BuchungsListe({
     );
   }
   const mitMieter = buchungen.some((b) => b.mietverhaeltnis);
-  const { sichtbar, weitere } = kuerze(buchungen.length, grenze);
-  const rumpfId = `${id}-weitere`;
   const zeilen = buchungen.map((b) => {
     const ort = b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`;
     const titel = `${KATEGORIE_BEZEICHNUNG[b.kategorie]} vom ${formatiereDatum(b.datum)}`;
@@ -267,9 +262,11 @@ export function BuchungsListe({
       </Zeile>
     );
   });
-  const tabelle = (
-    <Tabelle karten>
-      <TabellenKopf>
+  return (
+    <KurzTabelle
+      grenze={grenze}
+      zeilen={zeilen}
+      kopf={
         <tr>
           <KopfZelle className={cn(spalte("buchungen", "datum"), "w-28")}>Datum</KopfZelle>
           <KopfZelle>Buchung</KopfZelle>
@@ -285,21 +282,7 @@ export function BuchungsListe({
             </KopfZelle>
           )}
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {zeilen.slice(0, sichtbar)}
-      </TabellenRumpf>
-      {weitere > 0 && (
-        <TabellenRumpf id={rumpfId} className={WEITERE_ZEILEN}>
-          {zeilen.slice(sichtbar)}
-        </TabellenRumpf>
-      )}
-    </Tabelle>
-  );
-  if (weitere === 0) return tabelle;
-  return (
-    <KlappTabelle rumpfId={rumpfId} weitere={weitere}>
-      {tabelle}
-    </KlappTabelle>
+      }
+    />
   );
 }

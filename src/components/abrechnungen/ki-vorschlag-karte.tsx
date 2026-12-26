@@ -1,3 +1,4 @@
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { Sparkles } from "lucide-react";
 import { sendeAnKiAktion } from "@/app/(app)/dokumente/aktionen";
 import { KI_STATUS } from "@/components/dokumente/felder";
@@ -117,7 +118,7 @@ export function KiVorschlagKarte({
           <VorschlagBlock key={e.dokumentId} e={e} versteckt={versteckt} schreiben={schreiben} gesperrt={gesperrt} />
         ))}
         {offeneDokumente.length > 0 && (
-          <ul className="divide-y divide-rand rounded-lg border border-rand">
+          <KurzListe className="rounded-lg border border-rand">
             {offeneDokumente.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
@@ -139,7 +140,7 @@ export function KiVorschlagKarte({
                 )}
               </li>
             ))}
-          </ul>
+          </KurzListe>
         )}
         {vorschlaege.length === 0 && offeneDokumente.length === 0 && (
           <p className="text-gedaempft">Zuerst die Abrechnung als Dokument hochladen.</p>

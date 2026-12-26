@@ -1,3 +1,4 @@
+import { SICHTBAR } from "@/lib/kurzliste";
 import { BeginnenDialog } from "@/components/neuvermietung/beginnen-dialog";
 import { NeuvermietungenListe } from "@/components/neuvermietung/neuvermietungen-liste";
 import { FormularLink } from "@/components/formular/formular-link";
@@ -41,7 +42,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
       {offen && liste ? (
         <div className="flex flex-col gap-4">
           <NeuvermietungenListe neuvermietungen={[offen]} leerText="" />
-          {liste.gesamt > 0 && <InteressentenListe interessenten={liste.eintraege} heute={heuteBerechnen()} leerText="" />}
+          {liste.gesamt > 0 && <InteressentenListe grenze={SICHTBAR} interessenten={liste.eintraege} heute={heuteBerechnen()} leerText="" />}
           {liste.gesamt > liste.eintraege.length && (
             <Verweis href={`/neuvermietungen/${offen.id}`} className="text-sm">{`Alle ${liste.gesamt} Interessenten`}</Verweis>
           )}

@@ -1,3 +1,5 @@
+import { KurzListe } from "@/components/ui/kurz-liste";
+import { SICHTBAR, SICHTBAR_HAUPTLISTE } from "@/lib/kurzliste";
 import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -78,7 +80,7 @@ function TermineKarte({ interessenten, heute }: { interessenten: InteressentZeil
       {termine.length === 0 ? (
         <LeererZustand kompakt icon={CalendarClock} titel="Noch kein Termin" text="Einen Termin tragen Sie am Interessenten unter „Stand und Notiz“ ein." />
       ) : (
-        <ol className="divide-y divide-rand">
+        <KurzListe als="ol">
           {termine.map((i) => (
             <li key={i.id} data-linkzeile className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3 text-sm">
               <span className="min-w-0">
@@ -88,7 +90,7 @@ function TermineKarte({ interessenten, heute }: { interessenten: InteressentZeil
               {i.stand !== "BESICHTIGUNG_GEPLANT" ? <span className="text-xs text-gedaempft">{STAND_TEXT[i.stand]}</span> : i.besichtigungAm! < heute && <Abzeichen ton="warnung">Stand eintragen</Abzeichen>}
             </li>
           ))}
-        </ol>
+        </KurzListe>
       )}
     </Karte>
   );
@@ -241,7 +243,7 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
                 />
               )}
             </div>
-            <InteressentenListe interessenten={interessenten.eintraege} heute={heute} leerText={n.offen ? "Noch keine Interessenten." : "Keine Interessenten mehr gespeichert."} />
+            <InteressentenListe grenze={SICHTBAR_HAUPTLISTE} interessenten={interessenten.eintraege} heute={heute} leerText={n.offen ? "Noch keine Interessenten." : "Keine Interessenten mehr gespeichert."} />
             {interessenten.gesamt > interessenten.eintraege.length && <Verweis href={`/interessenten/alle?ort=wohnung:${n.wohnungId}&stand=alle`} className="mt-2 text-sm">{`Alle ${interessenten.gesamt}`}</Verweis>}
           </section>
           <div className="raster-karte items-start">
@@ -259,7 +261,7 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
                 <h2 id="nv-links" className="text-base font-semibold tracking-tight">Offene Links an Interessenten ({links.gesamt})</h2>
                 {links.gesamt > links.eintraege.length && <Verweis href={`/interessenten/links?neuvermietung=${id}`} className="text-sm">Alle anzeigen</Verweis>}
               </div>
-              <LinkListe links={links.eintraege} jetzt={new Date()} leerText="Keine offenen Links." />
+              <LinkListe grenze={SICHTBAR} links={links.eintraege} jetzt={new Date()} leerText="Keine offenen Links." />
             </section>
           )}
         </div>

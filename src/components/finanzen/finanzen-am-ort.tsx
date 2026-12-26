@@ -4,7 +4,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { heute as heuteBerechnen } from "@/lib/datum";
-import { SICHTBARE_BUCHUNGEN } from "@/lib/kurzliste";
+import { SICHTBAR, SICHTBARE_BUCHUNGEN } from "@/lib/kurzliste";
 import type { Akteur } from "@/server/access/regeln";
 import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { listeBuchungen } from "@/server/dienste/buchungen";
@@ -28,8 +28,8 @@ import { WirtschaftsgutListe } from "./wirtschaftsgut-liste";
 /** Höchstzahl der Buchungen am Ort; mehr über /finanzen. */
 const PRO_SEITE = 50;
 
-/** Einträge des Abschnitts; eigene Funktion, damit eine Seite sie vorab laden und ihre Aufteilung danach wählen kann. */
-export async function ladeFinanzenAmOrt(akteur: Akteur, ort: FinanzOrt) {
+/** Einträge des Abschnitts. */
+async function ladeFinanzenAmOrt(akteur: Akteur, ort: FinanzOrt) {
   const [darlehen, grundsteuer, buchungen, abschreibungen] = await Promise.all([
     listeDarlehen(akteur, { ort }),
     ort.art === "wohnung" ? listeGrundsteuer(akteur, { wohnungId: ort.id }) : Promise.resolve([]),
@@ -50,7 +50,6 @@ export async function FinanzenAmOrt({
   nurWennVorhanden = false,
   rechte: rechteVorab,
   rechnerHref,
-  daten,
 }: {
   akteur: Akteur;
   ort: FinanzOrt;
@@ -62,8 +61,6 @@ export async function FinanzenAmOrt({
   rechnerHref?: string;
   /** Rechte am Ort, wenn die Seite sie schon kennt (spart die Abfrage). */
   rechte?: OrtRechte;
-  /** Schon geladene Einträge (`ladeFinanzenAmOrt`) */
-  daten?: Awaited<ReturnType<typeof ladeFinanzenAmOrt>>;
 }) {
   const heute = heuteBerechnen();
   // Eingeschränkte Sicht (Paket „zugang“): Knöpfe nach dem Recht an diesem Ort.
@@ -74,7 +71,7 @@ export async function FinanzenAmOrt({
   // Paket „ansicht“: Abschreibung zählt nur für die Vermietung
   const mitAfa = sichtbarFuer(akteur)("steuerVermietung");
   const [{ darlehen, grundsteuer, buchungen, abschreibungen }, auswahl, afaVorgabe, ohneAfa] = await Promise.all([
-    daten ?? ladeFinanzenAmOrt(akteur, ort),
+    ladeFinanzenAmOrt(akteur, ort),
     finanzAuswahl(akteur, ort),
     abschreibungVorgabe(akteur, ort),
     // Paket „hinweise“
@@ -168,7 +165,7 @@ export async function FinanzenAmOrt({
             {darlehenAnlegen}
           </div>
         </div>
-        <DarlehenListe darlehen={darlehen} heute={heute} schreiben={schreiben} loeschen={loeschen} />
+        <DarlehenListe grenze={SICHTBAR} darlehen={darlehen} heute={heute} schreiben={schreiben} loeschen={loeschen} />
       </section>
       {istWohnung && (
         <section aria-labelledby={`grundsteuer-${ort.id}`} className="min-w-0">
@@ -191,7 +188,7 @@ export async function FinanzenAmOrt({
               />
             )}
           </div>
-          <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} sperren={grundsteuerSperren} />
+          <GrundsteuerListe grenze={SICHTBAR} eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} sperren={grundsteuerSperren} />
         </section>
       )}
       {/* Paket „steuer“: Abschreibung (Stammdaten; den Jahresbetrag rechnet die App) */}
@@ -202,7 +199,7 @@ export async function FinanzenAmOrt({
           </h3>
           {afaAnlegen}
         </div>
-        <AbschreibungListe eintraege={gebaeude} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} satzHinweis={afaVorgabe.satzText} belege={belegOptionen} />
+        <AbschreibungListe grenze={SICHTBAR} eintraege={gebaeude} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} satzHinweis={afaVorgabe.satzText} belege={belegOptionen} />
         {istWohnung && ohneAfa.version !== null && gebaeude.length === 0 && (
           <OhneAbschreibungAbschnitt
             wohnungId={ort.id}
@@ -220,7 +217,7 @@ export async function FinanzenAmOrt({
           </h3>
           {gutAnlegen}
         </div>
-        <WirtschaftsgutListe eintraege={bewegliche} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} belege={belegOptionen} />
+        <WirtschaftsgutListe grenze={SICHTBAR} eintraege={bewegliche} jahr={heute.getUTCFullYear()} schreiben={schreiben} loeschen={loeschen} belege={belegOptionen} />
       </section>}
       </div>
       <section aria-labelledby={`buchungen-${ort.id}`} className="min-w-0">
@@ -234,7 +231,7 @@ export async function FinanzenAmOrt({
           </div>
         </div>
         {buchungen.gesamt > 0 && <SummenLeiste summen={buchungen.summen} className="mb-3" />}
-        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} grenze={SICHTBARE_BUCHUNGEN} id={`buchungen-${ort.id}`} />
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} grenze={SICHTBARE_BUCHUNGEN} />
       </section>
     </div>
   );

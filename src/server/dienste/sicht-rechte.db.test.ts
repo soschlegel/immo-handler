@@ -3,6 +3,7 @@
 // AuditLog-Eintrag und ohne Änderung; Listen, Summen, Auswahl und Suche enthalten nichts Fremdes (Ids und Marke).
 // Ein Test ohne Datenbank verlangt, dass jede exportierte Dienstfunktion hier aufgerufen wird oder begründet fehlt.
 
+import * as objektReiter from "./objekt-reiter";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -198,6 +199,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["listeSzenarien (fremdes Objekt)", (a) => szenarien.listeSzenarien(a, { wohnobjektId: f.o2.id })],
     // Paket „schnell“
     ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, f.o2.id)],
+    ["zaehleObjektReiter", (a) => objektReiter.zaehleObjektReiter(a, f.o2.id)],
     ["holeSzenario", (a) => szenarien.holeSzenario(a, f.sz.id)],
     ["legeSzenarioAn", (a) => szenarien.legeSzenarioAn(a, { wohnobjektId: f.o2.id, name: "X" })],
     ["aendereSzenario", (a) => szenarien.aendereSzenario(a, f.sz.id, 1, { name: "X" })],

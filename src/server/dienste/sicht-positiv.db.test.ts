@@ -2,6 +2,7 @@
 // bearbeiten, Entzug bei der nächsten Anfrage, Keys erben die Einschränkung, neue Wohnobjekte gehören ihrem
 // Eigentümer, keine Übernahme fremder Mieter-Konten. ADMIN und uneingeschränkte Personen sehen weiter alles.
 
+import { zaehleObjektReiter } from "./objekt-reiter";
 import { describe, expect, it } from "vitest";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
@@ -80,6 +81,8 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     expect(o.wohnungen.map((w) => w.bezeichnung)).toEqual(["Eigene Einheit"]);
     expect(o.kontakte.map((k) => k.name)).toEqual(["Hausmeister Misch"]);
     expect(o.hausverwaltung?.name).toBe("HV Misch");
+    // Paket „objektseite“: an den Reitern nur die eigene Einheit, keine Zahlen fremder Einträge
+    expect(await zaehleObjektReiter(a, b.eigen.o3.id)).toEqual({ einheiten: 1, dokumente: 0, offeneVorgaenge: 0 });
     expect(await fehlerVon(wohnobjekte.aendereWohnobjekt(a, b.eigen.o3.id, 1, { name: "X", strasse: "X", plz: "12345", ort: "X" }))).toBeInstanceOf(VerbotenFehler);
     expect(await fehlerVon(buchungen.holeBuchung(a, b.fremd.buO3.id))).toBeInstanceOf(NichtGefundenFehler);
     // eigene Einheit in der Hülle ist voll nutzbar

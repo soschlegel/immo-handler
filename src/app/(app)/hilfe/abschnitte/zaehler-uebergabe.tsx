@@ -14,9 +14,9 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
       <p>
         Im Reiter <strong>Zähler &amp; Dokumente</strong> einer Einheit legen Sie Strom-, Gas-, Wasser- und Wärmezähler sowie
         Heizkostenverteiler mit Zählernummer an; die Einheit (kWh, m³, Einheiten) ist je Art vorgegeben und änderbar.
-        Zähler fürs ganze Haus (z. B. Treppenhauslicht) stehen als <strong>Allgemeinzähler</strong> auf der Seite des
-        Wohnobjekts. Mit <strong>Stand erfassen</strong> tragen Sie Ablesungen mit Datum ein; die Liste zeigt die Stände
-        neueste zuerst mit dem Verbrauch seit dem vorherigen Stand. Ist ein Stand niedriger als der letzte frühere (etwa
+        Zähler fürs ganze Haus (z. B. Treppenhauslicht) stehen als <strong>Allgemeinzähler</strong> im Reiter{" "}
+        <strong>Einheiten</strong> des Wohnobjekts. Mit <strong>Stand erfassen</strong> tragen Sie Ablesungen mit Datum ein; die Liste zeigt die Stände
+        neueste zuerst mit dem Verbrauch seit dem vorherigen Stand; ältere klappen auf. Ist ein Stand niedriger als der letzte frühere (etwa
         nach einem Zählertausch oder Überlauf), ist das erlaubt, verlangt aber eine Notiz und wird gekennzeichnet. Einen
         Zähler mit Ständen löschen Sie nicht, sondern setzen „ausgebaut am“.
         Zu einem Stand können Sie ein <strong>Foto der Ablesung</strong> hochladen (am Handy auch mit der Kamera; JPEG, PNG

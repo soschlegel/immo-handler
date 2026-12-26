@@ -1,7 +1,8 @@
 import { UserRoundSearch } from "lucide-react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KARTE_UNTEN, KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -23,11 +24,12 @@ export function InteressentAbzeichen({ i, heute }: { i: Pick<InteressentZeile, "
   );
 }
 
-export function InteressentenListe({ interessenten, heute, mitOrt = false, leerText }: { interessenten: InteressentZeile[]; heute: Date; mitOrt?: boolean; leerText: string }) {
+export function InteressentenListe({ interessenten, heute, mitOrt = false, leerText, grenze }: { interessenten: InteressentZeile[]; heute: Date; mitOrt?: boolean; leerText: string; grenze?: number }) {
   if (interessenten.length === 0) return <LeererZustand kompakt icon={UserRoundSearch} titel={leerText} />;
   return (
-    <Tabelle karten>
-      <TabellenKopf>
+    <KurzTabelle
+      grenze={grenze}
+      kopf={
         <tr>
           <KopfZelle>Interessent</KopfZelle>
           {mitOrt && <KopfZelle className={spalte("interessenten", "ort")}>Einheit</KopfZelle>}
@@ -36,9 +38,8 @@ export function InteressentenListe({ interessenten, heute, mitOrt = false, leerT
           <KopfZelle className={spalte("interessenten", "seit")}>Seit</KopfZelle>
           <KopfZelle>Stand</KopfZelle>
         </tr>
-      </TabellenKopf>
-      <TabellenRumpf>
-        {interessenten.map((i) => {
+      }
+      zeilen={interessenten.map((i) => {
           const p = i.personen[0];
           const kontakt = [p?.telefon, p?.email].filter(Boolean).join(" · ");
           const termin = besichtigungText(i);
@@ -64,7 +65,6 @@ export function InteressentenListe({ interessenten, heute, mitOrt = false, leerT
             </Zeile>
           );
         })}
-      </TabellenRumpf>
-    </Tabelle>
+    />
   );
 }

@@ -1,3 +1,4 @@
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { Contact, MapPin, Smartphone } from "lucide-react";
 import { aendereKontaktAktion, loescheKontaktAktion, loeseKontaktAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
@@ -81,17 +82,14 @@ export function KontaktListe({
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-rand">
-          {gruppen.map((g) => (
-            <section key={g.rolle} aria-label={KONTAKT_ROLLE_BEZEICHNUNG[g.rolle]} className="px-5 py-3">
-              <h3 className="text-xs font-medium tracking-wide text-gedaempft uppercase">
-                {KONTAKT_ROLLE_BEZEICHNUNG[g.rolle]}
-              </h3>
-              <ul className="mt-1 divide-y divide-rand/60">
-                {g.kontakte.map((k) => {
-                  const name = kontaktAnzeigeName(k);
-                  return (
-                    <li key={k.id} data-linkzeile className="-mx-2 flex items-start gap-2 px-2 py-2.5 text-sm">
+        <KurzListe>
+          {gruppen.flatMap((g) =>
+            g.kontakte.map((k, i) => {
+              const name = kontaktAnzeigeName(k);
+              return (
+                <li key={k.id} className="px-5 py-2.5">
+                  {i === 0 && <h3 className="mb-0.5 text-xs font-medium tracking-wide text-gedaempft uppercase">{KONTAKT_ROLLE_BEZEICHNUNG[g.rolle]}</h3>}
+                    <div data-linkzeile className="-mx-2 flex items-start gap-2 px-2 py-1 text-sm">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium break-words">
                           <ZeilenLink href={`/kontakte/${k.id}`}>{name}</ZeilenLink>
@@ -180,13 +178,12 @@ export function KontaktListe({
                           )}
                         </div>
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
+                    </div>
+                </li>
+              );
+            }),
+          )}
+        </KurzListe>
       )}
     </Karte>
   );

@@ -22,7 +22,7 @@ describe("Leere Seiten (Paket „einstieg2“)", () => {
   it("Reihenfolge: Einheiten brauchen ein Objekt, Mietverhältnisse eine Einheit (mit Link)", () => {
     expect(leereSeite(lage("ja"), "objekt")).toMatchObject({ art: "voraussetzung", href: "/wohnobjekte", text: expect.stringContaining("Erst ein Wohnobjekt anlegen") });
     expect(leereSeite(lage("ja"), "einheit")).toMatchObject({ art: "voraussetzung", href: "/wohnobjekte" });
-    expect(leereSeite(lage("ja", { objekt: true }), "einheit")).toMatchObject({ art: "voraussetzung", href: "/wohnobjekte/o1", text: expect.stringContaining("Erst eine Einheit") });
+    expect(leereSeite(lage("ja", { objekt: true }), "einheit")).toMatchObject({ art: "voraussetzung", href: "/wohnobjekte/o1?reiter=einheiten", text: expect.stringContaining("Erst eine Einheit") });
   });
 
   it("Voraussetzung erfüllt oder keine: eigener Text der Seite", () => {

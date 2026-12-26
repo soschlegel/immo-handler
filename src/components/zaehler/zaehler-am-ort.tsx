@@ -1,3 +1,5 @@
+import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { Gauge } from "lucide-react";
 import {
   aendereZaehlerAktion,
@@ -102,7 +104,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
         )}
       </div>
       {z.staende.length > 0 && (
-        <ul className="divide-y divide-rand border-t border-rand" aria-label={`Stände ${titel}`}>
+        <KurzListe className="border-t border-rand" aria-label={`Stände ${titel}`} grenze={SICHTBAR_IN_KARTE}>
           {z.staende.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
               <span className="w-24 shrink-0 text-gedaempft tabular-nums">{formatiereDatum(s.datum)}</span>
@@ -165,7 +167,7 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
               )}
             </li>
           ))}
-        </ul>
+        </KurzListe>
       )}
     </Karte>
   );
@@ -228,11 +230,14 @@ export async function ZaehlerAmOrt({
           }
         />
       ) : (
-        <div className="spalten-liste">
+        // Karten, die einzeln wachsen (Stände aufklappen), stehen in einem Raster.
+        <KurzListe listenKlasse="raster-breit items-start" knopfKlasse="mt-3">
           {zaehler.map((z) => (
-            <ZaehlerKarte key={z.id} z={z} schreiben={schreiben} loeschen={rechte.unterangabeLoeschen} />
+            <li key={z.id}>
+              <ZaehlerKarte z={z} schreiben={schreiben} loeschen={rechte.unterangabeLoeschen} />
+            </li>
           ))}
-        </div>
+        </KurzListe>
       )}
     </section>
   );

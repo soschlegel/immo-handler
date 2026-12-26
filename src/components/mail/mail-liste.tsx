@@ -4,7 +4,8 @@ import { Paperclip, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
+import { KurzTabelle } from "@/components/ui/kurz-tabelle";
+import { KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereZeitpunkt } from "@/lib/datum";
@@ -13,7 +14,7 @@ import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import type { MailZeile } from "@/server/dienste/mail-listen";
 import { MAIL_STAND, MAIL_TON } from "./anzeige";
 
-export function MailListe({ mails, ueberschrift, leer, ohneBezug = false, aktionen }: { mails: MailZeile[]; ueberschrift: string; leer?: { titel: string; text: ReactNode }; ohneBezug?: boolean; aktionen?: ReactNode }) {
+export function MailListe({ mails, ueberschrift, leer, ohneBezug = false, aktionen, grenze }: { mails: MailZeile[]; ueberschrift: string; leer?: { titel: string; text: ReactNode }; ohneBezug?: boolean; aktionen?: ReactNode; grenze?: number }) {
   if (mails.length === 0 && !leer) return null;
   return (
     <section aria-label={ueberschrift} className="@container min-w-0">
@@ -24,8 +25,9 @@ export function MailListe({ mails, ueberschrift, leer, ohneBezug = false, aktion
       {mails.length === 0 ? (
         <LeererZustand icon={Send} titel={leer!.titel} text={leer!.text} className="py-10" />
       ) : (
-        <Tabelle karten>
-          <TabellenKopf>
+        <KurzTabelle
+          grenze={grenze}
+          kopf={
             <tr>
               <KopfZelle className={spalte("mails", "am")}>Datum</KopfZelle>
               <KopfZelle>Betreff</KopfZelle>
@@ -34,9 +36,8 @@ export function MailListe({ mails, ueberschrift, leer, ohneBezug = false, aktion
               <KopfZelle className={spalte("mails", "person")}>Von</KopfZelle>
               <KopfZelle>Stand</KopfZelle>
             </tr>
-          </TabellenKopf>
-          <TabellenRumpf>
-            {mails.map((m) => (
+          }
+          zeilen={mails.map((m) => (
               <Zeile key={m.id} data-mail={m.id}>
                 <Zelle className={cn(spalte("mails", "am"), "whitespace-nowrap text-gedaempft tabular-nums")}>{formatiereZeitpunkt(m.am)}</Zelle>
                 <Zelle className="w-full max-w-0">
@@ -62,8 +63,7 @@ export function MailListe({ mails, ueberschrift, leer, ohneBezug = false, aktion
                 </Zelle>
               </Zeile>
             ))}
-          </TabellenRumpf>
-        </Tabelle>
+        />
       )}
     </section>
   );

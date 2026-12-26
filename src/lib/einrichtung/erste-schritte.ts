@@ -1,4 +1,6 @@
 // Geführter Einstieg für den ersten Tag (Paket „einstieg“). Reine Funktion über wenige Zahlen; die Schritte führen nur
+
+import { objektReiterHref } from "@/lib/objekt-reiter";
 // zu den vorhandenen Seiten und Dialogen (kein eigenes Formular).
 //
 // Regeln:
@@ -31,7 +33,7 @@ export interface Schritt {
 
 export function ersteSchritte(e: ErsteSchritteEingabe): { schritte: Schritt[]; fertig: boolean; naechster: Schritt | null } {
   const nurSelbst = e.selbstnutzung && !e.mietverhaeltnisId;
-  const objekt = e.objektId ? `/wohnobjekte/${e.objektId}` : "/wohnobjekte";
+  const objekt = e.objektId ? objektReiterHref(e.objektId, "einheiten") : "/wohnobjekte";
   const einheit = e.wohnungId ? `/wohnungen/${e.wohnungId}?reiter=mietverhaeltnisse` : objekt;
   const mv = e.mietverhaeltnisId ? `/mietverhaeltnisse/${e.mietverhaeltnisId}#mietkonto-titel` : einheit;
   const schritte: Schritt[] = [

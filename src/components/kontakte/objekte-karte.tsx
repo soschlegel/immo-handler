@@ -1,3 +1,4 @@
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { loeseKontaktAktion, ordneKontaktZuAktion, setzeKontaktFreigabeAktion, setzeKontaktFuerAlleAktion } from "@/app/(app)/kontakte/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -72,7 +73,7 @@ export function ObjekteKarte({ k, name, auswahl, admin }: { k: KontaktAnsicht; n
         </KarteInhalt>
       )}
       {k.objekte.length > 0 && (
-        <ul className={`divide-y divide-rand ${k.allgemein || (admin && auswahl) ? "border-t border-rand" : ""}`}>
+        <KurzListe className={k.allgemein || (admin && auswahl) ? "border-t border-rand" : undefined}>
           {k.objekte.map((o) => (
             <li key={o.id} data-linkzeile className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
               <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -114,7 +115,7 @@ export function ObjekteKarte({ k, name, auswahl, admin }: { k: KontaktAnsicht; n
               )}
             </li>
           ))}
-        </ul>
+        </KurzListe>
       )}
     </Karte>
   );

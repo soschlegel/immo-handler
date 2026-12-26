@@ -2,6 +2,7 @@
 // Mietverhältnisses. Neue Dienste hier ergänzen. Dieselbe Liste prüft, dass schreibende Dienste Betrachter und
 // READ-Keys ablehnen; ein Test ohne Datenbank prüft, dass jede exportierte Dienstfunktion hier vorkommt.
 
+import * as objektReiter from "./objekt-reiter";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -835,6 +836,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["aendereZaehlerstandMitFoto", (a) => zaehlerstandFoto.aendereZaehlerstandMitFoto(a, zs.id, 1, { datum: "2024-01-01", stand: "1" }, bild)],
       // Paket „schnell“
       ["kaufInhaltAmObjekt", (a) => kaufReiter.kaufInhaltAmObjekt(a, kid)],
+      ["zaehleObjektReiter", (a) => objektReiter.zaehleObjektReiter(a, kid)],
       ["listeUnterlagenlisten", (a) => unterlagen.listeUnterlagenlisten(a)],
       ["setzeUnterlage", (a) => unterlagen.setzeUnterlage(a, kid, 0, { schluessel: "grundbuch", status: "LIEGT_VOR" })],
       ["listeBesichtigungen", (a) => besichtigungen.listeBesichtigungen(a)],

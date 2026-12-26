@@ -4,6 +4,7 @@
 // Monat eine Karte, ab mittlerer Breite des Bereichs eine Zeile je Monat (dasselbe Markup), breit Saldo und Zahlungen
 // neben den Monaten.
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import {
   aendereMonatsAnpassungAktion,
   legeMonatsAnpassungAnAktion,
@@ -225,7 +226,7 @@ export function MietkontoBereich({
       {mv.mietkontoAnpassungen.length > 0 && (
         <div className="mt-4">
           <h3 className="text-sm font-semibold">Angepasste Monate</h3>
-          <ul className="mt-2 divide-y divide-rand rounded-xl border border-rand bg-flaeche text-sm">
+          <KurzListe className="mt-2 rounded-xl border border-rand bg-flaeche text-sm">
             {mv.mietkontoAnpassungen.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                 <span className="min-w-0">
@@ -269,7 +270,7 @@ export function MietkontoBereich({
                 )}
               </li>
             ))}
-          </ul>
+          </KurzListe>
         </div>
       )}
 

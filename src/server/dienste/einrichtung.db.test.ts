@@ -221,7 +221,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „einstieg“: Liste „Was noch fehl
     const o = await db.wohnobjekt.create({ data: { name: "Neubau", strasse: "Weg", plz: "12345", ort: "Berlin" } });
     await db.eigentumsanteil.create({ data: { eigentuemerId: F.id, wohnobjektId: o.id, anteilProzent: "100" } });
     s = await ladeErsteSchritte(neuAkteur());
-    expect(s.naechster).toMatchObject({ id: "einheit", href: `/wohnobjekte/${o.id}` });
+    expect(s.naechster).toMatchObject({ id: "einheit", href: `/wohnobjekte/${o.id}?reiter=einheiten` });
     const w = await db.wohnung.create({ data: { wohnobjektId: o.id, bezeichnung: "WE 1" } });
     await db.selbstnutzung.create({ data: { wohnungId: w.id, beginn: tag("2026-01-01") } });
     s = await ladeErsteSchritte(neuAkteur());

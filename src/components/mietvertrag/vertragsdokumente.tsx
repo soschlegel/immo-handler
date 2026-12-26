@@ -2,6 +2,7 @@
 // Mietverhältnis). Anhängen per Datei/Foto oder abgelegtem Dokument, ändern, lösen (das Dokument bleibt) und der
 // Schalter „Für Mieter freigeben“ des Dokuments (derselbe Weg wie am Dokument, nur in der Web-Oberfläche).
 
+import { KurzListe } from "@/components/ui/kurz-liste";
 import { FileText } from "lucide-react";
 import {
   aendereVertragsdokumentAktion,
@@ -312,11 +313,11 @@ export function Vertragsdokumente({
           {vertrag.weitere.length === 0 ? (
             <p className="mt-1 text-sm text-gedaempft">Noch keine.</p>
           ) : (
-            <ul className="divide-y divide-rand">
+            <KurzListe>
               {vertrag.weitere.map((e) => (
                 <Zeile key={e.id} e={e} namen={vertrag.namen} mietverhaeltnisId={mietverhaeltnisId} schreiben={schreiben} waehlbar={waehlbar} />
               ))}
-            </ul>
+            </KurzListe>
           )}
           {schreiben && (
             <div className="mt-2">
