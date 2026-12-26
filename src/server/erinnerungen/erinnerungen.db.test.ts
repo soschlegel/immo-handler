@@ -217,12 +217,18 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
   });
 
   it("Wochenübersicht montags ab 7 Uhr, einmal je Woche; Aufräumen nach 90 Tagen", async () => {
+    // Feste Uhr auch für `Date`: `gelesenAm` muss zum simulierten Montag passen, sonst hängt das Aufräumen vom Tag des Testlaufs ab.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T05:30:00Z") });
     await aufbau();
+    const laufUm = (jetzt: Date) => {
+      vi.setSystemTime(jetzt);
+      return fuehreErinnerungslaufAus({ jetzt, ohneVersand: true, nurNutzerId: n.admin.id });
+    };
     const montag = new Date("2026-12-21T06:30:00Z"); // 07:30 in Berlin
-    await fuehreErinnerungslaufAus({ jetzt: new Date("2026-12-21T05:30:00Z"), ohneVersand: true, nurNutzerId: n.admin.id });
+    await laufUm(new Date("2026-12-21T05:30:00Z"));
     expect((await hinweise(n.admin.id)).some((h) => h.anlass === "woche")).toBe(false);
-    await fuehreErinnerungslaufAus({ jetzt: montag, ohneVersand: true, nurNutzerId: n.admin.id });
-    await fuehreErinnerungslaufAus({ jetzt: new Date("2026-12-21T12:00:00Z"), ohneVersand: true, nurNutzerId: n.admin.id });
+    await laufUm(montag);
+    await laufUm(new Date("2026-12-21T12:00:00Z"));
     const woche = (await hinweise(n.admin.id)).filter((h) => h.anlass === "woche");
     expect(woche.map((h) => h.schluessel)).toEqual(["woche:2026-W52"]);
     expect(woche[0].daten).toMatchObject({ rueckstaende: 2 });
