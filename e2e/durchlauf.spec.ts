@@ -4677,6 +4677,18 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
   const neuvermietung = page.url();
   await expect(page.getByTestId("angebot-karte")).toContainText(/820,00\s€/); // Bruttokaltmiete
+  // Vertragsbedingungen: gelten für den Vertragsentwurf und später für den Mietvertrag
+  await expect(page.getByTestId("fehlt-karte")).toContainText("Zustand bei Übergabe");
+  await page.getByTestId("bedingungen-karte").getByRole("link", { name: "Festlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Vertragsbedingungen" })).toBeVisible();
+  await page.getByRole("radio", { name: "renoviert", exact: true }).check();
+  await page.getByRole("button", { name: "Kostenart hinzufügen" }).click();
+  await page.getByLabel("Kostenart 1", { exact: true }).selectOption("8");
+  await page.getByLabel("Umlageschlüssel für Nr. 8 Straßenreinigung und Müll").selectOption("EINHEITEN");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText(/^Gespeichert um /)).toBeVisible();
+  await page.goto(neuvermietung);
+  await expect(page.getByTestId("bedingungen-karte")).toContainText("Einheiten (zu gleichen Teilen)");
   await page.getByRole("link", { name: "Interessent anlegen" }).click();
   await feld(formular(page, "Interessent anlegen"), "Stand").selectOption("WILL_ANMIETEN");
   await dialogAbschicken(page, "Interessent anlegen", { Vorname: "Nele", Name: nachname, Telefon: "030 111" }, "Anlegen");
@@ -4692,6 +4704,11 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(text);
   };
+  await page.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
+  await page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" }).getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Vertragsentwurf/ }).getAttribute("href");
+  const entwurfPdf = (await lesePdf(await (await page.request.get(entwurfHref!)).body())).text.replace(/\s+/g, " ");
+  for (const t of ["zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert"]) expect(entwurfPdf).toContain(t);
   // Selbstauskunft ab „will anmieten“ (gleich beim Anlegen gewählt), Nachweise erst nach der Auswahl
   await expect(page.getByRole("heading", { level: 1 })).toContainText("will anmieten");
   const phase = page.locator('[data-phase="ANMIETUNG"]');
@@ -4845,6 +4862,9 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page).toHaveURL(/\/mietvertraege\/[^/?]+/);
   await expect(page.getByLabel("Geburtsdatum").first()).toHaveValue("1990-05-06");
   await expect(page.getByLabel("Bisherige Anschrift").first()).toHaveValue(`Altweg ${lauf}`);
+  await expect(page.getByTestId("abweichungen")).toContainText("stimmt mit ihnen überein");
+  await page.getByRole("radio", { name: "unrenoviert", exact: true }).check();
+  await expect(page.getByTestId("abweichungen")).toContainText("Anders als dort: Zustand bei Übergabe");
 });
 
 test("Ansicht: „Eigenheim“ blendet Vermietung aus, Seiten bleiben erreichbar, „Beides anzeigen“; Zeile der Einheit ist ganz ein Link", async ({ page }) => {

@@ -10,6 +10,7 @@ import { InteressentenListe } from "@/components/interessenten/interessenten-lis
 import { LinkListe } from "@/components/interessenten/linkliste";
 import { OffenerLink } from "@/components/interessenten/offener-link";
 import { AngebotKarte } from "@/components/neuvermietung/angebot-karte";
+import { BedingungenKarte } from "@/components/neuvermietung/bedingungen-karte";
 import { NeuvermietungAbzeichen, zeitraumNeuvermietung } from "@/components/neuvermietung/neuvermietungen-liste";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -35,6 +36,7 @@ import { listeInteressenten, type InteressentZeile } from "@/server/dienste/inte
 import { listeEinladungslinks } from "@/server/dienste/interessenten-linkliste";
 import { holeOffenenLink, linkVorgaben } from "@/server/dienste/interessenten-links";
 import { holeNeuvermietung } from "@/server/dienste/neuvermietungen";
+import { vertragsbedingungenStand } from "@/server/dienste/vertragsbedingungen";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { brichNeuvermietungAbAktion, sageOffenenAbAktion, schliesseNeuvermietungAbAktion } from "../aktionen";
 
@@ -94,7 +96,7 @@ function TermineKarte({ interessenten, heute }: { interessenten: InteressentZeil
   );
 }
 
-function FehltKarte({ fehlt, id, wohnungId }: { fehlt: Fehlend[]; id: string; wohnungId: string }) {
+function FehltKarte({ fehlt, id, wohnungId, offeneBedingungen }: { fehlt: Fehlend[]; id: string; wohnungId: string; offeneBedingungen: string[] }) {
   const angebot = <Verweis imText href={angebotHref(id)}>Angebot ändern</Verweis>;
   const TEXT: Record<Fehlend, ReactNode> = {
     abschluss: "Mit einem Interessenten ist der Vertrag schon geschlossen. Bitte „Als vermietet abschließen“ wählen, wenn diese Runde zu Ende ist.",
@@ -106,6 +108,11 @@ function FehltKarte({ fehlt, id, wohnungId }: { fehlt: Fehlend[]; id: string; wo
     kaltmiete: <>Kaltmiete. {angebot}</>,
     nebenkosten: <>Nebenkosten. {angebot}</>,
     aufteilung: <>Aufteilung prüfen: Die Nebenkosten stammen aus einem Gesamtbetrag. Sind Heizkosten darin enthalten? {angebot} oder <Verweis imText href={`/neuvermietungen/${id}/ermittlung`}>aus der letzten Abrechnung ermitteln</Verweis></>,
+    bedingungen: (
+      <>
+        Vertragsbedingungen. Im Vertragsentwurf stünde als offen: {offeneBedingungen.join(", ")}. <Verweis imText href={`/neuvermietungen/${id}/bedingungen`}>Bedingungen festlegen</Verweis>
+      </>
+    ),
     expose: (
       <>
         Exposé: noch keine Beschreibung und keine Fotos. <Verweis imText href={`/wohnungen/${wohnungId}?reiter=expose`}>Zum Exposé</Verweis>
@@ -133,19 +140,21 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
   const web = rechte.schreiben && akteur.art === "sitzung";
   const bearbeiten = web && n.offen;
   const heute = heuteBerechnen();
-  const [w, interessenten, links, expose, link, vorgaben] = await Promise.all([
+  const [w, interessenten, links, expose, link, vorgaben, bedingungen] = await Promise.all([
     holeWohnung(akteur, n.wohnungId),
     listeInteressenten(akteur, { neuvermietungId: id, proSeite: 200 }),
     listeEinladungslinks(akteur, { neuvermietungId: id, nurPersoenliche: true, proSeite: 10 }),
     n.offen ? holeExpose(akteur, n.wohnungId) : null,
     bearbeiten ? holeOffenenLink(akteur, n.wohnungId) : null,
     bearbeiten ? linkVorgaben(akteur, n.wohnungId) : null,
+    // Für Stellplätze gibt es keinen Mustertext.
+    web && n.wohnung.art !== "STELLPLATZ" ? vertragsbedingungenStand(akteur, id) : null,
   ]);
   const mitVertrag = interessenten.eintraege.find((i) => i.stand === "VERTRAG");
   const offene = n.staende.filter((x) => !istBeendet(x.stand)).reduce((s, x) => s + x.anzahl, 0);
   const fehlt =
     bearbeiten && vorgaben && expose
-      ? wasFehlt({ angebot: n, vermieterVollstaendig: !vorgaben.vermieterFehlt, exposeVorhanden: expose.fotos.length > 0 || !!expose.angaben.beschreibung, vertragGeschlossen: !!mitVertrag })
+      ? wasFehlt({ angebot: n, vermieterVollstaendig: !vorgaben.vermieterFehlt, exposeVorhanden: expose.fotos.length > 0 || !!expose.angaben.beschreibung, vertragGeschlossen: !!mitVertrag, bedingungenOffen: !!bedingungen?.offen.length })
       : [];
   const versteckt = { id, baseVersion: String(n.version) };
   const ort = `${n.wohnung.wohnobjekt.name} · ${n.wohnung.bezeichnung}`;
@@ -219,8 +228,9 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
       )}
       <div className="detail">
         <div className="spalten-karte">
-          {fehlt.length > 0 && <FehltKarte fehlt={fehlt} id={id} wohnungId={n.wohnungId} />}
+          {fehlt.length > 0 && <FehltKarte fehlt={fehlt} id={id} wohnungId={n.wohnungId} offeneBedingungen={bedingungen?.offen ?? []} />}
           <AngebotKarte n={n} bearbeiten={bearbeiten} />
+          {bedingungen && (n.offen || bedingungen.gespeichert) && <BedingungenKarte id={id} stand={bedingungen} bearbeiten={bearbeiten} />}
           {expose && sichtbarFuer(akteur)("expose") && <ExposeKarte x={expose} wohnungId={n.wohnungId} />}
         </div>
         <div className="flex min-w-0 flex-col gap-6">

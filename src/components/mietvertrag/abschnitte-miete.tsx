@@ -1,18 +1,18 @@
 "use client";
 
-// Formularabschnitte „Mietzeit“, „Miete“, „Betriebskosten“, „Zahlung und Kaution“.
+// Formularabschnitte „Mietzeit“, „Miete“, „Zahlung und Kaution“ („Betriebskosten“: abschnitt-betriebskosten.tsx).
 
 import { useId } from "react";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Entfernen, Hinzufuegen } from "./abschnitte-parteien";
-import { Abschnitt, Feld, Haken, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
+import { Abschnitt, Abweichung, Feld, Haken, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
 
 export function AbschnittMietzeit() {
-  const { a } = useFormular();
+  const { a, bedingungen } = useFormular();
   const z = a.mietzeit;
   return (
     <Abschnitt id="mietzeit" titel="3. Mietzeit">
-      <Feld pfad="mietzeit.beginn" beschriftung="Beginn" typ="datum" pflicht />
+      <Feld pfad="mietzeit.beginn" beschriftung="Beginn" typ="datum" pflicht hinweis={bedingungen ? "Vorbelegt mit „frei ab“ aus dem Angebot." : undefined} />
       <div className="hidden sm:block" />
       <Wahl
         pfad="mietzeit.art"
@@ -62,12 +62,16 @@ export function AbschnittMietzeit() {
 }
 
 export function AbschnittMiete() {
-  const { a, setze, meldungen } = useFormular();
+  const { a, setze, meldungen, bedingungen } = useFormular();
   const m = a.miete;
   return (
     <Abschnitt id="miete" titel="4. Miete">
-      <Feld pfad="miete.grundmiete" beschriftung="Grundmiete (Nettokaltmiete) monatlich" typ="betrag" pflicht />
-      <div className="hidden sm:block" />
+      {!bedingungen && (
+        <>
+          <Feld pfad="miete.grundmiete" beschriftung="Grundmiete (Nettokaltmiete) monatlich" typ="betrag" pflicht />
+          <div className="hidden sm:block" />
+        </>
+      )}
       <Feld
         pfad="miete.bremse"
         beschriftung="Angabe zur Mietpreisbremse"
@@ -120,61 +124,11 @@ export function AbschnittMiete() {
           ))}
           <div className="sm:col-span-2">
             <Meldungen m={meldungen("miete.staffeln")} />
+            <Abweichung pfad="miete.staffeln" />
           </div>
           {m.staffeln.length < 10 && <Hinzufuegen text="Staffel hinzufügen" onClick={() => setze("miete.staffeln", [...m.staffeln, { ab: "", betrag: "" }])} />}
         </>
       )}
-    </Abschnitt>
-  );
-}
-
-export function AbschnittBetriebskosten() {
-  const { a } = useFormular();
-  const b = a.betriebskosten;
-  return (
-    <Abschnitt id="betriebskosten" titel="5. Betriebskosten" beschreibung="Umgelegt werden die Kostenarten nach § 2 Betriebskostenverordnung; die Liste steht im Vertrag.">
-      <Wahl
-        pfad="betriebskosten.art"
-        beschriftung="Art"
-        optionen={[
-          { wert: "VORAUSZAHLUNG", text: "Vorauszahlung mit jährlicher Abrechnung" },
-          { wert: "PAUSCHALE", text: "Pauschale ohne Abrechnung" },
-        ]}
-      />
-      <Feld pfad="betriebskosten.betrag" beschriftung={b.art === "PAUSCHALE" ? "Pauschale monatlich" : "Vorauszahlung monatlich"} typ="betrag" pflicht />
-      <div className="hidden sm:block" />
-      <Feld
-        pfad="betriebskosten.heizung"
-        beschriftung="Heizung und Warmwasser"
-        typ="auswahl"
-        breit
-        optionen={[
-          { wert: "IN_BETRIEBSKOSTEN", text: "in den Betriebskosten enthalten" },
-          { wert: "GETRENNT", text: "getrennte Vorauszahlung" },
-          { wert: "MIETER_DIREKT", text: "Anlage in der Einheit, Mieter zahlt direkt an den Versorger" },
-        ]}
-      />
-      {b.heizung === "GETRENNT" && <Feld pfad="betriebskosten.heizBetrag" beschriftung="Vorauszahlung Heizung/Warmwasser monatlich" typ="betrag" pflicht />}
-      {(b.art === "VORAUSZAHLUNG" || b.heizung === "GETRENNT") && (
-        <Feld
-          pfad="betriebskosten.schluessel"
-          beschriftung="Umlageschlüssel"
-          typ="auswahl"
-          hinweis="Heizkosten immer nach der Heizkostenverordnung (50–70 % nach Verbrauch)."
-          optionen={[
-            { wert: "WOHNFLAECHE", text: "Wohnfläche" },
-            { wert: "MITEIGENTUM", text: "Miteigentumsanteile (Eigentumswohnung)" },
-          ]}
-        />
-      )}
-      <Feld
-        pfad="betriebskosten.sonstige"
-        beschriftung="Sonstige Betriebskosten (§ 2 Nr. 17 BetrKV)"
-        typ="textbereich"
-        zeilen={2}
-        breit
-        hinweis="Nur konkret benannte Kosten werden umgelegt, z. B. „Wartung der Rauchwarnmelder, Dachrinnenreinigung“. Leer lassen, wenn keine."
-      />
     </Abschnitt>
   );
 }
@@ -213,7 +167,7 @@ function KontoWahl() {
 }
 
 export function AbschnittZahlungKaution() {
-  const { a } = useFormular();
+  const { a, bedingungen } = useFormular();
   return (
     <Abschnitt id="zahlung" titel="6. Zahlung und Kaution" beschreibung="Die Miete ist bis zum dritten Werktag eines Monats im Voraus fällig.">
       <KontoWahl />
@@ -223,7 +177,7 @@ export function AbschnittZahlungKaution() {
       <Haken pfad="zahlung.lastschrift" beschriftung="Zahlung per SEPA-Lastschrift" hinweis="Der Mieter erteilt ein gesondertes Mandat." breit />
 
       <Zwischentitel>Kaution</Zwischentitel>
-      <Feld pfad="kaution.betrag" beschriftung="Kaution" typ="betrag" hinweis="Höchstens drei Monatskaltmieten. Leer lassen, wenn keine Kaution vereinbart wird." />
+      {!bedingungen && <Feld pfad="kaution.betrag" beschriftung="Kaution" typ="betrag" hinweis="Höchstens drei Monatskaltmieten. Leer lassen, wenn keine Kaution vereinbart wird." />}
       <Feld
         pfad="kaution.art"
         beschriftung="Art"

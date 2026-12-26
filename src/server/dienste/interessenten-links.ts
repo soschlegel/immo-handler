@@ -63,6 +63,8 @@ export async function linkVorgaben(akteur: Akteur, wohnungId: string) {
     flaecheZeigen: a.linkFlaeche,
     /** Für öffentliche Stellen zählen Unterkunft und Heizung getrennt */
     aufteilungPruefen: a.aufteilungPruefen,
+    /** fehlt im Vertragsentwurf (Paket „bedingungen“) */
+    haushaltsstromCent: a.haushaltsstromCent,
     /** offene Neuvermietung, in der sich das Angebot ändern lässt */
     neuvermietungId: quelle === "offen" ? neuvermietungId : null,
   };

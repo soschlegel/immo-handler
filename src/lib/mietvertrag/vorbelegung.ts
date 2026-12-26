@@ -3,7 +3,7 @@
 import { datumZuEingabe } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
-import { leereAngaben, type Angaben } from "./angaben";
+import { leereAngaben, type Angaben, type Umlage } from "./angaben";
 
 export interface VermieterPartei {
   name: string;
@@ -42,8 +42,12 @@ export interface VorbelegungsModell {
     nebenkostenVorauszahlungCent: number | null;
     /** in der Vorauszahlung enthaltene Heizkosten laut Angebot (Paket „neuvermietung“); dann nennt der Vertrag beide Beträge getrennt */
     heizkostenCent?: number | null;
+    /** in der Vorauszahlung enthaltener Haushaltsstrom laut Angebot (Paket „bedingungen“): Er steht nie in der Vorauszahlung auf Betriebskosten */
+    haushaltsstromCent?: number | null;
     kautionCent: number | null;
   };
+  /** Umlageschlüssel, die am Wohnobjekt vorgegeben sind (Paket „bedingungen“); null = keine */
+  umlage?: Umlage | null;
   /** Geburtsdatum (JJJJ-MM-TT) und bisherige Anschrift vom Mieter (Paket „interessenten“), sonst leer */
   mieter: { name: string; geburtsdatum?: string; anschrift?: string }[];
 }
@@ -104,11 +108,14 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
   if (haus) a.haus = { ...a.haus, grundstueckFlaeche: dezimal(m.wohnung.grundstuecksflaecheQm ?? null) };
   a.mietzeit = { ...a.mietzeit, beginn: datumZuEingabe(m.mietverhaeltnis.beginn), art: "UNBEFRISTET" };
   a.miete = { ...a.miete, grundmiete: centZuEingabe(m.mietverhaeltnis.kaltmieteCent) };
-  const { nebenkostenVorauszahlungCent: voraus, heizkostenCent: heiz } = m.mietverhaeltnis;
+  const { nebenkostenVorauszahlungCent: summe, heizkostenCent: heiz, haushaltsstromCent: strom } = m.mietverhaeltnis;
+  // Haushaltsstrom gehört nicht zu den Betriebskosten (src/lib/wissen/artikel/strom-aus-anlage-im-haus.ts); bleibt nichts übrig, ist der Betrag offen.
+  const voraus = summe !== null && strom ? (summe > strom ? summe - strom : null) : summe;
   a.betriebskosten =
     heiz && voraus !== null && voraus > heiz
       ? { ...a.betriebskosten, betrag: centZuEingabe(voraus - heiz), heizung: "GETRENNT", heizBetrag: centZuEingabe(heiz) }
       : { ...a.betriebskosten, betrag: centZuEingabe(voraus) };
+  if (m.umlage) a.betriebskosten = { ...a.betriebskosten, ...structuredClone(m.umlage) };
   a.kaution = { betrag: centZuEingabe(m.mietverhaeltnis.kautionCent), art: "BAR" };
   a.kleinreparaturen = {
     aktiv: false,

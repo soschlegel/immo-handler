@@ -70,6 +70,7 @@ export function quellenVom(gelesenAm: string) {
     wogg: gesetz("WoGG", "wogg"),
     wogv: gesetz("WoGV", "wogv"),
     betrkv: gesetz("BetrKV", "betrkv"),
+    enwg: gesetz("EnWG", "enwg_2005"),
     heizkostenv: gesetz("HeizkostenV", "heizkostenv"),
     co2: gesetz("CO2KostAufG", "co2kostaufg"),
     tkg: gesetz("TKG", "tkg_2021"),

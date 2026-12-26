@@ -7,22 +7,21 @@ import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
-import { geltendeBank } from "@/lib/schreiben/bankverbindung";
-import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
+import { leseBedingungen, mitBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
-import { vorbelegung, type VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
+import type { VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { mietsacheKurz, setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
-import { handeltFuer, ladeSicht, verlangeOrt, type Sicht } from "@/server/access/sicht";
+import { ladeSicht, verlangeOrt } from "@/server/access/sicht";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { vermieterDerEinheit, type VermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { bestandsAngaben, kontenZurWahl, kontoFuer, mietsacheVon, WOHNUNG_AUSWAHL } from "@/server/mietvertrag/bestand";
 import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
-import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -54,21 +53,6 @@ function verlangeBearbeiten(akteur: Akteur): void {
   if (akteur.art !== "sitzung") throw new VerbotenFehler("Mietverträge lassen sich nur über die Web-Oberfläche erstellen.");
 }
 
-const WOHNUNG_AUSWAHL = {
-  id: true,
-  art: true,
-  bezeichnung: true,
-  lage: true,
-  wohnflaecheQm: true,
-  zimmer: true,
-  grundstuecksflaecheQm: true,
-  wegNummer: true,
-  miteigentumsanteil: true,
-  anschriftStrasse: true,
-  anschriftZusatz: true,
-  wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
-} as const satisfies Prisma.WohnungSelect;
-
 const MV_AUSWAHL = {
   id: true,
   beginn: true,
@@ -81,55 +65,36 @@ const MV_AUSWAHL = {
   wohnung: { select: WOHNUNG_AUSWAHL },
 } as const satisfies Prisma.MietverhaeltnisSelect;
 
-/** Vermieter der Einheit: wirksame Eigentümer, sonst der Betreiber (Paket „eigentuemer“). */
-async function vermieterFuer(tx: Tx | typeof db, wohnungId: string) {
-  return vermieterDerEinheit(tx, wohnungId);
-}
+type MvZeile = Prisma.MietverhaeltnisGetPayload<{ select: typeof MV_AUSWAHL }>;
 
-/**
- * Eingeschränkte Sicht (Paket „sicher“): Von Eigentümern, für die die Person nicht handelt, übernimmt die Vorbelegung
- * nur Name und Anschrift (der Vertragskopf braucht sie); Vertreter, E-Mail, Telefon und Bankverbindung bleiben leer.
- * Uneingeschränkt und beim Betreiber unverändert (wie die Konten zur Wahl in `holeMietvertragsentwurf`).
- */
-function nurErlaubteVermieterAngaben<T extends { id: string; name: string; anschrift: string }>(sicht: Sicht, quelle: string, vermieter: T[]): T[] {
-  if (quelle !== "eigentuemer") return vermieter;
-  return vermieter.map((v) =>
-    handeltFuer(sicht, v.id)
-      ? v
-      : { ...v, vertretenDurch: null, email: null, telefon: null, iban: null, kontoinhaber: null, bank: null },
+export interface HaushaltsstromHinweis {
+  cent: number;
+  /** false: Die Vorauszahlung wurde seit dem Angebot geändert; ob der Strom darin steckt, ist unbekannt und nichts wird abgezogen. */
+  abgezogen: boolean;
+}
+/** Paket „bedingungen“: Haushaltsstrom steht nie still im Vertrag; vor dem Erzeugen muss der Hinweis gesehen sein. */
+export const MELDUNG_HAUSHALTSSTROM = "Im Angebot der Neuvermietung steht Haushaltsstrom, für den der Vertrag keine Regelung enthält. Bitte den Hinweis dazu lesen und erneut bestätigen.";
+
+/** Vorbelegung aus Bestand, Angebot und Vertragsbedingungen der Neuvermietung, aus der das Mietverhältnis entstand (falls es eine gab). */
+async function vorbelegungFuer(client: Tx | typeof db, sicht: Parameters<typeof bestandsAngaben>[1], mv: MvZeile) {
+  const miete = { ...mv, ...(mv.mietstufen[0] ?? {}) };
+  const nv = await client.neuvermietung.findFirst({
+    where: { mietverhaeltnisId: mv.id },
+    select: { id: true, kalteNebenkostenCent: true, heizkostenCent: true, haushaltsstromCent: true, vertragsbedingungen: true },
+    orderBy: [{ erstelltAm: "desc" }, { id: "asc" }],
+  });
+  // Paket „neuvermietung“: Gilt noch die Vorauszahlung aus dem Angebot, bleibt ihre Aufteilung wie im Mietangebot und im Entwurf davor.
+  const wieAngebot = nv !== null && vorauszahlungCent(nv) === miete.nebenkostenVorauszahlungCent;
+  const haushaltsstrom: HaushaltsstromHinweis | null = nv?.haushaltsstromCent ? { cent: nv.haushaltsstromCent, abgezogen: wieAngebot } : null;
+  const bestand = await bestandsAngaben(
+    client,
+    sicht,
+    mv.wohnung,
+    { ...miete, heizkostenCent: nv && wieAngebot && aufgeteilt(nv) ? nv.heizkostenCent : null, haushaltsstromCent: haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null },
+    mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
   );
-}
-
-/** Anschrift der Mietsache wie in allen Schreiben (Paket „nacharbeit3“): Straße und Zusatz der Einheit, PLZ und Ort vom Wohnobjekt. */
-function mietsacheVon(w: Prisma.MietverhaeltnisGetPayload<{ select: typeof MV_AUSWAHL }>["wohnung"]) {
-  const a = mietsacheAnschrift(w, w.wohnobjekt);
-  return { ...a, strasse: a.strasse.slice(0, 200) };
-}
-
-interface Kontowahl {
-  /** Konto für die Miete laut `geltendeBank`; null = keins hinterlegt oder nicht sichtbar */
-  gilt: { herkunft: string; iban: string; inhaber: string; bank: string } | null;
-  /** Es gilt ein Konto, das diese Person nicht sehen darf. */
-  verborgen: boolean;
-}
-
-/**
- * Konto für die Miete (Paket „nacharbeit3“): dieselbe Regel wie in allen Schreiben (`geltendeBank`: Einheit → Wohnobjekt →
- * Vermieter; der Betreiber nur, wenn kein Eigentümer zugeordnet ist). Sicht wie an der Karte „Konto für Mietzahlungen“ bzw.
- * am Eigentümer. Fehlt am Ort der Kontoinhaber, bleibt er leer (Pflichtfeld im Vertrag) – die App rät ihn nicht.
- */
-async function kontoFuer(client: Tx | typeof db, sicht: Sicht, w: { id: string; bezeichnung: string; wohnobjekt: { name: string } }, v: VermieterDerEinheit): Promise<Kontowahl> {
-  const g = geltendeBank(await ladeOrtsBank(client, w.id), v.vermieter);
-  if (!g) return { gilt: null, verborgen: false };
-  const angaben = { iban: g.iban, bank: g.bank ?? "" };
-  if (g.quelle === "vermieter") {
-    const geber = v.vermieter.find((x) => x.iban)!;
-    if (v.quelle === "eigentuemer" && !handeltFuer(sicht, geber.id)) return { gilt: null, verborgen: true };
-    return { gilt: { ...angaben, herkunft: geber.name, inhaber: g.kontoinhaber ?? geber.name }, verborgen: false };
-  }
-  if (sicht.bereich && !v.vermieter.some((x) => x.id && handeltFuer(sicht, x.id))) return { gilt: null, verborgen: true };
-  const herkunft = g.quelle === "einheit" ? `Einheit ${w.bezeichnung}` : `Wohnobjekt ${w.wohnobjekt.name}`;
-  return { gilt: { ...angaben, herkunft, inhaber: g.kontoinhaber ?? "" }, verborgen: false };
+  const bedingungen = leseBedingungen(nv?.vertragsbedingungen);
+  return { ...bestand, angaben: mitBedingungen(bestand.angaben, bedingungen, { beginnFest: true }), neuvermietungId: bedingungen && nv ? nv.id : null, haushaltsstrom };
 }
 
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
@@ -172,17 +137,11 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
     },
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
-  const vermieter = await vermieterFuer(db, e.mietverhaeltnis.wohnung.id);
-  // Konten zur Wahl im Formular: zuerst das geltende (Einheit, Wohnobjekt oder Vermieter), dann die übrigen Vermieter mit IBAN.
-  // Eingeschränkte Sicht: Bankverbindungen nur der Eigentümer, für die die Person handelt.
+  const vermieter = await vermieterDerEinheit(db, e.mietverhaeltnis.wohnung.id);
   const sicht = await ladeSicht(akteur);
   const { gilt, verborgen } = await kontoFuer(db, sicht, e.mietverhaeltnis.wohnung, vermieter);
-  const konten = [
-    ...(gilt ? [{ name: gilt.herkunft, iban: formatiereIban(gilt.iban), inhaber: gilt.inhaber, bank: gilt.bank, gilt: true }] : []),
-    ...vermieter.vermieter
-      .filter((v) => v.iban && v.iban !== gilt?.iban && (vermieter.quelle !== "eigentuemer" || handeltFuer(sicht, v.id)))
-      .map((v) => ({ name: v.name, iban: formatiereIban(v.iban as string), inhaber: v.kontoinhaber ?? v.name, bank: v.bank ?? "", gilt: false })),
-  ];
+  const konten = kontenZurWahl(sicht, vermieter, gilt);
+  const neu = e.status === "ENTWURF" && e.mietverhaeltnis.wohnung.art !== "STELLPLATZ" ? await vorbelegungFuer(db, sicht, e.mietverhaeltnis) : null;
   return {
     ...e,
     angaben: leseAngaben(e.angaben),
@@ -193,54 +152,24 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
     kontoVerborgen: verborgen,
     /** heutige Anschrift der Mietsache: Hinweis, wenn ein (älterer) Entwurf davon abweicht */
     mietsacheHeute: mietsacheVon(e.mietverhaeltnis.wohnung),
+    /** Paket „bedingungen“: Angaben, wie sie nach den Vertragsbedingungen der Neuvermietung stünden (Hinweis auf Abweichungen); null = keine */
+    bedingungen: neu?.neuvermietungId ? { neuvermietungId: neu.neuvermietungId, angaben: neu.angaben } : null,
+    haushaltsstrom: neu?.haushaltsstrom ?? null,
   };
-}
-
-/** Paket „Häuser“: Der Mustertext ist ein Wohnraummietvertrag. */
-export const MELDUNG_STELLPLATZ =
-  "Der Mustertext der App ist ein Wohnraummietvertrag und passt nicht für einen Stellplatz oder eine Garage. Bitte einen eigenen Vertrag als Dokument ablegen.";
-
-/** Angaben eines Vertrags aus dem Bestand: Vermieter, Konto und Mietsache der Einheit, dazu Miete und Mieter vom Aufrufer (Rechte prüft er vorher). */
-async function bestandsAngaben(
-  client: Tx | typeof db,
-  sicht: Sicht,
-  w: Prisma.WohnungGetPayload<{ select: typeof WOHNUNG_AUSWAHL }>,
-  miete: VorbelegungsModell["mietverhaeltnis"],
-  mieter: VorbelegungsModell["mieter"],
-) {
-  if (w.art === "STELLPLATZ") throw new RegelFehler(MELDUNG_STELLPLATZ);
-  const v = await vermieterFuer(client, w.id);
-  const konto = await kontoFuer(client, sicht, w, v);
-  const angaben = vorbelegung({
-    vermieter: nurErlaubteVermieterAngaben(sicht, v.quelle, v.vermieter),
-    mietsache: mietsacheVon(w),
-    konto: konto.gilt ?? { iban: "", inhaber: konto.verborgen ? "" : (v.vermieter[0]?.name ?? ""), bank: "" },
-    wohnung: {
-      art: w.art,
-      bezeichnung: w.bezeichnung,
-      lage: w.lage,
-      wohnflaecheQm: w.wohnflaecheQm?.toString() ?? null,
-      zimmer: w.zimmer?.toString() ?? null,
-      grundstuecksflaecheQm: w.grundstuecksflaecheQm?.toString() ?? null,
-      wegNummer: w.wegNummer,
-      miteigentumsanteil: w.miteigentumsanteil,
-    },
-    mietverhaeltnis: miete,
-    mieter,
-  });
-  return { angaben, v, konto };
 }
 
 /**
  * Vertragsentwurf ohne Mietverhältnis als PDF (Paket „neuvermietung“, für interessenten-schreiben.ts): dieselbe Vorbelegung und dieselbe Vorlage
- * wie der eigentliche Entwurf, aber nichts davon wird gespeichert. Das Konto des Vermieters bleibt offen: Vor dem Vertrag braucht es niemand.
+ * wie der eigentliche Entwurf, aber nichts davon wird gespeichert. Ohne Vertragsbedingungen bleibt das Konto des Vermieters offen; mit ihnen
+ * (Paket „bedingungen“) steht darin, was sie vorsehen.
  */
-export async function vertragsentwurfPdf(akteur: Akteur, wohnungId: string, miete: VorbelegungsModell["mietverhaeltnis"], mieter: VorbelegungsModell["mieter"]): Promise<Buffer> {
+export async function vertragsentwurfPdf(akteur: Akteur, wohnungId: string, miete: VorbelegungsModell["mietverhaeltnis"], mieter: VorbelegungsModell["mieter"], vertragsbedingungen: unknown = null): Promise<Buffer> {
   verlangeBearbeiten(akteur);
   await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   const w = await db.wohnung.findUniqueOrThrow({ where: { id: wohnungId }, select: WOHNUNG_AUSWAHL });
-  const { angaben } = await bestandsAngaben(db, await ladeSicht(akteur), w, miete, mieter);
-  angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
+  const bedingungen = leseBedingungen(vertragsbedingungen);
+  const angaben = mitBedingungen((await bestandsAngaben(db, await ladeSicht(akteur), w, miete, mieter)).angaben, bedingungen);
+  if (!bedingungen) angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
   const { werte } = werteAus(angaben);
   return mietvertragAlsPdf(setzeVertrag(werte, { entwurf: true }), { mietsache: mietsacheKurz(werte), entwurf: true });
 }
@@ -253,22 +182,12 @@ export async function legeMietvertragsentwurfAn(akteur: Akteur, mietverhaeltnisI
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
     if (!mv) throw new NichtGefundenFehler("Dieses Mietverhältnis gibt es nicht.");
-    const miete = { ...mv, ...(mv.mietstufen[0] ?? {}) };
-    // Paket „neuvermietung“: Gilt noch die Vorauszahlung aus dem Angebot, bleibt ihre Aufteilung wie im Mietangebot und im Entwurf davor.
-    const nv = await tx.neuvermietung.findFirst({ where: { mietverhaeltnisId }, select: { kalteNebenkostenCent: true, heizkostenCent: true, haushaltsstromCent: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] });
-    const heizkostenCent = nv && aufgeteilt(nv) && vorauszahlungCent(nv) === miete.nebenkostenVorauszahlungCent ? nv.heizkostenCent : null;
-    const { angaben, v, konto } = await bestandsAngaben(
-      tx,
-      sicht,
-      mv.wohnung,
-      { ...miete, heizkostenCent },
-      mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
-    );
+    const { angaben, v, konto, neuvermietungId } = await vorbelegungFuer(tx, sicht, mv);
     const e = await tx.mietvertragsentwurf.create({
       data: { mietverhaeltnisId, angaben: angaben as Prisma.InputJsonValue, vorlageVersion: VORLAGE.version },
       select: { id: true, version: true },
     });
-    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v.quelle !== "keine", vermieterQuelle: v.quelle, vermieterAnzahl: v.vermieter.length, kontoVorbelegt: konto.gilt !== null });
+    await auditEintrag(tx, akteur, "anlegen", "Mietvertragsentwurf", e.id, { mietverhaeltnisId, vermieterAngaben: v.quelle !== "keine", vermieterQuelle: v.quelle, vermieterAnzahl: v.vermieter.length, kontoVorbelegt: konto.gilt !== null, ausBedingungen: neuvermietungId !== null });
     return e;
   });
 }
@@ -344,7 +263,7 @@ export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
     const alt = await tx.mietvertragsentwurf.findUnique({ where: { id }, select: { mietverhaeltnisId: true, angaben: true, mietverhaeltnis: { select: MV_AUSWAHL } } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     const { wohnung } = alt.mietverhaeltnis;
-    const { gilt, verborgen } = await kontoFuer(tx, sicht, wohnung, await vermieterFuer(tx, wohnung.id));
+    const { gilt, verborgen } = await kontoFuer(tx, sicht, wohnung, await vermieterDerEinheit(tx, wohnung.id));
     const angaben = leseAngaben(alt.angaben);
     angaben.mietsache = { ...angaben.mietsache, ...mietsacheVon(wohnung) };
     if (gilt) angaben.zahlung = { ...angaben.zahlung, iban: formatiereIban(gilt.iban), inhaber: gilt.inhaber, bank: gilt.bank };
@@ -367,7 +286,7 @@ export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
  * Kategorie MIETVERTRAG am Mietverhältnis ab, verknüpft und sperrt den Entwurf – Dokument, Entwurf und AuditLog
  * in einer Transaktion.
  */
-export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown, optionen: { trotzUnterschrift?: boolean } = {}) {
+export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown, optionen: { trotzUnterschrift?: boolean; /** im Hinweis gezeigter Haushaltsstrom */ haushaltsstromCent?: number | null } = {}) {
   verlangeBearbeiten(akteur);
   await verlangeEntwurfOrt(akteur, id, "aendern");
   const version = pruefeVersion(baseVersion);
@@ -376,6 +295,10 @@ export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion
   if (e.status !== "ENTWURF") throw new RegelFehler(ERZEUGT);
   if (e.version !== version) throw new KonfliktFehler();
   if (!optionen.trotzUnterschrift && (await hatUnterschriebenenVertrag(db, e.mietverhaeltnisId))) throw new RegelFehler(MELDUNG_SCHON_UNTERSCHRIEBEN);
+
+  const mv = await db.mietverhaeltnis.findUniqueOrThrow({ where: { id: e.mietverhaeltnisId }, select: MV_AUSWAHL });
+  const strom = mv.wohnung.art === "STELLPLATZ" ? null : (await vorbelegungFuer(db, await ladeSicht(akteur), mv)).haushaltsstrom;
+  if (strom && optionen.haushaltsstromCent !== strom.cent) throw new RegelFehler(MELDUNG_HAUSHALTSSTROM);
 
   const stichtag = heute();
   const gelesen = werteAus(leseAngaben(e.angaben));

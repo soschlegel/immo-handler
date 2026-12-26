@@ -5,7 +5,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RAEUME, RAUM_TEXT } from "@/lib/mietvertrag/angaben";
-import { Abschnitt, Feld, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
+import { Abschnitt, Abweichung, Feld, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
 
 /** Knopf zum Entfernen einer Zeile einer Liste. */
 export function Entfernen({ beschriftung, onClick }: { beschriftung: string; onClick: () => void }) {
@@ -77,10 +77,19 @@ export function AbschnittParteien() {
 }
 
 export function AbschnittMietsache() {
-  const { a, setze, gesperrt } = useFormular();
-  const raeume = a.mietsache.raeume;
+  const { bedingungen } = useFormular();
   return (
-    <Abschnitt id="mietsache" titel="2. Mietsache">
+    <Abschnitt id="mietsache" titel={bedingungen ? "Räume, Schlüssel und Grundstück" : "2. Mietsache"} beschreibung={bedingungen ? "Anschrift, Wohnfläche und Zimmer kommen aus der Einheit." : undefined}>
+      {!bedingungen && <MietsacheAngaben />}
+      <RaeumeUndSchluessel />
+    </Abschnitt>
+  );
+}
+
+function MietsacheAngaben() {
+  const { a } = useFormular();
+  return (
+    <>
       <Feld
         pfad="mietsache.art"
         beschriftung="Art"
@@ -104,7 +113,15 @@ export function AbschnittMietsache() {
       <Feld pfad="mietsache.ort" beschriftung="Ort" pflicht />
       <Feld pfad="mietsache.wohnflaeche" beschriftung="Wohnfläche in m²" typ="zahl" />
       <Feld pfad="mietsache.zimmer" beschriftung="Zimmer" typ="zahl" />
+    </>
+  );
+}
 
+function RaeumeUndSchluessel() {
+  const { a, setze, gesperrt } = useFormular();
+  const raeume = a.mietsache.raeume;
+  return (
+    <>
       <fieldset className="sm:col-span-2">
         <legend className="mb-1.5 text-sm font-medium">Mitvermietete Räume und Flächen</legend>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -123,6 +140,7 @@ export function AbschnittMietsache() {
             </label>
           ))}
         </div>
+        <Abweichung pfad="mietsache.raeume" />
       </fieldset>
       <Feld
         pfad="mietsache.raeumeText"
@@ -147,11 +165,14 @@ export function AbschnittMietsache() {
           </div>
         </div>
       ))}
+      <div className="sm:col-span-2 empty:hidden">
+        <Abweichung pfad="mietsache.schluessel" />
+      </div>
       {a.mietsache.schluessel.length < 20 && (
         <Hinzufuegen text="Schlüssel hinzufügen" onClick={() => setze("mietsache.schluessel", [...a.mietsache.schluessel, { art: "", anzahl: "" }])} />
       )}
       <p className="text-xs text-gedaempft sm:col-span-2">Die Mietsache dient nur Wohnzwecken; das steht fest im Vertrag.</p>
-    </Abschnitt>
+    </>
   );
 }
 

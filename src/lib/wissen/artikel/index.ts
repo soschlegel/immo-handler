@@ -18,6 +18,7 @@ import { nebenkostenAbrechnung } from "./nebenkosten-abrechnung";
 import { schriftformUndLaufzeit } from "./schriftform-und-laufzeit";
 import { schoenheitsreparaturen } from "./schoenheitsreparaturen";
 import { sozialamt } from "./sozialamt";
+import { stromAusAnlageImHaus } from "./strom-aus-anlage-im-haus";
 import { umlagefaehigeKosten } from "./umlagefaehige-kosten";
 import { wohngeld } from "./wohngeld";
 import { zeitmietvertragUndBedingungen } from "./zeitmietvertrag-und-bedingungen";
@@ -38,6 +39,7 @@ export const WISSEN_ARTIKEL: readonly WissenArtikel[] = [
   mietpreisbremse,
   nebenkostenAbrechnung,
   umlagefaehigeKosten,
+  stromAusAnlageImHaus,
   kabelUndGlasfaser,
   heizkosten,
   co2Kosten,

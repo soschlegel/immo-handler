@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
+import { SCHLUESSEL_KOSTENARTEN } from "@/lib/mietvertrag/angaben";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
+import { setzeUmlagevorgabe } from "@/server/dienste/umlagevorgabe";
 import { aendereWohnobjekt, legeHausAn, legeWohnobjektAn, listeWohnobjekte, loescheWohnobjekt } from "@/server/dienste/wohnobjekte";
 
 /** Hinweis bei gleichem Namen (Paket „schnell“); wer danach erneut „Anlegen“ wählt, legt trotzdem an. */
@@ -40,6 +42,13 @@ export async function aendereWohnobjektAktion(_: AktionsErgebnis, daten: FormDat
       aendereWohnobjekt(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten)),
     ),
   );
+}
+
+/** Umlageschlüssel je Kostenart (Paket „bedingungen“); leere Kostenarten folgen der Grundregel. */
+export async function setzeUmlagevorgabeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const jeKostenart = SCHLUESSEL_KOSTENARTEN.map((nr) => ({ nr, schluessel: text(daten, `nr${nr}`) })).filter((x) => x.schluessel);
+  const eingabe = text(daten, "entfernen") === "ja" ? null : { schluessel: text(daten, "schluessel"), jeKostenart };
+  return ergebnis(await fuehreAus((akteur) => setzeUmlagevorgabe(akteur, text(daten, "id"), text(daten, "baseVersion"), eingabe)));
 }
 
 export async function loescheWohnobjektAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

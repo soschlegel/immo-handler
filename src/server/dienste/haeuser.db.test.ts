@@ -8,7 +8,8 @@ import { aendereAbrechnung, holeAbrechnung, legeAbrechnungAn } from "./abrechnun
 import { legeBuchungAn } from "./buchungen";
 import { legeGrundsteuerAn } from "./grundsteuer";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
-import { legeMietvertragsentwurfAn, MELDUNG_STELLPLATZ } from "./mietvertraege";
+import { MELDUNG_STELLPLATZ } from "@/server/mietvertrag/bestand";
+import { legeMietvertragsentwurfAn } from "./mietvertraege";
 import {
   aendereSelbstnutzung,
   legeSelbstnutzungAn,

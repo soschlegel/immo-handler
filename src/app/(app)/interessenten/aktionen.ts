@@ -100,7 +100,7 @@ export async function erzeugeMietangebotAktion(_: AktionsErgebnis, daten: FormDa
 }
 
 export async function erzeugeVertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeVertragsentwurf(akteur, text(daten, "id"))));
+  return ergebnis(await fuehreAus((akteur) => erzeugeVertragsentwurf(akteur, text(daten, "id"), formularDaten(daten))));
 }
 
 export async function loescheSchreibenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

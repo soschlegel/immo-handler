@@ -16,8 +16,17 @@ export interface Hinweis {
   pflicht?: boolean;
 }
 
-/** Richtwerte für Kleinreparaturen (Rechtsprechung, keine feste Grenze). */
-export const KLEINREPARATUR_RICHTWERT = { einzelCent: 12_000, jahrProzent: 8 } as const;
+/**
+ * Richtwerte für Kleinreparaturen: Praxis, keine Grenze des Gesetzes oder des BGH. Gelesen am 26.12.2026:
+ * - BGH, Urteil vom 10.02.2010, VIII ZR 343/08, Rn. 36 (amtliche Fassung): nur wirksam, wenn gegenständlich und betragsmäßig beschränkt.
+ * - BGH, Urteil vom 07.06.1989, VIII ZR 91/88 (BGHZ 108, 1; Abschrift, nicht amtlich): 100 DM je Fall gebilligt; ohne Jahresgrenze unwirksam. Ihre
+ *   Höhe ließ er offen und nannte als Beträge des Schrifttums 300 DM bis 8 % der Jahresmiete. Daher `jahrProzent`.
+ * - BGH, Urteil vom 06.05.1992, VIII ZR 129/91 (BGHZ 118, 194; Abschrift): 150 DM je Fall und 6 % der Jahresbruttokaltmiete nicht beanstandet; der
+ *   Mieter darf nur Kosten tragen, nicht selbst reparieren lassen müssen.
+ * - Euro-Beträge kennen nur Amtsgerichte, uneinheitlich (Abschriften): 120 € wirksam (AG Neukölln, 05.06.2013, 10 C 332/12, mit 6 %), 120 €
+ *   unwirksam, 75 bis 100 € üblich (AG Bingen, 04.04.2013, 25 C 19/13). Daher Hinweis schon über `einzelUeblichCent`.
+ */
+export const KLEINREPARATUR_RICHTWERT = { einzelUeblichCent: 10_000, einzelCent: 12_000, jahrProzent: 8 } as const;
 
 export interface PruefOptionen {
   /** Heutiger Kalendertag (Stichtag für den Vertragsschluss, wenn kein Datum angegeben ist). */
@@ -100,7 +109,12 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
     if (w.kleinEinzel !== null && w.kleinEinzel > KLEINREPARATUR_RICHTWERT.einzelCent) {
       warnung(
         "kleinreparaturen.einzel",
-        `Gerichte haben bisher Grenzen bis etwa ${formatiereEuro(KLEINREPARATUR_RICHTWERT.einzelCent)} je Reparatur anerkannt. Ein höherer Betrag kann die ganze Regelung unwirksam machen.`,
+        `Für mehr als ${formatiereEuro(KLEINREPARATUR_RICHTWERT.einzelCent)} je Reparatur ist hier keine Entscheidung belegt, die das billigt. Ein zu hoher Betrag kann die ganze Regelung unwirksam machen.`,
+      );
+    } else if (w.kleinEinzel !== null && w.kleinEinzel > KLEINREPARATUR_RICHTWERT.einzelUeblichCent) {
+      warnung(
+        "kleinreparaturen.einzel",
+        `Über ${formatiereEuro(KLEINREPARATUR_RICHTWERT.einzelUeblichCent)} je Reparatur urteilen Amtsgerichte verschieden; eines hielt ${formatiereEuro(KLEINREPARATUR_RICHTWERT.einzelCent)} für unwirksam. Dann entfällt die ganze Regelung.`,
       );
     }
     if (w.kleinJahr !== null && w.grundmiete !== null) {
@@ -108,7 +122,7 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
       if (w.kleinJahr > grenze) {
         warnung(
           "kleinreparaturen.jahr",
-          `Üblich ist eine Jahresgrenze von höchstens etwa ${KLEINREPARATUR_RICHTWERT.jahrProzent} % der Jahresgrundmiete, hier ${formatiereEuro(grenze)}.`,
+          `Üblich ist in der Praxis eine Jahresgrenze von höchstens etwa ${KLEINREPARATUR_RICHTWERT.jahrProzent} % der Jahresgrundmiete, hier ${formatiereEuro(grenze)}.`,
         );
       }
     }
@@ -123,6 +137,18 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
       "betriebskosten.heizung",
       "Bei zentraler Heizung oder Warmwasserversorgung verlangt die Heizkostenverordnung eine Abrechnung nach Verbrauch; eine Pauschale für diese Kosten ist dann nicht zulässig. Heizkosten besser getrennt vorauszahlen lassen.",
     );
+  }
+  if (a.betriebskosten.heizung === "MIETER_DIREKT" && w.heizBetrag) {
+    warnung(
+      "betriebskosten.heizung",
+      `Vorgesehen sind ${formatiereEuro(w.heizBetrag)} Heizkosten im Monat. Zahlt der Mieter direkt an den Versorger, stehen sie nicht im Vertrag; bitte Angebot und Vertrag abgleichen.`,
+    );
+  }
+  if (new Set(a.betriebskosten.jeKostenart.map((x) => x.nr)).size < a.betriebskosten.jeKostenart.length) {
+    fehlerAn("betriebskosten.jeKostenart", "Jede Kostenart kann nur einen Umlageschlüssel haben.");
+  }
+  if ([a.betriebskosten.schluessel, ...a.betriebskosten.jeKostenart.map((x) => x.schluessel)].includes("WEG") && a.mietsache.art !== "EIGENTUMSWOHNUNG" && a.mietsache.art !== "HAUS") {
+    warnung("betriebskosten.schluessel", "„Wie in der Eigentümergemeinschaft“ passt nur, wenn die Einheit zu einer WEG gehört (§ 556a Abs. 3 BGB).");
   }
   if (a.betriebskosten.schluessel === "MITEIGENTUM" && a.mietsache.art !== "EIGENTUMSWOHNUNG" && a.mietsache.art !== "HAUS") {
     warnung("betriebskosten.schluessel", "Die Umlage nach Miteigentumsanteilen ist für vermietete Eigentumswohnungen gedacht (§ 556a Abs. 3 BGB).");

@@ -35,8 +35,8 @@ export async function speichereMietvertragsentwurfAktion(id: string, baseVersion
 }
 
 /** Erzeugt den Vertrag aus dem gespeicherten Stand. */
-export async function erzeugeMietvertragAktion(id: string, baseVersion: number, trotzUnterschrift = false): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeMietvertrag(akteur, id, baseVersion, { trotzUnterschrift })));
+export async function erzeugeMietvertragAktion(id: string, baseVersion: number, trotzUnterschrift = false, haushaltsstromCent: number | null = null): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => erzeugeMietvertrag(akteur, id, baseVersion, { trotzUnterschrift, haushaltsstromCent })));
 }
 
 export async function kopiereMietvertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

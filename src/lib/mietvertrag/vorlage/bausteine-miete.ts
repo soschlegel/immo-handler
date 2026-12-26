@@ -3,8 +3,10 @@
 
 import { formatiereEuro } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
+import { KOSTENARTEN as KOSTENARTEN_KURZ } from "@/lib/nebenkosten/kostenarten";
 import { RAUM_TEXT } from "../angaben";
 import { verweis, type Absatz, type Baustein, type Kontext } from "../vertrag";
+import { UMLAGE_VERTRAGSTEXT } from "../umlage";
 import { KOSTENARTEN } from "./betriebskosten";
 
 const ART_TEXT = { WOHNUNG: "die Wohnung", EIGENTUMSWOHNUNG: "die Eigentumswohnung", HAUS: "das Haus" } as const;
@@ -245,6 +247,59 @@ export function index(k: Kontext): Baustein | null {
   };
 }
 
+/** Umlageschlüssel (Vorlage 1.4 für WEG und je Kostenart; sonst der Text bis 1.3). Rechtsstand und Fundstellen: ../umlage.ts. */
+function umlage(k: Kontext): Absatz[] {
+  const b = k.a.betriebskosten;
+  const direkt = b.heizung === "MIETER_DIREKT";
+  const waerme = direkt
+    ? ""
+    : " Die Kosten von Heizung und Warmwasser werden nach der Heizkostenverordnung verteilt, also zu mindestens 50 und höchstens 70 Prozent nach dem erfassten Verbrauch und im Übrigen nach der Wohnfläche.";
+  const ausnahmen = [...b.jeKostenart].sort((x, y) => x.nr - y.nr).filter((x) => x.nr !== 17 || b.sonstige.trim());
+  if (b.schluessel !== "WEG" && ausnahmen.length === 0) {
+    const schluessel =
+      b.schluessel === "MITEIGENTUM"
+        ? "nach dem Verhältnis der Miteigentumsanteile, wie es für die Wohnungseigentümergemeinschaft gilt (§ 556a Abs. 3 BGB)"
+        : "nach dem Anteil der Wohnfläche (§ 556a Abs. 1 BGB)";
+    return [{ text: `Die Betriebskosten werden ${schluessel} umgelegt, soweit sie nicht nach erfasstem Verbrauch oder erfasster Verursachung abgerechnet werden.${waerme}` }];
+  }
+  const grundregel = {
+    WEG:
+      "nach dem Maßstab umgelegt, der für die Verteilung zwischen den Wohnungseigentümern jeweils gilt; ändert die Gemeinschaft ihn, gilt " +
+      "der geänderte Maßstab. Widerspricht er billigem Ermessen, ist der Anteil der Wohnfläche maßgeblich (§ 556a Abs. 3 BGB)",
+    MITEIGENTUM: "nach dem Verhältnis der Miteigentumsanteile umgelegt, wie es für die Wohnungseigentümergemeinschaft gilt",
+    WOHNFLAECHE: "nach dem Anteil der Wohnfläche umgelegt",
+  }[b.schluessel];
+  // In der WEG geht deren Maßstab auch dem Verbrauch vor (§ 556a Abs. 3 BGB: „abweichend von Absatz 1“).
+  const verbrauch = b.schluessel === "WEG" ? "" : " Kosten, die von einem erfassten Verbrauch oder einer erfassten Verursachung abhängen, werden danach verteilt.";
+  if (ausnahmen.length === 0) return [{ text: `Die Betriebskosten werden ${grundregel}.${verbrauch}${waerme}` }];
+  return [
+    {
+      text: "Für die folgenden Kostenarten gilt jeweils dieser Umlageschlüssel:",
+      tabelle: {
+        spalten: [
+          { titel: "Nr.", anteil: 0.6 },
+          { titel: "Kostenart", anteil: 2.6 },
+          { titel: "Umlage", anteil: 3.6 },
+        ],
+        zeilen: ausnahmen.map((x) => [String(x.nr), KOSTENARTEN_KURZ[x.nr - 1].kurz, UMLAGE_VERTRAGSTEXT[x.schluessel]]),
+      },
+    },
+    { text: `Alle übrigen Betriebskosten werden ${grundregel}.${verbrauch}${waerme}` },
+  ];
+}
+
+/**
+ * Vorlage 1.4, wahlweise: nur Kostenarten, die der Vertrag nennt. Eine solche Klausel hat der BGH für eine im Vertrag genannte, später
+ * entstandene Kostenart gebilligt (Urteil vom 27.09.2006, VIII ZR 80/06, Rn. 10–14); ob sie auch nicht genannte sonstige Betriebskosten
+ * (§ 2 Nr. 17 BetrKV) tragen kann, hat er offengelassen (Urteil vom 05.10.2022, VIII ZR 117/21, Rn. 55) – die sind deshalb ausgenommen.
+ */
+const NEUE_KOSTEN: Absatz = {
+  text:
+    "Entstehen während der Mietzeit Kosten einer der oben genannten Kostenarten erstmals, trägt der Mieter auch sie im Rahmen der gesetzlichen " +
+    "Vorschriften, und zwar von ihrer Entstehung an. Der Vermieter teilt ihm Grund und voraussichtliche Höhe in Textform mit und beachtet den " +
+    "Grundsatz der Wirtschaftlichkeit (§ 560 Abs. 5 BGB). Sonstige Betriebskosten, die in diesem Vertrag nicht genannt sind, fallen nicht darunter.",
+};
+
 export function betriebskosten(k: Kontext): Baustein {
   const b = k.a.betriebskosten;
   const direkt = b.heizung === "MIETER_DIREKT";
@@ -293,18 +348,8 @@ export function betriebskosten(k: Kontext): Baustein {
         "Partei die Vorauszahlungen durch Erklärung in Textform auf eine angemessene Höhe anpassen (§ 560 Abs. 4 BGB).",
     });
   }
-  if (b.art === "VORAUSZAHLUNG" || b.heizung === "GETRENNT") {
-    const schluessel =
-      b.schluessel === "MITEIGENTUM"
-        ? "nach dem Verhältnis der Miteigentumsanteile, wie es für die Wohnungseigentümergemeinschaft gilt (§ 556a Abs. 3 BGB)"
-        : "nach dem Anteil der Wohnfläche (§ 556a Abs. 1 BGB)";
-    const waerme = direkt
-      ? ""
-      : " Die Kosten von Heizung und Warmwasser werden nach der Heizkostenverordnung verteilt, also zu mindestens 50 und höchstens 70 Prozent nach dem erfassten Verbrauch und im Übrigen nach der Wohnfläche.";
-    absaetze.push({
-      text: `Die Betriebskosten werden ${schluessel} umgelegt, soweit sie nicht nach erfasstem Verbrauch oder erfasster Verursachung abgerechnet werden.${waerme}`,
-    });
-  }
+  if (b.art === "VORAUSZAHLUNG" || b.heizung === "GETRENNT") absaetze.push(...umlage(k));
+  if (b.neueKosten && b.art === "VORAUSZAHLUNG") absaetze.push(NEUE_KOSTEN);
   return { id: "betriebskosten", titel: "Betriebskosten", absaetze };
 }
 

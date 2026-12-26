@@ -31,7 +31,12 @@ export const BREMSE_AUSNAHMEN = ["NEUBAU", "UMFASSENDE_MODERNISIERUNG", "MODERNI
 export const ERHOEHUNG = ["GESETZLICH", "STAFFEL", "INDEX"] as const;
 export const BETRIEBSKOSTEN_ARTEN = ["VORAUSZAHLUNG", "PAUSCHALE"] as const;
 export const HEIZKOSTEN = ["IN_BETRIEBSKOSTEN", "GETRENNT", "MIETER_DIREKT"] as const;
-export const UMLAGESCHLUESSEL = ["WOHNFLAECHE", "MITEIGENTUM"] as const;
+/** Grundregel der Umlage. WEG (Vorlage 1.4) = der jeweils geltende Maßstab der Wohnungseigentümer (§ 556a Abs. 3 BGB). */
+export const UMLAGESCHLUESSEL = ["WOHNFLAECHE", "MITEIGENTUM", "WEG"] as const;
+/** Abweichende Schlüssel einzelner Kostenarten (Vorlage 1.4); dieselben Namen wie an den Posten der Abrechnung. */
+export const KOSTENART_SCHLUESSEL = ["WOHNFLAECHE", "MITEIGENTUM", "PERSONEN", "EINHEITEN", "VERBRAUCH", "DIREKT", "WEG"] as const;
+/** Kostenarten mit wählbarem Schlüssel; Heizung und Warmwasser (4–6) verteilt zwingend die HeizkostenV (§ 2 HeizkostenV). */
+export const SCHLUESSEL_KOSTENARTEN = [1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] as const;
 export const KAUTION_ARTEN = ["BAR", "SPARBUCH", "BUERGSCHAFT"] as const;
 export const ZUSTAND = ["RENOVIERT", "UNRENOVIERT", "BESCHREIBUNG"] as const;
 export const SCHOENHEITSREPARATUREN = ["GESETZLICH", "MIETER"] as const;
@@ -62,6 +67,19 @@ const wahl = <T extends readonly [string, ...string[]]>(werte: T, standard: T[nu
 const wahlOffen = <T extends readonly [string, ...string[]]>(werte: T) =>
   z.union([z.enum(werte), z.literal("")]).catch("").default("");
 const schalter = z.boolean().catch(false).default(false);
+
+const umlageFelder = {
+  schluessel: wahl(UMLAGESCHLUESSEL, "WOHNFLAECHE"),
+  /** ergänzt ohne neue Angaben-Version: fehlt in älteren Entwürfen = keine Ausnahmen */
+  jeKostenart: z
+    .array(z.object({ nr: z.literal(SCHLUESSEL_KOSTENARTEN), schluessel: z.enum(KOSTENART_SCHLUESSEL) }))
+    .max(SCHLUESSEL_KOSTENARTEN.length)
+    .catch([])
+    .default([]),
+};
+/** Umlageschlüssel je Kostenart: im Vertrag Teil der Betriebskosten, am Wohnobjekt als Vorgabe gespeichert. */
+export const umlageSchema = z.object(umlageFelder);
+export type Umlage = z.output<typeof umlageSchema>;
 
 export const angabenSchema = z.object({
   version: z.literal(ANGABEN_VERSION).default(ANGABEN_VERSION),
@@ -141,7 +159,9 @@ export const angabenSchema = z.object({
       heizung: wahl(HEIZKOSTEN, "IN_BETRIEBSKOSTEN"),
       heizBetrag: text(30),
       sonstige: text(1000),
-      schluessel: wahl(UMLAGESCHLUESSEL, "WOHNFLAECHE"),
+      ...umlageFelder,
+      /** Vorlage 1.4: Klausel für Kosten, die während der Mietzeit neu entstehen (nur bei Vorauszahlung) */
+      neueKosten: schalter,
     })
     .prefault({}),
   zahlung: z

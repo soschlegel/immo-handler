@@ -97,6 +97,8 @@ import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
+import * as umlagevorgabe from "./umlagevorgabe";
+import * as vertragsbedingungen from "./vertragsbedingungen";
 import * as interessentenSchreiben from "./interessenten-schreiben";
 import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
@@ -629,6 +631,12 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["brichNeuvermietungAb", (a) => neuvermietungen.brichNeuvermietungAb(a, f.neuvermietung.id, 1)],
     ["sageOffenenAb", (a) => neuvermietungen.sageOffenenAb(a, f.neuvermietung.id)],
     ["holeNebenkostenErmittlung", (a) => neuvermietungErmittlung.holeNebenkostenErmittlung(a, f.neuvermietung.id)],
+    // Paket „bedingungen“
+    ["holeVertragsbedingungen", (a) => vertragsbedingungen.holeVertragsbedingungen(a, f.neuvermietung.id)],
+    ["vertragsbedingungenStand", (a) => vertragsbedingungen.vertragsbedingungenStand(a, f.neuvermietung.id)],
+    ["speichereVertragsbedingungen", (a) => vertragsbedingungen.speichereVertragsbedingungen(a, f.neuvermietung.id, 1, {})],
+    ["holeUmlagevorgabe", (a) => umlagevorgabe.holeUmlagevorgabe(a, f.o2.id)],
+    ["setzeUmlagevorgabe", (a) => umlagevorgabe.setzeUmlagevorgabe(a, f.o2.id, 1, null)],
     ["erzeugeMietangebot", (a) => interessentenSchreiben.erzeugeMietangebot(a, f.interessent.id, {})],
     ["erzeugeVertragsentwurf", (a) => interessentenSchreiben.erzeugeVertragsentwurf(a, f.interessent.id)],
     ["ladeInteressentSchreiben", (a) => interessentenSchreiben.ladeInteressentSchreiben(a, f.interessent.id, f.interessentSchreiben.id)],

@@ -104,6 +104,7 @@ const SEITEN: { pfad: string; bereich: AnsichtBereich; abfrage?: [string, string
   { pfad: "/abrechnungen", bereich: "nebenkosten", abfrage: ["art", "NEBENKOSTEN"] },
   { pfad: "/abrechnungen/*/nebenkosten", bereich: "nebenkosten" },
   { pfad: "/wohnobjekte/*/hauskosten", bereich: "nebenkosten" },
+  { pfad: "/wohnobjekte/*/umlageschluessel", bereich: "mietvertraege" },
   { pfad: "/wohnungen/*/expose", bereich: "expose" },
   { pfad: "/wohnungen/*", bereich: "expose", abfrage: ["reiter", "expose"] },
 ];

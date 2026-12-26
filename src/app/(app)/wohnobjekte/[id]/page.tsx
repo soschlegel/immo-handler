@@ -14,6 +14,7 @@ import { FormularLink } from "@/components/formular/formular-link";
 import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
 import { ObjektVersandwegKarte } from "@/components/eigentuemer/objekt-versandweg-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
+import { UmlageKarte } from "@/components/mietvertrag/umlage-karte";
 import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -213,6 +214,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
           {!kandidat && eintraegeLesbar && sichtbar("mietbank") && <BankverbindungKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />}
+
+          {!kandidat && eintraegeLesbar && sichtbar("mietvertraege") && <UmlageKarte akteur={akteur} wohnobjektId={objekt.id} schreiben={schreiben} />}
 
           {!kandidat && <ObjektVersandwegKarte akteur={akteur} wohnobjektId={objekt.id} />}
 

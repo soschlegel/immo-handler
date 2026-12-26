@@ -1,6 +1,7 @@
 import { CircleCheck, FileText } from "lucide-react";
 import { erzeugeMietangebotAktion, erzeugeVertragsentwurfAktion, loescheSchreibenAktion } from "@/app/(app)/interessenten/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -44,6 +45,8 @@ export function SchreibenKarte({
   mieteFehlt,
   aufteilungFehlt,
   angebotHref,
+  bedingungenHref,
+  haushaltsstromCent,
 }: {
   id: string;
   stand: InteressentStand;
@@ -54,6 +57,9 @@ export function SchreibenKarte({
   aufteilungFehlt: boolean;
   /** null, wenn sich das Angebot nicht mehr ändern lässt */
   angebotHref: string | null;
+  bedingungenHref: string | null;
+  /** Haushaltsstrom im Angebot: fehlt im Vertragsentwurf */
+  haushaltsstromCent: number | null;
 }) {
   const { amt, schreiben, unterlagen } = pruefung;
   const erlaubt = phaseErlaubt("ANMIETUNG", stand);
@@ -91,9 +97,16 @@ export function SchreibenKarte({
               titel="Vertragsentwurf erzeugen?"
               aktion={erzeugeVertragsentwurfAktion}
               felder={[]}
-              versteckt={{ id }}
+              versteckt={{ id, ...(haushaltsstromCent ? { haushaltsstromCent: String(haushaltsstromCent) } : {}) }}
               absenden="PDF erzeugen"
-              vorspann={<p className="text-gedaempft">Der Mietvertrag aus Angebot und Angaben der Person, auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet und ohne Unterschriftsfelder. Was noch nicht feststeht, steht als offen darin. Ein Mietverhältnis entsteht nicht.</p>}
+              vorspann={
+                <div className="flex flex-col gap-3">
+                  <p className="text-gedaempft">
+                    Der Mietvertrag aus Angebot, {bedingungenHref ? <Verweis imText href={bedingungenHref}>Vertragsbedingungen</Verweis> : "Vertragsbedingungen"} und Angaben der Person, auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet und ohne Unterschriftsfelder. Was noch nicht feststeht, steht als offen darin. Ein Mietverhältnis entsteht nicht.
+                  </p>
+                  {haushaltsstromCent && <HaushaltsstromHinweis cent={haushaltsstromCent} />}
+                </div>
+              }
             />
           </div>
         )}

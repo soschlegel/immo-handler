@@ -35,6 +35,22 @@ export const Mietvertrag: HilfeAbschnitt = {
         nächsten Erzeugen.
       </p>
       <p>
+        <strong>Umlageschlüssel</strong> (ab Vorlage 1.4): Sie wählen eine Grundregel – Wohnfläche, Miteigentumsanteile oder „wie in der
+        Eigentümergemeinschaft“, dann gilt deren jeweils beschlossener Schlüssel – und auf Wunsch andere Schlüssel für einzelne Kostenarten. Der Vertrag
+        nennt sie in einer Tabelle, für alle übrigen gilt die Grundregel. Heizung und Warmwasser verteilt immer die Heizkostenverordnung. Am{" "}
+        <strong>Wohnobjekt</strong> hinterlegen Sie unter <strong>Umlageschlüssel im Mietvertrag</strong> eine Vorgabe für neue Verträge; die App schlägt
+        sie aus den Hauskosten oder der letzten Abrechnung vor. Verteilt eine Nebenkostenabrechnung einen Posten anders, als der geltende von der App
+        erzeugte Vertrag es sagt, steht dort ein Hinweis.
+      </p>
+      <p>
+        <strong>Neu entstehende Betriebskosten</strong> (ab Vorlage 1.4): eine Klausel, die Sie einschalten können. Sie gilt nur für Kostenarten, die der
+        Vertrag schon nennt. Ob solche Klauseln wirksam sind, ist nicht abschließend geklärt; der Hinweis am Schalter nennt die Urteile.
+      </p>
+      <p>
+        <strong>Aus einer Neuvermietung:</strong> Entstand das Mietverhältnis über „Als Mieter übernehmen“, ist der Entwurf aus deren Vertragsbedingungen
+        vorbelegt. Alles bleibt änderbar; was abweicht, steht oben und am Feld.
+      </p>
+      <p>
         <strong>Haus</strong> (ab Vorlage 1.1): Ist die Einheit ein Haus, ist die Mietsache „das Haus“ auf dem
         Grundstück, und im Abschnitt Mietsache wählen Sie, ob das ganze Grundstück oder nur ein beschriebener Teil
         mitvermietet ist (mit Grundstücksfläche). Für <strong>Gartenpflege</strong>, <strong>Reinigung und

@@ -5,13 +5,22 @@
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
+import type { SpeichernErgebnis } from "../mietvertraege/aktionen";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { aendereAngebot, beginneNeuvermietung, brichNeuvermietungAb, sageOffenenAb, schliesseNeuvermietungAb } from "@/server/dienste/neuvermietungen";
+import { speichereVertragsbedingungen } from "@/server/dienste/vertragsbedingungen";
 
 /** Ankreuzfelder über alle Werte lesen (das versteckte „nein“ steht vorweg); fehlende bleiben weg und damit unverändert. */
 function mitSchaltern(daten: FormData): Record<string, unknown> {
   const namen = ["linkAnschrift", "linkZimmer", "linkFlaeche"].filter((n) => daten.has(n));
   return { ...formularDaten(daten), ...Object.fromEntries(namen.map((n) => [n, daten.getAll(n).includes("ja")])) };
+}
+
+/** Speichert die Vertragsbedingungen (JSON des Formulars, auch unvollständig) und liefert die neue Version. */
+export async function speichereVertragsbedingungenAktion(id: string, baseVersion: number, angaben: string): Promise<SpeichernErgebnis> {
+  const a = await fuehreAus(async (akteur) => speichereVertragsbedingungen(akteur, id, baseVersion, JSON.parse(angaben)));
+  if (!a.ok) return a.ergebnis;
+  return { status: "gespeichert", version: a.wert.version, zeitpunkt: Date.now() };
 }
 
 const abgesagt = (n: number) => `${n} ${n === 1 ? "Interessent" : "Interessenten"} auf „abgesagt“ gesetzt. Bitte sagen Sie ihnen selbst Bescheid.`;

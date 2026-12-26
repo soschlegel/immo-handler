@@ -29,13 +29,14 @@ import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
 import { pruefe } from "./gemeinsam";
 import { MELDUNG_NEUVERMIETUNG_ZU, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
 import { MELDUNG_VERMIETER_FEHLT } from "./interessenten-links";
-import { vertragsentwurfPdf } from "./mietvertraege";
+import { MELDUNG_HAUSHALTSSTROM, vertragsentwurfPdf } from "./mietvertraege";
 import { datumOpt } from "./schemata";
 
 export const MELDUNG_ZU_FRUEH = "Mietangebot und Vertragsentwurf gibt es ab dem Stand „will anmieten“.";
 export const MELDUNG_KEINE_MIETE = "Im Angebot der Neuvermietung fehlt die Kaltmiete. Bitte zuerst dort eintragen.";
 const UNBEKANNT_SCHREIBEN = "Dieses Schreiben gibt es nicht.";
 const angebotSchema = z.object({ gueltigBis: datumOpt() });
+const entwurfSchema = z.object({ haushaltsstromCent: z.coerce.number().int().optional() });
 
 /** Alles Gemeinsame: Rechte, Stand, Angebot, Personen. */
 async function ladeGrundlage(akteur: Akteur, id: string) {
@@ -48,7 +49,7 @@ async function ladeGrundlage(akteur: Akteur, id: string) {
       stand: true,
       erwachsene: true,
       kinder: true,
-      neuvermietung: { select: { abgeschlossenAm: true } },
+      neuvermietung: { select: { abgeschlossenAm: true, vertragsbedingungen: true } },
       personen: { select: { vorname: true, name: true, geburtsdatum: true, anschrift: true }, orderBy: { reihenfolge: "asc" } },
       wohnung: {
         select: {
@@ -120,15 +121,22 @@ export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: un
   return legeSchreibenAb(akteur, id, "MIETANGEBOT", pdf, `Mietangebot ${w.bezeichnung} ${datumZuEingabe(datum)}.pdf`, gueltigBis);
 }
 
-/** Erzeugt den Mietvertrag als gekennzeichneten Entwurf ohne Unterschriftsfelder; ein Mietverhältnis entsteht nicht. */
-export async function erzeugeVertragsentwurf(akteur: Akteur, id: string): Promise<{ id: string }> {
+/**
+ * Erzeugt den Mietvertrag als gekennzeichneten Entwurf ohne Unterschriftsfelder; ein Mietverhältnis entsteht nicht. Grundlage sind Angebot und
+ * Vertragsbedingungen der Neuvermietung. Steht Haushaltsstrom im Angebot, fehlt er im Entwurf: Der Dialog weist darauf hin und schickt den gezeigten
+ * Betrag mit (`haushaltsstromCent`).
+ */
+export async function erzeugeVertragsentwurf(akteur: Akteur, id: string, eingabe: unknown = {}): Promise<{ id: string }> {
   const g = await ladeGrundlage(akteur, id);
   const a = g.angebot;
+  const { haushaltsstromCent } = pruefe(entwurfSchema, eingabe);
+  if (a.haushaltsstromCent && haushaltsstromCent !== a.haushaltsstromCent) throw new RegelFehler(MELDUNG_HAUSHALTSSTROM);
   const pdf = await vertragsentwurfPdf(
     akteur,
     g.wohnungId,
-    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, kautionCent: a.kautionCent },
+    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, haushaltsstromCent: a.haushaltsstromCent, kautionCent: a.kautionCent },
     g.personen.map((p) => ({ name: personName(p), geburtsdatum: datumZuEingabe(p.geburtsdatum), anschrift: p.anschrift ?? "" })),
+    g.neuvermietung?.vertragsbedingungen,
   );
   return legeSchreibenAb(akteur, id, "VERTRAGSENTWURF", pdf, `Mietvertrag Entwurf ${g.wohnung.bezeichnung} ${datumZuEingabe(heute())}.pdf`, null);
 }

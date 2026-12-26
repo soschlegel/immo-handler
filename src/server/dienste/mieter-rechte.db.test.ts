@@ -15,6 +15,8 @@ import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
+import * as umlagevorgabe from "./umlagevorgabe";
+import * as vertragsbedingungen from "./vertragsbedingungen";
 import * as interessentenSchreiben from "./interessenten-schreiben";
 import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
@@ -664,6 +666,12 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["brichNeuvermietungAb", (a) => neuvermietungen.brichNeuvermietungAb(a, neuvermietung.id, 1)],
       ["sageOffenenAb", (a) => neuvermietungen.sageOffenenAb(a, neuvermietung.id)],
       ["holeNebenkostenErmittlung", (a) => neuvermietungErmittlung.holeNebenkostenErmittlung(a, neuvermietung.id)],
+      // Paket „bedingungen“
+      ["holeVertragsbedingungen", (a) => vertragsbedingungen.holeVertragsbedingungen(a, neuvermietung.id)],
+      ["vertragsbedingungenStand", (a) => vertragsbedingungen.vertragsbedingungenStand(a, neuvermietung.id)],
+      ["speichereVertragsbedingungen", (a) => vertragsbedingungen.speichereVertragsbedingungen(a, neuvermietung.id, 1, {})],
+      ["holeUmlagevorgabe", (a) => umlagevorgabe.holeUmlagevorgabe(a, b.objekt.id)],
+      ["setzeUmlagevorgabe", (a) => umlagevorgabe.setzeUmlagevorgabe(a, b.objekt.id, 1, null)],
       ["erzeugeMietangebot", (a) => interessentenSchreiben.erzeugeMietangebot(a, interessent.id, {})],
       ["erzeugeVertragsentwurf", (a) => interessentenSchreiben.erzeugeVertragsentwurf(a, interessent.id)],
       ["ladeInteressentSchreiben", (a) => interessentenSchreiben.ladeInteressentSchreiben(a, interessent.id, schreiben.id)],

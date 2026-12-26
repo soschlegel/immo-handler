@@ -2,6 +2,28 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (bedingungen)
+
+### Neu
+
+- **Vertragsbedingungen an der Neuvermietung:** Zustand, Schönheits- und Kleinreparaturen, Räume, Schlüssel, Betriebskosten, Mietzeit, Mieterhöhung, Konto und Anlagen lassen sich vor der Übernahme festlegen. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; weicht der Vertrag ab, steht das oben und am Feld. „Was noch fehlt“ nennt, was im Entwurf offen bliebe. Ohne Bedingungen bleibt alles wie bisher.
+- **Umlageschlüssel je Kostenart** im Mietvertrag, dazu „wie in der Eigentümergemeinschaft“ (§ 556a Abs. 3 BGB). Am Wohnobjekt gibt es dafür eine Vorgabe, mit Vorschlag aus den Hauskosten oder der letzten Abrechnung.
+- **Sonstige Betriebskosten:** Vorschlag aus der letzten versendeten Nebenkostenabrechnung, ohne Beträge und ohne Haushaltsstrom.
+- **Klausel für neu entstehende Betriebskosten**, wählbar, Standard aus: nur für Kostenarten, die der Vertrag nennt, mit Hinweis auf die ungeklärte Rechtslage.
+- **Nebenkostenabrechnung:** Hinweis, wenn ein Posten anders verteilt ist, als der von der App erzeugte Mietvertrag es sagt.
+- Wissen: neuer Artikel „Strom aus einer Anlage des Hauses“; „Welche Kosten Sie umlegen dürfen“ und „Schönheitsreparaturen“ (jetzt mit Kleinreparaturen) ergänzt.
+
+### Geändert
+
+- **Mietvertrag, Vorlage 1.4:** § „Betriebskosten“ kennt Schlüssel je Kostenart, „wie in der Eigentümergemeinschaft“ und die Klausel für neue Kosten. Ohne diese Angaben ist der Text wortgleich zu 1.3; erzeugte Verträge ändern sich nicht.
+- **Haushaltsstrom** aus dem Angebot steckt nicht mehr in der Vorauszahlung auf Betriebskosten von Vertragsentwurf und Mietvertrag. Vor dem Erzeugen weist die App darauf hin; eine Regelung zur Stromlieferung erzeugt sie nicht.
+- Kleinreparaturen: Hinweis schon über 100 € je Reparatur (bisher über 120 €), weil Amtsgerichte 120 € verschieden beurteilt haben; Fundstellen in Code und Wissen.
+
+### Technisch
+
+- Migration `bedingungen`, rein ergänzend: `Neuvermietung.vertragsbedingungen`, `Wohnobjekt.umlageVorgabe`.
+- Vorbelegung des Mietvertrags aus dem Bestand liegt in `src/server/mietvertrag/bestand.ts`.
+
 ## 0.2.97 – 26.12.2026
 
 ### Neu

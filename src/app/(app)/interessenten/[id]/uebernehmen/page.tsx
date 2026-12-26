@@ -54,7 +54,7 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       aktion={uebernimmAlsMieterAktion}
       felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}
       werte={{
-        beginn: datumZuEingabe(a.freiAb),
+        beginn: datumZuEingabe(v.beginn),
         kaltmiete: centZuEingabe(a.kaltmieteCent),
         nebenkostenVorauszahlung: centZuEingabe(vorauszahlungCent(a)),
         kaution: centZuEingabe(a.kautionCent),

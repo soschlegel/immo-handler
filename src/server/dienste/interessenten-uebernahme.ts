@@ -15,7 +15,8 @@
 // Nutzt pdfkit: nicht aus Dateien importieren, die der Worker lädt.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute, leseDatum } from "@/lib/datum";
+import { leseBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { PRUEFDATEN_WOCHEN_VORGABE, UNTERLAGE_TEXT, type InteressentStand } from "@/lib/interessenten/arten";
 import { nachweisFrist, personName, pruefdatenFrist } from "@/lib/interessenten/regeln";
 import { selbstauskunft, SELBSTAUSKUNFT_VORLAGE, type Niederschrift } from "@/lib/interessenten/selbstauskunft";
@@ -84,10 +85,14 @@ export async function uebernahmeVorgaben(akteur: Akteur, id: string) {
   await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   const { personen, ...s } = await ladeStammdaten(db, id);
   const jetzt = await ladeStand(db, id, x.stand);
+  const { angebot, neuvermietungId } = await ladeAngebot(db, x.wohnungId);
+  const offen = neuvermietungId ? await db.neuvermietung.findUnique({ where: { id: neuvermietungId, abgeschlossenAm: null }, select: { vertragsbedingungen: true } }) : null;
   return {
     ...x,
     /** Vorschlag für Miete, Vorauszahlung, Kaution und Beginn */
-    angebot: (await ladeAngebot(db, x.wohnungId)).angebot,
+    angebot,
+    /** Mietbeginn laut Vertragsbedingungen, sonst „frei ab“ (Paket „bedingungen“) */
+    beginn: leseDatum(leseBedingungen(offen?.vertragsbedingungen)?.mietzeit.beginn ?? "") ?? angebot.freiAb,
     mieter: personen.map((p) => ({ name: personName(p), email: p.email, telefon: p.telefon, anrede: p.anrede, nachname: p.name, geburtsdatum: p.geburtsdatum, bisherigeAnschrift: p.anschrift })),
     nachweise: jetzt.unterlagen.map((u) => ({ id: u.id, art: u.art, typ: u.mimeTyp === "application/pdf" ? "PDF" : "Foto", hochgeladenAm: u.erstelltAm })),
     mietangebot: jetzt.mietangebot && { erzeugtAm: jetzt.mietangebot.erstelltAm, gueltigBis: jetzt.mietangebot.gueltigBis },

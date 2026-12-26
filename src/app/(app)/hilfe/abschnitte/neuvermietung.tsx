@@ -35,6 +35,20 @@ export const Neuvermietung: HilfeAbschnitt = {
         zurückliegenden Jahr; was der Mieter direkt mit einem Versorger abrechnet, fehlt.
       </p>
       <p>
+        <strong>Vertragsbedingungen.</strong> Zustand bei Übergabe, Schönheits- und Kleinreparaturen, Räume und Schlüssel, Umlageschlüssel, sonstige
+        Betriebskosten, Mietzeit, Mieterhöhung, Konto und Anlagen legen Sie schon hier fest, mit denselben Feldern und Prüfungen wie im Mietvertrag. Der{" "}
+        <strong>Vertragsentwurf</strong> für einen Interessenten und der spätere <strong>Mietvertrag</strong> sind daraus vorbelegt; Miete, Nebenkosten und
+        Kaution kommen weiter aus dem Angebot. Offenes darf offen bleiben: Es steht als „noch offen“ im Entwurf und unter „Was noch fehlt“. Beim ersten
+        Öffnen stehen Räume, Schlüssel, Betriebskosten und Kleinreparaturen des letzten von der App erzeugten Vertrags der Einheit da, sonst die
+        Standardwerte. Es gilt erst, was Sie speichern; ohne Bedingungen entsteht der Entwurf mit den Standardwerten. Sonstige Betriebskosten schlägt die
+        App aus der letzten versendeten Nebenkostenabrechnung vor, ohne Beträge und ohne Haushaltsstrom.
+      </p>
+      <p>
+        <strong>Haushaltsstrom im Vertrag.</strong> Steht Haushaltsstrom im Angebot, nennt der Vertrag ihn nicht: Seine Vorauszahlung auf Betriebskosten ist
+        um diesen Betrag kleiner, und vor dem Erzeugen erscheint ein Hinweis. Für die Stromlieferung brauchen Sie eine eigene, rechtlich geprüfte
+        Regelung (Wissen: „Strom aus einer Anlage des Hauses“).
+      </p>
+      <p>
         <strong>Abschließen.</strong> Mit <strong>Als Mieter übernehmen</strong> ist die Neuvermietung vermietet und der offene Link widerrufen; den
         übrigen Interessenten sagen Sie danach gesammelt ab. Ist das Mietverhältnis anders entstanden, wählen Sie{" "}
         <strong>Als vermietet abschließen</strong>. <strong>Ohne Vermietung beenden</strong> setzt alle offenen Interessenten auf „abgesagt“ und macht

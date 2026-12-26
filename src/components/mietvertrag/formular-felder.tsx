@@ -25,6 +25,14 @@ export interface FormularKontext {
   gesperrt: boolean;
   /** Konten der Einheit, des Wohnobjekts und der Vermieter mit IBAN zur Wahl für die Mietzahlung (Paket „eigentuemer“) */
   konten?: KontoVorschlag[];
+  /** Paket „bedingungen“: Formular der Vertragsbedingungen an der Neuvermietung – ohne Parteien, Anschrift und Beträge aus dem Angebot */
+  bedingungen?: boolean;
+  /** Nur Vertragsbedingungen: wie das Angebot die Heizkosten führt (Wert für „wie im Angebot“) */
+  heizungImAngebot?: "IN_BETRIEBSKOSTEN" | "GETRENNT";
+  /** Vorschlag für sonstige Betriebskosten aus der letzten Abrechnung */
+  sonstige?: { jahr: number; abrechnungId: string; text: string } | null;
+  /** Pfade, an denen der Mietvertrag von den Vertragsbedingungen der Neuvermietung abweicht */
+  abweichend?: ReadonlySet<string>;
 }
 
 export interface KontoVorschlag {
@@ -78,6 +86,12 @@ export function Meldungen({ m, id }: { m: FeldMeldungen; id?: string }) {
   );
 }
 
+/** Dezenter Hinweis am Feld: anders als in den Vertragsbedingungen der Neuvermietung. */
+export function Abweichung({ pfad }: { pfad: string }) {
+  const { abweichend } = useFormular();
+  return abweichend?.has(pfad) ? <p className="text-xs text-gedaempft italic">weicht von den Vertragsbedingungen ab</p> : null;
+}
+
 interface FeldProps {
   pfad: string;
   beschriftung: string;
@@ -94,7 +108,7 @@ interface FeldProps {
 
 /** Ein Eingabefeld, gebunden an einen Pfad der Angaben. */
 export function Feld({ pfad, beschriftung, typ = "text", hinweis, pflicht, breit, platzhalter, optionen, leer, zeilen, className }: FeldProps) {
-  const { a, setze, meldungen, gesperrt } = useFormular();
+  const { a, setze, meldungen, gesperrt, bedingungen } = useFormular();
   const id = `${useId()}-${pfad}`;
   const wert = String(lies(a, pfad) ?? "");
   const m = meldungen(pfad);
@@ -128,7 +142,8 @@ export function Feld({ pfad, beschriftung, typ = "text", hinweis, pflicht, breit
     <div className={cn("flex min-w-0 flex-col gap-1.5", breit && "sm:col-span-2", className)}>
       <label htmlFor={id} className="text-sm font-medium text-text">
         {beschriftung}
-        {pflicht && (
+        {/* In den Vertragsbedingungen darf alles offen bleiben. */}
+        {pflicht && !bedingungen && (
           <span className="ml-0.5 text-fehler" aria-hidden>
             *
           </span>
@@ -140,6 +155,7 @@ export function Feld({ pfad, beschriftung, typ = "text", hinweis, pflicht, breit
           {hinweis}
         </p>
       )}
+      <Abweichung pfad={pfad} />
       <Meldungen m={m} id={meldungId} />
     </div>
   );
@@ -164,6 +180,7 @@ export function Haken({ pfad, beschriftung, hinweis, breit, deaktiviert }: { pfa
           {hinweis && <span className="mt-0.5 block text-xs text-gedaempft">{hinweis}</span>}
         </span>
       </label>
+      <Abweichung pfad={pfad} />
       <Meldungen m={m} />
     </div>
   );
@@ -207,6 +224,7 @@ export function Wahl({
           </label>
         ))}
       </div>
+      <Abweichung pfad={pfad} />
       <Meldungen m={m} />
     </fieldset>
   );
@@ -214,9 +232,11 @@ export function Wahl({
 
 /** Karte eines Formularabschnitts mit Feldern in zwei Spalten (am Handy eine). */
 export function Abschnitt({ id, titel, beschreibung, children }: { id: string; titel: string; beschreibung?: ReactNode; children: ReactNode }) {
+  const { bedingungen } = useFormular();
   return (
     <Karte id={id} className="scroll-mt-6">
-      <KarteKopf titel={titel} beschreibung={beschreibung} />
+      {/* Die Nummern folgen dem Mietvertrag; ohne dessen erste Abschnitte sagen sie nichts. */}
+      <KarteKopf titel={bedingungen ? titel.replace(/^\d+\. /, "") : titel} beschreibung={beschreibung} />
       <KarteInhalt className="grid gap-4 sm:grid-cols-2">{children}</KarteInhalt>
     </Karte>
   );

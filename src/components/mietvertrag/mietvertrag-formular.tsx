@@ -10,15 +10,19 @@ import { erzeugeMietvertragAktion, speichereMietvertragsentwurfAktion } from "@/
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Meldung } from "@/components/ui/meldung";
+import { Verweis } from "@/components/ui/verweis";
 import { leseDatum } from "@/lib/datum";
 import { werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
+import { abweichungen } from "@/lib/mietvertrag/bedingungen";
 import { pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
-import { AbschnittMiete, AbschnittBetriebskosten, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
+import { AbschnittBetriebskosten } from "./abschnitt-betriebskosten";
+import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
 import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
+import { HaushaltsstromHinweis } from "./haushaltsstrom-hinweis";
 import { VertragsVorschau } from "./vorschau";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeStyle: "short" });
@@ -30,6 +34,8 @@ export function MietvertragFormular({
   heute,
   konten = [],
   schonUnterschrieben = false,
+  bedingungen = null,
+  haushaltsstrom = null,
 }: {
   id: string;
   version: number;
@@ -40,6 +46,10 @@ export function MietvertragFormular({
   konten?: KontoVorschlag[];
   /** Paket „vertrag“: Am Mietverhältnis gibt es schon einen unterschriebenen Vertrag (Rückfrage warnt ausdrücklich). */
   schonUnterschrieben?: boolean;
+  /** Paket „bedingungen“: Angaben, wie sie nach den Vertragsbedingungen der Neuvermietung stünden */
+  bedingungen?: { neuvermietungId: string; angaben: Angaben } | null;
+  /** Haushaltsstrom im Angebot, für den der Vertrag keine Regelung enthält */
+  haushaltsstrom?: { cent: number; abgezogen: boolean } | null;
 }) {
   const router = useRouter();
   const [a, setA] = useState(start);
@@ -77,7 +87,11 @@ export function MietvertragFormular({
     [hinweise, serverFehler, zeigePflicht],
   );
 
-  const kontext: FormularKontext = useMemo(() => ({ a, setze, meldungen, gesperrt: laeuft, konten }), [a, setze, meldungen, laeuft, konten]);
+  const anders = useMemo(() => (bedingungen ? abweichungen(a, bedingungen.angaben) : []), [a, bedingungen]);
+  const kontext: FormularKontext = useMemo(
+    () => ({ a, setze, meldungen, gesperrt: laeuft, konten, abweichend: new Set(anders.map((x) => x.pfad)) }),
+    [a, setze, meldungen, laeuft, konten, anders],
+  );
 
   // Warnung beim Verlassen mit ungespeicherten Änderungen.
   useEffect(() => {
@@ -116,7 +130,7 @@ export function MietvertragFormular({
     starte(async () => {
       const v = geaendert ? await speichern() : version;
       if (v === null) return;
-      const r = await erzeugeMietvertragAktion(id, v, schonUnterschrieben);
+      const r = await erzeugeMietvertragAktion(id, v, schonUnterschrieben, haushaltsstrom?.cent ?? null);
       if (r.status === "fehler") {
         setServerFehler(r.feldFehler ?? {});
         setMeldung({ ton: "fehler", text: r.meldung });
@@ -146,6 +160,13 @@ export function MietvertragFormular({
             {meldung.text}
           </Meldung>
         )}
+        {bedingungen && (
+          <p className="text-sm text-gedaempft" data-testid="abweichungen">
+            Vorbelegt aus den <Verweis imText href={`/neuvermietungen/${bedingungen.neuvermietungId}/bedingungen`}>Vertragsbedingungen der Neuvermietung</Verweis>.{" "}
+            {anders.length === 0 ? "Der Vertrag stimmt mit ihnen überein." : `Anders als dort: ${anders.map((x) => x.text).join(", ")}.`}
+          </p>
+        )}
+        {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} />}
         <AbschnittParteien />
         <AbschnittMietsache />
         <AbschnittMietzeit />
@@ -211,6 +232,7 @@ export function MietvertragFormular({
               Vertrag ersetzt ihn nicht von selbst und gilt erst, wenn er erneut unterschrieben ist.
             </Meldung>
           )}
+          {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} />}
           <p className="font-medium">Muster der App, keine Rechtsberatung: Bitte das PDF vor der Verwendung prüfen.</p>
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variante="sekundaer" onClick={() => setRueckfrage(false)}>Abbrechen</Button>

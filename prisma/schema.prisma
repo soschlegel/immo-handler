@@ -373,6 +373,8 @@ model Wohnobjekt {
   objektVersandweg   ObjektVersandweg?
   /// Paket „interessenten“: Link zum Onlinedienst der Meldebehörde für die Wohnungsgeberbestätigung (nur https; nur Anzeige, die App ruft ihn nie ab)
   meldebehoerdeUrl   String?
+  /// Paket „bedingungen“: Umlageschlüssel je Kostenart als Vorgabe für Mietverträge (Schema `umlageSchema`); leer = keine
+  umlageVorgabe      Json?
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -3166,6 +3168,9 @@ model Neuvermietung {
   einkommensFrage      EinkommensFrage         @default(SCHWELLE)
   /// leer = Vorschlag der App (das Dreifache der Warmmiete)
   schwelleCent         Int?
+  /// Paket „bedingungen“: Vertragsbedingungen für Vertragsentwurf und Mietvertrag (Schema `angabenSchema`, nur die Pfade aus
+  /// src/lib/mietvertrag/bedingungen.ts); leer = noch nicht festgelegt. Nie über REST/MCP.
+  vertragsbedingungen  Json?
   /// interne Notiz, bleibt nach dem Löschen der Interessenten stehen
   notiz                String?
   /// Zahl aller je angelegten Interessenten; sinkt beim Löschen nicht

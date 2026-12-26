@@ -28,6 +28,7 @@ import { db, type Tx } from "@/server/db";
 import { EINTRAG_AUSWAHL, zuEintraegen } from "@/server/dokumente/eintrag";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { abrechnungFaelligAm } from "@/server/mietkonto/laden";
+import { umlageHinweise } from "@/server/mietvertrag/umlage-hinweis";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { kostenBuchungen, ladeNebenkostenKontext, type NebenkostenKontext } from "./nebenkosten-kontext";
 import { abweichungen, buchungQuelle, grundlageQuelle, mieterTeil, planeVerteilung } from "./nebenkosten-plan";
@@ -307,7 +308,7 @@ export async function holeNebenkostenStand(akteur: Akteur, abrechnungId: string)
     vorlage: SCHREIBEN_VORLAGE,
     /** Dokumente der Abrechnung und ihrer Grundlage, die als Anlage in Frage kommen */
     anlagen: await anlagenAuswahl(k),
-    hinweise: hinweiseZu(k),
+    hinweise: [...hinweiseZu(k), ...(await umlageHinweise(db, k.a.mietverhaeltnisId, k.a.posten)).map((text): Hinweis => ({ ton: "warnung", text }))],
   };
 }
 

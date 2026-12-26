@@ -7,7 +7,9 @@
 // 1.2 (24.12.2026) Mietsache mit der Anschrift der Einheit, Konto für die Miete nach der Regel aller Schreiben (Einheit,
 // Wohnobjekt, Vermieter) – der Wortlaut ist gleich, nur die vorbelegten Angaben sind andere;
 // 1.3 (26.12.2026) „Mietzeit und Kündigung“ nennt die gesetzlichen Kündigungsfristen (§ 573c Abs. 1 BGB) zusätzlich im Klartext; alle
-// übrigen Texte sind wortgleich.
+// übrigen Texte sind wortgleich;
+// 1.4 (26.12.2026) „Betriebskosten“: Umlageschlüssel je Kostenart, „wie in der Eigentümergemeinschaft“ (§ 556a Abs. 3 BGB) und die wahlweise
+// Klausel für neu entstehende Kosten. Ohne diese drei Angaben ist der Text wortgleich zu 1.3; erzeugte Verträge ändern sich nicht.
 
 import type { Baustein, Kontext } from "../vertrag";
 import { hausUndGrundstueck } from "./bausteine-haus";
@@ -27,7 +29,7 @@ import {
   zustand,
 } from "./bausteine-nutzung";
 
-export const VORLAGE = { version: "1.3", stand: "26.12.2026" } as const;
+export const VORLAGE = { version: "1.4", stand: "26.12.2026" } as const;
 
 /** Reihenfolge der Paragraphen; ein Baustein liefert null, wenn er nach den Angaben entfällt. */
 export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [

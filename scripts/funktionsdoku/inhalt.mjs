@@ -196,6 +196,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "Ein Vorgang je Einheit bündelt Angebot, Exposé, Besichtigungen, Interessenten und Links. Miete, Nebenkosten und Kaution stehen einmal im Angebot; Links, Exposé und die Übernahme als Mieter sind daraus vorbelegt. Kalte Nebenkosten und Heizkosten schlägt die App aus der letzten Nebenkostenabrechnung vor, mit Rechenweg.",
+      "Vertragsbedingungen wie Zustand, Reparaturen, Schlüssel und Umlageschlüssel stehen schon vor der Übernahme fest. Vertragsentwurf und Mietvertrag entstehen aus derselben Quelle; weicht der Vertrag davon ab, zeigt die App das an.",
       "Übernimmt eine öffentliche Stelle die Miete, entstehen ein Mietangebot zum Vorlegen und ein gekennzeichneter Vertragsentwurf ohne Unterschrift, bevor es einen Vertrag gibt.",
       "Drei Links für drei Zeitpunkte: vor der Besichtigung nur Name und Kontakt, bei Anmietungsinteresse Beruf, Einkommen und Haushalt, nach der Entscheidung Nachweise und Vertragsdaten. Grundlage ist die Orientierungshilfe der Datenschutzkonferenz; unzulässige Fragen stellt die App nicht. Auf Wunsch schützt eine PIN den Link; eine Übersicht zeigt alle offenen Links.",
       "Eingaben sind Vorschläge. Der Vermieter übernimmt je Feld, und aus dem ausgewählten Interessenten entsteht nach einer Prüfung das Mietverhältnis, mit Selbstauskunft und Nachweisen als geschützten Dokumenten und einem vorbelegten Entwurf des Mietvertrags.",
@@ -258,7 +259,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("8  Mietvertrag und Übergabeprotokoll");
     s.punkte([
-      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt (auch Anschrift und Konto der Einheit), die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung.",
+      "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt (auch Anschrift und Konto der Einheit), die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung. Umlageschlüssel gelten je Kostenart oder wie in der Eigentümergemeinschaft, mit einer Vorgabe am Wohnobjekt; die Nebenkostenabrechnung weist auf Abweichungen hin.",
       "Unterschriebenes Exemplar: Scan oder Foto des unterschriebenen Vertrags anhängen (mit Datum und wer unterschrieben hat), dazu Nachträge und Anlagen; am Mietverhältnis steht, welcher Vertrag gilt – auch für ältere, außerhalb der App erstellte Verträge. Fehlt das Exemplar 14 Tage nach dem Erzeugen, erinnert die App.",
       "Kündigung und Auszug: Kündigung erfassen, die App rechnet Frist und Mietende mit Rechenweg, erzeugt die Bestätigung an die Mieter und schlägt Aufgaben zum Auszug vor. Kündigen beide Seiten, gilt das frühere Ende. Für ein Ende im Einvernehmen gibt es einen Aufhebungsvertrag als Muster mit Unterschriften. Ein Kündigungsschreiben erzeugt die App nicht.",
       "Übergabeprotokoll bei Ein- und Auszug am Handy: Zustand je Raum, Mängel mit Fotos, Schlüssel, Zählerstände und Unterschriften mit dem Finger. Abgeschlossen wird daraus ein unveränderliches PDF.",

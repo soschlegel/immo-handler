@@ -1,16 +1,16 @@
 // Vorschau des zusammengesetzten Vertragstexts als HTML (ohne Hooks: in Server- und Client-Komponenten nutzbar).
-// Alle Texte gehen als Text in React (kein HTML aus Eingaben); Lücken „[fehlt: …]“ werden hervorgehoben.
+// Alle Texte gehen als Text in React (kein HTML aus Eingaben); Lücken „[fehlt: …]“ bzw. „[noch offen: …]“ werden hervorgehoben.
 
 import { Fragment } from "react";
 import type { Tabelle, Vertrag } from "@/lib/mietvertrag/vertrag";
 import { absatzMarke } from "@/lib/mietvertrag/vertrag";
 
 function MitLuecken({ text }: { text: string }) {
-  const teile = text.split(/(\[fehlt: [^\]]+\])/g);
+  const teile = text.split(/(\[(?:fehlt|noch offen): [^\]]+\])/g);
   return (
     <>
       {teile.map((t, i) =>
-        /^\[fehlt: /.test(t) ? (
+        /^\[(?:fehlt|noch offen): /.test(t) ? (
           <mark key={i} className="rounded bg-warnung-weich px-1 text-warnung">
             {t}
           </mark>

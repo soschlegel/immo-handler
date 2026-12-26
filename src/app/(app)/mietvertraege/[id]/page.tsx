@@ -236,7 +236,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           </Karte>
         </div>
       ) : (
-        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} />
+        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} bedingungen={e.bedingungen} haushaltsstrom={e.haushaltsstrom} />
       )}
     </>
   );
