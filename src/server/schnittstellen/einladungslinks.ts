@@ -13,6 +13,7 @@ function linkAus(l: LinkZeile) {
   return {
     id: l.id,
     wohnungId: l.wohnungId,
+    neuvermietungId: l.neuvermietungId,
     einheit: `${l.wohnung.wohnobjekt.name} · ${l.wohnung.bezeichnung}`,
     /** null = offener Link der Einheit */
     interessentId: l.interessentId,
@@ -41,6 +42,7 @@ export const einladungslinks: Art = {
     { name: "beendete", typ: "boolean", beschreibung: `true: auch abgelaufene und widerrufene der letzten ${LINK_BEENDET_TAGE} Tage.` },
     { name: "wohnobjekt", typ: "id", beschreibung: "Nur Links zu Einheiten dieses Wohnobjekts (Id)." },
     { name: "wohnung", typ: "id", beschreibung: "Nur Links dieser Einheit (Id)." },
+    { name: "neuvermietung", typ: "id", beschreibung: "Nur Links dieser Neuvermietung (Id)." },
     { name: "seite", typ: "text", beschreibung: "Seite (1, 2, …) zu je anzahl, nächster Ablauf zuerst; offset hat Vorrang." },
   ],
   blaettern: true,

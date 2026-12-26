@@ -7,16 +7,15 @@
 import { z } from "zod";
 import { datumZuEingabe } from "@/lib/datum";
 import { EFFIZIENZKLASSEN, ENERGIEAUSWEIS_ARTEN, MERKMAL_SCHLUESSEL } from "@/lib/expose";
+import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { aendereEnergieausweis, holeEnergieausweis, legeEnergieausweisAn, listeEnergieausweise } from "@/server/dienste/energieausweise";
 import { holeExpose, listeExposes, speichereExpose, type ExposeAnsicht } from "@/server/dienste/expose";
 import type { Art } from "./arten";
-import { centZuText, ergaenze, pruefeEingabe, zuDienstEingabe, type Felder } from "./eingabe";
+import { ergaenze, pruefeEingabe, zuDienstEingabe, type Felder } from "./eingabe";
 import { seiteAusDienst } from "./seiten";
 import { datum, mitAussenNamen, nachAussen, text, verlangeBaseVersion } from "./gemeinsam";
 
-const MELDUNG_CENT = "Bitte einen Betrag in Cent als ganze Zahl ≥ 0 angeben, z. B. 85000 für 850,00 €.";
-const cent = () => z.number({ error: MELDUNG_CENT }).int(MELDUNG_CENT).min(0, MELDUNG_CENT).nullable().optional();
 const texte = () => z.array(z.string(), { error: "Bitte eine Liste von Texten angeben." }).nullable().optional();
 
 const EXPOSE_FELDER: Felder = {
@@ -31,10 +30,6 @@ const EXPOSE_FELDER: Felder = {
     .optional()
     .describe(`Feste Ausstattungsmerkmale: ${MERKMAL_SCHLUESSEL.join(", ")}.`),
   freieMerkmale: texte().describe("Weitere Ausstattungspunkte (höchstens 30, je 100 Zeichen)."),
-  kaltmieteCent: cent().describe("Angebotene Kaltmiete monatlich in Cent."),
-  nebenkostenCent: cent().describe("Nebenkosten-Vorauszahlung monatlich in Cent."),
-  kautionCent: cent(),
-  freiAb: datum().describe("Frei ab; leer = nach Vereinbarung."),
   kontaktName: text().describe("Kontakt fürs Exposé; leer = Vermieter-Angaben."),
   kontaktEmail: text(),
   kontaktTelefon: text(),
@@ -45,17 +40,15 @@ const EXPOSE_FELDER: Felder = {
 };
 const EXPOSE_ANLEGEN_FELDER: Felder = { wohnungId: z.string({ error: "Bitte die Id der Einheit angeben." }), ...EXPOSE_FELDER };
 
-const CENT: Record<string, string> = { kaltmieteCent: "kaltmiete", nebenkostenCent: "nebenkosten", kautionCent: "kaution" };
+const aussen = <T>(f: () => Promise<T>) => mitAussenNamen(f, nachAussen({}));
 
-/** Außen → Dienst: Cent als Euro-Text, sonst unverändert. */
-function exposeZuDienst(daten: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(daten).map(([k, v]) => (k in CENT ? [CENT[k], typeof v === "number" ? centZuText(v) : null] : [k, v])),
-  );
+/** Bis 0.2.95 Felder des Exposés: Wer sie noch schickt, erfährt, wo sie jetzt stehen, statt nur „Unbekanntes Feld“. */
+const IM_ANGEBOT = ["kaltmieteCent", "nebenkostenCent", "kautionCent", "freiAb"];
+export const MELDUNG_IM_ANGEBOT = "Steht nicht mehr am Exposé, sondern im Angebot der Neuvermietung (liste_neuvermietungen, update_neuvermietung).";
+function verlangeOhneAngebot(eingabe: unknown): void {
+  const alte = typeof eingabe === "object" && eingabe !== null ? IM_ANGEBOT.filter((k) => k in eingabe) : [];
+  if (alte.length) throw new EingabeFehler(Object.fromEntries(alte.map((k) => [k, MELDUNG_IM_ANGEBOT])), `${alte.join(", ")}: ${MELDUNG_IM_ANGEBOT}`);
 }
-
-/** Feldnamen der Dienst-Fehler nach außen („kaltmiete“ → „kaltmieteCent“). */
-const aussen = <T>(f: () => Promise<T>) => mitAussenNamen(f, nachAussen(Object.fromEntries(Object.entries(CENT).map(([a, i]) => [i, a]))));
 
 const zeit = (d: Date | null) => (d ? d.toISOString() : null);
 
@@ -84,10 +77,16 @@ export function exposeAus(x: ExposeAnsicht) {
     sonstiges: e.sonstiges,
     merkmale: e.merkmale,
     freieMerkmale: e.freieMerkmale,
-    kaltmieteCent: e.kaltmieteCent,
-    nebenkostenCent: e.nebenkostenCent,
-    kautionCent: e.kautionCent,
-    freiAb: e.freiAb ? datumZuEingabe(e.freiAb) : null,
+    /** nur lesbar: Angebot der Neuvermietung; angebotQuelle VORSCHLAG = noch nie eine Neuvermietung, Werte aus früheren Angaben */
+    angebotQuelle: x.angebot.quelle.toUpperCase(),
+    neuvermietungId: x.angebot.neuvermietungId,
+    kaltmieteCent: x.angebot.kaltmieteCent,
+    nebenkostenCent: x.angebot.nebenkostenCent,
+    kalteNebenkostenCent: x.angebot.kalteNebenkostenCent,
+    heizkostenCent: x.angebot.heizkostenCent,
+    haushaltsstromCent: x.angebot.haushaltsstromCent,
+    kautionCent: x.angebot.kautionCent,
+    freiAb: x.angebot.freiAb ? datumZuEingabe(x.angebot.freiAb) : null,
     kontaktName: e.kontaktName,
     kontaktEmail: e.kontaktEmail,
     kontaktTelefon: e.kontaktTelefon,
@@ -130,19 +129,22 @@ export const exposes: Art = {
   hole: async (a, id) => exposeAus(await holeExpose(a, id)),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
+    verlangeOhneAngebot(eingabe);
     const { wohnungId, ...daten } = pruefeEingabe(EXPOSE_ANLEGEN_FELDER, eingabe);
-    await aussen(() => speichereExpose(a, wohnungId as string, 0, exposeZuDienst(daten)));
+    await aussen(() => speichereExpose(a, wohnungId as string, 0, daten));
     return exposeAus(await holeExpose(a, wohnungId as string));
   },
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);
+    verlangeOhneAngebot(eingabe);
     const daten = pruefeEingabe(EXPOSE_FELDER, eingabe);
-    await aussen(() => speichereExpose(a, id, baseVersion, exposeZuDienst(daten)));
+    await aussen(() => speichereExpose(a, id, baseVersion, daten));
     return exposeAus(await holeExpose(a, id));
   },
   hinweisSchreiben:
     "Id = Id der Einheit; create_expose nur, solange get_expose vorhanden=false liefert. Nur übergebene Felder ändern sich. " +
+    "Kaltmiete, Nebenkosten, Kaution und frei ab stehen im Angebot der Neuvermietung (update_neuvermietung) und sind hier nur lesbar. " +
     "Fotos und Grundriss über anfordern_dokument_upload bzw. upload_dokument mit wohnungId und kategorie FOTO bzw. GRUNDRISS (Titel = Bildunterschrift). " +
     "Energieausweis über create_/update_energieausweis. Das PDF erzeugt nur ein Mensch in der Web-Oberfläche.",
 };

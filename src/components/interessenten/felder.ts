@@ -5,6 +5,8 @@ import type { AbzeichenTon } from "@/components/ui/abzeichen";
 import { formatiereDatum } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, PIN_STELLEN, STAND_TEXT, type InteressentPhase, type InteressentStand } from "@/lib/interessenten/arten";
+import { istBeendet } from "@/lib/interessenten/regeln";
+import { EINKOMMENS_FRAGE_TEXT, EINKOMMENS_FRAGEN } from "@/lib/neuvermietung/angebot";
 import type { PersonFeldDefinition } from "./personen-felder";
 
 export const STAND_OPTIONEN = INTERESSENT_STAENDE.map((s) => ({ wert: s, text: STAND_TEXT[s] }));
@@ -56,12 +58,27 @@ export const STAND_FELDER: FeldDefinition[] = [
   { name: "verlaufNotiz", beschriftung: "Notiz zum Verlauf", typ: "textbereich", breit: true, hinweis: "Nur für die Verwaltung." },
 ];
 
+/** Stand schon beim Anlegen: nur offene */
+export const ANLAGE_STAND_FELDER: FeldDefinition[] = [
+  { name: "stand", beschriftung: "Stand", typ: "auswahl", abschnitt: "Stand", optionen: STAND_OPTIONEN.filter((o) => !istBeendet(o.wert)), breit: true },
+  { name: "besichtigungAm", beschriftung: "Tag der Besichtigung", typ: "datum", pflicht: true, nurWenn: TERMIN, hinweis: "Dazu entsteht eine Aufgabe an der Einheit." },
+  { name: "besichtigungUm", beschriftung: "Uhrzeit", platzhalter: "17:30", nurWenn: TERMIN },
+];
+/** erst ab „will anmieten“ (Orientierungshilfe der DSK) */
+export const AMT_FELD: FeldDefinition = { name: "amtZahlt", beschriftung: "Eine öffentliche Stelle soll die Miete zahlen (Jobcenter, Sozialamt)", typ: "schalter", breit: true, hinweis: "Zeigt am Interessenten die Schritte bis zur Kostenübernahme." };
+
 export interface LinkVorgabenText {
   zimmer: boolean;
   flaeche: boolean;
   kaltmieteCent: number | null;
   nebenkostenCent: number | null;
   schwelleCent: number | null;
+  schwelleVorgeschlagen: boolean;
+  einkommenArt: "SCHWELLE" | "BETRAG";
+  tiereErlaubt: boolean;
+  anschriftZeigen: boolean;
+  zimmerZeigen: boolean;
+  flaecheZeigen: boolean;
 }
 
 /** Felder des Dialogs „Link erzeugen“ je Phase; eine PIN gibt es nur für persönliche Links. */
@@ -69,8 +86,8 @@ export function linkFelder(phase: InteressentPhase, v: LinkVorgabenText, persoen
   return [
     ...(phase === "ANMIETUNG"
       ? ([
-          { name: "einkommenArt", beschriftung: "Wie wird nach dem Einkommen gefragt?", typ: "auswahl", breit: true, optionen: [{ wert: "SCHWELLE", text: "Nur, ob ein Betrag zusammen erreicht wird (ja oder nein)" }, { wert: "BETRAG", text: "Betrag je künftigem Vertragspartner" }], hinweis: "Zahlt eine öffentliche Stelle die Miete vollständig und direkt, entfällt die Frage von selbst." },
-          { name: "schwelle", beschriftung: "Betrag im Monat (netto)", typ: "euro", pflicht: true, breit: true, nurWenn: { feld: "einkommenArt", werte: ["SCHWELLE"] }, hinweis: v.schwelleCent ? "Vorschlag: das Dreifache der Warmmiete aus dem Exposé. Bitte selbst entscheiden." : "Zum Beispiel ein Vielfaches der Warmmiete. Bitte selbst entscheiden." },
+          { name: "einkommenArt", beschriftung: "Wie wird nach dem Einkommen gefragt?", typ: "auswahl", breit: true, optionen: EINKOMMENS_FRAGEN.map((e) => ({ wert: e, text: EINKOMMENS_FRAGE_TEXT[e] })), hinweis: "Zahlt eine öffentliche Stelle die Miete vollständig und direkt, entfällt die Frage von selbst." },
+          { name: "schwelle", beschriftung: "Betrag im Monat (netto)", typ: "euro", pflicht: true, breit: true, nurWenn: { feld: "einkommenArt", werte: ["SCHWELLE"] }, hinweis: v.schwelleCent ? (v.schwelleVorgeschlagen ? "Vorschlag: das Dreifache der Warmmiete aus dem Angebot. Bitte selbst entscheiden." : "Aus dem Angebot der Neuvermietung.") : "Zum Beispiel ein Vielfaches der Warmmiete. Bitte selbst entscheiden." },
           { name: "tiereErlaubt", beschriftung: "Haustiere sind ohnehin erlaubt", typ: "schalter", breit: true, hinweis: "Dann wird nicht nach Tieren gefragt." },
         ] satisfies FeldDefinition[])
       : []),
@@ -97,12 +114,13 @@ export function linkFelder(phase: InteressentPhase, v: LinkVorgabenText, persoen
 
 export function linkWerte(phase: InteressentPhase, v: LinkVorgabenText, oeffentlicheStelle = false): Record<string, string> {
   return {
-    einkommenArt: "SCHWELLE",
+    einkommenArt: v.einkommenArt,
+    tiereErlaubt: v.tiereErlaubt ? "ja" : "nein",
     schwelle: v.schwelleCent === null ? "" : centZuEingabe(v.schwelleCent),
     // Den offenen Link bekommt jeder; die genaue Anschrift ist dort eine bewusste Entscheidung.
-    anschrift: phase === "BESICHTIGUNG" ? "nein" : "ja",
-    zimmer: "ja",
-    flaeche: "ja",
+    anschrift: phase !== "BESICHTIGUNG" && v.anschriftZeigen ? "ja" : "nein",
+    zimmer: v.zimmerZeigen ? "ja" : "nein",
+    flaeche: v.flaecheZeigen ? "ja" : "nein",
     kaltmiete: v.kaltmieteCent === null ? "" : centZuEingabe(v.kaltmieteCent),
     nebenkosten: v.nebenkostenCent === null ? "" : centZuEingabe(v.nebenkostenCent),
     oeffentlicheStelle: oeffentlicheStelle ? "ja" : "nein",

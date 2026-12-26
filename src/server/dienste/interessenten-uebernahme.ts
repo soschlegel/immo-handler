@@ -25,12 +25,13 @@ import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
+import { ladeAngebot, schliesseInTx, sperreNeuvermietung } from "@/server/neuvermietung/angebot";
 import { leereInteressent } from "@/server/interessenten/speichern";
 import { selbstauskunftPdf } from "@/server/pdf/selbstauskunft";
 import { legeDateiAb, sha256 } from "@/server/speicher";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
-import { UNBEKANNT_INTERESSENT, verlangeInteressent, wechsleStandInTx } from "./interessenten";
+import { MELDUNG_NEUVERMIETUNG_ZU, UNBEKANNT_INTERESSENT, verlangeInteressent, wechsleStandInTx } from "./interessenten";
 import { uebernahmeZusatzSchema } from "./interessenten-schemata";
 import { setzeMieterBankInTx } from "./mieter-bank";
 import { legeMietverhaeltnisAnInTx } from "./mietverhaeltnisse";
@@ -69,7 +70,7 @@ export async function uebernahmeVorgaben(akteur: Akteur, id: string) {
   verlangeWeb(akteur);
   const x = await db.interessent.findUnique({
     where: { id },
-    select: { id: true, version: true, stand: true, wohnungId: true, wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } }, expose: { select: { kaltmieteCent: true, nebenkostenCent: true, kautionCent: true, freiAb: true } } } } },
+    select: { id: true, version: true, stand: true, wohnungId: true, wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } } },
   });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
@@ -77,6 +78,8 @@ export async function uebernahmeVorgaben(akteur: Akteur, id: string) {
   const jetzt = await ladeStand(db, id, x.stand);
   return {
     ...x,
+    /** Vorschlag für Miete, Vorauszahlung, Kaution und Beginn */
+    angebot: (await ladeAngebot(db, x.wohnungId)).angebot,
     mieter: personen.map((p) => ({ name: personName(p), email: p.email, telefon: p.telefon, anrede: p.anrede, nachname: p.name, geburtsdatum: p.geburtsdatum, bisherigeAnschrift: p.anschrift })),
     nachweise: jetzt.unterlagen.map((u) => ({ id: u.id, art: u.art, typ: u.mimeTyp === "application/pdf" ? "PDF" : "Foto", hochgeladenAm: u.erstelltAm })),
     selbstauskunft: jetzt.eingaben.some((l) => l.phase !== "BESICHTIGUNG"),
@@ -92,7 +95,7 @@ export async function uebernimmAlsMieter(akteur: Akteur, id: string, baseVersion
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(mietverhaeltnisSchema, eingabe);
   const z = pruefe(uebernahmeZusatzSchema, eingabe);
-  const vorab = await db.interessent.findUnique({ where: { id }, select: { wohnungId: true, stand: true } });
+  const vorab = await db.interessent.findUnique({ where: { id }, select: { wohnungId: true, neuvermietungId: true, stand: true } });
   if (!vorab) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: vorab.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   if (vorab.stand !== "AUSGEWAEHLT") throw new RegelFehler(MELDUNG_NICHT_AUSGEWAEHLT);
@@ -103,12 +106,14 @@ export async function uebernimmAlsMieter(akteur: Akteur, id: string, baseVersion
   const pdf = schrift ? await selbstauskunftPdf(schrift) : null;
   const pdfHash = pdf ? sha256(pdf) : null;
   try {
-    return await db.$transaction(
+    const { schreiben, ...ergebnis } = await db.$transaction(
       async (tx) => {
+        await sperreNeuvermietung(tx, vorab.neuvermietungId);
         await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${id} FOR UPDATE`;
         const x = await verlangeInteressent(tx, akteur, id);
         if (x.stand !== "AUSGEWAEHLT") throw new RegelFehler(MELDUNG_NICHT_AUSGEWAEHLT);
         if (x.version !== version) throw new KonfliktFehler();
+        if (x.neuvermietung?.abgeschlossenAm) throw new RegelFehler(MELDUNG_NEUVERMIETUNG_ZU);
         const jetzt = await ladeStand(tx, id, x.stand);
         if (jetzt.kennzeichen !== vorher.kennzeichen) throw new KonfliktFehler();
         const mv = await legeMietverhaeltnisAnInTx(tx, akteur, x.wohnungId, daten);
@@ -144,11 +149,15 @@ export async function uebernimmAlsMieter(akteur: Akteur, id: string, baseVersion
         await tx.interessentUnterlage.deleteMany({ where: { id: { in: uebernommen.map((u) => u.id) } } });
         const rest = jetzt.unterlagen.length - uebernommen.length;
         await wechsleStandInTx(tx, akteur, x, "VERTRAG", { daten: { mietverhaeltnisId: mv.id, pruefdatenLoeschenAb: rest ? pruefdatenFrist(heute(), z.pruefdatenWochen ?? PRUEFDATEN_WOCHEN_VORGABE) : null } });
-        await leereInteressent(tx, id, rest > 0);
-        return { mietverhaeltnisId: mv.id };
+        const schreiben = await leereInteressent(tx, id, rest > 0);
+        // Paket „neuvermietung“: vermietet, der offene Link der Einheit gilt nicht mehr; die übrigen Interessenten bleiben bis zur Absage.
+        if (x.neuvermietungId) await schliesseInTx(tx, akteur, x.neuvermietungId, { abschluss: "VERMIETET", mietverhaeltnisId: mv.id });
+        return { mietverhaeltnisId: mv.id, schreiben };
       },
       { timeout: 30_000 },
     );
+    for (const hash of schreiben) await raeumeDateiAuf(hash);
+    return ergebnis;
   } catch (fehler) {
     if (pdfHash) await raeumeDateiAuf(pdfHash);
     throw fehler;

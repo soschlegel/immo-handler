@@ -11,6 +11,8 @@ export interface LinkEinstellungen {
   /** Beträge stehen hier als Wert: Die Seite liest sie nie aus einem laufenden Mietverhältnis */
   kaltmieteCent: number | null;
   nebenkostenCent: number | null;
+  /** Anteil der Heizkosten an `nebenkostenCent`, nur wenn das Angebot die Aufteilung kennt (Paket „neuvermietung“) */
+  heizkostenCent: number | null;
   /** ANMIETUNG: Haustierfrage stellen (nein, wenn die Tierhaltung ohnehin erlaubt wird) */
   haustiereFragen: boolean;
   /** ANMIETUNG: Betrag je Person oder eine gemeinsame Ja/Nein-Frage zu einer Schwelle */
@@ -26,6 +28,7 @@ export const LEERE_EINSTELLUNGEN: LinkEinstellungen = {
   flaeche: false,
   kaltmieteCent: null,
   nebenkostenCent: null,
+  heizkostenCent: null,
   haustiereFragen: false,
   einkommenArt: "SCHWELLE",
   schwelleCent: null,
@@ -43,6 +46,7 @@ export function leseEinstellungen(json: unknown): LinkEinstellungen {
     flaeche: ja(o.flaeche),
     kaltmieteCent: cent(o.kaltmieteCent),
     nebenkostenCent: cent(o.nebenkostenCent),
+    heizkostenCent: cent(o.heizkostenCent),
     haustiereFragen: ja(o.haustiereFragen),
     einkommenArt: o.einkommenArt === "BETRAG" ? "BETRAG" : "SCHWELLE",
     schwelleCent: cent(o.schwelleCent),

@@ -1,7 +1,7 @@
 // Löschen von Interessenten und Prüfangaben (Paket „interessenten“). Nur ab EDITOR in der Web-Oberfläche, immer von einem Menschen
 // bestätigt. Fristen (src/lib/interessenten/regeln.ts) sind Vormerkungen mit Erinnerung, gelöscht wird nie von selbst.
 //
-// - `loescheInteressent`: alles – Personen, Links mit Eingaben, Verlauf, Nachweise samt Dateien und die Aufgaben zum Termin. Im AuditLog
+// - `loescheInteressent`: alles – Personen, Links mit Eingaben, Verlauf, Nachweise, Mietangebot und Vertragsentwurf samt Dateien und die Aufgaben zum Termin. Im AuditLog
 //   steht nur, DASS gelöscht wurde. Ein daraus entstandenes Mietverhältnis bleibt.
 // - `loeschePruefdaten` (nach dem Vertragsschluss): alle Links mit ihren Eingaben, alle Nachweise und alles, was für den Vertrag nicht mehr am
 //   Interessenten stehen muss (Kontakt, Geburtsdatum, Anschrift, Bankverbindung, Notfallkontakt, Haushalt, Termin, Notiz). Es bleiben Name,
@@ -26,21 +26,22 @@ async function raeumeAuf(hashes: readonly string[]) {
   for (const hash of new Set(hashes)) await raeumeDateiAuf(hash);
 }
 
-export async function loescheInteressent(akteur: Akteur, id: string): Promise<{ wohnungId: string }> {
+export async function loescheInteressent(akteur: Akteur, id: string): Promise<{ wohnungId: string; neuvermietungId: string | null }> {
   verlangeUnterangabeLoeschen(akteur);
-  const { wohnungId, hashes } = await db.$transaction(async (tx) => {
+  const { wohnungId, neuvermietungId, hashes } = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${id} FOR UPDATE`;
     const x = await verlangeInteressent(tx, akteur, id);
     const unterlagen = await tx.interessentUnterlage.findMany({ where: { interessentId: id }, select: { sha256: true } });
+    const schreiben = await tx.interessentSchreiben.findMany({ where: { interessentId: id }, select: { sha256: true } });
     await tx.aufgabe.deleteMany({ where: { interessentId: id } });
     const links = await tx.interessentLink.findMany({ where: { interessentId: id }, select: { id: true } });
     await tx.erinnerung.deleteMany({ where: { bezugId: { in: [id, ...links.map((l) => l.id)] }, anlass: { startsWith: "interessent-" } } });
     await tx.interessent.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Interessent", id, { wohnungId: x.wohnungId, unterlagen: unterlagen.length });
-    return { wohnungId: x.wohnungId, hashes: unterlagen.map((u) => u.sha256) };
+    return { wohnungId: x.wohnungId, neuvermietungId: x.neuvermietungId, hashes: [...unterlagen, ...schreiben].map((u) => u.sha256) };
   });
   await raeumeAuf(hashes);
-  return { wohnungId };
+  return { wohnungId, neuvermietungId };
 }
 
 export async function loeschePruefdaten(akteur: Akteur, id: string): Promise<void> {
@@ -51,9 +52,9 @@ export async function loeschePruefdaten(akteur: Akteur, id: string): Promise<voi
     if (x.stand !== "VERTRAG") throw new RegelFehler("Nur die Prüfangaben zu löschen geht nach dem Vertragsschluss. Vorher bitte den ganzen Interessenten löschen.");
     const unterlagen = await tx.interessentUnterlage.findMany({ where: { interessentId: id }, select: { sha256: true } });
     const links = await tx.interessentLink.count({ where: { interessentId: id } });
-    await leereInteressent(tx, id, false);
+    const schreiben = await leereInteressent(tx, id, false);
     await auditEintrag(tx, akteur, "pruefdaten-loeschen", "Interessent", id, { links, unterlagen: unterlagen.length });
-    return unterlagen.map((u) => u.sha256);
+    return [...unterlagen.map((u) => u.sha256), ...schreiben];
   });
   await raeumeAuf(hashes);
 }

@@ -7,13 +7,15 @@ import { FormularLink } from "@/components/formular/formular-link";
 import { formularName, formularSeite } from "@/lib/formular/adresse";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
-import { formatiereDatum } from "@/lib/datum";
 import { ausstattungsListe, energieausweisZeilen } from "@/lib/expose";
-import { formatiereEuro } from "@/lib/geld";
 import type { Akteur } from "@/server/access/regeln";
 import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { holeExpose } from "@/server/dienste/expose";
+import { BeginnenDialog } from "@/components/neuvermietung/beginnen-dialog";
+import { beginnVorgaben } from "@/server/dienste/neuvermietungen";
+import { AngebotAnzeige } from "./angebot-anzeige";
 import { ExposeErzeugen, Grundrisse } from "./expose-teile";
 import { energieausweisWerte, ENERGIEAUSWEIS_FELDER } from "./felder";
 import { Galerie } from "./galerie";
@@ -32,7 +34,6 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
   const e = x.angaben;
   const v = x.vorschlaege;
   const ea = x.energieausweis;
-  const euro = (c: number | null) => (c === null ? null : formatiereEuro(c));
   const ausstattung = ausstattungsListe(e.merkmale, e.freieMerkmale);
   const ortText = ea.ort === "wohnung" ? "dieses Haus" : `das Gebäude (Wohnobjekt ${x.wohnung.wohnobjekt.name}, gilt für alle Einheiten darin)`;
 
@@ -110,13 +111,10 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
             )
           }
         />
-        <KarteInhalt>
+        <KarteInhalt className="flex flex-col gap-4">
+          <AngebotAnzeige angebot={x.angebot} wohnungId={x.wohnung.id} beginnen={schreiben && akteur.art === "sitzung" && x.angebot.quelle !== "offen" ? <BeginnenDialog wohnungId={x.wohnung.id} vorgaben={await beginnVorgaben(akteur, x.wohnung.id)} variante="sekundaer" /> : null} />
           <Datenliste
             eintraege={[
-              { titel: "Kaltmiete", wert: mitVorschlag(euro(e.kaltmieteCent), euro(v.kaltmieteCent)) },
-              { titel: "Nebenkosten", wert: mitVorschlag(euro(e.nebenkostenCent), euro(v.nebenkostenCent)) },
-              { titel: "Kaution", wert: mitVorschlag(euro(e.kautionCent), euro(v.kautionCent)) },
-              { titel: "Frei ab", wert: e.freiAb ? formatiereDatum(e.freiAb) : "nach Vereinbarung" },
               { titel: "Kontakt", wert: mitVorschlag(e.kontaktName, v.kontaktName) },
               { titel: "Telefon / E-Mail", wert: mitVorschlag([e.kontaktTelefon, e.kontaktEmail].filter(Boolean).join(" · ") || null, [v.kontaktTelefon, v.kontaktEmail].filter(Boolean).join(" · ") || null) },
               {
@@ -128,8 +126,8 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
               },
             ]}
           />
-          <p className="mt-3 text-xs text-gedaempft">
-            Vorschläge stammen aus dem letzten Mietverhältnis und den Vermieter-Angaben; sie gelten im Exposé, bis Sie eigene Werte speichern.
+          <p className="text-xs text-gedaempft">
+            Vorschläge zum Kontakt stammen aus den Vermieter-Angaben; sie gelten im Exposé, bis Sie eigene Werte speichern.
           </p>
         </KarteInhalt>
       </Karte>
@@ -180,7 +178,10 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
         <KarteKopf titel="Exposé als PDF" beschreibung="Ohne Angaben zu Mietern. Das PDF wird heruntergeladen und als Dokument an der Einheit abgelegt (nicht für Mieter freigegeben)." />
         <KarteInhalt className="flex flex-col gap-4">
           {schreiben ? (
-            <ExposeErzeugen wohnungId={x.wohnung.id} fehlend={ea.fehlend} />
+            <>
+              {x.angebot.kaltmieteCent === null && <Meldung ton="hinweis">Im Angebot steht keine Kaltmiete; im Exposé fehlt sie dann.</Meldung>}
+              <ExposeErzeugen wohnungId={x.wohnung.id} fehlend={ea.fehlend} />
+            </>
           ) : (
             <p className="text-sm text-gedaempft">Ein Exposé erzeugen können Bearbeiter und Administratoren.</p>
           )}

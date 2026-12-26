@@ -7,6 +7,7 @@ import { datumZuEingabe, formatiereZeitpunkt } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
 import { PRUEFDATEN_WOCHEN_MAX, PRUEFDATEN_WOCHEN_VORGABE } from "@/lib/interessenten/arten";
+import { vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { einheitText } from "@/lib/nutzung";
 import { nachnameAus } from "@/lib/schreiben/anrede";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -39,12 +40,12 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
   );
   if (!v) notFound();
   if (v.stand !== "AUSGEWAEHLT") redirect(`/interessenten/${id}`);
-  const e = v.wohnung.expose;
+  const a = v.angebot;
   const offen = (await holeInteressent(akteur, id)).pruefung?.vorschlaege.length ?? 0;
   return (
     <MietverhaeltnisFormular
       titel="Als Mieter übernehmen"
-      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis.${offen ? ` Achtung: ${offen === 1 ? "Eine Angabe" : `${offen} Angaben`} aus den Links ${offen === 1 ? "ist" : "sind"} noch nicht übernommen und ${offen === 1 ? "fehlt" : "fehlen"} hier.` : ""}`}
+      beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Miete, Vorauszahlung, Kaution und Beginn sind aus dem Angebot vorbelegt. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis, und die Neuvermietung ist abgeschlossen.${offen ? ` Achtung: ${offen === 1 ? "Eine Angabe" : `${offen} Angaben`} aus den Links ${offen === 1 ? "ist" : "sind"} noch nicht übernommen und ${offen === 1 ? "fehlt" : "fehlen"} hier.` : ""}`}
       pfad={[
         { text: "Interessenten", href: "/interessenten" },
         { text: v.mieter.map((m) => m.name).join(", "), href: `/interessenten/${id}` },
@@ -53,10 +54,10 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       aktion={uebernimmAlsMieterAktion}
       felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}
       werte={{
-        beginn: datumZuEingabe(e?.freiAb),
-        kaltmiete: centZuEingabe(e?.kaltmieteCent),
-        nebenkostenVorauszahlung: centZuEingabe(e?.nebenkostenCent),
-        kaution: centZuEingabe(e?.kautionCent),
+        beginn: datumZuEingabe(a.freiAb),
+        kaltmiete: centZuEingabe(a.kaltmieteCent),
+        nebenkostenVorauszahlung: centZuEingabe(vorauszahlungCent(a)),
+        kaution: centZuEingabe(a.kautionCent),
         personen: v.personen === null ? "" : String(v.personen),
         iban: v.iban ? formatiereIban(v.iban) : "",
         kontoinhaber: v.kontoinhaber ?? "",

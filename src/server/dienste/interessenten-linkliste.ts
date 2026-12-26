@@ -22,6 +22,8 @@ const ZEILE = {
   id: true,
   wohnungId: true,
   interessentId: true,
+  neuvermietungId: true,
+  neuvermietung: { select: { begonnenAm: true, abgeschlossenAm: true } },
   phase: true,
   laeuftAbAm: true,
   widerrufenAm: true,

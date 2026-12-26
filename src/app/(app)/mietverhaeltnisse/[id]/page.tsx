@@ -69,6 +69,8 @@ import { VertragsakteAmMv } from "@/components/mietvertrag/vertragsakte-am-mv";
 import { Vertragsdokumente } from "@/components/mietvertrag/vertragsdokumente";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
 import { AufhebungAmMv } from "@/components/aufhebung/aufhebung-am-mv";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { NeuvermietungHinweis } from "@/components/neuvermietung/hinweis-am-mv";
 import { KuendigungBereich } from "@/components/kuendigung/kuendigung-bereich";
 import { listeAufhebungsvertraege } from "@/server/dienste/aufhebungsvertraege";
 import { holeAuszugAufgaben } from "@/server/dienste/auszug-aufgaben";
@@ -256,6 +258,7 @@ export default async function MietverhaeltnisSeite({
         }
       />
       {suche.uebernommen === "1" && vertragSchreiben && mv.wohnung.art !== "STELLPLATZ" && mietvertraege.length === 0 && <VertragAnbieten mietverhaeltnisId={mv.id} />}
+      {sichtbarFuer(akteur)("interessenten") && <NeuvermietungHinweis akteur={akteur} mietverhaeltnisId={mv.id} />}
       {/* Paket „breitbild“: links Steckbrief, rechts Mietkonto und Listen (globals.css, „.detail“). Am Handy in dieser Reihenfolge untereinander. */}
       <div className="detail">
         <div className="spalten-karte">

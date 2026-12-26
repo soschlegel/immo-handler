@@ -11,6 +11,7 @@ import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { aendereInteressent, legeInteressentAn, sageUebrigenAb, setzeInteressentStand } from "@/server/dienste/interessenten";
 import { entsperreLink, erzeugeInteressentLink, erzeugeOffenenLink, neueLinkPin, widerrufeLink } from "@/server/dienste/interessenten-links";
 import { loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "@/server/dienste/interessenten-loeschen";
+import { erzeugeMietangebot, erzeugeVertragsentwurf, loescheInteressentSchreiben } from "@/server/dienste/interessenten-schreiben";
 import { uebernimmAlsMieter } from "@/server/dienste/interessenten-uebernahme";
 import { markiereGeprueft, uebernimmVorschlaege } from "@/server/dienste/interessenten-vorschlaege";
 
@@ -23,14 +24,17 @@ function mitSchaltern(daten: FormData, namen: readonly string[]): Record<string,
   return { ...formularDaten(daten), ...Object.fromEntries(namen.map((n) => [n, daten.getAll(n).includes("ja")])) };
 }
 
+/** Der Schalter fehlt, solange das Feld nicht zum Stand passt; dann bleibt der Wert unverändert. */
+const mitAmt = (daten: FormData) => (daten.has("amtZahlt") ? mitSchaltern(daten, ["amtZahlt"]) : formularDaten(daten));
+
 export async function legeInteressentAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const a = await fuehreAus((akteur) => legeInteressentAn(akteur, text(daten, "wohnungId"), formularDaten(daten)));
+  const a = await fuehreAus((akteur) => legeInteressentAn(akteur, text(daten, "wohnungId"), mitAmt(daten)));
   if (!a.ok) return a.ergebnis;
   redirect(`/interessenten/${a.wert.id}`);
 }
 
 export async function aendereInteressentAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => aendereInteressent(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((akteur) => aendereInteressent(akteur, text(daten, "id"), text(daten, "baseVersion"), mitAmt(daten))));
 }
 
 export async function setzeStandAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -88,7 +92,19 @@ export async function loeschePruefdatenAktion(_: AktionsErgebnis, daten: FormDat
 export async function loescheInteressentAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => loescheInteressent(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect("/interessenten");
+  redirect(a.wert.neuvermietungId ? `/neuvermietungen/${a.wert.neuvermietungId}` : "/interessenten");
+}
+
+export async function erzeugeMietangebotAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => erzeugeMietangebot(akteur, text(daten, "id"), formularDaten(daten))));
+}
+
+export async function erzeugeVertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => erzeugeVertragsentwurf(akteur, text(daten, "id"))));
+}
+
+export async function loescheSchreibenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => loescheInteressentSchreiben(akteur, text(daten, "id"), text(daten, "schreibenId"))));
 }
 
 export async function uebernimmAlsMieterAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

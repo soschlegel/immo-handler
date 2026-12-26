@@ -46,7 +46,7 @@ export class PdfSatz {
   private seiteHatInhalt = false;
 
   constructor(o: SatzOptionen) {
-    this.aktuellerRahmen = { kopfzeile: o.kopfzeile, fusszeile: o.fusszeile, nummeriert: o.nummeriert ?? true, seiteOben: o.seiteOben };
+    this.aktuellerRahmen = { kopfzeile: o.kopfzeile, fusszeile: o.fusszeile, nummeriert: o.nummeriert ?? true, seiteOben: o.seiteOben, wasserzeichen: o.wasserzeichen };
     this.doc = new PDFDocument({
       size: "A4",
       // Ohne Fußzeile (Schreiben an Mieter) reicht ein schmaler unterer Rand.
@@ -452,6 +452,7 @@ export class PdfSatz {
       // Ohne Ränder schreibt pdfkit auch in den Randbereich, ohne eine neue Seite zu beginnen.
       seite.margins = { top: 0, bottom: 0, left: 0, right: 0 };
       const breite = seite.width - RAND.left - RAND.right;
+      if (r.wasserzeichen) this.zeichneWasserzeichen(r.wasserzeichen, seite.width, seite.height);
 
       this.schrift(false, GROESSE.klein, FARBE.gedaempft);
       const nummerText = r.nummeriert ? `Seite ${++nummer} von ${gesamt}` : "";
@@ -471,6 +472,15 @@ export class PdfSatz {
       if (nummerText) this.einzeilig(nummerText, RAND.left, yFuss, breite, "right");
       seite.margins = raender;
     }
+  }
+
+  private zeichneWasserzeichen(text: string, breite: number, hoehe: number): void {
+    this.doc.save();
+    this.schrift(true, 96, FARBE.gedaempft).fillOpacity(0.12);
+    this.doc.rotate(-52, { origin: [breite / 2, hoehe / 2] });
+    this.doc.text(text, breite / 2 - this.doc.widthOfString(text) / 2, hoehe / 2 - 58, { lineBreak: false });
+    this.doc.restore();
+    this.doc.fillOpacity(1);
   }
 
   /** Eine Zeile ohne Umbruch; zu lange Texte werden mit „…“ gekürzt. */

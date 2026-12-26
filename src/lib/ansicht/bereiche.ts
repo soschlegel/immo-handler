@@ -29,7 +29,7 @@ interface BereichAngabe {
 export const ANSICHT_BEREICHE = {
   // Ein Bereich je Zeile.
   mietverhaeltnisse: { titel: "Mieter und Mietverhältnisse", eigenheim: false, vermietung: true },
-  interessenten: { titel: "Interessenten und Einladungslinks", eigenheim: false, vermietung: true },
+  interessenten: { titel: "Neuvermietung, Interessenten und Einladungslinks", eigenheim: false, vermietung: true },
   mietvertraege: { titel: "Mietverträge und Aufhebungsverträge", eigenheim: false, vermietung: true },
   uebergaben: { titel: "Übergabeprotokolle", eigenheim: false, vermietung: true },
   mietkonto: { titel: "Mietkonto, Rückstände und Kaltmiete", eigenheim: false, vermietung: true },
@@ -93,6 +93,7 @@ export const ADRESSGRUPPE_BEREICH: Record<string, AnsichtBereich> = {
 /** Seiten, die ganz zu einem Bereich gehören: Pfad mit „*“ für einen dynamischen Teil, Unterseiten inbegriffen. */
 const SEITEN: { pfad: string; bereich: AnsichtBereich; abfrage?: [string, string] }[] = [
   { pfad: "/interessenten", bereich: "interessenten" },
+  { pfad: "/neuvermietungen", bereich: "interessenten" },
   { pfad: "/mieter", bereich: "mietverhaeltnisse" },
   { pfad: "/mietverhaeltnisse", bereich: "mietverhaeltnisse" },
   { pfad: "/mietvertraege", bereich: "mietvertraege" },

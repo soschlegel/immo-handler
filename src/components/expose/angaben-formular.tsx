@@ -2,7 +2,7 @@
 
 // Formularseite „Beschreibung und Ausstattung“ bzw. „Angebot und Kontakt“ eines Exposés (Paket „detailfeld“).
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { speichereExposeAktion } from "@/app/(app)/wohnungen/expose-aktionen";
 import { FormularAbschnitt } from "@/components/formular/formular-abschnitt";
 import { FormularSeite, type FormularSeiteKopf } from "@/components/formular/formular-seite";
@@ -46,14 +46,16 @@ export function AngabenFormular({
   felder,
   werte,
   merkmale,
+  vorspann,
   ...kopf
-}: FormularSeiteKopf & { wohnungId: string; version: number; felder: FeldDefinition[]; werte: Record<string, string>; merkmale?: string[] }) {
+}: FormularSeiteKopf & { vorspann?: ReactNode; wohnungId: string; version: number; felder: FeldDefinition[]; werte: Record<string, string>; merkmale?: string[] }) {
   return (
     <FormularSeite
       {...kopf}
       aktion={speichereExposeAktion}
       felder={felder}
       werte={werte}
+      vorspann={vorspann}
       versteckt={{ id: wohnungId, baseVersion: String(version) }}
       zusatz={
         merkmale

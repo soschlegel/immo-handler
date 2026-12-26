@@ -3,7 +3,6 @@
 import type { FeldDefinition } from "@/components/formular/typen";
 import { datumZuEingabe } from "@/lib/datum";
 import { EFFIZIENZKLASSEN, ENERGIEAUSWEIS_ART_TEXT, ENERGIEAUSWEIS_ARTEN, ENERGIETRAEGER_VORSCHLAEGE } from "@/lib/expose";
-import { centZuEingabe } from "@/lib/geld";
 
 export const EXPOSE_TEXT_FELDER: FeldDefinition[] = [
   { name: "ueberschrift", beschriftung: "Überschrift", breit: true, abschnitt: "Texte", hinweis: "Leer = Vorschlag aus Art, Zimmern und Ort" },
@@ -13,11 +12,8 @@ export const EXPOSE_TEXT_FELDER: FeldDefinition[] = [
   { name: "sonstiges", beschriftung: "Sonstiges", typ: "textbereich", breit: true },
 ];
 
+/** Miete, Kaution und „frei ab“ stehen am Angebot der Neuvermietung und sind hier nur zu sehen (angebot-anzeige.tsx). */
 export const EXPOSE_ANGEBOT_FELDER: FeldDefinition[] = [
-  { name: "kaltmiete", beschriftung: "Kaltmiete (monatlich)", typ: "euro", abschnitt: "Angebot" },
-  { name: "nebenkosten", beschriftung: "Nebenkosten-Vorauszahlung", typ: "euro" },
-  { name: "kaution", beschriftung: "Kaution", typ: "euro" },
-  { name: "freiAb", beschriftung: "Frei ab", typ: "datum", hinweis: "Leer = nach Vereinbarung" },
   { name: "kontaktName", beschriftung: "Kontakt: Name", abschnitt: "Kontakt", hinweis: "Leer = Vermieter laut Eigentümern" },
   { name: "kontaktTelefon", beschriftung: "Kontakt: Telefon", typ: "tel" },
   { name: "kontaktEmail", beschriftung: "Kontakt: E-Mail", typ: "email" },
@@ -30,7 +26,7 @@ export const EXPOSE_ANGEBOT_FELDER: FeldDefinition[] = [
   },
 ];
 
-/** Werte fürs Formular; leere Felder mit Vorschlägen aus den Daten. */
+/** Werte fürs Formular. */
 export function exposeWerte(
   e: {
     ueberschrift: string | null;
@@ -38,17 +34,12 @@ export function exposeWerte(
     ausstattungText: string | null;
     lageText: string | null;
     sonstiges: string | null;
-    kaltmieteCent: number | null;
-    nebenkostenCent: number | null;
-    kautionCent: number | null;
-    freiAb: Date | null;
     kontaktName: string | null;
     kontaktTelefon: string | null;
     kontaktEmail: string | null;
     rundgangUrl: string | null;
     freieMerkmale: string[];
   },
-  v: { kaltmieteCent: number | null; nebenkostenCent: number | null; kautionCent: number | null },
 ): Record<string, string> {
   return {
     ueberschrift: e.ueberschrift ?? "",
@@ -56,10 +47,6 @@ export function exposeWerte(
     ausstattungText: e.ausstattungText ?? "",
     lageText: e.lageText ?? "",
     sonstiges: e.sonstiges ?? "",
-    kaltmiete: centZuEingabe(e.kaltmieteCent ?? v.kaltmieteCent),
-    nebenkosten: centZuEingabe(e.nebenkostenCent ?? v.nebenkostenCent),
-    kaution: centZuEingabe(e.kautionCent ?? v.kautionCent),
-    freiAb: datumZuEingabe(e.freiAb),
     kontaktName: e.kontaktName ?? "",
     kontaktTelefon: e.kontaktTelefon ?? "",
     kontaktEmail: e.kontaktEmail ?? "",

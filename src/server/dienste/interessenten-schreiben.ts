@@ -1,0 +1,160 @@
+// Mietangebot und Vertragsentwurf für einen Interessenten (Paket „neuvermietung“): was er bei einer öffentlichen Stelle vorlegt, bevor ein
+// Vertrag besteht (Hintergrund in src/lib/schreiben/mietangebot.ts). Nur ab EDITOR in der Web-Oberfläche, ab Stand „will anmieten“.
+//
+// Ablage: eigene Tabelle `InteressentSchreiben`, kein Dokument. Beides nennt den Interessenten; als Dokument an der Einheit stünde sein Name in
+// Suche, KI, Exporten und REST/MCP und überlebte sein Löschen. So verschwindet es mit ihm (interessenten-loeschen.ts) und beim Übernehmen als
+// Mieter. Die App verschickt nichts; über den Mailversand ist es nicht erreichbar.
+//
+// Nutzt pdfkit: nicht aus Dateien importieren, die der Worker lädt.
+
+import { z } from "zod";
+import type { InteressentSchreibenArt } from "@/generated/prisma/client";
+import { datumZuEingabe, heute } from "@/lib/datum";
+import { personName, phaseErlaubt } from "@/lib/interessenten/regeln";
+import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
+import { einheitText } from "@/lib/nutzung";
+import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
+import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
+import type { Akteur } from "@/server/access/regeln";
+import { verlangeOrt } from "@/server/access/sicht";
+import { auditEintrag } from "@/server/audit";
+import { db } from "@/server/db";
+import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { verantwortliche, vermieterVollstaendig } from "@/server/interessenten/vermieter";
+import { ladeAngebot } from "@/server/neuvermietung/angebot";
+import { mietangebotPdf } from "@/server/pdf/mietangebot";
+import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
+import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
+import { pruefe } from "./gemeinsam";
+import { MELDUNG_NEUVERMIETUNG_ZU, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
+import { MELDUNG_VERMIETER_FEHLT } from "./interessenten-links";
+import { vertragsentwurfPdf } from "./mietvertraege";
+import { datumOpt } from "./schemata";
+
+export const MELDUNG_ZU_FRUEH = "Mietangebot und Vertragsentwurf gibt es ab dem Stand „will anmieten“.";
+export const MELDUNG_KEINE_MIETE = "Im Angebot der Neuvermietung fehlt die Kaltmiete. Bitte zuerst dort eintragen.";
+const UNBEKANNT_SCHREIBEN = "Dieses Schreiben gibt es nicht.";
+const angebotSchema = z.object({ gueltigBis: datumOpt() });
+
+/** Alles Gemeinsame: Rechte, Stand, Angebot, Personen. */
+async function ladeGrundlage(akteur: Akteur, id: string) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  const x = await db.interessent.findUnique({
+    where: { id },
+    select: {
+      wohnungId: true,
+      stand: true,
+      erwachsene: true,
+      kinder: true,
+      neuvermietung: { select: { abgeschlossenAm: true } },
+      personen: { select: { vorname: true, name: true, geburtsdatum: true, anschrift: true }, orderBy: { reihenfolge: "asc" } },
+      wohnung: {
+        select: {
+          art: true,
+          bezeichnung: true,
+          zimmer: true,
+          wohnflaecheQm: true,
+          anschriftStrasse: true,
+          anschriftZusatz: true,
+          energieausweis: { select: { baujahr: true, energietraeger: true, liegtVor: true } },
+          wohnobjekt: { select: { strasse: true, plz: true, ort: true, baujahr: true, energieausweis: { select: { baujahr: true, energietraeger: true, liegtVor: true } } } },
+        },
+      },
+    },
+  });
+  if (!x) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
+  await verlangeOrt(akteur, { wohnungId: x.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
+  if (!phaseErlaubt("ANMIETUNG", x.stand)) throw new RegelFehler(MELDUNG_ZU_FRUEH);
+  if (!x.neuvermietung || x.neuvermietung.abgeschlossenAm) throw new RegelFehler(MELDUNG_NEUVERMIETUNG_ZU);
+  const { angebot } = await ladeAngebot(db, x.wohnungId);
+  if (angebot.kaltmieteCent === null) throw new RegelFehler(MELDUNG_KEINE_MIETE);
+  return { ...x, angebot: { ...angebot, kaltmieteCent: angebot.kaltmieteCent } };
+}
+
+async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: InteressentSchreibenArt, pdf: Buffer, dateiname: string, gueltigBis: Date | null): Promise<{ id: string }> {
+  const hash = sha256(pdf);
+  try {
+    return await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${interessentId} FOR UPDATE`;
+      const x = await verlangeInteressent(tx, akteur, interessentId);
+      if (!phaseErlaubt("ANMIETUNG", x.stand)) throw new RegelFehler(MELDUNG_ZU_FRUEH);
+      await sperreDatei(tx, hash);
+      await legeDateiAb(pdf);
+      const s = await tx.interessentSchreiben.create({ data: { interessentId, art, dateiname: bereinigeDateiname(dateiname.replace(/[\\/:*?<>|]/g, "-")), groesse: pdf.length, sha256: hash, gueltigBis }, select: { id: true } });
+      await auditEintrag(tx, akteur, "schreiben-erzeugen", "Interessent", interessentId, { art, schreibenId: s.id });
+      return s;
+    });
+  } catch (fehler) {
+    await raeumeDateiAuf(hash);
+    throw fehler;
+  }
+}
+
+/** Erzeugt das „Mietangebot zur Vorlage“; `gueltigBis` ist freigestellt. */
+export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: unknown): Promise<{ id: string }> {
+  const g = await ladeGrundlage(akteur, id);
+  const { gueltigBis } = pruefe(angebotSchema, eingabe);
+  const datum = heute();
+  if (gueltigBis && gueltigBis.getTime() < datum.getTime()) throw new EingabeFehler({ gueltigBis: "Der Tag liegt in der Vergangenheit." });
+  const v = await vermieterDerEinheit(db, g.wohnungId);
+  if (!vermieterVollstaendig(v)) throw new RegelFehler(MELDUNG_VERMIETER_FEHLT);
+  const w = g.wohnung;
+  const stellplatz = w.art === "STELLPLATZ";
+  const ausweise = [w.energieausweis, w.wohnobjekt.energieausweis].filter((e) => e?.liegtVor);
+  const pdf = await mietangebotPdf({
+    vermieter: verantwortliche(v),
+    mietsache: { art: einheitText(w.art), bezeichnung: w.bezeichnung, ...mietsacheAnschrift(w, w.wohnobjekt) },
+    wohnflaecheQm: w.wohnflaecheQm?.toString() ?? null,
+    zimmer: w.zimmer?.toString() ?? null,
+    baujahr: stellplatz ? null : (ausweise.find((e) => e?.baujahr)?.baujahr ?? w.wohnobjekt.baujahr),
+    energietraeger: stellplatz ? null : (ausweise.find((e) => e?.energietraeger)?.energietraeger ?? null),
+    angebot: g.angebot,
+    interessenten: g.personen.map(personName),
+    erwachsene: g.erwachsene,
+    kinder: g.kinder,
+    datum,
+    gueltigBis,
+  });
+  return legeSchreibenAb(akteur, id, "MIETANGEBOT", pdf, `Mietangebot ${w.bezeichnung} ${datumZuEingabe(datum)}.pdf`, gueltigBis);
+}
+
+/** Erzeugt den Mietvertrag als gekennzeichneten Entwurf ohne Unterschriftsfelder; ein Mietverhältnis entsteht nicht. */
+export async function erzeugeVertragsentwurf(akteur: Akteur, id: string): Promise<{ id: string }> {
+  const g = await ladeGrundlage(akteur, id);
+  const a = g.angebot;
+  const pdf = await vertragsentwurfPdf(
+    akteur,
+    g.wohnungId,
+    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, kautionCent: a.kautionCent },
+    g.personen.map((p) => ({ name: personName(p), geburtsdatum: datumZuEingabe(p.geburtsdatum), anschrift: p.anschrift ?? "" })),
+  );
+  return legeSchreibenAb(akteur, id, "VERTRAGSENTWURF", pdf, `Mietvertrag Entwurf ${g.wohnung.bezeichnung} ${datumZuEingabe(heute())}.pdf`, null);
+}
+
+async function holeSchreiben(akteur: Akteur, interessentId: string, schreibenId: string) {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  const s = await db.interessentSchreiben.findFirst({ where: { id: schreibenId, interessentId }, select: { id: true, art: true, sha256: true, dateiname: true, interessent: { select: { wohnungId: true } } } });
+  if (!s) throw new NichtGefundenFehler(UNBEKANNT_SCHREIBEN);
+  await verlangeOrt(akteur, { wohnungId: s.interessent.wohnungId }, "aendern", UNBEKANNT_SCHREIBEN);
+  return s;
+}
+
+/** PDF zum Ansehen oder Herunterladen; jeder Abruf steht im AuditLog. */
+export async function ladeInteressentSchreiben(akteur: Akteur, interessentId: string, schreibenId: string) {
+  const s = await holeSchreiben(akteur, interessentId, schreibenId);
+  if (!(await dateiVorhanden(s.sha256))) throw new NichtGefundenFehler(UNBEKANNT_SCHREIBEN);
+  await auditEintrag(db, akteur, "schreiben-ansehen", "Interessent", interessentId, { art: s.art });
+  return { inhalt: await leseAbgelegteDatei(s.sha256), mimeTyp: "application/pdf", dateiname: s.dateiname };
+}
+
+export async function loescheInteressentSchreiben(akteur: Akteur, interessentId: string, schreibenId: string): Promise<void> {
+  const s = await holeSchreiben(akteur, interessentId, schreibenId);
+  await db.$transaction(async (tx) => {
+    await tx.interessentSchreiben.delete({ where: { id: s.id } });
+    await auditEintrag(tx, akteur, "schreiben-loeschen", "Interessent", interessentId, { art: s.art });
+  });
+  await raeumeDateiAuf(s.sha256);
+}

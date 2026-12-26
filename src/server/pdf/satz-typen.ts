@@ -15,6 +15,7 @@ export const GROESSE = { text: 9.8, klein: 8.3, ueberschrift1: 11.2, ueberschrif
 export const ZEILENABSTAND = 2.2;
 
 export interface SatzOptionen {
+  wasserzeichen?: string;
   /** Titel in den Dokument-Metadaten (wird in der Titelleiste des Betrachters angezeigt). */
   titel: string;
   /** Kopfzeile der ersten Seiten (bis `beginneAbschnitt` eine andere setzt). */
@@ -35,6 +36,8 @@ export interface SatzOptionen {
 }
 
 export interface SeitenRahmen {
+  /** blasser Schriftzug schräg über die Seite, z. B. „ENTWURF“ */
+  wasserzeichen?: string;
   kopfzeile: string;
   fusszeile?: string;
   nummeriert: boolean;

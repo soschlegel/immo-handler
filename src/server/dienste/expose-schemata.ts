@@ -10,7 +10,7 @@ import {
   MERKMAL_SCHLUESSEL,
   pruefeRundgangUrl,
 } from "@/lib/expose";
-import { datumOpt, dezimalOpt, euroOpt, ganzzahlOpt, jaNeinOpt, optEmail, optText } from "./schemata";
+import { datumOpt, dezimalOpt, ganzzahlOpt, jaNeinOpt, optEmail, optText } from "./schemata";
 
 /** Liste aus JSON-Array oder Formular-Text (Komma- bzw. zeilengetrennt). */
 function liste(trenner: RegExp) {
@@ -55,10 +55,6 @@ export const exposeSchema = z
     sonstiges: optText(4000),
     merkmale,
     freieMerkmale,
-    kaltmiete: euroOpt(),
-    nebenkosten: euroOpt(),
-    kaution: euroOpt(),
-    freiAb: datumOpt(),
     kontaktName: optText(200),
     kontaktEmail: optEmail(),
     kontaktTelefon: optText(50),

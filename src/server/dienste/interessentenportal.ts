@@ -36,6 +36,7 @@ import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { erstelleFreigabe, freigabeGilt, type Freigabe } from "@/server/interessenten/pin";
 import { hashLinkToken, siehtAusWieLinkToken } from "@/server/interessenten/token";
 import { bereiteUnterlageAuf, pruefeUnterlageAuswahl, unterlageName } from "@/server/interessenten/unterlagen";
+import { sperreNeuvermietung } from "@/server/neuvermietung/angebot";
 import { gezaehlteLinks } from "@/server/interessenten/zaehlung";
 import { verantwortliche, vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
@@ -82,6 +83,7 @@ interface GueltigerLink {
   id: string;
   wohnungId: string;
   interessentId: string | null;
+  neuvermietungId: string | null;
   phase: InteressentPhase;
   einstellungen: LinkEinstellungen;
   laeuftAbAm: Date;
@@ -98,7 +100,7 @@ async function ladeGueltigen(client: Tx | typeof db, token: unknown): Promise<Gu
   if (!siehtAusWieLinkToken(token)) return null;
   const l = await client.interessentLink.findUnique({
     where: { tokenHash: hashLinkToken(token) },
-    select: { id: true, wohnungId: true, interessentId: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, pinHash: true, pinFehlversuche: true, pinGesperrtAm: true, pinFassung: true, interessent: { select: { stand: true } } },
+    select: { id: true, wohnungId: true, interessentId: true, neuvermietungId: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, pinHash: true, pinFehlversuche: true, pinGesperrtAm: true, pinFassung: true, interessent: { select: { stand: true } } },
   });
   if (!l) return null;
   if (l.widerrufenAm !== null || l.laeuftAbAm.getTime() <= Date.now()) return null;
@@ -129,7 +131,7 @@ async function einheitZeilen(l: GueltigerLink): Promise<string[]> {
   const a = mietsacheAnschrift(w, w.wohnobjekt);
   const dezimal = (x: { toString(): string }) => x.toString().replace(".", ",");
   const groesse = [e.zimmer && w.zimmer && `${dezimal(w.zimmer)} Zimmer`, e.flaeche && w.wohnflaecheQm && `${dezimal(w.wohnflaecheQm)} m²`].filter(Boolean).join(", ");
-  const miete = [e.kaltmieteCent !== null && `Kaltmiete ${euroText(e.kaltmieteCent)}`, e.nebenkostenCent !== null && `Nebenkosten ${euroText(e.nebenkostenCent)}`].filter(Boolean).join(", ");
+  const miete = [e.kaltmieteCent !== null && `Kaltmiete ${euroText(e.kaltmieteCent)}`, e.nebenkostenCent !== null && `Nebenkosten ${euroText(e.nebenkostenCent)}${e.heizkostenCent === null ? "" : ` (davon Heizkosten ${euroText(e.heizkostenCent)})`}`].filter(Boolean).join(", ");
   return [e.anschrift ? `${einheitText(w.art)} ${a.strasse}, ${a.plz} ${a.ort}` : `${einheitText(w.art)} in ${w.wohnobjekt.ort}`, groesse, miete].filter(Boolean);
 }
 
@@ -251,6 +253,8 @@ async function begrenzeLink(client: Tx | typeof db, l: Pick<GueltigerLink, "inte
 /** Gültigkeit, PIN-Freigabe und Begrenzung unter der Sperre des Links noch einmal prüfen und die Speicherung zählen. */
 async function inTx(tx: Tx, token: unknown, freigabe: unknown, vorher: GueltigerLink): Promise<GueltigerLink> {
   const linkId = vorher.id;
+  // Der offene Link zählt an der Neuvermietung mit: deren Sperre zuerst, wie beim Abschließen.
+  if (!vorher.interessentId) await sperreNeuvermietung(tx, vorher.neuvermietungId);
   // Erst der Interessent, dann der Link: dieselbe Reihenfolge wie Standwechsel, neuer Link und Löschen.
   if (vorher.interessentId) await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${vorher.interessentId} FOR UPDATE`;
   await tx.$queryRaw`SELECT id FROM "InteressentLink" WHERE id = ${linkId} FOR UPDATE`;
@@ -285,9 +289,10 @@ export async function speichereAngaben(token: unknown, absender: string, eingabe
     if (l.interessentId === null) {
       const d = pruefe(besichtigungSchema, eingabe);
       const x = await tx.interessent.create({
-        data: { wohnungId: l.wohnungId, standSeit: heute(), offenerLinkId: l.id, wunschtermine: d.wunschtermine, angabenNeuAm: jetzt, personen: { create: { reihenfolge: 0, vorname: d.vorname, name: d.name, anschrift: d.anschrift, telefon: d.telefon, email: d.email } } },
+        data: { wohnungId: l.wohnungId, neuvermietungId: l.neuvermietungId, standSeit: heute(), offenerLinkId: l.id, wunschtermine: d.wunschtermine, angabenNeuAm: jetzt, personen: { create: { reihenfolge: 0, vorname: d.vorname, name: d.name, anschrift: d.anschrift, telefon: d.telefon, email: d.email } } },
         select: { id: true },
       });
+      if (l.neuvermietungId) await tx.neuvermietung.update({ where: { id: l.neuvermietungId }, data: { anfragen: { increment: 1 } } });
       await tx.interessentVerlauf.create({ data: { interessentId: x.id, nachStand: "ANFRAGE" } });
       await oeffentlicherEintrag(tx, "anlegen", "Interessent", x.id, { wohnungId: l.wohnungId, linkId: l.id });
       return;

@@ -71,7 +71,8 @@ export interface NeueVorauszahlung {
   soGerechnet: string;
 }
 
-function einheitDesPostens(p: VorschlagsPosten, e: Pick<VorschlagsEingabe, "zeitraumTage" | "mietzeitTage">): { cent: number; nachTagen: boolean } {
+/** Regel 2; auch für die Ermittlung im Angebot einer Neuvermietung (src/lib/neuvermietung/nebenkosten-ermittlung.ts). */
+export function einheitDesPostens(p: VorschlagsPosten, e: Pick<VorschlagsEingabe, "zeitraumTage" | "mietzeitTage">): { cent: number; nachTagen: boolean } {
   const zeitOk = p.zeit && p.zeit.nenner > 0 && p.zeit.zaehler > 0;
   // Ohne Zeitanteil ist offen, ob der Betrag schon der des Mieters ist: dann Ersatzweg unten.
   const einheit = p.zeit ? einheitBetrag(p) : null;

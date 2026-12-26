@@ -7,9 +7,9 @@ import { BAUSTEINE, VORLAGE } from "./vorlage";
 
 export const VERTRAGSTITEL = "Mietvertrag über Wohnraum";
 
-/** Setzt den Vertrag zusammen. Fehlende Pflichtangaben erscheinen als „[fehlt: …]“ und stehen in `luecken`. */
-export function setzeVertrag(w: Werte): Vertrag {
-  const k = new Kontext(w);
+/** Setzt den Vertrag zusammen. Fehlende Pflichtangaben erscheinen als „[fehlt: …]“ (im Entwurf zum Vorlegen „[noch offen: …]“) und stehen in `luecken`. */
+export function setzeVertrag(w: Werte, o: { entwurf?: boolean } = {}): Vertrag {
+  const k = new Kontext(w, o.entwurf ? "noch offen" : "fehlt");
   const a = w.angaben;
   const v = a.vermieter;
 

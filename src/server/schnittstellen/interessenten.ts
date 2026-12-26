@@ -30,6 +30,7 @@ function interessentAus(x: InteressentZeile) {
   return {
     ...kopf(x),
     wohnungId: x.wohnungId,
+    neuvermietungId: x.neuvermietungId,
     einheit: `${x.wohnung.wohnobjekt.name} · ${x.wohnung.bezeichnung}`,
     stand: x.stand,
     standSeit: tag(x.standSeit),
@@ -56,6 +57,7 @@ export const interessenten: Art = {
     { name: "stand", typ: "text", beschreibung: `${INTERESSENT_STAENDE.join(", ")}, offen (noch kein Vertrag, nicht abgesagt) oder beendet.` },
     { name: "wohnobjekt", typ: "id", beschreibung: "Nur Interessenten an Einheiten dieses Wohnobjekts (Id)." },
     { name: "wohnung", typ: "id", beschreibung: "Nur Interessenten dieser Einheit (Id)." },
+    { name: "neuvermietung", typ: "id", beschreibung: "Nur Interessenten dieser Neuvermietung (Id)." },
     { name: "seite", typ: "text", beschreibung: "Seite (1, 2, …) zu je anzahl, jüngster Standwechsel zuerst; offset hat Vorrang." },
   ],
   blaettern: true,

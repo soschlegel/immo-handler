@@ -99,6 +99,7 @@ describe("Rundgang und Eckdaten", () => {
       kaltmieteCent: 80000,
       nebenkostenCent: 20000,
       kautionCent: null,
+      heizkostenCent: null,
       freiAb: null,
     });
     expect(Object.fromEntries(z)).toMatchObject({ Wohnfläche: "65,5 m²", Zimmer: "2,5", "Frei ab": "nach Vereinbarung" });

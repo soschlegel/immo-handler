@@ -20,7 +20,7 @@ export function InteressentenFilterFormular({ werte, orte }: { werte: Interessen
   return (
     <Karte className="mb-4 p-4">
       <FilterKlappe aktiv={aktiv}>
-        <form method="get" action="/interessenten" className="grid gap-3 @2xl:grid-cols-[repeat(2,minmax(0,1fr))_auto] @2xl:items-end">
+        <form method="get" action="/interessenten/alle" className="grid gap-3 @2xl:grid-cols-[repeat(2,minmax(0,1fr))_auto] @2xl:items-end">
           <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             Stand
             <Auswahl name="stand" optionen={[{ wert: "offen", text: "offen" }, { wert: "beendet", text: "beendet" }, ...STAND_OPTIONEN, { wert: "alle", text: "alle" }]} defaultValue={werte.stand} />
@@ -28,7 +28,7 @@ export function InteressentenFilterFormular({ werte, orte }: { werte: Interessen
           <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" sofort defaultValue={werte.ort} />
           <div className="flex flex-wrap items-center justify-end gap-3">
             {aktiv > 0 && (
-              <Link href="/interessenten" className={buttonKlassen("geist", "klein")}>
+              <Link href="/interessenten/alle" className={buttonKlassen("geist", "klein")}>
                 Filter zurücksetzen
               </Link>
             )}

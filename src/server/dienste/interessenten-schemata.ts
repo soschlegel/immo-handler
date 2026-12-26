@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { datumZuEingabe } from "@/lib/datum";
 import type { AngabenAnmietung, AngabenBesichtigung, AngabenEntscheidung } from "@/lib/interessenten/angaben";
-import { INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, MAX_PERSONEN, NACHWEIS_WAHL, PRUEFDATEN_WOCHEN_MAX } from "@/lib/interessenten/arten";
+import { BEENDET, INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, MAX_PERSONEN, NACHWEIS_WAHL, PRUEFDATEN_WOCHEN_MAX } from "@/lib/interessenten/arten";
 import type { LinkEinstellungen } from "@/lib/interessenten/link";
 import { UHRZEIT } from "@/lib/schaeden/regeln";
 import { datumOpt, datumPflicht, euroOpt, ganzzahlOpt, ibanOpt, jaNeinOpt, optEmail, optText, pflichtText } from "./schemata";
@@ -46,6 +46,8 @@ export const interessentSchema = z.object({
   notfallName: optText(200),
   notfallTelefon: optText(50),
   notfallBeziehung: optText(100),
+  /** Eine öffentliche Stelle zahlt die Miete; fehlt = unverändert */
+  amtZahlt: jaNeinOpt(),
 });
 export type InteressentDaten = z.output<typeof interessentSchema>;
 
@@ -54,6 +56,19 @@ export const standSchema = z
   .object({
     stand: z.preprocess((w) => (w === "" || w === undefined ? null : w), z.enum(INTERESSENT_STAENDE, { error: `Bitte einen Stand wählen: ${INTERESSENT_STAENDE.join(", ")}.` }).nullable()),
     verlaufNotiz: optText(2000),
+    besichtigungAm: datumOpt(),
+    besichtigungUm: uhrzeitOpt(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.stand === "BESICHTIGUNG_GEPLANT" && !d.besichtigungAm) ctx.addIssue({ code: "custom", path: ["besichtigungAm"], message: "Bitte den Tag der Besichtigung angeben." });
+  });
+
+export const OFFENE_STAENDE = INTERESSENT_STAENDE.filter((s) => !(BEENDET as readonly string[]).includes(s));
+
+/** Stand schon beim Anlegen (nur offene); fehlt = „Anfrage“ */
+export const anlageStandSchema = z
+  .object({
+    stand: z.preprocess((w) => (w === "" || w === undefined ? "ANFRAGE" : w), z.enum(INTERESSENT_STAENDE).refine((s) => OFFENE_STAENDE.includes(s), `Bitte einen offenen Stand wählen: ${OFFENE_STAENDE.join(", ")}.`)),
     besichtigungAm: datumOpt(),
     besichtigungUm: uhrzeitOpt(),
   })
