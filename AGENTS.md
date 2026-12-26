@@ -228,6 +228,8 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Ansicht nur über `src/lib/ansicht/`:** Neue Seiten, Kacheln und Felder rund ums Vermieten nennen ihren Bereich in `bereiche.ts` bzw. `felder.ts`; Seiten fragen `zeigt`/`sichtbarFuer`. Dienste, REST, MCP, Worker und Erinnerungen fragen die Ansicht nie ab – sie blendet nur aus.
 - **Links nur über die Bausteine:** Links nur über `Verweis` und `ZeilenLink` (`src/components/ui/verweis.tsx`), keine eigenen Link-Klassen; je Listenzeile genau ein Ziel, Aktionen als Knopf.
 - **Ausgeblendete Felder behalten ihren Wert:** Formularfelder nur über die Angabe `bereich` in der Felddefinition ausblenden, nie durch Weglassen des Felds, damit Speichern nichts löscht.
+- **Versand nur über `sendeMail`:** E-Mails verlassen die App nur über `sendeMail` (`src/server/dienste/mail-versand.ts`), nach Vorschau und Klick eines Menschen in der Web-Oberfläche; Worker, REST und MCP laden keinen Versand (Wächter `src/server/mail/mail-wege.test.ts`).
+- **Versandweg nur über `weg.ts`:** Welcher Versandweg für wen wählbar, vorbelegt und nutzbar ist, entscheidet nur `src/server/mail/weg.ts`; ein Gmail-Postfach nutzt nur die Person, der es gehört, und Serveradressen im eigenen Netz trägt nur ein Admin ein.
 
 ## Sparsam mit Kontext arbeiten
 
