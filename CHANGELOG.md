@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (mailversand)
+## 0.2.95 – 26.12.2026
 
 ### Neu
 
