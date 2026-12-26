@@ -75,6 +75,7 @@ async function hinweise(nutzerId: string, nurAktiv = true) {
 describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
   const n = mitNutzern();
   afterEach(async () => {
+    vi.useRealTimers();
     setzePushVersand(null);
     await db.systemzustand.deleteMany({ where: { schluessel: "erinnerungen" } });
   });
@@ -330,22 +331,29 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
     const anfragen = nachgestellterDienst();
     const admin = browserAbo("admin");
     await geraete.meldeGeraetAn(n.admin.sitzung, admin.eingabe);
-    const { id } = await meldeSchaden(anna, b.mvA.id, { titel: "FREITEXT", beschreibung: "FREITEXT", dringlichkeit: "NOTFALL" });
-    // Feste Uhr: gemeldet am Dienstag, 22.12.2026 um 22:00 (Ruhezeit 21–7)
+    // Feste Uhr: gemeldet am Dienstag, 22.12.2026 um 22:00 (Ruhezeit 21–7). Jeder Lauf stellt auch `Date`, damit Zeitstempel in der Datenbank
+    // (erzeugtAm, Verlauf) wie im Betrieb zum Lauf passen und nicht vom Tag abhängen, an dem der Test läuft.
     const um = (tagUtc: string, zeitUtc: string) => new Date(`2026-12-${tagUtc}T${zeitUtc}:00Z`);
+    vi.useFakeTimers({ toFake: ["Date"], now: um("22", "21:00") });
+    // ohne Wochenübersicht: Sie käme am Montag, 28.12., zu Recht als eigene Mitteilung und hat mit dem Notfall nichts zu tun
+    await erinnerungen.speichereErinnerungsEinstellungen(n.admin.sitzung, { ...Object.fromEntries(ANLASS_SCHALTER.map((x) => [x, "ja"])), woche: "nein", vertragVorlaufTage: "30", ruheVon: "21", ruheBis: "7", mitteilungen: "ja", einzelheiten: "nein" });
+    const { id } = await meldeSchaden(anna, b.mvA.id, { titel: "FREITEXT", beschreibung: "FREITEXT", dringlichkeit: "NOTFALL" });
+    const laufUm = (jetzt: Date, o: object = {}) => {
+      vi.setSystemTime(jetzt);
+      return fuehreErinnerungslaufAus({ jetzt, nurNutzerId: n.admin.id, ...o });
+    };
     const lauf = async (jetzt: Date, o: object = {}) => {
       const vorher = anfragen.length;
-      await fuehreErinnerungslaufAus({ jetzt, nurNutzerId: n.admin.id, ...o });
+      await laufUm(jetzt, o);
       return anfragen.slice(vorher).map((a) => admin.lies(a.rumpf).text);
     };
     const schaden = async () => (await erinnerungen.listeMeineErinnerungen(n.admin.sitzung)).filter((h) => h.anlass.startsWith("schaden")).map((h) => [h.anlass, h.gelesen]);
     expect(await lauf(um("22", "21:00"))).toEqual(["Im Mieterbereich wurde ein Notfall gemeldet"]);
-    await db.erinnerung.updateMany({ where: { nutzerId: n.admin.id }, data: { erzeugtAm: um("22", "21:00") } });
     await erinnerungen.markiereAlleGelesen(n.admin.sitzung);
     // nachts und kurz vor 7 nichts, auch nicht über „Jetzt prüfen“; um 7:00 einmal, mit „ist offen“ und ohne „dringend“
     expect(await lauf(um("22", "23:30"))).toEqual([]);
     expect(await lauf(um("23", "05:45"))).toEqual([]);
-    await fuehreErinnerungslaufAus({ jetzt: um("23", "06:05"), nurNutzerId: n.admin.id, ohneVersand: true });
+    await laufUm(um("23", "06:05"), { ohneVersand: true });
     expect(await schaden()).toEqual([["schaden-notfallmeldung", true]]);
     expect(await lauf(um("23", "06:10"))).toEqual(["Ein Notfall ist offen"]);
     expect(anfragen.at(-1)!.kopf.urgency).toBe("normal");
@@ -363,28 +371,28 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
     expect((await lauf(um("24", "06:10"))).join()).toContain("Ein Notfall ist offen");
     // Scheitert der Versand vorübergehend, wird es nicht nachts nachgeholt
     nachgestellterDienst(503);
-    await fuehreErinnerungslaufAus({ jetzt: um("25", "06:10"), nurNutzerId: n.admin.id });
+    await laufUm(um("25", "06:10"));
     const spaeter = nachgestellterDienst();
-    await fuehreErinnerungslaufAus({ jetzt: um("25", "21:00"), nurNutzerId: n.admin.id });
+    await laufUm(um("25", "21:00"));
     expect(spaeter).toHaveLength(0);
 
     // Beauftragt: keine Erinnerung mehr, der offene Notfall steht weiter unter „Was steht an“
-    await fuehreErinnerungslaufAus({ jetzt: um("26", "06:10"), nurNutzerId: n.admin.id });
+    await laufUm(um("26", "06:10"));
     expect(spaeter).toHaveLength(1);
     await aendereSchaden(n.admin.sitzung, id, 2, { verlauf: { status: "BEAUFTRAGT" } });
-    for (const t of ["27", "28"]) await fuehreErinnerungslaufAus({ jetzt: um(t, "06:10"), nurNutzerId: n.admin.id });
+    for (const t of ["27", "28"]) await laufUm(um(t, "06:10"));
     expect(spaeter).toHaveLength(1);
     expect((await schaden()).map(([a]) => a)).toContain("schaden-notfall");
     // Erledigt: weg; wieder geöffnet: Der Hinweis kommt zurück und erinnert wieder; herabgesetzt: endgültig weg
     await aendereSchaden(n.admin.sitzung, id, 3, { verlauf: { status: "ERLEDIGT" } });
-    await fuehreErinnerungslaufAus({ jetzt: um("29", "06:10"), nurNutzerId: n.admin.id });
+    await laufUm(um("29", "06:10"));
     expect((await schaden()).map(([a]) => a)).not.toContain("schaden-notfall");
     await aendereSchaden(n.admin.sitzung, id, 4, { verlauf: { status: "IN_PRUEFUNG" } });
-    await fuehreErinnerungslaufAus({ jetzt: um("30", "06:10"), nurNutzerId: n.admin.id });
+    await laufUm(um("30", "06:10"));
     expect((await schaden()).map(([a]) => a)).toContain("schaden-notfall");
     expect(spaeter).toHaveLength(2);
     await db.schaden.update({ where: { id }, data: { dringlichkeit: "BALD" } });
-    await fuehreErinnerungslaufAus({ jetzt: um("31", "06:10"), nurNutzerId: n.admin.id });
+    await laufUm(um("31", "06:10"));
     expect((await schaden()).map(([a]) => a)).not.toContain("schaden-notfall");
     expect(spaeter).toHaveLength(2);
   });
