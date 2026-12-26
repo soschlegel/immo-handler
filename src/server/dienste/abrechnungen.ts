@@ -14,6 +14,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { aendereFesteInTx, verlangeAbrechnungLoeschbar } from "./abrechnung-fest";
 import { bindendeMietzeit, vorauszahlungsAbweichung } from "@/lib/buchung-sperre";
+import { ladeStichtagsFunde } from "@/server/nebenkosten/stichtage";
 import { gezahlteVorauszahlungen, mietzeitBeimVersand } from "./versand-mietzeit";
 import { angabenAus, gleichePostenAb, MELDUNG_HERKUNFT } from "./abrechnungs-posten";
 import { ABRECHNUNGS_ARTEN, ABRECHNUNGS_STATUS, abrechnungSchema, statusSchema, type AbrechnungDaten } from "./dokument-schemata";
@@ -134,6 +135,8 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
     ...a,
     vorauszahlungenGezahltCent: gezahlt ? (gezahlt._sum.betragCent ?? 0) : null,
     versandMietzeit: fest ? bindendeMietzeit(a, mv) : null,
+    // Paket „stichtage“: Posten, deren Kosten nur bis zu einem gesetzlichen Stichtag umlagefähig sind
+    stichtage: await ladeStichtagsFunde(db, a),
     vorauszahlungAbweichung: fest ? vorauszahlungsAbweichung(a, await gezahlteVorauszahlungen(db, { ...a, mietverhaeltnisId: a.mietverhaeltnisId! }, mv)) : null,
   };
 }

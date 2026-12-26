@@ -375,10 +375,26 @@ model Wohnobjekt {
   meldebehoerdeUrl   String?
   /// Paket „bedingungen“: Umlageschlüssel je Kostenart als Vorgabe für Mietverträge (Schema `umlageSchema`); leer = keine
   umlageVorgabe      Json?
+  /// Paket „stichtage“: Prüfpunkt „Verbrauchserfassung fernablesbar?“ (§ 5 Abs. 3 HeizkostenV; leer = nicht beantwortet) mit Datum,
+  /// Quelle und Notiz; dazu, ob die monatliche Verbrauchsinformation (§ 6a) verschickt wird (leer = nicht angegeben) und von wem
+  fernablesbar       FernablesbarAntwort?
+  fernablesbarAm     DateTime? @db.Date
+  fernablesbarQuelle String?
+  fernablesbarNotiz  String?
+  verbrauchsinfo     Boolean?
+  verbrauchsinfoVon  String?
 
   @@index([hausverwaltungId])
   @@index([name])
   @@index([status])
+}
+
+/// Antwort des Prüfpunkts „Verbrauchserfassung fernablesbar?“ (Paket „stichtage“, Regeln in `src/lib/nebenkosten/fernablesung.ts`)
+enum FernablesbarAntwort {
+  JA
+  NEIN
+  UNBEKANNT
+  NICHT_NOETIG
 }
 
 /// Art einer Einheit (Paket „Häuser“). Das Modell heißt weiter `Wohnung`.
@@ -917,6 +933,10 @@ model Abrechnungsposten {
   buchungId          String?
   hauskostenpostenId String?
   grundlagePostenId  String?
+  /// Paket „stichtage“ (Regeln in `src/lib/nebenkosten/stichtage.ts`): Stichtagsregeln, zu denen ein Mensch bestätigt hat, dass der
+  /// Betrag umlagefähig ist; letzter Tag, bis zu dem der Betrag angesetzt ist (nur nach „Aufteilung übernehmen“)
+  stichtagBestaetigt String[]          @default([])
+  umlagefaehigBis    DateTime?         @db.Date
   version      Int      @default(1)
   erstelltAm   DateTime @default(now())
   geaendertAm  DateTime @updatedAt
@@ -971,6 +991,8 @@ model Hauskostenposten {
   buchungId          String?
   steuerermaessigung Steuerermaessigung?
   lohnanteilCent     Int?
+  /// Paket „stichtage“: wie am Abrechnungsposten; gilt auch für die daraus entstandenen Posten
+  stichtagBestaetigt String[]            @default([])
   reihenfolge        Int
   version            Int                 @default(1)
   erstelltAm         DateTime            @default(now())

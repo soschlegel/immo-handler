@@ -61,6 +61,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Zählerstand erfassen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 6 (`mindestens`) | `zaehlerstand-neu.<Zähler>`, `zaehlerstand:<id>` | umgestellt |
 | Energieausweis eintragen, bearbeiten | `expose/energieausweis-am-objekt.tsx`, `expose/expose-reiter.tsx` | Objekt, Einheit (Exposé) | 8 | `energieausweis-neu`, `energieausweis:<id>` | umgestellt |
 | Vergleichsmiete am Objekt, an der Einheit | `kaufrechner/vergleichsmiete-karten.tsx` | Objekt, Einheit | 11 | `vergleichsmiete`, `vergleichsmiete:<Einheit>` | umgestellt |
+| Prüfpunkt „Verbrauchserfassung fernablesbar?“ und Aufgabe dazu (Paket „stichtage“) | `nebenkosten/fernablesung-karte.tsx` | Objekt (Geld) | 6, Aufgabe 9 | `verbrauchserfassung`, `verbrauchserfassung-aufgabe` | neu |
 | In den Bestand übernehmen | `kaufrechner/kandidat-leiste.tsx` | Kaufkandidat | 3 + Darlehen (`mindestens`) | `bestand:<Objekt>` | umgestellt |
 | Eigentümer anlegen, bearbeiten | `app/eigentuemer/page.tsx`, `app/eigentuemer/[id]/page.tsx` | dort | 12 | `eigentuemer-neu`, `eigentuemer:<id>` | umgestellt |
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
@@ -109,6 +110,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 |---|---|---|
 | Löschen, Entfernen, Verwerfen (`LoeschenDialog`, rund 40 Stellen) | `formular/formular-dialog.tsx`; weitere Stellen: `app/besichtigungen/[id]/page.tsx`, `app/wohnobjekte/[id]/page.tsx`, `app/wohnungen/[id]/page.tsx` | 0 |
 | Gesperrte Aktion mit Grund und Weg (`GesperrtKnopf`) | `formular/gesperrt-knopf.tsx` | 0 |
+| Entscheidung zu einem gesetzlichen Stichtag am Posten (Paket „stichtage“: Aufteilung übernehmen, bestätigen, nicht umlagefähig, zurücknehmen) | `nebenkosten/stichtag-hinweis.tsx` | 0 |
 | „Änderungen verwerfen?“ | `formular/ungespeichert.tsx` | 0 |
 | Status, Versand und Fälligkeit, Notiz einer Abrechnung | `app/abrechnungen/[id]/page.tsx` | 1–2 |
 | Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |

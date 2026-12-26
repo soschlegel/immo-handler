@@ -52,12 +52,16 @@
 //     „Unterschriebenes Exemplar verknüpfen?“ (empfohlen).
 // 22. zugang-ohne-zuordnung (Paket „einstieg2“): Person mit eingeschränktem Zugriff ohne Eigentümer und ohne Freigabe –
 //     sie sieht nichts und kann kein Wohnobjekt anlegen (nötig, nur Administratoren).
+// 24. fernablesung (Paket „stichtage“): Objekt mit laufend vermieteter Wohnung oder mit umgelegten Heiz- bzw. Warmwasserkosten
+//     (Kostenarten 4–6), dessen Prüfpunkt „Verbrauchserfassung fernablesbar?“ nicht mit „ja“ oder „nicht nötig“ beantwortet ist
+//     (`fernablesungOffen`). Ein vermietetes Haus allein zählt nicht: ohne umgelegte Heizkosten gibt es nichts zu verteilen (empfohlen).
 
 import { objektAbschnittHref, objektReiterHref } from "@/lib/objekt-reiter";
 import { plusJahre } from "@/lib/datum";
 import { GANZ } from "@/lib/eigentum";
 import { pruefPunkte, type PruefWohnung } from "@/lib/steuer/pruefen";
 import { ruecklageFuer, type RuecklageErgebnis } from "@/lib/steuer/ruecklage";
+import { fernablesungZusatz } from "@/lib/nebenkosten/fernablesung";
 import { ZAEHLER_ART_BEZEICHNUNG, type ZaehlerArt } from "@/lib/zaehler";
 import { unterschriftErinnerung } from "@/lib/mietvertrag/unterschrift";
 import type { EEinheit, EinrichtungsDaten, EMietverhaeltnis, Eintrag, Fund, Wichtigkeit } from "./typen";
@@ -218,6 +222,23 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
         .filter((w) => w.art === "HAUS" && !w.energieausweis && !objekt.get(w.wohnobjektId)?.energieausweis)
         .map((w) => einheitEintrag(w, `/wohnungen/${w.id}?reiter=expose`));
       return [...objekte, ...haeuser];
+    },
+  },
+  {
+    id: "fernablesung",
+    bereich: "bestand",
+    titel: "Verbrauchserfassung fernablesbar?",
+    erledigt: "Fernablesung der Verbrauchserfassung geklärt",
+    wichtigkeit: "empfohlen",
+    nutzen: "Bei zentraler Heizung müssen Zähler und Heizkostenverteiler bis 31.12.2026 aus der Ferne ablesbar sein; danach darf der Mieter die Heizkosten um 3 % kürzen (§ 5 Abs. 3, § 12 Abs. 1 HeizkostenV). „Nicht nötig“ ist auch eine Antwort.",
+    finde: (d) => {
+      const vermietet = new Set(mitEinheit(d).filter(({ mv, w }) => laufend(mv, d.heute) && w.art === "WOHNUNG").map(({ w }) => w.wohnobjektId));
+      return d.objekte
+        .filter((o) => o.fernablesbar !== undefined && (vermietet.has(o.id) || o.heizkosten))
+        .flatMap((o): Eintrag[] => {
+          const zusatz = fernablesungZusatz(o.fernablesbar!, o.weg, d.heute);
+          return zusatz ? [{ art: "wohnobjekt", id: o.id, titel: o.name, href: objektAbschnittHref(o.id, "verbrauchserfassung"), wohnobjektId: o.id, zusatz }] : [];
+        });
     },
   },
   {

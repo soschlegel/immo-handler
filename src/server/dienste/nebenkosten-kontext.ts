@@ -96,7 +96,7 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
     : null;
   const wKopf = kopf ? await client.wohnung.findUnique({ where: { id: kopf.wohnungId } }) : null;
   const wohnobjekt = wKopf
-    ? await client.wohnobjekt.findUnique({ where: { id: wKopf.wohnobjektId }, select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true } })
+    ? await client.wohnobjekt.findUnique({ where: { id: wKopf.wohnobjektId }, select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true, fernablesbar: true, verbrauchsinfo: true } })
     : null;
   const wohnung =
     wKopf && wohnobjekt

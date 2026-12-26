@@ -16,6 +16,7 @@ import {
   uebernimmNeueVorauszahlung,
 } from "@/server/dienste/nebenkosten";
 import { erzeugeNebenkostenPdf } from "@/server/dienste/nebenkosten-pdf";
+import { entscheideStichtag } from "@/server/dienste/stichtage";
 
 /** Legt die Abrechnung des Mietverhältnisses für das Jahr an (oder öffnet die vorhandene) und führt zum Weg. */
 export async function erstelleNebenkostenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -46,6 +47,11 @@ export async function setzeVorauszahlungenAktion(_: AktionsErgebnis, daten: Form
 
 export async function uebernimmNeueVorauszahlungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => uebernimmNeueVorauszahlung(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
+}
+
+/** Paket „stichtage“: Entscheidung zu einem Posten mit gesetzlichem Stichtag (Hausgeld- und Nebenkostenabrechnung). */
+export async function entscheideStichtagAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => entscheideStichtag(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
 }
 
 export async function erzeugeNebenkostenPdfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

@@ -5,6 +5,7 @@ import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";
 import { DokumentenListe } from "@/components/dokumente/dokumenten-liste";
 import { EmailListe } from "@/components/emails/email-liste";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
+import { FernablesungKarte } from "@/components/nebenkosten/fernablesung-karte";
 import { SchaedenAmOrt } from "@/components/schaeden/schaeden-am-ort";
 import { Abschnitt } from "@/components/ui/abschnitt";
 import { Karte, KarteKopf } from "@/components/ui/karte";
@@ -50,6 +51,16 @@ export function Finanzen(a: ObjektAngaben) {
   return (
     <Abschnitt id="buchungen">
       <FinanzenAmOrt akteur={a.akteur} ort={ortVon(a)} rechte={a.rechte} nurWennVorhanden rechnerHref={bestand ? `/wohnobjekte/${a.objekt.id}/rechner` : undefined} />
+    </Abschnitt>
+  );
+}
+
+/** Paket „stichtage“: Prüfpunkt bei Objekten mit Wohnungen oder Häusern; steht bei den Nebenkosten, weil er sie betrifft. */
+export function Fernablesung({ akteur, objekt, rechte, eintraege }: ObjektAngaben) {
+  if (!eintraege || objekt.status !== "BESTAND" || !sichtbarFuer(akteur)("nebenkosten") || !objekt.wohnungen.some((w) => w.art !== "STELLPLATZ")) return null;
+  return (
+    <Abschnitt id="verbrauchserfassung">
+      <FernablesungKarte akteur={akteur} wohnobjektId={objekt.id} schreiben={rechte.schreiben} />
     </Abschnitt>
   );
 }

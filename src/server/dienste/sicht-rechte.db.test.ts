@@ -99,6 +99,8 @@ import * as vertragsdokumente from "./vertragsdokumente";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
 import * as umlagevorgabe from "./umlagevorgabe";
+import * as fernablesung from "./fernablesung";
+import * as stichtage from "./stichtage";
 import * as vertragsbedingungen from "./vertragsbedingungen";
 import * as interessentenSchreiben from "./interessenten-schreiben";
 import * as interessenten from "./interessenten";
@@ -295,6 +297,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["uebernimmKosten", (a) => nebenkosten.uebernimmKosten(a, f.nebenkosten.id, 1, { buchungen: [{ id: f.bu.id, an: "on", kostenart: "13" }] })],
     ["aktualisiereNebenkosten", (a) => nebenkosten.aktualisiereNebenkosten(a, f.nebenkosten.id, 1)],
     ["setzeNebenkostenPosten", (a) => nebenkosten.setzeNebenkostenPosten(a, f.nebenkosten.id, 1, { bezeichnung: "X", kostenart: "13", umlageschluessel: "DIREKT", gesamtbetrag: "1" })],
+    ["entscheideStichtag", (a) => stichtage.entscheideStichtag(a, f.nebenkosten.id, 1, { postenId: "x", regel: "kabel-2024", entscheidung: "BESTAETIGT" })],
+    ["entscheideHauspostenStichtag", (a) => stichtage.entscheideHauspostenStichtag(a, f.hauskosten.id, 1, { postenId: "x", regel: "kabel-2024", entscheidung: "BESTAETIGT" })],
+    ["holeFernablesung", (a) => fernablesung.holeFernablesung(a, f.o2.id)],
+    ["setzeFernablesung", (a) => fernablesung.setzeFernablesung(a, f.o2.id, 1, { fernablesbar: "JA" })],
     ["entferneNebenkostenPosten", (a) => nebenkosten.entferneNebenkostenPosten(a, f.nebenkosten.id, 1, "x")],
     ["setzeNebenkostenVorauszahlungen", (a) => nebenkostenVorauszahlung.setzeNebenkostenVorauszahlungen(a, f.nebenkosten.id, 1, { grundlage: "SOLL" })],
     ["uebernimmNeueVorauszahlung", (a) => nebenkostenVorauszahlung.uebernimmNeueVorauszahlung(a, f.nebenkosten.id, 1, { gueltigAb: "2025-03-01", betrag: "1" })],

@@ -8,6 +8,7 @@ import { kostenartAusText, type Aufteilung } from "@/lib/nebenkosten/kostenarten
 import type { HausVerteilung } from "@/lib/nebenkosten/haus";
 import { postenFuerMieter, type Kostenquelle, type MieterPosten } from "@/lib/nebenkosten/posten";
 import { mengenBruch, SCHLUESSEL_TEXT, type Umlageschluessel } from "@/lib/nebenkosten/schluessel";
+import { begrenze, begrenzung, stichtagsregel } from "@/lib/nebenkosten/stichtage";
 import { anteilCent } from "@/lib/nebenkosten/teilen";
 import { gewuenschteAufteilung } from "@/lib/nebenkosten/verteilung";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
@@ -146,7 +147,8 @@ export function mieterTeil(k: NebenkostenKontext, q: Kostenquelle): MieterPosten
 
 /**
  * Plan für „Verteilung aktualisieren“: je vorhandenem Posten mit Herkunft oder Angaben der neu gerechnete Teil, dazu
- * neue Posten aus den Hauskosten. Posten ohne Angaben (frei, Grundsteuer) bleiben unberührt.
+ * neue Posten aus den Hauskosten. Posten ohne Angaben (frei, Grundsteuer) und aus der Umlage genommene bleiben unberührt; ein auf
+ * einen Stichtag begrenzter Posten bleibt begrenzt (Paket „stichtage“).
  */
 export async function planeVerteilung(client: Client, k: NebenkostenKontext): Promise<GeplanterPosten[]> {
   const mvId = k.a.mietverhaeltnisId;
@@ -160,6 +162,7 @@ export async function planeVerteilung(client: Client, k: NebenkostenKontext): Pr
   const grundlage = new Map((k.a.grundlage?.posten ?? []).map((p) => [p.id, p]));
 
   for (const p of k.a.posten) {
+    if (!p.umlagefaehig) continue;
     let neu: GeplanterPosten["daten"] | null = null;
     if (p.hauskostenpostenId && haus) {
       const hp = haus.h.posten.find((x) => x.id === p.hauskostenpostenId);
@@ -193,6 +196,7 @@ export async function planeVerteilung(client: Client, k: NebenkostenKontext): Pr
       if (!t) continue;
       neu = t;
     } else continue;
+    if (p.umlagefaehigBis) neu = begrenze(neu, k.mietzeit ?? k.zeitraum, p.umlagefaehigBis);
     plan.push({ postenId: p.id, daten: neu, bisherCent: p.betragCent });
   }
 
@@ -217,4 +221,24 @@ export function abweichungen(k: NebenkostenKontext, plan: readonly GeplanterPost
     // Paket „schreiben2“: auch eine andere Art der Aufteilung (z. B. jetzt nach Zählern) bei zufällig gleichem Betrag
     return p.betragCent !== x.daten.betragCent || (geteilt(x.daten.zeit) && p.aufteilung !== null && p.aufteilung !== x.daten.aufteilung) || (p.gesamtbetragCent ?? null) !== x.daten.gesamtbetragCent;
   });
+}
+
+/** Paket „stichtage“: Betrag des Mieters mit und ohne Grenze. Freie Posten (ohne Quelle und Angaben) merken den vollen Betrag in `einheitBetragCent`. */
+export async function betragBisStichtag(client: Client, k: NebenkostenKontext, postenId: string, bis: Date | null) {
+  const mietzeit = k.mietzeit ?? k.zeitraum;
+  const posten = k.a.posten.map((p) => (p.id === postenId ? { ...p, umlagefaehigBis: null } : p));
+  const plan = (await planeVerteilung(client, { ...k, a: { ...k.a, posten } })).find((x) => x.postenId === postenId);
+  if (plan) return postenZuDaten(bis ? begrenze(plan.daten, mietzeit, bis) : plan.daten);
+  const p = k.a.posten.find((x) => x.id === postenId)!;
+  const voll = p.umlagefaehigBis && p.einheitBetragCent !== null ? p.einheitBetragCent : p.betragCent;
+  const g = bis ? begrenzung(mietzeit, bis) : null;
+  return g ? { betragCent: anteilCent(voll, g.tageBis, g.tageGesamt), einheitBetragCent: voll } : { betragCent: voll, einheitBetragCent: null };
+}
+
+/** Vorschlag der Aufteilung für die Anzeige (Regel 3); null, wenn der Stichtag nicht in der Mietzeit liegt. */
+export async function aufteilungsVorschlag(client: Client, k: NebenkostenKontext, postenId: string, regelId: string) {
+  const regel = stichtagsregel(regelId);
+  const g = regel && begrenzung(k.mietzeit ?? k.zeitraum, regel.letzterTag);
+  if (!regel || !g || g.tageBis === 0) return null;
+  return { ...g, bis: regel.letzterTag, betragCent: (await betragBisStichtag(client, k, postenId, regel.letzterTag)).betragCent };
 }

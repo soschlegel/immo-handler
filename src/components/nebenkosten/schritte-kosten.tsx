@@ -2,7 +2,7 @@
 // Formulare sind Client-Komponenten (FormularDialog, KostenAuswahl) mit einfachen Werten.
 
 import type { ReactNode } from "react";
-import { aktualisiereNebenkostenAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
+import { aktualisiereNebenkostenAktion, entscheideStichtagAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
@@ -15,9 +15,11 @@ import { formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { kostenartText } from "@/lib/nebenkosten/kostenarten";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
 import { FALL_TEXT } from "@/server/dienste/nebenkosten-kontext";
 import { NEBENKOSTEN_POSTEN_FELDER, postenFelder } from "./felder";
+import { StichtagHinweis } from "./stichtag-hinweis";
 import { KostenAuswahl, type KostenZeile } from "./kosten-auswahl";
 
 /** `gesperrt`: Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“), nur für Personen mit Schreibrecht */
@@ -227,6 +229,16 @@ export function SchrittVerteilung({ s, schreiben, gesperrt }: Props) {
               <p className="lesebreite col-span-2 mt-2 text-xs text-gedaempft @5xl:col-span-1 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0.5">
                 So gerechnet: {p.zeile.soGerechnet}
                 {p.zeile.vermerk && <span className="mt-1 block text-warnung">Vermerk: {p.zeile.vermerk}</span>}
+              </p>
+            )}
+            {/* Paket „stichtage“; an einer versendeten Abrechnung steht der Hinweis nur oben */}
+            {!gesperrt &&
+              p.stichtage.map((f) => (
+                <StichtagHinweis key={f.regel} fund={f} betragCent={p.betragCent} vorschlag={f.vorschlag} aktion={schreiben ? entscheideStichtagAktion : undefined} versteckt={versteckt(s)} className="col-span-full mt-3" />
+              ))}
+            {p.heizungHinweis && (
+              <p className="lesebreite col-span-full mt-2 text-xs text-gedaempft">
+                Kürzungsrecht bei den Heizkosten prüfen: siehe Hinweis oben und <Verweis imText href={objektAbschnittHref(s.wohnung.wohnobjekt.id, "verbrauchserfassung")}>Prüfpunkt am Wohnobjekt</Verweis>.
               </p>
             )}
           </li>

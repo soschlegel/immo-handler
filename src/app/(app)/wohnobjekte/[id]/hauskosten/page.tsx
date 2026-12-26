@@ -10,6 +10,7 @@ import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { HauspostenDialog } from "@/components/nebenkosten/hausposten-dialog";
 import { KostenAuswahl } from "@/components/nebenkosten/kosten-auswahl";
+import { StichtagHinweis } from "@/components/nebenkosten/stichtag-hinweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -32,6 +33,7 @@ import { holeHauskostenStand, listeHauskosten } from "@/server/dienste/hauskoste
 import { holeWohnobjekt } from "@/server/dienste/wohnobjekte";
 import {
   entferneHauspostenAktion,
+  entscheideHauspostenStichtagAktion,
   erzeugeAbrechnungenAktion,
   legeHauskostenAnAktion,
   loescheHauskostenAktion,
@@ -172,6 +174,11 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
                         ))}
                       </ul>
                     )}
+                    {stand.stichtage
+                      .filter((f) => f.postenId === p.id)
+                      .map((f) => (
+                        <StichtagHinweis key={f.regel} fund={f} betragCent={p.betragCent} aktion={schreiben ? entscheideHauspostenStichtagAktion : undefined} versteckt={versteckt} nurBestaetigen className="mt-2" />
+                      ))}
                     {p.ausnahmeBegruendung && (
                       <p className="mt-2 text-sm break-words" data-ausnahme>
                         <span className="text-gedaempft">Ohne Anteil: {ohneAnteil(p).map((e) => e.bezeichnung).join(", ")} – </span>

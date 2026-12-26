@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (stichtage)
+
+### Neu
+
+- **Kabelgebühren nach dem 30.06.2024:** Hinweis an Posten der Kostenart 15 in Nebenkosten- und Hausgeldabrechnung und in den Hauskosten. Liegt der Stichtag im Zeitraum, schlägt die App die Aufteilung nach Tagen vor. Sie übernehmen sie, nehmen den Posten aus der Umlage oder bestätigen den Betrag. Versendete Abrechnungen bleiben unverändert und zeigen nur einen Hinweis.
+- **Prüfpunkt „Verbrauchserfassung fernablesbar?“** am Wohnobjekt (Reiter „Geld“) mit Stand, Quelle, Notiz und Angabe zur monatlichen Verbrauchsinformation. Solange er offen ist, steht er unter „Was noch fehlt“ und an den Heizkosten der Abrechnung: bis 31.12.2026 mit der Frist, danach mit dem Kürzungsrecht des Mieters. Die App kürzt nicht.
+- REST und MCP: `wohnobjekte` lesen und schreiben den Prüfpunkt; `hinweise` der Hauskosten nennen den Kabel-Stichtag.
+
+### Geändert
+
+- „Verteilung aktualisieren“ lässt Posten unberührt, die nicht umlagefähig sind. Bisher konnte ein geänderter Betrag der Quelle sie wieder umlagefähig machen.
+- Wissen: „Kabelanschluss und Glasfaser“ und „Heizkosten nach Verbrauch“ ergänzt; Hilfe „Nebenkostenabrechnung erstellen“.
+
+### Technisch
+
+- Migration `stichtage`, rein ergänzend: Prüfpunkt am `Wohnobjekt`, `stichtagBestaetigt` und `umlagefaehigBis` am `Abrechnungsposten`, `stichtagBestaetigt` am `Hauskostenposten`. Weitere Stichtage dieser Art sind ein Eintrag in `src/lib/nebenkosten/stichtage.ts`.
+
 ## 0.2.99 – 26.12.2026
 
 ### Neu

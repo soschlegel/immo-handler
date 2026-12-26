@@ -18,6 +18,12 @@ import {
   loescheHauskosten,
   uebernimmHauskostenBuchungen,
 } from "@/server/dienste/hauskosten";
+import { entscheideHauspostenStichtag } from "@/server/dienste/stichtage";
+
+/** Paket „stichtage“: Betrag eines Postens trotz gesetzlichen Stichtags als umlagefähig bestätigen bzw. das zurücknehmen. */
+export async function entscheideHauspostenStichtagAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => entscheideHauspostenStichtag(akteur, text(daten, "id"), text(daten, "baseVersion"), formularDaten(daten))));
+}
 
 export async function legeHauskostenAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => legeHauskostenAn(akteur, text(daten, "wohnobjektId"), formularDaten(daten)));

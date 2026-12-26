@@ -50,6 +50,19 @@ describe("Prüfungen", () => {
     }
   });
 
+  it("Fernablesung: offen bei vermieteter Wohnung oder umgelegten Heizkosten, geschlossen bei ja und nicht nötig", () => {
+    const o = (p: Partial<EinrichtungsDaten["objekte"][number]>) => [{ ...daten().objekte[0], ...p }];
+    const funde = (p: Partial<EinrichtungsDaten>) => (findeAlles(daten(p)).get("fernablesung") ?? []).map((f) => f.eintrag);
+    for (const a of [null, "NEIN", "UNBEKANNT"] as const) expect(funde({ objekte: o({ fernablesbar: a }) }).map((e) => e.id)).toEqual(["o1"]);
+    for (const a of ["JA", "NICHT_NOETIG"] as const) expect(funde({ objekte: o({ fernablesbar: a }) })).toEqual([]);
+    const [e] = funde({ objekte: o({ fernablesbar: "NEIN" }) });
+    expect(e).toMatchObject({ href: "/wohnobjekte/o1?reiter=geld#verbrauchserfassung", zusatz: "nicht fernablesbar – Frist bis 31.12.2026, Hausverwaltung oder Messdienst fragen" });
+    // nicht vermietet bzw. nur ein Haus: erst mit umgelegten Heizkosten
+    expect(funde({ objekte: o({ fernablesbar: null }), mietverhaeltnisse: [] })).toEqual([]);
+    expect(funde({ objekte: o({ fernablesbar: null }), einheiten: [einheit({ art: "HAUS" })] })).toEqual([]);
+    expect(funde({ objekte: o({ fernablesbar: null, heizkosten: true }), einheiten: [einheit({ art: "HAUS" })] })).toHaveLength(1);
+  });
+
   it("Mietkonto: Rückstand seit mehr als zwölf Monaten nur ohne „Konto geführt ab“", () => {
     expect(ids(daten({ mietverhaeltnisse: [mv({ rueckstandSeit: tag("2025-12-21") })] }), "mietkonto-alt")).toEqual(["m1"]);
     expect(ids(daten({ mietverhaeltnisse: [mv({ rueckstandSeit: tag("2025-12-23") })] }), "mietkonto-alt")).toEqual([]);

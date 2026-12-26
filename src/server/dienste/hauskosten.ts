@@ -25,6 +25,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { istHeizOderWarmwasser, KOSTENARTEN } from "@/lib/nebenkosten/kostenarten";
 import { UMLAGESCHLUESSEL } from "@/lib/nebenkosten/schluessel";
+import { stichtagsFunde } from "@/lib/nebenkosten/stichtage";
 import { schnitt } from "@/lib/nebenkosten/zeit";
 import { ZAEHLER_ARTEN } from "@/lib/zaehler";
 import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
@@ -263,10 +264,18 @@ export async function holeHauskostenStand(akteur: Akteur, id: string) {
     if (!v.ok) hinweise.push(`${p.bezeichnung}: ${v.fehler}`);
     else hinweise.push(...v.hinweise.map((x) => `${p.bezeichnung}: ${x}`));
   }
+  // Paket „stichtage“: ohne die Posten, die in einer versendeten Abrechnung stecken (die Abrechnung selbst zeigt es)
+  const sperre = await ladeHauskostenSperre(db, akteur, h);
+  const stichtage = stichtagsFunde(h.posten.filter((p) => !sperre?.posten[p.id]).map((p) => ({ ...p, umlagefaehig: true })), zeitraum);
+  for (const f of stichtage) {
+    if (f.stand !== "offen") continue;
+    hinweise.push(`${f.text} ${f.lage === "darin" ? "Die Aufteilung schlägt die App in den Nebenkostenabrechnungen der Mieter vor." : "Nehmen Sie den Betrag aus den Hauskosten oder bestätigen Sie ihn am Posten."}`);
+  }
   return {
     h,
+    stichtage,
     // Paket „sperre2“: Grund und Weg, wenn eine versendete Abrechnung darauf beruht
-    sperre: await ladeHauskostenSperre(db, akteur, h),
+    sperre,
     // Paket „sperre3“: Was ein neuer Posten bewirkt, wenn Abrechnungen des Hauses schon versendet sind
     nachtrag: await ladeNachtragHinweis(db, akteur, h),
     // Paket „kaution2“: Einheiten mit fester Abrechnung im Jahr – sie bleiben an neuen und geänderten Posten beteiligt, wenn
