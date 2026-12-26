@@ -1,6 +1,6 @@
 "use client";
 
-// Entwurf einer ausgehenden E-Mail bearbeiten (Paket „mailversand“): Empfänger, Betreff, Text. „Weiter zur Vorschau“ speichert und zeigt, was
+// Entwurf einer ausgehenden E-Mail bearbeiten (Paket „mailversand“): Versandweg, Empfänger, Betreff, Text. „Weiter zur Vorschau“ speichert und zeigt, was
 // hinausginge; gesendet wird hier nichts. Geänderte Felder schützt der Wächter vor stillem Verlust.
 
 import { Quote } from "lucide-react";
@@ -8,6 +8,7 @@ import { startTransition, useActionState, useEffect, useId, useRef } from "react
 import { speichereMailEntwurfAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { START, type AktionsErgebnis } from "@/components/formular/typen";
 import { useWaechter } from "@/components/formular/ungespeichert";
+import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
@@ -15,7 +16,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { Textbereich } from "@/components/ui/textbereich";
 
-export function EntwurfFormular({ id, version, an, betreff, text, bekannt, zitat }: { id: string; version: number; an: string[]; betreff: string; text: string; bekannt: { adresse: string; name: string }[]; zitat: string | null }) {
+export function EntwurfFormular({ wege, versandwegId, id, version, an, betreff, text, bekannt, zitat }: { wege: AuswahlOption[]; versandwegId: string; id: string; version: number; an: string[]; betreff: string; text: string; bekannt: { adresse: string; name: string }[]; zitat: string | null }) {
   const basis = useId();
   const waechter = useWaechter();
   const feld = useRef<HTMLTextAreaElement>(null);
@@ -45,6 +46,9 @@ export function EntwurfFormular({ id, version, an, betreff, text, bekannt, zitat
       {zustand.status === "fehler" && <Meldung>{zustand.meldung}</Meldung>}
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="baseVersion" value={version} />
+      <Formularfeld id={`${basis}-weg`} beschriftung="Versandweg" pflicht fehler={fehler.versandwegId} hinweis="Bestimmt den Absender. Gmail-Postfächer nutzt nur, wem sie gehören.">
+        <Auswahl name="versandwegId" optionen={wege} leer="Bitte wählen" defaultValue={versandwegId} />
+      </Formularfeld>
       <Formularfeld
         id={`${basis}-an`}
         beschriftung="An"

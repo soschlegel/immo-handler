@@ -13,7 +13,7 @@ export const MailVersand: HilfeAbschnitt = {
     <>
       <p>
         Die App sendet E-Mails nur, wenn Sie es tun: Ein Knopf öffnet einen <strong>Entwurf</strong>, die <strong>Vorschau</strong>{" "}
-        zeigt Absender, Empfänger, Betreff, Text und Anhänge mit Größe, und erst <strong>Jetzt senden</strong> schickt sie ab. Nichts
+        zeigt Versandweg, Absender, Empfänger, Betreff, Text und Anhänge mit Größe, und erst <strong>Jetzt senden</strong> schickt sie ab. Nichts
         geht von selbst hinaus, auch nicht durch Erinnerungen, Zeitpläne, API-Keys oder KI-Assistenten. Senden können Bearbeiter
         und Administratoren, Personen mit eingeschränktem Zugriff nur zu ihren Objekten, Betrachter nie.
       </p>
@@ -29,8 +29,8 @@ export const MailVersand: HilfeAbschnitt = {
         Adresse nicht in den Stammdaten zum Vorgang, hebt die Vorschau sie hervor – bitte dann genau hinsehen.
       </p>
       <p>
-        <strong>Versandvermerk.</strong> Nach dem Senden steht am Schreiben und am Dokument, wann, von wem, an wen und über welchen
-        Weg es hinausging. Alle E-Mails und offenen Entwürfe finden Sie unter{" "}
+        <strong>Versandvermerk.</strong> Nach dem Senden steht am Schreiben und am Dokument, wann, von wem, an wen, über welchen
+        Versandweg und mit welcher Absenderadresse es hinausging. Alle E-Mails und offenen Entwürfe finden Sie unter{" "}
         <Verweis imText href="/postfach/gesendet">Post › Gesendet</Verweis>, dazu am Mietverhältnis, am Schaden und an der
         beantworteten E-Mail. Den Status „versendet“ einer Abrechnung, Mahnung oder Mieterhöhung setzt die App dabei{" "}
         <strong>nicht</strong>: Davon hängen Fristen und das Mietkonto ab. „Als versendet vermerken“ ist mit Tag und Weg der E-Mail
@@ -44,26 +44,36 @@ export const MailVersand: HilfeAbschnitt = {
         App nicht. Fehlermeldungen kommen an das Postfach des Absenders.
       </p>
       <p>
-        <strong>Einrichten</strong> (nur Administratoren, <strong>Einstellungen › E-Mail-Versand</strong>). Es gibt einen Weg für die
-        ganze Installation; auch Antworten auf Mails aus anderen Postfächern gehen von dieser Adresse hinaus.
+        <strong>Versandwege einrichten.</strong> Worüber eine E-Mail hinausgeht, legen Sie je <strong>Eigentümer</strong> fest: auf
+        seiner Seite in der Karte <strong>Versandwege</strong>. Ein Eigentümer kann mehrere haben, jeder mit eigener Bezeichnung,
+        Absendername und Adresse. Das dürfen Administratoren und Bearbeiter, deren Zugang mit dem Eigentümer verknüpft ist.
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <strong>Gmail:</strong> Das Postfach muss unter Automatik verbunden sein. Es darf zunächst nur gelesen werden; mit{" "}
-          <strong>Senden erlauben</strong> fragt Google Sie noch einmal um Zustimmung. Bitte dasselbe Konto wählen und beide Häkchen
-          setzen. Danach „Gmail“ als Versandweg wählen. Gesendetes liegt auch in Gmail unter „Gesendet“. Der Abruf läuft
-          unverändert weiter; wer das Senden nie erlaubt, behält die reine Leseverbindung.
+          <strong>SMTP:</strong> Server, Port, Verschlüsselung, Benutzername, Passwort und Absenderadresse des Anbieters eintragen (TLS
+          meist Port 465, STARTTLS meist 587). Viele Anbieter verlangen ein eigenes App-Passwort. Über einen SMTP-Weg senden alle, die
+          am Objekt senden dürfen. Unverschlüsselt sendet die App nicht, und das Zertifikat des Servers muss gültig sein. Einen Server
+          im eigenen Netz trägt nur ein Administrator ein. Eine Kopie im Ordner „Gesendet“ des Postfachs entsteht in der Regel nicht.
         </li>
         <li>
-          <strong>SMTP:</strong> Server, Port, Verschlüsselung, Benutzername, Passwort und Absenderadresse Ihres Anbieters eintragen
-          (TLS meist Port 465, STARTTLS meist 587). Viele Anbieter verlangen ein eigenes App-Passwort. Unverschlüsselt sendet die App
-          nicht, und das Zertifikat des Servers muss gültig sein. Eine Kopie im Ordner „Gesendet“ Ihres Postfachs entsteht dabei in
-          der Regel nicht.
+          <strong>Gmail:</strong> Nur das eigene Postfach, und nur Sie selbst senden darüber – andere sehen den Weg nicht zur Auswahl.
+          Verbinden Sie es (Administratoren unter <strong>Einstellungen › Automatik</strong>, Personen mit eigenem Postfach unter{" "}
+          <strong>Konto</strong>) und wählen Sie dort <strong>Senden erlauben</strong>; Google fragt noch einmal um Zustimmung. Bitte
+          dasselbe Konto wählen und beide Häkchen setzen. Danach lässt es sich beim Eigentümer als Versandweg anlegen, auch bei
+          mehreren. Wer das Senden nie erlaubt, behält die reine Leseverbindung.
         </li>
         <li>
-          <strong>Testnachricht an mich senden</strong> prüft den Weg mit einer kurzen E-Mail an Ihre eigene Adresse.
+          <strong>Testnachricht an mich</strong> prüft einen Weg mit einer kurzen E-Mail an Ihre eigene Adresse.
         </li>
       </ul>
+      <p>
+        <strong>Standard am Objekt und Auswahl beim Senden.</strong> Am Wohnobjekt legt die Karte <strong>E-Mail-Versand</strong> einen
+        Standard fest; er ist im Entwurf vorbelegt. Ohne Standard ist der einzige nutzbare Weg vorbelegt, bei mehreren wählen Sie selbst.
+        Zur Wahl stehen die Wege aller Eigentümer, die am Objekt oder an einer seiner Einheiten beteiligt sind. Ist der Standard das
+        Gmail-Postfach einer anderen Person, gilt er für Sie nicht. Wird er gelöscht oder ist sein Eigentümer nicht mehr beteiligt, steht
+        das am Objekt. Ein getrenntes Gmail-Postfach macht den Weg „nicht nutzbar“, bis es wieder verbunden ist. Antworten auf E-Mails
+        gehen von der Adresse des gewählten Wegs hinaus, nicht von der, an die sie kamen.
+      </p>
       <p className="text-gedaempft">
         Was die App nicht tut: keine Serienmails, kein Nachfassen, keine Einladungslinks an Interessenten, kein HTML, keine
         Lesebestätigung. Ob ein Schreiben per E-Mail genügt oder eine andere Form braucht, prüft sie nicht. Höchstens fünf Empfänger je

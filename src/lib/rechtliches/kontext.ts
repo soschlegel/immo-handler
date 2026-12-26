@@ -34,8 +34,8 @@ export interface RechtlicherKontext {
   /** Eingerichtete Anmeldewege für die Verwaltung, z. B. ["GitHub", "Google"]. */
   anmeldewege: string[];
   gmail: GmailStand | null;
-  /** Paket „mailversand“: eingestellter Weg; „frueher“ = ausgeschaltet, aber gesendete E-Mails sind gespeichert; null = nie genutzt */
-  versand: "GMAIL" | "SMTP" | "frueher" | null;
+  /** Paket „mailversand“: Arten der eingerichteten Versandwege; „frueher“ = keiner (mehr), aber gesendete E-Mails sind gespeichert; null = nie genutzt */
+  versand: { gmail: boolean; smtp: boolean } | "frueher" | null;
   /** null = keine KI wirksam (der Punkt entfällt). */
   ki: KiArt | null;
 }

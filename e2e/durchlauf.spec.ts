@@ -21,7 +21,7 @@
 // übernehmen mit Selbstauskunft und Nachweisen, Wohnungsgeberbestätigung, Vertragsentwurf.
 // Paket „nacharbeit8“: Mietkonto am Handy gekürzt und aufgeklappt, Rechnung im eigenen Abschnitt, Foto aus dem Eingang zugeschnitten.
 // Paket „ansicht“: Ansicht umschalten (Menü, Hinweis, Konto), Zeilenlink in der Einheitenliste, Fotos ohne vorausgewählten Zuschnitt.
-// Paket „mailversand“: SMTP einrichten (nachgestellter Server auf 127.0.0.1 mit TLS), Schreiben, Auftrag und Antwort senden, Versandvermerk.
+// Paket „mailversand“: Versandwege am Eigentümer und Standard am Objekt (nachgestellter SMTP-Server auf 127.0.0.1 mit TLS), Schreiben, Auftrag und Antwort senden, Versandvermerk.
 // Jede Seite wird auf CSP-Verstöße und Konsolenfehler beobachtet (fixtures.ts). Die Schritte bauen aufeinander auf.
 
 import { execFileSync } from "node:child_process";
@@ -4917,36 +4917,56 @@ async function inDatenbank(anweisungen: [string, unknown[]][]) {
   }
 }
 
-test("E-Mail-Versand: SMTP einrichten, Schreiben mit Vorschau senden, Vermerk am Schreiben; Auftrag an den Handwerker; Antwort auf eine E-Mail", async ({ page }) => {
+test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben mit Vorschau senden, Vermerk am Schreiben; Auftrag an den Handwerker; Antwort auf eine E-Mail", async ({ page }) => {
   const smtp = await starteTestSmtp({ zertifikat: leseZertifikat(), sicherheit: "TLS", benutzer: "app", passwort: "smtp-passwort" });
   const post = () => smtp.zustand.mails.map((m) => ({ an: m.an, ...leseMime(m.roh) }));
   const vorschau = page.getByTestId("mail-vorschau");
   const mieterin = `Mia Mail${lauf}`;
   const adresse = `mia-${lauf}@example.com`;
   const einheit = `MV ${lauf}`;
+  const [eigentuemer, objekt] = [randomUUID(), randomUUID()];
+  const karte = page.getByTestId("versandwege");
+  const legeWegAn = async (werte: Record<string, string>) => {
+    await karte.getByRole("link", { name: "Anlegen", exact: true }).click();
+    const f = formular(page, "Versandweg anlegen");
+    for (const [name, wert] of Object.entries({ Server: "localhost", Port: String(smtp.port), Benutzername: "app", Passwort: "smtp-passwort", ...werte })) await feld(f, name).fill(wert);
+    await f.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(f).toBeHidden();
+    await expect(karte.locator(`[data-versandweg="${werte.Bezeichnung}"]`).getByText("nutzbar", { exact: true })).toBeVisible();
+  };
   try {
     await alsAdmin(page);
-    // Ohne Einrichtung gibt es keinen Sende-Knopf, die Liste sagt, wo man einrichtet
+    await inDatenbank([
+      ['INSERT INTO "Eigentuemer" (id, name, anschrift, "geaendertAm") VALUES ($1, $2, $3, now())', [eigentuemer, `Otto Obermieter ${lauf}`, "Musterweg 1, 12345 Musterstadt"]],
+      ['INSERT INTO "Wohnobjekt" (id, name, strasse, plz, ort, "geaendertAm") VALUES ($1, $2, $3, $4, $5, now())', [objekt, `Mailhaus ${lauf}`, "Musterweg 2", "12345", "Musterstadt"]],
+      ['INSERT INTO "Eigentumsanteil" (id, "eigentuemerId", "wohnobjektId", "anteilProzent") VALUES ($1, $2, $3, 100)', [randomUUID(), eigentuemer, objekt]],
+    ]);
+    // Ohne Versandweg sagt die Liste, was fehlt
     await page.goto("/postfach/gesendet");
-    await page.getByRole("link", { name: "E-Mail-Versand einrichten" }).click();
-    await expect(page).toHaveURL(/\/einstellungen\/versand$/);
-    await page.getByRole("button", { name: "Einrichten", exact: true }).click();
-    const einrichten = formular(page, "E-Mail-Versand");
-    await feld(einrichten, "Versandweg").selectOption("SMTP");
-    for (const [name, wert] of Object.entries({ Server: "localhost", Port: String(smtp.port), Absenderadresse: "verwaltung@example.com", Benutzername: "app", Passwort: "smtp-passwort", Absendername: "Verwaltung Müller" })) await feld(einrichten, name).fill(wert);
-    await einrichten.getByRole("button", { name: "Speichern", exact: true }).click();
-    await expect(einrichten).toBeHidden();
-    await expect(page.getByTestId("mail-einstellung").getByText("eingerichtet", { exact: true })).toBeVisible();
+    await expect(page.getByText("Es gibt keinen Versandweg, den Sie nutzen können")).toBeVisible();
+
+    // Zwei Versandwege am Eigentümer, Testnachricht
+    await page.goto(`/eigentuemer/${eigentuemer}`);
+    await legeWegAn({ Bezeichnung: "SMTP Verwaltung", Absenderadresse: "verwaltung@example.com", Absendername: "Verwaltung Müller" });
     expect(await page.content()).not.toContain("smtp-passwort");
-    await page.getByRole("button", { name: "Testnachricht an mich senden" }).click();
+    await karte.getByRole("button", { name: "Testnachricht an mich" }).click();
     await expect(page.getByText(/^Gesendet an /)).toBeVisible();
     expect(post()).toHaveLength(1);
+    await legeWegAn({ Bezeichnung: "Büro", Absenderadresse: "buero@example.com" });
+
+    // Standard am Objekt, Auswahl nach Eigentümer gruppiert
+    await page.goto(`/wohnobjekte/${objekt}`);
+    const standard = page.getByTestId("objekt-versandweg");
+    await standard.getByRole("button", { name: "Standard festlegen" }).click();
+    const wahl = page.getByRole("dialog", { name: "Standard-Versandweg" });
+    await expect(wahl.locator(`optgroup[label="Otto Obermieter ${lauf}"] option`)).toHaveCount(2);
+    await feld(wahl, "Versandweg").selectOption({ label: "SMTP Verwaltung – verwaltung@example.com" });
+    await wahl.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(wahl).toBeHidden();
+    await expect(standard).toContainText("SMTP Verwaltung");
 
     // Mietverhältnis mit Rückstand und Zahlungserinnerung
     const jetzt = new Date();
-    await page.goto(wohnungPfad);
-    await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Einheit anlegen" }).click();
     await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "50" }, "Anlegen");
     await page.getByRole("link", { name: einheit, exact: true }).click();
@@ -4979,6 +4999,7 @@ test("E-Mail-Versand: SMTP einrichten, Schreiben mit Vorschau senden, Vermerk am
     await expect(feld(entwurf, "An")).toHaveValue(adresse);
     await expect(feld(entwurf, "Betreff")).toHaveValue(`Schreiben zu Ihrem Mietkonto – ${einheit}`);
     await expect(page.getByRole("button", { name: "Jetzt senden" })).toHaveCount(0);
+    await expect(feld(entwurf, "Versandweg").locator("option:checked")).toHaveText(/^SMTP Verwaltung/);
     await feld(entwurf, "An").fill(`${adresse}, fremd@example.com`);
     await entwurf.getByRole("button", { name: "Weiter zur Vorschau" }).click();
     await expect(vorschau).toContainText("Verwaltung Müller <verwaltung@example.com>");
@@ -5000,7 +5021,7 @@ test("E-Mail-Versand: SMTP einrichten, Schreiben mit Vorschau senden, Vermerk am
 
     // Vermerk am Schreiben und in der Dokumentenliste; „versendet“ bleibt beim Menschen, ist aber vorbelegt
     await page.goto(mvPfad);
-    await expect(erinnerung.locator("[data-versandvermerk]")).toContainText(`an ${adresse}`);
+    await expect(erinnerung.locator("[data-versandvermerk]")).toContainText(new RegExp(`an ${adresse} \\(von .+ über „SMTP Verwaltung“, verwaltung@example\\.com\\)`));
     await expect(page.getByRole("region", { name: "Vertrag und Korrespondenz" }).locator("[data-versandvermerk]")).toContainText("per E-Mail gesendet am");
     await expect(erinnerung).not.toContainText("versendet am");
     await erinnerung.getByRole("button", { name: "Als versendet vermerken" }).click();
@@ -5033,6 +5054,7 @@ test("E-Mail-Versand: SMTP einrichten, Schreiben mit Vorschau senden, Vermerk am
     await page.goto(`/postfach/${ids.email}`);
     await page.getByRole("button", { name: "Antworten", exact: true }).click();
     await expect(feld(entwurf, "Betreff")).toHaveValue(`Re: Frage ${lauf}`);
+    await feld(entwurf, "Versandweg").selectOption({ label: await feld(entwurf, "Versandweg").locator("option", { hasText: "Büro" }).innerText() });
     await feld(entwurf, "Text").fill("Am Montag.");
     await entwurf.getByRole("button", { name: "Ursprüngliche Nachricht zitieren" }).click();
     await expect(feld(entwurf, "Text")).toHaveValue(/Am Montag\.[\s\S]*> Wann kommt der Handwerker\?/);
@@ -5040,6 +5062,7 @@ test("E-Mail-Versand: SMTP einrichten, Schreiben mit Vorschau senden, Vermerk am
     await vorschau.getByRole("button", { name: "Jetzt senden" }).click();
     await expect(page.getByTestId("mail-gesendet")).toBeVisible();
     const antwort = post().at(-1)!;
+    expect(smtp.zustand.mails.at(-1)!.von).toBe("buero@example.com");
     expect([antwort.kopf("in-reply-to"), antwort.kopf("references"), antwort.kopf("subject")]).toEqual([`<frage-${lauf}@example.com>`, `<frage-${lauf}@example.com>`, `Re: Frage ${lauf}`]);
     await page.goto(`/postfach/${ids.email}`);
     await expect(page.getByRole("region", { name: /^Antworten aus der App/ })).toContainText(`Re: Frage ${lauf}`);
@@ -5053,8 +5076,8 @@ test("E-Mail-Versand: SMTP einrichten, Schreiben mit Vorschau senden, Vermerk am
     await page.setViewportSize({ width: 1280, height: 720 });
     expect(post()).toHaveLength(4);
   } finally {
-    // Die Einstellung gilt für die Installation und bliebe für den nächsten Durchlauf stehen.
-    await inDatenbank([['UPDATE "Mailversand" SET weg = NULL, "smtpHost" = NULL, "smtpPasswortVerschluesselt" = NULL, version = version + 1', []]]);
+    // Der Server ist danach weg; ohne Versandwege beginnt der nächste Durchlauf wie dieser.
+    await inDatenbank([['DELETE FROM "Versandweg" WHERE "eigentuemerId" = $1', [eigentuemer]]]);
     await smtp.schliessen();
   }
 });

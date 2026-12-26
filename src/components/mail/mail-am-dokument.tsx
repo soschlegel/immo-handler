@@ -2,11 +2,12 @@
 // der Vorschau. Den Status des Schreibens („versendet“) ändert das nicht. Server-Komponente.
 
 import { Mail } from "lucide-react";
+import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { entwirfSchreibenMailAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe } from "@/lib/datum";
 import { vermerkText } from "@/lib/mail/vermerk";
-import type { MailStand } from "@/server/dienste/mail-listen";
+import type { MailBereit, MailStand } from "@/server/dienste/mail-listen";
 import { MailKnopf } from "./mail-knopf";
 
 export function VersandVermerke({ dokumentId, stand }: { dokumentId: string; stand: MailStand }) {
@@ -33,7 +34,14 @@ export function versandWerte(stand: MailStand, dokumentId: string | null, heute:
   return v ? { versendetAm: v.tag, versandWeg: "EMAIL" } : { versendetAm: datumZuEingabe(heute), versandWeg: "POST" };
 }
 
+/** Ohne nutzbaren Versandweg: Der Knopf bleibt und erklärt, was fehlt und wo man es einrichtet. */
+export function OhneWegKnopf({ bereit, text }: { bereit: MailBereit; text: string }) {
+  return <GesperrtKnopf knopf={text} titel="Kein Versandweg" meldung={bereit.grund!} href={bereit.einrichten} hrefText="Versandweg anlegen" />;
+}
+
 export function SchreibenSendenKnopf({ dokumentId, stand, text }: { dokumentId: string; stand: MailStand; text?: string }) {
-  if (!stand.mailbar.has(dokumentId)) return null;
-  return <MailKnopf aktion={entwirfSchreibenMailAktion} versteckt={{ dokumentId }} text={text ?? "Per E-Mail senden"} />;
+  if (!stand.bereit.schreibbar || !stand.mailbar.has(dokumentId)) return null;
+  const knopf = text ?? "Per E-Mail senden";
+  if (stand.bereit.grund) return <OhneWegKnopf bereit={stand.bereit} text={knopf} />;
+  return <MailKnopf aktion={entwirfSchreibenMailAktion} versteckt={{ dokumentId }} text={knopf} />;
 }

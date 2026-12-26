@@ -84,5 +84,5 @@ export const antwortText = (absender: string | null, vonName: string | null = nu
 
 export const TEST_MAIL = {
   betreff: "Testnachricht der Immobilienverwaltung",
-  text: "Guten Tag,\n\ndiese Nachricht prüft den E-Mail-Versand der Immobilienverwaltung. Kommt sie an, ist der Versand eingerichtet. Umlaute: ä ö ü ß €\n\nSie müssen nichts tun.",
+  text: "Guten Tag,\n\ndiese Nachricht prüft einen Versandweg der Immobilienverwaltung. Kommt sie an, ist er richtig eingerichtet. Umlaute: ä ö ü ß €\n\nSie müssen nichts tun.",
 } as const;

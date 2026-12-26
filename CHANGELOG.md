@@ -7,19 +7,21 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Neu
 
 - **E-Mails senden:** Schreiben an Mieter als PDF, Aufträge an Handwerker mit Fotos des Schadens und Antworten auf eingegangene E-Mails. Jede E-Mail beginnt als Entwurf, zeigt in einer Vorschau Absender, Empfänger, Text und Anhänge und geht erst mit „Jetzt senden“ hinaus. Nichts wird von selbst gesendet; API-Keys, Assistenten und der Worker können es nicht.
-- **Zwei Wege**, einstellbar unter Einstellungen › E-Mail-Versand (Administratoren): das verbundene Gmail-Postfach nach dem eigenen Schritt „Senden erlauben“, oder ein SMTP-Server (TLS oder STARTTLS). Mit „Testnachricht an mich senden“. Ohne diese Einstellung ändert sich nichts; bestehende Gmail-Verbindungen lesen weiter nur.
-- **Versandvermerk** am Schreiben und am Dokument (wann, von wem, an wen, über welchen Weg) und Liste **Post › Gesendet** mit offenen Entwürfen; gesendete E-Mails auch am Mietverhältnis, am Schaden und an der beantworteten E-Mail.
+- **Versandwege je Eigentümer:** auf der Seite des Eigentümers, mehrere mit eigener Bezeichnung – ein SMTP-Server (TLS oder STARTTLS) oder das eigene Gmail-Postfach nach dem Schritt „Senden erlauben“, jeweils mit „Testnachricht an mich“. Anlegen dürfen sie Administratoren und Personen, deren Zugang mit dem Eigentümer verknüpft ist. Über ein Gmail-Postfach sendet nur die Person, der es gehört.
+- **Standard je Objekt:** Karte „E-Mail-Versand“ am Wohnobjekt; ohne Standard wählen Sie den Versandweg im Entwurf.
+- Ohne Versandweg ändert sich nichts; bestehende Gmail-Verbindungen lesen weiter nur.
+- **Versandvermerk** am Schreiben und am Dokument (wann, von wem, an wen, über welchen Versandweg und mit welcher Adresse) und Liste **Post › Gesendet** mit offenen Entwürfen; gesendete E-Mails auch am Mietverhältnis, am Schaden und an der beantworteten E-Mail.
 - Den Status „versendet“ (Abrechnung, Mahnung, Mieterhöhung) setzt weiter ein Mensch; „Als versendet vermerken“ ist nach einer E-Mail mit Tag und Weg vorbelegt.
 - Bestätigt der Server den Empfang nicht, steht „unklar“ da – die App sendet nie von selbst ein zweites Mal.
 
 ### Geändert
 
-- Datenschutzerklärung und Nutzungsbedingungen, Fassung 27: gesendete E-Mails und der jeweilige Empfänger (Google bzw. der eingetragene Mailserver).
+- Datenschutzerklärung und Nutzungsbedingungen, Fassung 27: gesendete E-Mails und der jeweilige Empfänger (Google, eingetragene Mailserver).
 - Neue Hilfe „E-Mails senden“.
 
 ### Technisch
 
-- Migration `mailversand`, rein ergänzend: `Mailversand`, `AusgehendeMail`, `AusgehenderAnhang`, `GmailVerbindung.scopes`, `Email.referenzen`.
+- Migration `mailversand`, rein ergänzend: `Versandweg`, `ObjektVersandweg`, `AusgehendeMail`, `AusgehenderAnhang`, `GmailVerbindung.scopes`, `Email.referenzen`.
 - Neue Abhängigkeit `nodemailer` 11 (MIT-0) samt `@types/nodemailer` (Entwicklung). Neuer Eintrag in `overrides`: `next-auth` und `@auth/core` nennen nodemailer nur als wahlfreien Partner in Version 7 oder 8 (für Anmeldelinks per E-Mail, die die App nicht nutzt); alle Versionen bis 10.1.3 haben gemeldete Sicherheitslücken. Beim nächsten Update von next-auth prüfen, ob der Eintrag entfallen kann.
 
 ## 0.2.94 – 25.12.2026

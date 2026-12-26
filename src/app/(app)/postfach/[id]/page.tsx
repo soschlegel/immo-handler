@@ -20,8 +20,8 @@ import { oder404 } from "@/server/aktion";
 import { MailKnopf } from "@/components/mail/mail-knopf";
 import { MailListe } from "@/components/mail/mail-liste";
 import { listeOrte } from "@/server/dienste/dokumente";
-import { holeMailBereit } from "@/server/dienste/mail-einstellung";
-import { listeMails } from "@/server/dienste/mail-listen";
+import { OhneWegKnopf } from "@/components/mail/mail-am-dokument";
+import { holeMailBereit, listeMails } from "@/server/dienste/mail-listen";
 import { holeEmail } from "@/server/dienste/emails";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { aufgabenAuswahl, aufgabenVorlageAusEmail } from "@/server/dienste/aufgaben";
@@ -57,7 +57,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
     : [null, null];
 
   // Paket „mailversand“: Antworten auf diese E-Mail
-  const [bereit, antworten] = await Promise.all([holeMailBereit(akteur), listeMails(akteur, { emailId: e.id, proSeite: 20 })]);
+  const [bereit, antworten] = await Promise.all([holeMailBereit(akteur, { emailId: e.id }), listeMails(akteur, { emailId: e.id, proSeite: 20 })]);
   const eingebettet = e.uebersprungeneAnhaenge.filter((u) => u.art === "eingebettet");
   const domain = e.vonAdresse.includes("@") ? e.vonAdresse.slice(e.vonAdresse.lastIndexOf("@")) : "";
   const musterOptionen = [
@@ -73,7 +73,8 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
         beschreibung={`${ZEITPUNKT.format(e.datum)} · ${absenderAnzeige(e.von)}`}
         aktionen={
           <>
-            {schreiben && bereit.darfSenden && <MailKnopf aktion={entwirfAntwortMailAktion} versteckt={{ emailId: e.id }} text="Antworten" variante="primaer" />}
+            {schreiben && bereit.schreibbar && bereit.grund && <OhneWegKnopf bereit={bereit} text="Antworten" />}
+            {schreiben && bereit.schreibbar && !bereit.grund && <MailKnopf aktion={entwirfAntwortMailAktion} versteckt={{ emailId: e.id }} text="Antworten" variante="primaer" />}
             {orte && (
               <FormularDialog
                 knopf="Zuordnen"

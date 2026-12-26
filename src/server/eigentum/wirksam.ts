@@ -107,6 +107,15 @@ export async function eigentumDesObjekts(client: Client, wohnobjektId: string): 
   return { anteile, herkunft: anteile.length > 0 ? "objekt" : "keine" };
 }
 
+/**
+ * Eigentümer, die an einem Wohnobjekt irgendwo beteiligt sind – am Objekt oder an einer seiner Einheiten (Gegenstück zu
+ * `orteDesEigentuemers().wohnobjektIds`; Paket „mailversand“: wessen Versandwege in Frage kommen).
+ */
+export async function beteiligteAmObjekt(client: Client, wohnobjektId: string): Promise<Set<string>> {
+  const zeilen = await client.eigentumsanteil.findMany({ where: { OR: [{ wohnobjektId }, { wohnung: { wohnobjektId } }] }, select: { eigentuemerId: true } });
+  return new Set(zeilen.map((z) => z.eigentuemerId));
+}
+
 export interface OrteDesEigentuemers {
   /** Wohnobjekte, an denen er irgendwo beteiligt ist (am Objekt oder an einer Einheit) */
   wohnobjektIds: Set<string>;

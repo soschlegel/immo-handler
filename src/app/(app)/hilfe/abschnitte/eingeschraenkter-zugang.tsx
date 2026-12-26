@@ -41,8 +41,8 @@ export const EingeschraenkterZugang: HilfeAbschnitt = {
         anlegt, gehören zu 100 % seinem Eigentümer (bei mehreren wählt er; die Anteile ändert weiter nur ein
         Administrator). An <strong>eigenen</strong> Objekten darf ein Bearbeiter zusätzlich: Dokumente, Abrechnungen,
         Mietverhältnisse, Einheiten und Protokolle löschen (nicht das Wohnobjekt), Mieter-Zugänge einrichten und sperren,
-        die KI-Auswertung nutzen (auch per REST mit Schreib-Key, nicht über MCP) und ein eigenes Gmail-Postfach auf dem
-        Konto verbinden. Für freigegebene Objekte gelten diese Zusatzrechte nicht. Eigenes Gmail ruft nur Post zu
+        die KI-Auswertung nutzen (auch per REST mit Schreib-Key, nicht über MCP), ein eigenes Gmail-Postfach auf dem
+        Konto verbinden und die Versandwege ihres Eigentümers samt Standard am Objekt pflegen (siehe „E-Mails senden“). Für freigegebene Objekte gelten diese Zusatzrechte nicht. Eigenes Gmail ruft nur Post zu
         Adressen der eigenen Objekte ab, ordnet nur dorthin zu, und E-Mail-Regeln gelten dafür nicht; nicht zugeordnete
         Mails sehen nur die Person selbst und Personen mit uneingeschränktem Zugriff. E-Mail-Adressen, die sie an
         Mietern, Kontakten oder Hausverwaltungen einträgt, gelten für Postfächer anderer erst, wenn ein Administrator

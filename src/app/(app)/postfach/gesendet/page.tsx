@@ -5,8 +5,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { Verweis } from "@/components/ui/verweis";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { holeMailBereit } from "@/server/dienste/mail-einstellung";
-import { listeMails } from "@/server/dienste/mail-listen";
+import { holeMailBereit, listeMails } from "@/server/dienste/mail-listen";
 
 export const metadata: Metadata = { title: "Gesendet" };
 
@@ -14,14 +13,13 @@ export const metadata: Metadata = { title: "Gesendet" };
 export default async function GesendetSeite({ searchParams }: PageProps<"/postfach/gesendet">) {
   const akteur = await akteurFuerSeite();
   const { seite } = await searchParams;
-  const [entwuerfe, gesendet, bereit] = await Promise.all([listeMails(akteur, { entwuerfe: true, proSeite: 50 }), listeMails(akteur, { seite: Number(seite) || 1 }), holeMailBereit(akteur)]);
+  const [entwuerfe, gesendet, bereit] = await Promise.all([listeMails(akteur, { entwuerfe: true, proSeite: 50 }), listeMails(akteur, { seite: Number(seite) || 1 }), holeMailBereit(akteur, {})]);
   return (
     <>
       <Seitenkopf titel="Gesendet" beschreibung="E-Mails, die jemand aus der App gesendet hat, und offene Entwürfe. Nichts geht von selbst hinaus." />
-      {!bereit.stand.bereit && (
+      {bereit.grund && (
         <Meldung ton="hinweis" className="mb-6">
-          {bereit.stand.grund}{" "}
-          {bereit.darfEinrichten ? <Verweis imText href="/einstellungen/versand">E-Mail-Versand einrichten</Verweis> : "Einrichten kann ihn ein Administrator."}
+          {bereit.grund} {bereit.einrichten && <Verweis imText href={bereit.einrichten}>Zu den Eigentümern</Verweis>}
         </Meldung>
       )}
       <div className="flex flex-col gap-8">

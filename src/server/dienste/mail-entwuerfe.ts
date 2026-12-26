@@ -22,7 +22,7 @@ import { mailDokumentWahl } from "@/server/dokumente/auswahl-bedingungen";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
-import { ladeWegStand } from "@/server/mail/weg";
+import { ladeWegwahl, objektDerMail, type Wegwahl } from "@/server/mail/weg";
 import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
 import { finanzOrtFelder, finanzOrtVon } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -40,10 +40,11 @@ function beginne(akteur: Akteur) {
   verlangeSchreiben(akteur);
 }
 
-/** Entwürfe gibt es nur mit eingerichtetem Versandweg; sonst sammelten sich Texte, die niemand senden kann. */
-async function verlangeWeg() {
-  const stand = await ladeWegStand();
-  if (!stand.bereit) throw new RegelFehler(`${stand.grund} Einrichten kann ihn ein Administrator unter Einstellungen › E-Mail-Versand.`);
+/** Entwürfe gibt es nur mit einem nutzbaren Versandweg; sonst sammelten sich Texte, die niemand senden kann. Vorbelegung: weg.ts, Regel 4. */
+async function verlangeWegwahl(akteur: Akteur, bezug: { mietverhaeltnisId?: string | null; schadenId?: string | null; emailId?: string | null }): Promise<Wegwahl> {
+  const wahl = await ladeWegwahl(akteur, await objektDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
+  if (wahl.grund) throw new RegelFehler(wahl.grund);
+  return wahl;
 }
 
 type Neu = Omit<Prisma.AusgehendeMailUncheckedCreateInput, "anhaenge" | "status" | "erstelltVonId">;
@@ -82,7 +83,7 @@ export async function entwirfSchreibenMail(akteur: Akteur, dokumentId: string): 
   const vorgang = (await ladeVorgaenge(db, [d.id])).get(d.id) ?? (d.uebergabeprotokolle[0] ? `Uebergabeprotokoll:${d.uebergabeprotokolle[0].id}` : null);
   if (!mvId || !vorgang || d.mimeTyp !== "application/pdf") throw new RegelFehler(MELDUNG_KEIN_SCHREIBEN);
   await verlangeOrt(akteur, { mietverhaeltnisId: mvId }, "aendern", DOKUMENT_UNBEKANNT);
-  await verlangeWeg();
+  const { vorbelegtId: versandwegId } = await verlangeWegwahl(akteur, { mietverhaeltnisId: mvId });
   const mv = await db.mietverhaeltnis.findUniqueOrThrow({
     where: { id: mvId },
     select: { wohnungId: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { ...BRIEF_MIETER_AUSWAHL, email: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] } },
@@ -93,7 +94,7 @@ export async function entwirfSchreibenMail(akteur: Akteur, dokumentId: string): 
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mail-entwurf:${akteur.nutzer.id}`}))`;
     const offen = await offenerEntwurf(tx, akteur, "SCHREIBEN", { mietverhaeltnisId: mvId, anhaenge: { some: { dokumentId: d.id } } });
     if (offen) return offen;
-    return legeEntwurfAn(tx, akteur, { art: "SCHREIBEN", mietverhaeltnisId: mvId, an: an.ok ? an.adressen : [], betreff: text.betreff.slice(0, MAX_BETREFF), text: text.text }, [{ dokumentId: d.id, name: d.dateiname, mimeTyp: d.mimeTyp, groesse: d.groesse }]);
+    return legeEntwurfAn(tx, akteur, { art: "SCHREIBEN", versandwegId, mietverhaeltnisId: mvId, an: an.ok ? an.adressen : [], betreff: text.betreff.slice(0, MAX_BETREFF), text: text.text }, [{ dokumentId: d.id, name: d.dateiname, mimeTyp: d.mimeTyp, groesse: d.groesse }]);
   });
 }
 
@@ -112,7 +113,7 @@ export async function entwirfAuftragMail(akteur: Akteur, schadenId: string, eing
   await verlangeOrt(akteur, finanzOrtFelder(finanzOrtVon(x)), "aendern", UNBEKANNT_SCHADEN);
   const d = pruefe(auftragSchema, eingabe);
   if (!x.kontakt) throw new RegelFehler("Bitte zuerst am Schaden unter „Handwerker und Termin“ einen Handwerker wählen.");
-  await verlangeWeg();
+  const { vorbelegtId: versandwegId } = await verlangeWegwahl(akteur, { schadenId });
   const ids = [...new Set(d.fotoIds)];
   const fotos = ids.length ? await db.schadenFoto.findMany({ where: { schadenId, id: { in: ids } }, select: { id: true, mimeTyp: true, groesse: true }, orderBy: { reihenfolge: "asc" } }) : [];
   if (fotos.length !== ids.length) throw new EingabeFehler({ fotoIds: "Mindestens eines der Fotos gibt es nicht mehr. Bitte die Seite neu laden." });
@@ -137,7 +138,7 @@ export async function entwirfAuftragMail(akteur: Akteur, schadenId: string, eing
     legeEntwurfAn(
       tx,
       akteur,
-      { art: "AUFTRAG", schadenId, an: istMailAdresse(email) ? [email] : [], betreff: text.betreff.slice(0, MAX_BETREFF), text: text.text },
+      { art: "AUFTRAG", versandwegId, schadenId, an: istMailAdresse(email) ? [email] : [], betreff: text.betreff.slice(0, MAX_BETREFF), text: text.text },
       fotos.map((f, i) => ({ schadenFotoId: f.id, name: `Foto_${i + 1}.jpg`, mimeTyp: f.mimeTyp, groesse: f.groesse })),
     ),
   );
@@ -150,7 +151,7 @@ export async function entwirfAntwortMail(akteur: Akteur, emailId: string): Promi
   await verlangeTreffer(akteur, "aendern", (s, r) => db.email.count({ where: undBereich({ id: emailId }, emailBedingung(s, r)) }), unbekannt);
   const e = await db.email.findUnique({ where: { id: emailId }, select: { von: true, vonAdresse: true, betreff: true, messageId: true, referenzen: true } });
   if (!e) throw new NichtGefundenFehler(unbekannt);
-  await verlangeWeg();
+  const { vorbelegtId: versandwegId } = await verlangeWegwahl(akteur, { emailId });
   const name = absenderAnzeige(e.von);
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mail-entwurf:${akteur.nutzer.id}`}))`;
@@ -159,13 +160,14 @@ export async function entwirfAntwortMail(akteur: Akteur, emailId: string): Promi
     return legeEntwurfAn(
       tx,
       akteur,
-      { art: "ANTWORT", emailId, an: istMailAdresse(e.vonAdresse) ? [e.vonAdresse] : [], betreff: antwortBetreff(e.betreff), text: antwortText(name.includes("@") || name.startsWith("(") ? null : name, akteur.nutzer.name), ...antwortKopf(e) },
+      { art: "ANTWORT", versandwegId, emailId, an: istMailAdresse(e.vonAdresse) ? [e.vonAdresse] : [], betreff: antwortBetreff(e.betreff), text: antwortText(name.includes("@") || name.startsWith("(") ? null : name, akteur.nutzer.name), ...antwortKopf(e) },
       [],
     );
   });
 }
 
 const entwurfSchema = z.object({
+  versandwegId: optText(50),
   an: z.string({ error: "Bitte die Empfänger angeben." }).max(2000).transform((t, ctx) => {
     const r = leseEmpfaenger(t);
     if (r.ok) return r.adressen;
@@ -197,10 +199,18 @@ async function aendereInTx(akteur: Akteur, id: string, baseVersion: unknown, dat
   });
 }
 
-export async function aendereMailEntwurf(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
+/** `zurVorschau`: Der Versandweg ist dann Pflicht. Ohne das Feld in der Eingabe bleibt der bisherige. */
+export async function aendereMailEntwurf(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown, zurVorschau = false) {
   beginne(akteur);
-  const d = pruefe(entwurfSchema, eingabe);
-  return aendereInTx(akteur, id, baseVersion, d);
+  const { versandwegId, ...d } = pruefe(entwurfSchema, eingabe);
+  await verlangeMail(akteur, id, "aendern");
+  const m = await db.ausgehendeMail.findUnique({ where: { id }, select: { mietverhaeltnisId: true, schadenId: true, emailId: true, versandwegId: true } });
+  if (!m) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
+  const mitFeld = typeof eingabe === "object" && eingabe !== null && "versandwegId" in eingabe;
+  const weg = mitFeld ? versandwegId : m.versandwegId;
+  if (zurVorschau && !weg) throw new EingabeFehler({ versandwegId: "Bitte den Versandweg wählen." });
+  if (mitFeld && weg && !(await ladeWegwahl(akteur, await objektDerMail(m))).wege.some((w) => w.id === weg)) throw new EingabeFehler({ versandwegId: "Diesen Versandweg können Sie hier nicht nutzen. Bitte einen anderen wählen." });
+  return aendereInTx(akteur, id, baseVersion, { ...d, versandwegId: weg });
 }
 
 /** Hängt ein Dokument der App an (Schreiben und Antwort; Aufträge tragen nur Fotos des Schadens). */
@@ -258,12 +268,14 @@ export async function kopiereMailAlsEntwurf(akteur: Akteur, id: string): Promise
   const m = await db.ausgehendeMail.findUnique({ where: { id }, include: { anhaenge: { orderBy: { reihenfolge: "asc" } } } });
   if (!m) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
   if (m.art === "TEST" || !["FEHLGESCHLAGEN", "UNKLAR"].includes(mailZustand(m))) throw new RegelFehler("Einen neuen Entwurf gibt es nur aus einer E-Mail, die nicht oder unklar gesendet ist.");
-  await verlangeWeg();
+  // Derselbe Weg, wenn die Person ihn nutzen kann, sonst wie bei einem neuen Entwurf.
+  const wahl = await verlangeWegwahl(akteur, m);
+  const versandwegId = wahl.wege.some((w) => w.id === m.versandwegId) ? m.versandwegId : wahl.vorbelegtId;
   return db.$transaction((tx) =>
     legeEntwurfAn(
       tx,
       akteur,
-      { art: m.art, an: m.an, betreff: m.betreff, text: m.text, mietverhaeltnisId: m.mietverhaeltnisId, schadenId: m.schadenId, emailId: m.emailId, inReplyTo: m.inReplyTo, referenzen: m.referenzen },
+      { art: m.art, versandwegId, an: m.an, betreff: m.betreff, text: m.text, mietverhaeltnisId: m.mietverhaeltnisId, schadenId: m.schadenId, emailId: m.emailId, inReplyTo: m.inReplyTo, referenzen: m.referenzen },
       m.anhaenge.flatMap((a) => (a.dokumentId || a.schadenFotoId ? [{ dokumentId: a.dokumentId ?? undefined, schadenFotoId: a.schadenFotoId ?? undefined, name: a.name, mimeTyp: a.mimeTyp, groesse: a.groesse }] : [])),
     ),
   );

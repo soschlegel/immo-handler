@@ -23,7 +23,7 @@ export const Rechtliches: HilfeAbschnitt = {
       </p>
       <p>
         Die Texte beschreiben, was diese Installation tatsächlich tut, und passen sich dem Stand an: welche Anmeldewege
-        eingerichtet sind, ob Gmail verbunden ist (bzw. früher abgerufene E-Mails gespeichert sind), ob und worüber (Gmail oder ein eigener Mailserver) E-Mails gesendet werden und ob eine KI
+        eingerichtet sind, ob Gmail verbunden ist (bzw. früher abgerufene E-Mails gespeichert sind), ob und worüber (Gmail, eigene Mailserver oder beides) E-Mails gesendet werden und ob eine KI
         wirksam ist – dann nur, ob es ein fremder Dienst oder ein Rechner im eigenen Netz ist, nie Name oder Adresse.
       </p>
       <p>

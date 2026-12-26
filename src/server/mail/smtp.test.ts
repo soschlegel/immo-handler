@@ -12,7 +12,7 @@ const umschlag = { von: "absender@example.com", an: ["erika@example.com"] };
 let server: Awaited<ReturnType<typeof starteTestSmtp>>;
 const starte = async (sicherheit: "TLS" | "STARTTLS") => {
   server = await starteTestSmtp({ zertifikat, sicherheit, benutzer: "app", passwort: "geheim-äö" });
-  return { host: "localhost", port: server.port, sicherheit, benutzer: "app", passwort: "geheim-äö" } satisfies SmtpZugang;
+  return { host: "localhost", port: server.port, sicherheit, benutzer: "app", passwort: "geheim-äö", eigenesNetz: true } satisfies SmtpZugang;
 };
 
 beforeAll(() => {
@@ -42,7 +42,7 @@ describe("SMTP-Versand", () => {
 
   it("fremdes oder nicht passendes Zertifikat: nichts wird gesendet", async () => {
     server = await starteTestSmtp({ zertifikat: erzeugeZertifikat(), sicherheit: "TLS" });
-    const r = await sendeSmtp({ host: "localhost", port: server.port, sicherheit: "TLS", benutzer: null, passwort: null }, umschlag, MIME);
+    const r = await sendeSmtp({ host: "localhost", port: server.port, sicherheit: "TLS", benutzer: null, passwort: null, eigenesNetz: true }, umschlag, MIME);
     expect(r).toEqual({ art: "fehlgeschlagen", meldung: expect.stringContaining("Zertifikat") });
     expect(server.zustand.mails).toEqual([]);
   });
@@ -93,7 +93,12 @@ describe("Ziel", () => {
     for (const ip of ["0.0.0.0", "169.254.169.254", "224.0.0.1", "255.255.255.255", "::", "fe80::1", "ff02::1", "::ffff:169.254.169.254", "64:ff9b::a9fe:a9fe", "::7f00:1", "quatsch"]) expect(smtpZielErlaubt(ip), ip).toBe(false);
   });
   it("gesperrte Adresse: keine Verbindung", async () => {
-    expect(await sendeSmtp({ host: "169.254.169.254", port: 25, sicherheit: "TLS", benutzer: null, passwort: null }, umschlag, MIME)).toEqual({ art: "fehlgeschlagen", meldung: "Unter dieser Serveradresse sendet die App nicht." });
+    expect(await sendeSmtp({ host: "169.254.169.254", port: 25, sicherheit: "TLS", benutzer: null, passwort: null, eigenesNetz: true }, umschlag, MIME)).toEqual({ art: "fehlgeschlagen", meldung: "Unter dieser Serveradresse sendet die App nicht." });
+  });
+  it("eigenes Netz nur, wenn ein Administrator den Server eingetragen hat", async () => {
+    for (const host of ["localhost", "127.0.0.1", "192.168.1.5", "::1"]) {
+      expect(await sendeSmtp({ host, port: 25, sicherheit: "TLS", benutzer: null, passwort: null, eigenesNetz: false }, umschlag, MIME), host).toEqual({ art: "fehlgeschlagen", meldung: "Der Server liegt im eigenen Netz. Solche Server trägt nur ein Administrator ein." });
+    }
   });
   it("Hostname ohne Schema, Port, Zugangsdaten und Steuerzeichen", () => {
     expect(["mail.example.com", "localhost", "nas", "192.168.1.5", "fd00::1"].every(istSmtpHost)).toBe(true);

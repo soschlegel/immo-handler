@@ -40,7 +40,7 @@ const OBJEKTARTEN: Record<string, string> = {
   Email: "E-Mail",
   EmailRegel: "E-Mail-Regel",
   AusgehendeMail: "Ausgehende E-Mail",
-  Mailversand: "E-Mail-Versand",
+  Versandweg: "Versandweg",
   EingangsDatei: "Eingang",
   GmailVerbindung: "Gmail-Verbindung",
   KiEndpunkt: "KI-Endpunkt",

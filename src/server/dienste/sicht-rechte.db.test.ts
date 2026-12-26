@@ -107,7 +107,6 @@ import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
-import * as mailEinstellung from "./mail-einstellung";
 import * as mailEntwuerfe from "./mail-entwuerfe";
 import * as mailListen from "./mail-listen";
 import * as mailVersand from "./mail-versand";
@@ -134,6 +133,7 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as versandwege from "./versandwege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
@@ -412,10 +412,13 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["entwirfSchreibenMail", (a) => mailEntwuerfe.entwirfSchreibenMail(a, f.dokW2.id)],
     ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, f.schaden.id, { beschreibung: "x" })],
     ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, f.email.id)],
-    ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a)],
-    ["holeMailEinstellung", (a) => mailEinstellung.holeMailEinstellung(a)],
-    ["setzeMailEinstellung", (a) => mailEinstellung.setzeMailEinstellung(a, 1, { weg: "" })],
-    ["beginneGmailVerbindung (Senden erlauben)", (a) => gmailVerbindung.beginneGmailVerbindung(a, "http://localhost", true)],
+    ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a, f.versandweg.id)],
+    ["legeVersandwegAn (fremder Eigentümer)", (a) => versandwege.legeVersandwegAn(a, f.F.id, { art: "SMTP", bezeichnung: "x", smtpHost: "smtp.example.com", smtpPort: "465", smtpSicherheit: "TLS", smtpAdresse: "a@example.com" })],
+    ["aendereVersandweg", (a) => versandwege.aendereVersandweg(a, f.versandweg.id, 1, { bezeichnung: "x", smtpHost: "smtp.example.com", smtpPort: "465", smtpSicherheit: "TLS", smtpAdresse: "a@example.com" })],
+    ["loescheVersandweg", (a) => versandwege.loescheVersandweg(a, f.versandweg.id)],
+    ["holeObjektVersandweg", (a) => versandwege.holeObjektVersandweg(a, f.o2.id)],
+    ["setzeObjektVersandweg", (a) => versandwege.setzeObjektVersandweg(a, f.o2.id, 1, null)],
+    ["setzeObjektVersandweg (fremder Weg am eigenen Objekt)", (a) => versandwege.setzeObjektVersandweg(a, b.eigen.o1.id, 0, f.versandweg.id)],
     ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "x")],
     ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "x", 1, "12")],
     ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "x")],
@@ -827,7 +830,11 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["versandVermerke (fremdes Dokument: leer)", async (a) => [...(await mailListen.versandVermerke(a, [b.fremd.dokW2.id]))]],
     ["holeMailStand (fremdes Dokument: leer)", async (a) => [...(await mailListen.holeMailStand(a, [b.fremd.dokW2.id])).vermerke]],
     ["mailbareSchreiben", async (a) => [...(await mailListen.mailbareSchreiben(a, [b.fremd.dokW2.id]))]],
-    ["holeMailBereit", (a) => mailEinstellung.holeMailBereit(a)],
+    ["holeMailBereit (fremder Bezug)", (a) => mailListen.holeMailBereit(a, { mietverhaeltnisId: b.fremd.mv2.id })],
+    ["holeMailBereit (ohne Zuordnung)", (a) => mailListen.holeMailBereit(a, {})],
+    ["holeVersandwege (fremder Eigentümer: keine Karte)", (a) => versandwege.holeVersandwege(a, b.fremd.F.id)],
+    ["holeVersandwege (eigener Eigentümer)", (a) => versandwege.holeVersandwege(a, e.E.id)],
+    ["holeObjektVersandweg (Hülle mit fremdem Standard)", (a) => versandwege.holeObjektVersandweg(a, e.o3.id)],
     ["listeDarlehen", (a) => darlehen.listeDarlehen(a)],
     ["listeAbschreibungen", (a) => abschreibungen.listeAbschreibungen(a)],
     ["listeGrundsteuer", (a) => grundsteuer.listeGrundsteuer(a)],
@@ -1124,6 +1131,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "gmail-verbindung.ts:schliesseGmailVerbindungAb":
     "speichert die eigene Verbindung (Zusatzrecht) nur mit dem OAuth-Cookie der Person selbst (pruefeCallback bindet an den Nutzer); ohne Google-Zugangsdaten im Test nicht ausführbar",
   "gmail-verbindung.ts:istSendenZweck": "liest nur den Zweck aus dem eigenen OAuth-Cookie",
+  "gmail-verbindung.ts:beginneGmailVerbindung": "wie starteGmailVerbindung, nur für das eigene Postfach (Paket „mailversand“)",
   "gmail-verbindung.ts:starteGmailVerbindung": "startet nur den OAuth-Ablauf (ohne Daten); Speichern prüft schliesseGmailVerbindungAb (oben abgelehnt ohne passendes Cookie)",
   "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",

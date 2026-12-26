@@ -1,9 +1,10 @@
 // SMTP-Versand (Paket „mailversand“) über nodemailer. Immer verschlüsselt mit geprüftem Zertifikat: TLS ab der ersten Verbindung oder
 // STARTTLS als Pflicht (`requireTLS`); bietet der Server es nicht an, wird nichts gesendet, auch keine Zugangsdaten.
 //
-// Ziel: Nur Administratoren stellen den Server ein, in der Web-Oberfläche. Adressen im eigenen Netz und localhost sind deshalb erlaubt –
-// ein Mailserver zu Hause oder ein Relay auf demselben Rechner ist ein üblicher Fall (wie bei den KI-Endpunkten, AGENTS.md). Gesperrt sind
-// Adressen, unter denen nie ein Mailserver steht: 0/8, 169.254/16 (u. a. Metadaten-Dienste von Cloud-Anbietern), Multicast, reservierte und
+// Ziel: Adressen im eigenen Netz und localhost sind nur erlaubt, wenn ein Administrator Server und Port eingetragen hat (`eigenesNetz`) – ein
+// Mailserver zu Hause oder ein Relay auf demselben Rechner ist ein üblicher Fall (wie bei den KI-Endpunkten, AGENTS.md). Wer nur für einen
+// Eigentümer handelt, trägt öffentliche Server ein; sonst ließe sich über die Fehlermeldungen das Netz des Betreibers abtasten. Immer gesperrt
+// sind Adressen, unter denen nie ein Mailserver steht: 0/8, 169.254/16 (u. a. Metadaten-Dienste von Cloud-Anbietern), Multicast, reservierte und
 // die entsprechenden IPv6-Bereiche. Geprüft wird die aufgelöste Adresse, und genau mit ihr wird verbunden (kein zweites Auflösen).
 //
 // Ausgang: Bis der ganze Nachrichtentext samt Abschluss-Punkt übergeben ist, kann der Server die Nachricht nicht angenommen haben
@@ -14,7 +15,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
-import { ipv6Gruppen } from "@/server/abruf/adressen";
+import { ipErlaubt, ipv6Gruppen } from "@/server/abruf/adressen";
 import type { MailAusgang } from "./ausgang";
 
 export interface SmtpZugang {
@@ -23,6 +24,8 @@ export interface SmtpZugang {
   sicherheit: "TLS" | "STARTTLS";
   benutzer: string | null;
   passwort: string | null;
+  /** Server und Port hat ein Administrator eingetragen */
+  eigenesNetz: boolean;
 }
 
 /** Zeitlimits; zusammen weit unter HAENGT_NACH_MS (src/lib/mail/regeln.ts). In Tests kürzer. */
@@ -30,7 +33,7 @@ export const SMTP_ZEIT = { verbindung: 15_000, antwort: 60_000 };
 
 const V4_NIE = [/^0\./, /^169\.254\./, /^(22[4-9]|23\d|24\d|25[0-5])\./];
 
-/** true, wenn unter der Adresse ein Mailserver stehen kann (auch privat und localhost). */
+/** true, wenn unter der Adresse ein Mailserver stehen kann (auch privat und localhost, siehe `eigenesNetz`). */
 export function smtpZielErlaubt(ip: string): boolean {
   if (isIP(ip) === 4) return !V4_NIE.some((m) => m.test(ip));
   const g = ipv6Gruppen(ip);
@@ -81,6 +84,7 @@ export async function sendeSmtp(z: SmtpZugang, umschlag: { von: string; an: stri
     // IPv4 zuerst: In Containern ist IPv6 oft nur scheinbar verfügbar.
     adressen.sort((a, b) => a.family - b.family);
     if (adressen.length === 0 || !adressen.every((a) => smtpZielErlaubt(a.address))) return nichts("Unter dieser Serveradresse sendet die App nicht.");
+    if (!z.eigenesNetz && !adressen.every((a) => ipErlaubt(a.address))) return nichts("Der Server liegt im eigenen Netz. Solche Server trägt nur ein Administrator ein.");
     ip = adressen[0].address;
   } catch {
     return nichts("Der Name des Servers lässt sich nicht auflösen.");

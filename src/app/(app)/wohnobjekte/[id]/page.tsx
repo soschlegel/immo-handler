@@ -12,6 +12,7 @@ import { FinanzenAmOrt, ladeFinanzenAmOrt } from "@/components/finanzen/finanzen
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
+import { ObjektVersandwegKarte } from "@/components/eigentuemer/objekt-versandweg-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
@@ -212,6 +213,8 @@ export default async function WohnobjektSeite({ params }: PageProps<"/wohnobjekt
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
 
           {!kandidat && eintraegeLesbar && sichtbar("mietbank") && <BankverbindungKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />}
+
+          {!kandidat && <ObjektVersandwegKarte akteur={akteur} wohnobjektId={objekt.id} />}
 
           <WerSiehtKarte akteur={akteur} wohnobjektId={objekt.id} />
         </div>

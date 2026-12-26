@@ -4,7 +4,8 @@
 // Ablauf und Regeln:
 // 1. Nur mit Web-Sitzung (`verlangeWeb`), ab EDITOR und mit Änderungsrecht am Bezug; API-Keys, Assistenten und der Worker senden nie. Der Test
 //    mail-wege.test.ts prüft zusätzlich, dass weder Worker noch REST/MCP diese Datei laden.
-// 2. Vor dem Netzaufruf wird alles geprüft und vorbereitet: Weg, Empfänger, Kopfzeilen, Anhänge (lesbar, nicht geschützt, Größe), bei Gmail das
+// 2. Vor dem Netzaufruf wird alles geprüft und vorbereitet: Weg (gehört einem Eigentümer des Objekts, nutzbar; ein Gmail-Postfach nur durch
+//    die Person, der es gehört – src/server/mail/weg.ts), Empfänger, Kopfzeilen, Anhänge (lesbar, nicht geschützt, Größe), bei Gmail das
 //    Token mit Scope. Scheitert etwas davon, bleibt der Entwurf ein Entwurf.
 // 3. Dann wechselt der Zustand unter Sperre von ENTWURF auf WIRD_GESENDET, mit der Version, die der Mensch in der Vorschau gesehen hat.
 //    Den Wechsel gewinnt genau ein Aufruf – Doppelklick, zweiter Reiter oder Wiederholung gehen leer aus. Dabei zählt die Grenze je Person und
@@ -18,9 +19,9 @@
 import { hatSteuerzeichen, leseEmpfaenger, mailZustand, MAX_ANHANG_BYTES, MAX_JE_STUNDE, gleicherFaden, ohneSteuerzeichen } from "@/lib/mail/regeln";
 import { TEST_MAIL } from "@/lib/mail/texte";
 import { KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
-import { verlangeSchreiben, verlangeVerwalten, verlangeWeb } from "@/server/access/pruefen";
+import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { dokumentBedingung, ladeSicht, undBereich } from "@/server/access/sicht";
+import { dokumentBedingung, ladeSicht, undBereich, verlangeFuerEigentuemer } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { clientDaten } from "@/server/gmail/google";
@@ -29,7 +30,7 @@ import { MELDUNG_UNKLAR, type MailAusgang } from "@/server/mail/ausgang";
 import { baueMime, neueMessageId } from "@/server/mail/mime";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { sendeSmtp } from "@/server/mail/smtp";
-import { ladeSendeweg, type Sendeweg } from "@/server/mail/weg";
+import { ladeSendeweg, objektDerMail, type Sendeweg } from "@/server/mail/weg";
 import { bereinigeDateiname, leseAbgelegteDatei } from "@/server/speicher";
 import { pruefeVersion } from "./gemeinsam";
 import { MELDUNG_GESCHUETZT, MELDUNG_NICHT_ENTWURF, MELDUNG_ZU_GROSS } from "./mail-entwuerfe";
@@ -63,11 +64,11 @@ async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], schadenId: str
 }
 
 /**
- * Sendet einen Entwurf, genau einmal. `gezeigterAbsender` ist die Adresse aus der Vorschau: Hat ein Administrator den Versandweg inzwischen
- * geändert, geht die E-Mail nicht still unter einer anderen Adresse hinaus. Wirft, solange nichts hinausgegangen ist und der Entwurf bleibt; danach steht der Ausgang an der E-Mail
+ * Sendet einen Entwurf, genau einmal. `gezeigt` ist, was in der Vorschau stand: Hat sich der Weg oder seine Adresse inzwischen geändert, geht
+ * die E-Mail nicht still unter einem anderen Absender hinaus. Wirft, solange nichts hinausgegangen ist und der Entwurf bleibt; danach steht der Ausgang an der E-Mail
  * und in der Rückgabe.
  */
-export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown, gezeigterAbsender?: string): Promise<{ id: string; ausgang: MailAusgang["art"] }> {
+export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown, gezeigt?: { versandwegId: string; absender: string }): Promise<{ id: string; ausgang: MailAusgang["art"] }> {
   verlangeWeb(akteur);
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -84,10 +85,11 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
   if (m.art === "SCHREIBEN" && m.anhaenge.length === 0) throw new RegelFehler("Das Schreiben hängt nicht mehr an. Bitte den Entwurf verwerfen und am Dokument neu beginnen.");
   const anhaenge = await ladeAnhaenge(akteur, m.anhaenge, m.schadenId);
 
-  const w = await ladeSendeweg();
+  const w = await ladeSendeweg(akteur, m.versandwegId, m.art === "TEST" ? { test: true } : { wohnobjektId: await objektDerMail(m) });
   if (!w.ok) throw new RegelFehler(w.grund);
-  const { absender } = w.weg;
-  if (gezeigterAbsender !== undefined && gezeigterAbsender !== absender.adresse) throw new RegelFehler(`Der Absender hat sich inzwischen geändert (jetzt ${absender.adresse}). Bitte die Vorschau neu laden und erneut senden.`);
+  const { angabe } = w.weg;
+  const absender = { name: angabe.absenderName, adresse: angabe.adresse, antwortAn: angabe.antwortAn };
+  if (gezeigt && (gezeigt.versandwegId !== angabe.id || gezeigt.absender !== absender.adresse)) throw new RegelFehler(`Der Absender hat sich inzwischen geändert (jetzt „${angabe.bezeichnung}“, ${absender.adresse}). Bitte die Vorschau neu laden und erneut senden.`);
   const messageId = neueMessageId(absender.adresse);
   const mime = await baueMime({ absender, antwortAn: absender.antwortAn, an: empfaenger.adressen, betreff: m.betreff, text: m.text, anhaenge, messageId, inReplyTo: m.inReplyTo, referenzen: m.referenzen, datum: new Date() });
   const senden = await bereiteWegVor(w.weg, empfaenger.adressen, mime, m);
@@ -98,10 +100,10 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
     if (zuletzt >= MAX_JE_STUNDE) throw new ZuVieleAnfragenFehler(3600, MELDUNG_GRENZE);
     const { count } = await tx.ausgehendeMail.updateMany({
       where: { id, version, status: "ENTWURF" },
-      data: { status: "WIRD_GESENDET", versuchAm: new Date(), gesendetVonId: akteur.nutzer.id, weg: absender.weg, absender: absender.adresse, antwortAn: absender.antwortAn, messageId, version: { increment: 1 } },
+      data: { status: "WIRD_GESENDET", versuchAm: new Date(), gesendetVonId: akteur.nutzer.id, weg: angabe.art, wegBezeichnung: angabe.bezeichnung, absender: absender.adresse, absenderName: absender.name, antwortAn: absender.antwortAn, messageId, version: { increment: 1 } },
     });
     if (count === 0) throw new RegelFehler(MELDUNG_NICHT_ENTWURF);
-    await auditEintrag(tx, akteur, "senden", "AusgehendeMail", id, { art: m.art, weg: absender.weg, empfaenger: empfaenger.adressen.length, anhaenge: anhaenge.length });
+    await auditEintrag(tx, akteur, "senden", "AusgehendeMail", id, { art: m.art, weg: angabe.art, versandwegId: angabe.id, empfaenger: empfaenger.adressen.length, anhaenge: anhaenge.length });
   });
 
   // Ab hier kann die Nachricht draußen sein: kein Fehler mehr nach oben, der Ausgang wird festgehalten.
@@ -119,7 +121,7 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
     });
     await auditEintrag(tx, akteur, ausgang.art === "gesendet" ? "gesendet" : ausgang.art === "unklar" ? "senden-unklar" : "senden-fehlgeschlagen", "AusgehendeMail", id, {
       art: m.art,
-      weg: absender.weg,
+      weg: angabe.art,
       ...(ausgang.art === "gesendet" && ausgang.abgelehnt.length > 0 ? { abgelehnt: ausgang.abgelehnt.length } : {}),
     });
   });
@@ -128,7 +130,7 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
 
 /** Bei Gmail vorab das Token samt Scope prüfen; zurück kommt der eine Netzaufruf. */
 async function bereiteWegVor(weg: Sendeweg, an: string[], mime: Buffer, m: { betreff: string; email: { threadId: string; betreff: string; abgerufenVonId: string | null } | null }): Promise<() => Promise<MailAusgang>> {
-  if (weg.weg === "SMTP") return () => sendeSmtp(weg.smtp, { von: weg.absender.adresse, an }, mime);
+  if (weg.art === "SMTP") return () => sendeSmtp(weg.smtp, { von: weg.angabe.adresse, an }, mime);
   const client = clientDaten();
   if (!client) throw new RegelFehler("Google ist auf dem Server nicht eingerichtet.");
   const token = await holeSendeToken(weg.refreshToken, client);
@@ -138,11 +140,15 @@ async function bereiteWegVor(weg: Sendeweg, an: string[], mime: Buffer, m: { bet
   return () => sendeGmail(token.accessToken, mime, faden);
 }
 
-/** „Testnachricht an mich senden“: nur Administratoren, nur an die eigene Adresse, auf demselben Weg wie jede andere E-Mail. */
-export async function sendeTestnachricht(akteur: Akteur) {
+/** „Testnachricht an mich“ über einen bestimmten Weg: wer den Eigentümer verwaltet, nur an die eigene Adresse, sonst wie jede andere E-Mail. */
+export async function sendeTestnachricht(akteur: Akteur, versandwegId: string) {
   verlangeWeb(akteur);
-  verlangeVerwalten(akteur);
-  const m = await db.ausgehendeMail.create({ data: { art: "TEST", an: [akteur.nutzer.email], ...TEST_MAIL, erstelltVonId: akteur.nutzer.id }, select: { id: true, version: true } });
+  verlangeSchreiben(akteur);
+  const unbekannt = "Diesen Versandweg gibt es nicht.";
+  const weg = await db.versandweg.findUnique({ where: { id: versandwegId }, select: { eigentuemerId: true } });
+  if (!weg) throw new NichtGefundenFehler(unbekannt);
+  await verlangeFuerEigentuemer(akteur, weg.eigentuemerId, unbekannt);
+  const m = await db.ausgehendeMail.create({ data: { art: "TEST", versandwegId, an: [akteur.nutzer.email], ...TEST_MAIL, erstelltVonId: akteur.nutzer.id }, select: { id: true, version: true } });
   try {
     const r = await sendeMail(akteur, m.id, m.version);
     return { ...r, fehler: (await db.ausgehendeMail.findUnique({ where: { id: m.id }, select: { fehler: true } }))?.fehler ?? null };

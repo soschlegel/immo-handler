@@ -78,6 +78,7 @@ model User {
   /// Beim Foto-Upload den erkannten Zuschnitt vorauswählen
   zuschnittVorschlagen     Boolean                  @default(true)
   /// Paket „mailversand“: angelegte und gesendete E-Mails
+  versandwege              Versandweg[]
   mailsErstellt            AusgehendeMail[]         @relation("MailErstellt")
   mailsGesendet            AusgehendeMail[]         @relation("MailGesendet")
 }
@@ -367,6 +368,8 @@ model Wohnobjekt {
   hauskosten         Hauskosten[]
   abschreibungen     Abschreibung[]
   bankverbindung     Bankverbindung?
+  /// Paket „mailversand“: Standard fürs Senden
+  objektVersandweg   ObjektVersandweg?
   /// Paket „interessenten“: Link zum Onlinedienst der Meldebehörde für die Wohnungsgeberbestätigung (nur https; nur Anzeige, die App ruft ihn nie ab)
   meldebehoerdeUrl   String?
 
@@ -1162,8 +1165,7 @@ model GmailVerbindung {
   erstelltAm                   DateTime  @default(now())
   geaendertAm                  DateTime  @updatedAt
 
-  nutzer      User         @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
-  mailversand Mailversand?
+  nutzer User @relation(fields: [nutzerId], references: [id], onDelete: Cascade)
 }
 
 /// Muster: vollständige Adresse oder „@domain“. Ziel: genau eines der vier Felder; prüft der Dienst.
@@ -1813,6 +1815,8 @@ model Eigentuemer {
 
   anteile Eigentumsanteil[]
   zugaenge EinladungEigentuemer[]
+  /// Paket „mailversand“
+  versandwege Versandweg[]
 
   @@index([name])
 }
@@ -3292,26 +3296,58 @@ enum SmtpSicherheit {
   STARTTLS
 }
 
-/// Versandweg der Installation, höchstens eine Zeile (id = „app“, CHECK). Weg leer = ausgeschaltet. Das SMTP-Passwort ist mit
-/// secret-box verschlüsselt und geht nie an den Browser, ins Log oder ins AuditLog.
-model Mailversand {
-  id                       String          @id @default("app")
-  weg                      MailWeg?
-  absenderName             String?
+/// Versandweg eines Eigentümers (mehrere je Eigentümer) mit eigener Bezeichnung. SMTP nutzt, wer am Bezug senden darf; das Passwort ist mit
+/// secret-box verschlüsselt und geht nie an den Browser, ins Log oder ins AuditLog. GMAIL nutzt nur die Person, deren Postfach es ist: Der
+/// Weg verweist auf sie statt auf ihre GmailVerbindung (je Person höchstens eine), damit er das Trennen und Neu-Verbinden übersteht, und
+/// merkt sich die Adresse, damit ein Wechsel des Postfachs nicht still den Absender ändert.
+model Versandweg {
+  id             String   @id @default(cuid())
+  eigentuemerId  String
+  bezeichnung    String
+  art            MailWeg
+  aktiv          Boolean  @default(true)
+  absenderName   String?
   /// Reply-To; leer = Antworten gehen an die Absenderadresse
-  antwortAdresse           String?
-  gmailVerbindungId        String?         @unique
-  smtpHost                 String?
-  smtpPort                 Int?
-  smtpSicherheit           SmtpSicherheit?
-  smtpBenutzer             String?
+  antwortAdresse String?
+  /// nur und immer bei GMAIL (CHECK)
+  gmailNutzerId  String?
+  gmailAdresse   String?
+  /// nur und immer bei SMTP (CHECK)
+  smtpHost       String?
+  smtpPort       Int?
+  smtpSicherheit SmtpSicherheit?
+  smtpAdresse    String?
+  smtpBenutzer   String?
   smtpPasswortVerschluesselt String?
-  smtpAdresse              String?
-  version                  Int             @default(1)
-  erstelltAm               DateTime        @default(now())
-  geaendertAm              DateTime        @updatedAt
+  /// Server und Port hat ein ADMIN eingetragen: Adressen im eigenen Netz sind erlaubt
+  smtpEigenesNetz Boolean @default(false)
+  version        Int      @default(1)
+  erstelltAm     DateTime @default(now())
+  geaendertAm    DateTime @updatedAt
 
-  gmailVerbindung GmailVerbindung? @relation(fields: [gmailVerbindungId], references: [id], onDelete: SetNull)
+  eigentuemer Eigentuemer        @relation(fields: [eigentuemerId], references: [id], onDelete: Cascade)
+  gmailNutzer User?              @relation(fields: [gmailNutzerId], references: [id], onDelete: Cascade)
+  objekte     ObjektVersandweg[]
+  mails       AusgehendeMail[]
+
+  @@unique([eigentuemerId, bezeichnung])
+  @@index([gmailNutzerId])
+}
+
+/// Standard-Versandweg eines Wohnobjekts (höchstens einer). Wird der Weg gelöscht, bleibt die Zeile mit der Bezeichnung für den Hinweis
+/// am Objekt stehen; ob der Standard gilt, wird gerechnet (Eigentümer noch beteiligt, Weg nutzbar).
+model ObjektVersandweg {
+  wohnobjektId String   @id
+  versandwegId String?
+  bezeichnung  String
+  version      Int      @default(1)
+  erstelltAm   DateTime @default(now())
+  geaendertAm  DateTime @updatedAt
+
+  wohnobjekt Wohnobjekt  @relation(fields: [wohnobjektId], references: [id], onDelete: Cascade)
+  versandweg Versandweg? @relation(fields: [versandwegId], references: [id], onDelete: SetNull)
+
+  @@index([versandwegId])
 }
 
 /// SCHREIBEN: PDF an Mieter (mietverhaeltnisId), AUFTRAG: an den Handwerker (schadenId), ANTWORT: auf eine E-Mail (emailId), TEST
@@ -3347,9 +3383,13 @@ model AusgehendeMail {
   /// Kopfzeilen einer Antwort, aus der beantworteten E-Mail (nur gültige Kennungen)
   inReplyTo         String?
   referenzen        String?
-  /// ab dem Versand: Weg, Absender und Antwortadresse, wie sie hinausgingen
+  /// gewählter Weg; am Entwurf leer = noch zu wählen
+  versandwegId      String?
+  /// ab dem Versand: Angaben, wie sie hinausgingen (bleiben, wenn der Weg gelöscht oder geändert wird)
   weg               MailWeg?
+  wegBezeichnung    String?
   absender          String?
+  absenderName      String?
   antwortAn         String?
   /// von der App vergebene Message-ID
   messageId         String?
@@ -3370,6 +3410,7 @@ model AusgehendeMail {
   mietverhaeltnis Mietverhaeltnis?    @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   schaden         Schaden?            @relation(fields: [schadenId], references: [id], onDelete: SetNull)
   email           Email?              @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  versandweg      Versandweg?         @relation(fields: [versandwegId], references: [id], onDelete: SetNull)
   erstelltVon     User?               @relation("MailErstellt", fields: [erstelltVonId], references: [id], onDelete: SetNull)
   gesendetVon     User?               @relation("MailGesendet", fields: [gesendetVonId], references: [id], onDelete: SetNull)
   anhaenge        AusgehenderAnhang[]
@@ -3378,6 +3419,7 @@ model AusgehendeMail {
   @@index([mietverhaeltnisId])
   @@index([schadenId])
   @@index([emailId])
+  @@index([versandwegId])
   @@index([erstelltVonId])
   @@index([gesendetVonId])
 }

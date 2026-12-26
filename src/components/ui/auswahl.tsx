@@ -6,6 +6,8 @@ import { FELD_KLASSEN } from "./felder";
 export interface AuswahlOption {
   wert: string;
   text: string;
+  /** Überschrift, unter der die Option steht (`optgroup`); gleiche Gruppen stehen hintereinander */
+  gruppe?: string;
 }
 
 export interface AuswahlProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -14,15 +16,22 @@ export interface AuswahlProps extends SelectHTMLAttributes<HTMLSelectElement> {
   leer?: string;
 }
 
+const option = (o: AuswahlOption) => (
+  <option key={o.wert} value={o.wert}>
+    {o.text}
+  </option>
+);
+
 export function Auswahl({ optionen, leer, className, ...rest }: AuswahlProps) {
   return (
     <div className="relative">
       <select className={cn(FELD_KLASSEN, "h-10 appearance-none pr-9", className)} {...rest}>
         {leer !== undefined && <option value="">{leer}</option>}
-        {optionen.map((o) => (
-          <option key={o.wert} value={o.wert}>
-            {o.text}
-          </option>
+        {optionen.filter((o) => !o.gruppe).map(option)}
+        {[...new Set(optionen.flatMap((o) => (o.gruppe ? [o.gruppe] : [])))].map((g) => (
+          <optgroup key={g} label={g}>
+            {optionen.filter((o) => o.gruppe === g).map(option)}
+          </optgroup>
         ))}
       </select>
       <ChevronDown

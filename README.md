@@ -78,7 +78,7 @@ Zum Ausprobieren ohne Google lassen sich die Adressen von Google mit `GMAIL_TEST
 
 ## E-Mails senden
 
-Ein Administrator wählt unter **Einstellungen › E-Mail-Versand** den Weg: das verbundene Gmail-Postfach (vorher dort **Senden erlauben**, Google fragt erneut um Zustimmung) oder einen SMTP-Server (TLS oder STARTTLS, nie unverschlüsselt). Gesendet wird nur aus der Web-Oberfläche nach Vorschau und Klick, nie durch Worker, REST oder MCP. Das SMTP-Passwort liegt wie das Refresh-Token verschlüsselt in der Datenbank. Umgebungsvariablen braucht der Versand nicht. Fehlerbilder: [docs/betrieb/fehlersuche.md](docs/betrieb/fehlersuche.md#e-mail-versand).
+Versandwege gehören zu einem Eigentümer und stehen auf seiner Seite (Karte **Versandwege**): ein SMTP-Server (TLS oder STARTTLS, nie unverschlüsselt) oder das eigene Gmail-Postfach (vorher bei der Gmail-Verbindung **Senden erlauben**, Google fragt erneut um Zustimmung). Am Wohnobjekt lässt sich ein Standard festlegen, sonst wählt man beim Senden. Gesendet wird nur aus der Web-Oberfläche nach Vorschau und Klick, nie durch Worker, REST oder MCP. Das SMTP-Passwort liegt wie das Refresh-Token verschlüsselt in der Datenbank. Umgebungsvariablen braucht der Versand nicht. Fehlerbilder: [docs/betrieb/fehlersuche.md](docs/betrieb/fehlersuche.md#e-mail-versand).
 
 ## Als App installieren und Dateien teilen
 

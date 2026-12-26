@@ -25,7 +25,7 @@ function kiEmpfaenger(ki: RechtlicherKontext["ki"]): string[] {
 function versandAbschnitt(versand: RechtlicherKontext["versand"]): RechtsAbschnitt[] {
   if (!versand) return [];
   const gespeichert =
-    "Gespeichert werden je gesendeter E-Mail Empfänger, Betreff, Text, Namen und Größe der Anhänge (als Verweis auf das Dokument oder Foto), Absender, Weg, Zeitpunkt, wer sie gesendet hat, Nachrichtenkennung und ob der Server sie angenommen hat; ebenso nicht gesendete Entwürfe. Sie bleiben, bis eine berechtigte Person sie löscht.";
+    "Gespeichert werden je gesendeter E-Mail Empfänger, Betreff, Text, Namen und Größe der Anhänge (als Verweis auf das Dokument oder Foto), Absender, Versandweg, Zeitpunkt, wer sie gesendet hat, Nachrichtenkennung und ob der Server sie angenommen hat; ebenso nicht gesendete Entwürfe. Sie bleiben, bis eine berechtigte Person sie löscht.";
   if (versand === "frueher") return [{ titel: "Gesendete E-Mails", absaetze: ["Derzeit sendet die App keine E-Mails.", gespeichert] }];
   return [
     {
@@ -46,9 +46,11 @@ function versandAbschnitt(versand: RechtlicherKontext["versand"]): RechtsAbschni
 /** Wer die gesendeten E-Mails verarbeitet. */
 function versandEmpfaenger(versand: RechtlicherKontext["versand"]): string[] {
   const danach = "Von dort gehen sie an den E-Mail-Anbieter der Empfänger. Übermittelt werden Absender, Empfänger, Betreff, Text und Anhänge. Es gelten zusätzlich die Datenschutzbestimmungen des Anbieters.";
-  if (versand === "GMAIL") return [`Google (Gmail) beim Senden: E-Mails, die eine Person der Verwaltung aus der App sendet, übergibt der Server an Google; sie liegen auch im Ordner „Gesendet“ des verbundenen Postfachs. ${danach}`];
-  if (versand === "SMTP") return [`E-Mail-Anbieter des Betreibers beim Senden: E-Mails, die eine Person der Verwaltung aus der App sendet, übergibt der Server verschlüsselt an den vom Betreiber eingetragenen Mailserver (SMTP). ${danach} Welcher Anbieter das ist, nennt der Betreiber auf Anfrage.`];
-  return [];
+  if (!versand || versand === "frueher") return [];
+  const wege: string[] = [];
+  if (versand.gmail) wege.push(`Google (Gmail) beim Senden: E-Mails, die eine Person der Verwaltung aus der App sendet, übergibt der Server an Google; sie liegen auch im Ordner „Gesendet“ des verbundenen Postfachs. ${danach}`);
+  if (versand.smtp) wege.push(`E-Mail-Anbieter des Betreibers beim Senden: E-Mails, die eine Person der Verwaltung aus der App sendet, übergibt der Server verschlüsselt an den dafür eingetragenen Mailserver (SMTP); je Eigentümer kann das ein anderer sein. ${danach} Welcher Anbieter das ist, nennt der Betreiber auf Anfrage.`);
+  return wege;
 }
 
 function gmailAbschnitt(gmail: RechtlicherKontext["gmail"], sendet: boolean): RechtsAbschnitt[] {
@@ -71,7 +73,7 @@ function gmailAbschnitt(gmail: RechtlicherKontext["gmail"], sendet: boolean): Re
       titel: "E-Mails aus Gmail",
       absaetze: [
         "Ein Administrator hat sein Gmail-Postfach verbunden, damit die Korrespondenz mit Hausverwaltungen, Mietern und Ansprechpartnern hier abgelegt wird. Die App erhält dafür von Google nur das Recht, das Postfach zu lesen (gmail.readonly).",
-        ...(sendet ? ["Zusätzlich hat der Administrator Google ausdrücklich erlaubt, dass die App aus diesem Postfach sendet (gmail.send); mehr dazu unter „Gesendete E-Mails“."] : []),
+        ...(sendet ? ["Zusätzlich hat die Person, der das Postfach gehört, Google ausdrücklich erlaubt, dass die App daraus sendet (gmail.send); senden kann darüber nur sie selbst, mehr dazu unter „Gesendete E-Mails“."] : []),
       ],
       punkte: [
         "Abgerufen wird alle 15 Minuten und auf Knopfdruck. Die App fragt bei Google nur nach Nachrichten, deren Absender oder Empfänger eine hier hinterlegte Adresse ist (Hausverwaltungen, Ansprechpartner, Mieter, Regeln). Andere Nachrichten des Postfachs ruft sie nicht ab und speichert sie nicht.",
@@ -146,7 +148,7 @@ export function datenschutzAbschnitte(k: RechtlicherKontext): RechtsAbschnitt[] 
         "Eine automatisierte Entscheidung oder Bewertung findet nicht statt, ein Abgleich mit früheren Anfragen auch nicht.",
       ],
     },
-    ...gmailAbschnitt(k.gmail, k.versand === "GMAIL"),
+    ...gmailAbschnitt(k.gmail, k.versand !== null && k.versand !== "frueher" && k.versand.gmail),
     ...versandAbschnitt(k.versand),
     {
       titel: "Empfänger",

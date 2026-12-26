@@ -41,6 +41,10 @@ export const Eigentuemer: HilfeAbschnitt = {
         Datenschutzerklärung tragen. Mieter sehen von den Eigentümern nur Name, Anschrift, E-Mail und Telefon.
       </p>
       <p>
+        <strong>Versandwege:</strong> Worüber E-Mails zu seinen Objekten hinausgehen, steht ebenfalls auf der Seite des Eigentümers
+        (siehe „E-Mails senden“).
+      </p>
+      <p>
         <strong>Filter:</strong> Wohnobjekte, Einheiten, Mieter und Finanzen (Buchungen, Darlehen, Grundsteuer) lassen
         sich nach Eigentümer filtern; gezählt wird, wo er einen Anteil hat. Der <strong>Steuer-Report</strong> rechnet
         mit gewähltem Eigentümer jeden Betrag mit seinem Anteil am jeweiligen Ort, in ganzen Cent und so, dass die

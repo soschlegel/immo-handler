@@ -125,7 +125,7 @@ Scheitert **Gmail verbinden** (Einstellungen › Automatik › Gmail), steht dor
 | `erreichbar` – „Google war nicht erreichbar“ | Netz, Zeitlimit, 429 oder 5xx. | Später erneut versuchen; ausgehende Verbindungen des Containers prüfen. |
 | `google` – „Google hat das Verbinden abgelehnt. Einzelheiten stehen im Server-Log.“ | Alles andere. | Log des Containers `app` lesen. |
 
-**Senden erlauben** (Einstellungen › E-Mail-Versand) nutzt dieselben Kennungen, dazu `senden-erlaubt`, `senden-fehlt` (Häkchen „E-Mails senden“ nicht gesetzt; der Lesezugriff bleibt) und `anderes-konto` (bei Google ein anderes Konto gewählt als das verbundene; nichts geändert).
+**Senden erlauben** (bei der Gmail-Verbindung unter Einstellungen › Automatik bzw. Konto) nutzt dieselben Kennungen, dazu `senden-erlaubt`, `senden-fehlt` (Häkchen „E-Mails senden“ nicht gesetzt; der Lesezugriff bleibt) und `anderes-konto` (bei Google ein anderes Konto gewählt als das verbundene; nichts geändert).
 
 ## E-Mail-Versand
 
@@ -134,6 +134,8 @@ Scheitert **Gmail verbinden** (Einstellungen › Automatik › Gmail), steht dor
 | „Der Server hat Benutzername oder Passwort nicht angenommen“ | SMTP-Anmeldung abgelehnt. | Zugangsdaten prüfen; viele Anbieter verlangen ein App-Passwort. |
 | „Dem Zertifikat des Servers wird nicht vertraut“ | Selbst signiertes, abgelaufenes oder auf einen anderen Namen ausgestelltes Zertifikat. | Servernamen wie im Zertifikat eintragen. Eigene Zertifizierungsstelle im Heimnetz: ihr Zertifikat dem Container `app` über `NODE_EXTRA_CA_CERTS` bekannt machen. Abschalten lässt sich die Prüfung nicht. |
 | „Die verschlüsselte Verbindung kam nicht zustande“ | Verschlüsselung und Port passen nicht zusammen, oder der Server bietet kein STARTTLS. | TLS mit Port 465 oder STARTTLS mit Port 587. |
+| „Der Server liegt im eigenen Netz“ | Server oder Port hat eine Person ohne Administratorrolle eingetragen, und die Adresse ist privat oder localhost. | Ein Administrator öffnet den Versandweg und speichert ihn. |
+| Versandweg „nicht nutzbar“ | Gmail getrennt, neu zu verbinden, anderes Postfach verbunden oder „Senden“ bei Google entzogen; der Grund steht am Weg. | Die Person, der das Postfach gehört, verbindet es neu bzw. wählt „Senden erlauben“. Bei einem anderen Postfach den Weg neu anlegen. |
 | „unklar“ | Nachricht vollständig übergeben, aber keine Bestätigung. | Im Postfach nachsehen, dann an der E-Mail eintragen. Die App sendet nicht von selbst erneut. |
 
 Im Log des Containers `app` stehen nur Kennungen (`SMTP-Versand: EAUTH 535`), nie Adressen, Text oder Zugangsdaten. Der Worker sendet keine E-Mails.

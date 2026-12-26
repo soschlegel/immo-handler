@@ -20,7 +20,6 @@ import { vermerkText } from "@/lib/mail/vermerk";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
 import { ladeAuswahlDokumente } from "@/server/dienste/dokument-auswahl";
-import { holeMailBereit } from "@/server/dienste/mail-einstellung";
 import { holeMail, holeZitatQuelle, type MailAnsicht } from "@/server/dienste/mail-listen";
 import { entferneMailAnhangAktion, haengeMailDokumentAnAktion, klaereMailAktion, kopiereMailAktion, loescheMailAktion, sendeMailAktion } from "../aktionen";
 
@@ -98,14 +97,13 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
   const entwurf = m.status === "ENTWURF";
   const vorschau = entwurf && (schritt === "vorschau" || !rechte.schreiben);
   const bearbeiten = entwurf && !vorschau;
-  const [bereit, dokumente, quelle] = await Promise.all([
-    entwurf ? holeMailBereit(akteur) : null,
+  const [dokumente, quelle] = await Promise.all([
     bearbeiten && m.art !== "AUFTRAG" && m.art !== "TEST" ? ladeAuswahlDokumente(akteur, `mail:${m.id}`) : [],
     bearbeiten && m.art === "ANTWORT" ? holeZitatQuelle(akteur, m.id) : null,
   ]);
   const versteckt = { id: m.id, baseVersion: String(m.version) };
   const fremd = pruefeEmpfaenger(m.an, m.bekannt).filter((e) => e.name === null);
-  const absender = bereit?.stand.bereit ? bereit.stand.absender : null;
+  const weg = m.gewaehlt;
 
   const bezug = m.bezug && {
     titel: m.art === "ANTWORT" ? "Antwort auf" : "Gehört zu",
@@ -137,9 +135,9 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
         }
       />
 
-      {entwurf && bereit && !bereit.stand.bereit && (
+      {m.wahl?.grund && (
         <Meldung className="mb-6">
-          {bereit.stand.grund} {bereit.darfEinrichten ? <Verweis imText href="/einstellungen/versand">E-Mail-Versand einrichten</Verweis> : "Einrichten kann ihn ein Administrator."}
+          {m.wahl.grund} {m.wahl.einrichten && <Verweis imText href={m.wahl.einrichten}>Versandweg anlegen</Verweis>}
         </Meldung>
       )}
       {m.frueher.length > 0 && (
@@ -163,7 +161,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
         <div className="grid items-start gap-6 @container lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Karte className="min-w-0">
             <KarteInhalt>
-              <EntwurfFormular id={m.id} version={m.version} an={m.an} betreff={m.betreff} text={m.text} bekannt={m.bekannt} zitat={quelle && zitat(quelle)} />
+              <EntwurfFormular wege={(m.wahl?.wege ?? []).map((w) => ({ wert: w.id, text: `${w.bezeichnung} – ${w.adresse}`, gruppe: w.eigentuemer.name }))} versandwegId={weg?.id ?? ""} id={m.id} version={m.version} an={m.an} betreff={m.betreff} text={m.text} bekannt={m.bekannt} zitat={quelle && zitat(quelle)} />
             </KarteInhalt>
           </Karte>
           <div className="flex min-w-0 flex-col gap-6">
@@ -190,12 +188,13 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                 <Anhaenge m={m} bearbeiten />
               </KarteInhalt>
             </Karte>
-            <Karte>
-              <KarteKopf titel="Angaben" />
-              <KarteInhalt>
-                <Datenliste eintraege={[...(absender ? [{ titel: "Absender", wert: absenderText(absender.name, absender.adresse), breit: true }] : []), ...(bezug ? [bezug] : [])]} />
-              </KarteInhalt>
-            </Karte>
+            {bezug && (
+              <Karte>
+                <KarteInhalt>
+                  <Datenliste eintraege={[bezug]} />
+                </KarteInhalt>
+              </Karte>
+            )}
           </div>
         </div>
       ) : (
@@ -204,9 +203,9 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
             <KarteInhalt className="flex flex-col gap-5">
               <Datenliste
                 eintraege={[
-                  { titel: "Von", wert: vorschau ? (absender ? absenderText(absender.name, absender.adresse) : "–") : (m.absender ?? "–"), breit: true },
+                  { titel: "Von", wert: vorschau ? (weg ? absenderText(weg.absenderName, weg.adresse) : <span className="font-medium text-fehler">noch kein Versandweg gewählt</span>) : m.absender ? absenderText(m.absenderName, m.absender) : "–", breit: true },
                   { titel: "An", wert: <Empfaenger m={m} />, breit: true },
-                  ...((vorschau ? absender?.antwortAn : m.antwortAn) ? [{ titel: "Antworten gehen an", wert: vorschau ? absender!.antwortAn : m.antwortAn, breit: true }] : []),
+                  ...((vorschau ? weg?.antwortAn : m.antwortAn) ? [{ titel: "Antworten gehen an", wert: vorschau ? weg!.antwortAn : m.antwortAn, breit: true }] : []),
                   { titel: "Betreff", wert: m.betreff, breit: true },
                 ]}
               />
@@ -235,9 +234,14 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                       </p>
                     )}
                     {m.an.length === 0 && <p className="text-sm font-medium text-warnung">Es fehlt noch ein Empfänger. Bitte unter „Bearbeiten“ eintragen.</p>}
-                    {absender && m.an.length > 0 && <p className="text-sm text-gedaempft">Versand über {MAIL_WEG_TEXT[absender.weg]}. Nach dem Klick lässt sich die E-Mail nicht zurückholen.</p>}
+                    {!weg && <p className="text-sm font-medium text-warnung">Es fehlt noch ein Versandweg, den Sie nutzen können. Bitte unter „Bearbeiten“ wählen.</p>}
+                    {weg && (
+                      <p className="text-sm text-gedaempft">
+                        Versandweg <span className="font-medium text-text">{weg.bezeichnung}</span> ({MAIL_WEG_TEXT[weg.art]}, {weg.eigentuemer.name}). Nach dem Klick lässt sich die E-Mail nicht zurückholen.
+                      </p>
+                    )}
                     <div className="flex flex-wrap items-start gap-2">
-                      {bereit?.darfSenden && m.an.length > 0 && <MailKnopf aktion={sendeMailAktion} versteckt={{ ...versteckt, absender: absender?.adresse ?? "" }} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />}
+                      {weg && m.an.length > 0 && <MailKnopf aktion={sendeMailAktion} versteckt={{ ...versteckt, versandwegId: weg.id, absender: weg.adresse }} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />}
                       <Link href={`/postfach/gesendet/${m.id}`} className={buttonKlassen("sekundaer", "klein")}>
                         <PencilLine aria-hidden />
                         Bearbeiten
@@ -254,7 +258,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                     eintraege={[
                       { titel: m.gesendetAm ? "Gesendet am" : "Versuch am", wert: m.versuchAm && formatiereZeitpunkt(m.gesendetAm ?? m.versuchAm) },
                       { titel: "Gesendet von", wert: m.person },
-                      { titel: "Weg", wert: m.weg && MAIL_WEG_TEXT[m.weg] },
+                      { titel: "Versandweg", wert: m.weg && `${m.wegBezeichnung ?? ""} (${MAIL_WEG_TEXT[m.weg]})`.trim() },
                       ...(bezug ? [bezug] : []),
                     ]}
                   />

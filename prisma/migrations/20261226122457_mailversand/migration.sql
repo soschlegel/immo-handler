@@ -1,4 +1,4 @@
--- Paket „mailversand“: E-Mails aus der App senden. Rein ergänzend.
+-- Paket „mailversand“: E-Mails aus der App senden, Versandwege je Eigentümer, Standard je Wohnobjekt. Rein ergänzend.
 -- (Zwei DROP INDEX, die Prisma für Teil-Indizes an "Vertragsunterschrift" vorschlug, sind von Hand entfernt.)
 
 -- CreateEnum
@@ -20,23 +20,40 @@ ALTER TABLE "Email" ADD COLUMN     "referenzen" TEXT;
 ALTER TABLE "GmailVerbindung" ADD COLUMN     "scopes" TEXT[] DEFAULT ARRAY[]::TEXT[];
 
 -- CreateTable
-CREATE TABLE "Mailversand" (
-    "id" TEXT NOT NULL DEFAULT 'app',
-    "weg" "MailWeg",
+CREATE TABLE "Versandweg" (
+    "id" TEXT NOT NULL,
+    "eigentuemerId" TEXT NOT NULL,
+    "bezeichnung" TEXT NOT NULL,
+    "art" "MailWeg" NOT NULL,
+    "aktiv" BOOLEAN NOT NULL DEFAULT true,
     "absenderName" TEXT,
     "antwortAdresse" TEXT,
-    "gmailVerbindungId" TEXT,
+    "gmailNutzerId" TEXT,
+    "gmailAdresse" TEXT,
     "smtpHost" TEXT,
     "smtpPort" INTEGER,
     "smtpSicherheit" "SmtpSicherheit",
+    "smtpAdresse" TEXT,
     "smtpBenutzer" TEXT,
     "smtpPasswortVerschluesselt" TEXT,
-    "smtpAdresse" TEXT,
+    "smtpEigenesNetz" BOOLEAN NOT NULL DEFAULT false,
     "version" INTEGER NOT NULL DEFAULT 1,
     "erstelltAm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "geaendertAm" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "Mailversand_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Versandweg_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ObjektVersandweg" (
+    "wohnobjektId" TEXT NOT NULL,
+    "versandwegId" TEXT,
+    "bezeichnung" TEXT NOT NULL,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "erstelltAm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "geaendertAm" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "ObjektVersandweg_pkey" PRIMARY KEY ("wohnobjektId")
 );
 
 -- CreateTable
@@ -52,8 +69,11 @@ CREATE TABLE "AusgehendeMail" (
     "emailId" TEXT,
     "inReplyTo" TEXT,
     "referenzen" TEXT,
+    "versandwegId" TEXT,
     "weg" "MailWeg",
+    "wegBezeichnung" TEXT,
     "absender" TEXT,
+    "absenderName" TEXT,
     "antwortAn" TEXT,
     "messageId" TEXT,
     "gmailId" TEXT,
@@ -85,7 +105,13 @@ CREATE TABLE "AusgehenderAnhang" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Mailversand_gmailVerbindungId_key" ON "Mailversand"("gmailVerbindungId");
+CREATE INDEX "Versandweg_gmailNutzerId_idx" ON "Versandweg"("gmailNutzerId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Versandweg_eigentuemerId_bezeichnung_key" ON "Versandweg"("eigentuemerId", "bezeichnung");
+
+-- CreateIndex
+CREATE INDEX "ObjektVersandweg_versandwegId_idx" ON "ObjektVersandweg"("versandwegId");
 
 -- CreateIndex
 CREATE INDEX "AusgehendeMail_status_versuchAm_idx" ON "AusgehendeMail"("status", "versuchAm");
@@ -98,6 +124,9 @@ CREATE INDEX "AusgehendeMail_schadenId_idx" ON "AusgehendeMail"("schadenId");
 
 -- CreateIndex
 CREATE INDEX "AusgehendeMail_emailId_idx" ON "AusgehendeMail"("emailId");
+
+-- CreateIndex
+CREATE INDEX "AusgehendeMail_versandwegId_idx" ON "AusgehendeMail"("versandwegId");
 
 -- CreateIndex
 CREATE INDEX "AusgehendeMail_erstelltVonId_idx" ON "AusgehendeMail"("erstelltVonId");
@@ -115,7 +144,16 @@ CREATE INDEX "AusgehenderAnhang_dokumentId_idx" ON "AusgehenderAnhang"("dokument
 CREATE INDEX "AusgehenderAnhang_schadenFotoId_idx" ON "AusgehenderAnhang"("schadenFotoId");
 
 -- AddForeignKey
-ALTER TABLE "Mailversand" ADD CONSTRAINT "Mailversand_gmailVerbindungId_fkey" FOREIGN KEY ("gmailVerbindungId") REFERENCES "GmailVerbindung"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Versandweg" ADD CONSTRAINT "Versandweg_eigentuemerId_fkey" FOREIGN KEY ("eigentuemerId") REFERENCES "Eigentuemer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Versandweg" ADD CONSTRAINT "Versandweg_gmailNutzerId_fkey" FOREIGN KEY ("gmailNutzerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ObjektVersandweg" ADD CONSTRAINT "ObjektVersandweg_wohnobjektId_fkey" FOREIGN KEY ("wohnobjektId") REFERENCES "Wohnobjekt"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ObjektVersandweg" ADD CONSTRAINT "ObjektVersandweg_versandwegId_fkey" FOREIGN KEY ("versandwegId") REFERENCES "Versandweg"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "AusgehendeMail" ADD CONSTRAINT "AusgehendeMail_mietverhaeltnisId_fkey" FOREIGN KEY ("mietverhaeltnisId") REFERENCES "Mietverhaeltnis"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -125,6 +163,9 @@ ALTER TABLE "AusgehendeMail" ADD CONSTRAINT "AusgehendeMail_schadenId_fkey" FORE
 
 -- AddForeignKey
 ALTER TABLE "AusgehendeMail" ADD CONSTRAINT "AusgehendeMail_emailId_fkey" FOREIGN KEY ("emailId") REFERENCES "Email"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AusgehendeMail" ADD CONSTRAINT "AusgehendeMail_versandwegId_fkey" FOREIGN KEY ("versandwegId") REFERENCES "Versandweg"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "AusgehendeMail" ADD CONSTRAINT "AusgehendeMail_erstelltVonId_fkey" FOREIGN KEY ("erstelltVonId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -142,9 +183,11 @@ ALTER TABLE "AusgehenderAnhang" ADD CONSTRAINT "AusgehenderAnhang_dokumentId_fke
 ALTER TABLE "AusgehenderAnhang" ADD CONSTRAINT "AusgehenderAnhang_schadenFotoId_fkey" FOREIGN KEY ("schadenFotoId") REFERENCES "SchadenFoto"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- Prüfungen, die nicht im Prisma-Schema stehen
--- höchstens eine Zeile Einstellung
-ALTER TABLE "Mailversand" ADD CONSTRAINT "Mailversand_eine_zeile" CHECK ("id" = 'app');
-ALTER TABLE "Mailversand" ADD CONSTRAINT "Mailversand_port" CHECK ("smtpPort" IS NULL OR "smtpPort" BETWEEN 1 AND 65535);
+-- Angaben passen zur Art des Wegs
+ALTER TABLE "Versandweg" ADD CONSTRAINT "Versandweg_art" CHECK (
+  ("art" = 'GMAIL' AND "gmailNutzerId" IS NOT NULL AND "gmailAdresse" IS NOT NULL AND "smtpHost" IS NULL AND "smtpPasswortVerschluesselt" IS NULL)
+  OR ("art" = 'SMTP' AND "gmailNutzerId" IS NULL AND "gmailAdresse" IS NULL AND "smtpHost" IS NOT NULL AND "smtpPort" BETWEEN 1 AND 65535 AND "smtpSicherheit" IS NOT NULL AND "smtpAdresse" IS NOT NULL)
+);
 -- Bezug passt zur Art (fällt er weg, ist er leer)
 ALTER TABLE "AusgehendeMail" ADD CONSTRAINT "AusgehendeMail_bezug" CHECK (
   ("mietverhaeltnisId" IS NULL OR "art" = 'SCHREIBEN') AND ("schadenId" IS NULL OR "art" = 'AUFTRAG') AND ("emailId" IS NULL OR "art" = 'ANTWORT')

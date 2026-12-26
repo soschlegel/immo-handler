@@ -22,7 +22,7 @@ export const UPLOAD_AB_BYTES = 5 * 1024 * 1024;
 /** Unter HAENGT_NACH_MS (src/lib/mail/regeln.ts), auch mit den Pausen des Takts bei einer Ratenbegrenzung. */
 const ZEITLIMIT_MS = 120_000;
 
-export const MELDUNG_SENDEN_FEHLT = "Google erlaubt der App das Senden nicht (mehr). Bitte unter Einstellungen › E-Mail-Versand „Senden erlauben“ wählen.";
+export const MELDUNG_SENDEN_FEHLT = "Google erlaubt der App das Senden nicht (mehr). Bitte bei Ihrer Gmail-Verbindung „Senden erlauben“ wählen.";
 
 /** Zugriffstoken fürs Senden; prüft die Scopes, die Google für dieses Token nennt. Vor dem Senden aufrufen: Scheitert es, ist nichts hinausgegangen. */
 export async function holeSendeToken(refreshToken: string, client: ClientDaten, ziele: GoogleZiele = aktuelleZiele()): Promise<{ ok: true; accessToken: string } | { ok: false; meldung: string }> {

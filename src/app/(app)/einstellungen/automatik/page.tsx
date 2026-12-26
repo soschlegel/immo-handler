@@ -39,7 +39,7 @@ export default async function EinstellungenAutomatikSeite({ searchParams }: Page
       <Abschnitt
         id="gmail"
         titel="Gmail"
-        beschreibung="Ein Administrator verbindet sein Gmail-Postfach nur lesend. Abgerufen werden ausschließlich Mails der hinterlegten Adressen; andere Mails werden nie gelesen oder gespeichert. Nichts wird markiert oder gelöscht. Das Senden erlauben Sie getrennt davon unter E-Mail-Versand."
+        beschreibung="Ein Administrator verbindet sein Gmail-Postfach nur lesend. Abgerufen werden ausschließlich Mails der hinterlegten Adressen; andere Mails werden nie gelesen oder gespeichert. Nichts wird markiert oder gelöscht. Das Senden erlauben Sie getrennt davon mit „Senden erlauben“."
       >
         <GmailAbschnittInhalt
           zustand={gmail}

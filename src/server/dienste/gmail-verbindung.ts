@@ -3,8 +3,7 @@
 // (Zusatzrecht „Eigenes Gmail-Postfach“, Paket „zugang“). Tokens gehen nie in Rückgaben, Log oder AuditLog.
 
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
-import { verlangeVerwalten } from "@/server/access/pruefen";
-import { darfVerwalten, type Akteur } from "@/server/access/regeln";
+import type { Akteur } from "@/server/access/regeln";
 import { istEingeschraenkt, ladeSicht, verlangeEigeneGmail, verlangeGmailStart } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
@@ -155,19 +154,18 @@ export function starteGmailVerbindung(
 }
 
 /**
- * Start aus der Oberfläche. `senden` = der ausdrückliche Schritt „Senden erlauben“ (nur Administratoren, nur für das eigene, schon
- * verbundene Postfach). „Neu verbinden“ fragt das Senden nur mit an, wenn es für diese Verbindung schon erlaubt war – sonst bleibt es beim Lesen.
+ * Start aus der Oberfläche. `senden` = der ausdrückliche Schritt „Senden erlauben“, nur für das eigene, schon verbundene Postfach. „Neu verbinden“ fragt das Senden nur mit an, wenn es für diese Verbindung schon erlaubt war – sonst bleibt es beim Lesen.
  */
 export async function beginneGmailVerbindung(akteur: Akteur, basis: string, senden: boolean): Promise<{ url: string; cookie: string }> {
   verlangeGmailStart(akteur);
-  if (senden) verlangeVerwalten(akteur);
+  if (senden) await verlangeEigeneGmail(akteur);
   const eigene = await db.gmailVerbindung.findUnique({ where: { nutzerId: akteur.nutzer.id }, select: { adresse: true, scopes: true } });
-  if (senden && !eigene) throw new RegelFehler("Bitte zuerst das Gmail-Postfach verbinden (Einstellungen › Automatik › Gmail).");
-  const schonErlaubt = darfVerwalten(akteur) && (eigene?.scopes.includes(GMAIL_SENDE_SCOPE) ?? false);
+  if (senden && !eigene) throw new RegelFehler("Bitte zuerst das Gmail-Postfach verbinden.");
+  const schonErlaubt = eigene?.scopes.includes(GMAIL_SENDE_SCOPE) ?? false;
   return starteGmailVerbindung(akteur, basis, Date.now(), { mitSenden: senden || schonErlaubt, zweckSenden: senden, loginHint: senden ? eigene?.adresse : undefined });
 }
 
-/** Wurde dieser Rückweg über „Senden erlauben“ gestartet? Bestimmt nur, auf welche Seite der Browser zurückkehrt. */
+/** Wurde dieser Rückweg über „Senden erlauben“ gestartet? Bestimmt die Meldung und die Prüfung auf dasselbe Konto. */
 export const istSendenZweck = (cookie: string | undefined): boolean => entpackeCookie(cookie)?.senden === true;
 
 /** Gründe, die der Callback anzeigt (feste Texte; nichts von außen wird gespiegelt). */
@@ -274,8 +272,6 @@ export async function schliesseGmailVerbindungAb(
           },
         })
       : await tx.gmailVerbindung.create({ data: { nutzerId: akteur.nutzer.id, adresse, refreshTokenVerschluesselt: box, scopes: tokens.scopes } });
-    // Anderes Postfach: Der Versand läuft nicht still unter der neuen Adresse weiter, ein Administrator wählt ihn neu.
-    if (alt && alt.adresse !== adresse) await tx.mailversand.updateMany({ where: { gmailVerbindungId: alt.id }, data: { gmailVerbindungId: null, version: { increment: 1 } } });
     await auditEintrag(tx, akteur, alt ? "neu_verbinden" : "verbinden", "GmailVerbindung", v.id, { adresse, sendenErlaubt });
     await legeJobAn(tx, JOB_GMAIL_ABRUF, { objekt: v.id });
   });

@@ -67,12 +67,13 @@ describe.skipIf(!hatTestDatenbank)("Öffentliche Angaben für die Rechtsseiten (
     const angaben = await oeffentlicheAngaben();
     expect(angaben.gmail).toBe("verbunden");
     expect(JSON.stringify(angaben)).not.toContain("ich@gmail.test");
-    // Paket „mailversand“: nur der Weg, nie Server oder Adresse; nach dem Ausschalten „früher“, solange E-Mails gespeichert sind
-    await db.mailversand.create({ data: { weg: "SMTP", smtpHost: "smtp.geheim.test", smtpAdresse: "absender@geheim.test" } });
+    // Paket „mailversand“: nur die Art der Wege, nie Bezeichnung, Server oder Adresse; nach dem Ausschalten „früher“, solange E-Mails gespeichert sind
+    const eigentuemer = await db.eigentuemer.create({ data: { name: "Geheim", anschrift: "geheim.test" } });
+    const weg = await db.versandweg.create({ data: { eigentuemerId: eigentuemer.id, bezeichnung: "geheim.test", art: "SMTP", smtpHost: "smtp.geheim.test", smtpPort: 465, smtpSicherheit: "TLS", smtpAdresse: "absender@geheim.test" } });
     const mitVersand = await oeffentlicheAngaben();
-    expect(mitVersand.versand).toBe("SMTP");
+    expect(mitVersand.versand).toEqual({ gmail: false, smtp: true });
     expect(JSON.stringify(mitVersand)).not.toContain("geheim.test");
-    await db.mailversand.update({ where: { id: "app" }, data: { weg: null } });
+    await db.versandweg.update({ where: { id: weg.id }, data: { aktiv: false } });
     expect((await oeffentlicheAngaben()).versand).toBeNull();
     await db.ausgehendeMail.create({ data: { art: "TEST", betreff: "x", text: "x" } });
     expect((await oeffentlicheAngaben()).versand).toBe("frueher");

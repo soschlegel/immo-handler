@@ -1,4 +1,4 @@
-// Versandvermerk an einem Dokument (Paket „mailversand“): wann, von wem, an wen, über welchen Weg. Reine Funktionen.
+// Versandvermerk an einem Dokument (Paket „mailversand“): wann, von wem, an wen, über welchen Weg und mit welcher Absenderadresse. Reine Funktionen.
 
 import { MAIL_STATUS_TEXT, MAIL_WEG_TEXT, type MailStatus, type MailWeg } from "./regeln";
 
@@ -13,12 +13,16 @@ export interface MailVermerk {
   tag: string;
   an: string[];
   weg: MailWeg | null;
+  /** Bezeichnung des Versandwegs und Absenderadresse, wie beim Senden */
+  bezeichnung: string | null;
+  absender: string | null;
   von: string | null;
 }
 
-/** „per E-Mail gesendet am 26.12.2026, 10:15 an a@example.com (von Anna Admin, SMTP)“ */
+/** „per E-Mail gesendet am 26.12.2026, 10:15 an a@example.com (von Anna Admin über „SMTP Verwaltung“, verwaltung@example.com)“ */
 export function vermerkText(v: MailVermerk): string {
-  const zusatz = [v.von && `von ${v.von}`, v.weg && MAIL_WEG_TEXT[v.weg]].filter(Boolean).join(", ");
+  const ueber = v.bezeichnung ? `über „${v.bezeichnung}“` : v.weg && `über ${MAIL_WEG_TEXT[v.weg]}`;
+  const zusatz = [[v.von && `von ${v.von}`, ueber].filter(Boolean).join(" "), v.absender].filter(Boolean).join(", ");
   const stand = v.zustand === "GESENDET" ? "per E-Mail gesendet am" : `E-Mail ${MAIL_STATUS_TEXT[v.zustand]}:`;
   return `${stand} ${v.am} an ${v.an.join(", ")}${zusatz ? ` (${zusatz})` : ""}`;
 }

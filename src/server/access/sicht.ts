@@ -217,6 +217,25 @@ export async function verlangeDokumentLoeschen(akteur: Akteur, geschuetzt: boole
   verlangeVerwalten(akteur);
 }
 
+/**
+ * Darf die Person für diesen Eigentümer handeln, z. B. seine Versandwege pflegen (Paket „mailversand“)? Administratoren immer, sonst
+ * Bearbeiter, deren Zugang mit ihm verknüpft ist – auch, wenn sie uneingeschränkt alles sehen; nie über einen API-Key.
+ */
+export async function darfFuerEigentuemer(akteur: Akteur, eigentuemerId: string): Promise<boolean> {
+  if (darfVerwalten(akteur)) return true;
+  if (akteur.art !== "sitzung" || !darfSchreiben(akteur)) return false;
+  const s = await ladeSicht(akteur);
+  if (s.bereich) return s.bereich.eigentuemerIds.includes(eigentuemerId);
+  return (await db.einladungEigentuemer.count({ where: { eigentuemerId, einladung: { email: normalisiereEmail(akteur.nutzer.email) } } })) > 0;
+}
+
+export async function verlangeFuerEigentuemer(akteur: Akteur, eigentuemerId: string, meldung404: string): Promise<void> {
+  if (await darfFuerEigentuemer(akteur, eigentuemerId)) return;
+  const s = await ladeSicht(akteur);
+  if (s.bereich && !s.sichtbareEigentuemer.has(eigentuemerId)) throw new NichtGefundenFehler(meldung404);
+  throw new VerbotenFehler("Das dürfen nur Administratoren und Personen, deren Zugang mit diesem Eigentümer verknüpft ist, und nur in der Web-Oberfläche.");
+}
+
 /** Dasselbe für den Knopf der Oberfläche, aus den Rechten am Ort des Dokuments. */
 export function darfDokumentLoeschen(rechte: OrtRechte, geschuetzt: boolean): boolean {
   return rechte.verwalten || (geschuetzt && rechte.unterangabeLoeschen);

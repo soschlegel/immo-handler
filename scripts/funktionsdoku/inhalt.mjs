@@ -117,7 +117,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Auf Wunsch liest die App ein Gmail-Postfach mit – nur lesend und nur die Nachrichten von hinterlegten Adressen wie Hausverwaltung, Mietern und Ansprechpartnern. Die E-Mails erscheinen beim passenden Haus oder Mietverhältnis, Anhänge werden als Dokumente abgelegt – Signaturbilder und Logos nicht, und ein schon vorhandenes Dokument nicht ein zweites Mal. Altbestand räumt ein Administrator unter „Postfach › Bereinigen“ auf: mit Vorschau, Auswahl und Bestätigung, nichts geschieht automatisch. Adressen, die Miteigentümer mit eigenem Zugang eintragen, gelten für das Postfach des Administrators erst nach seiner Bestätigung – so landet keine fremde Post im falschen Objekt.",
     );
     s.liste([
-      "Schreiben an Mieter, Aufträge an Handwerker (mit Fotos des Schadens) und Antworten lassen sich per E-Mail senden – über das verbundene Gmail-Postfach oder einen eigenen Mailserver (SMTP).",
+      "Schreiben an Mieter, Aufträge an Handwerker (mit Fotos des Schadens) und Antworten lassen sich per E-Mail senden – über Versandwege, die je Eigentümer hinterlegt sind: das eigene Gmail-Postfach oder ein Mailserver (SMTP). Am Haus lässt sich ein Standard festlegen.",
       "Jede E-Mail beginnt als Entwurf, zeigt in einer Vorschau Absender, Empfänger, Text und Anhänge und geht erst mit einem Klick hinaus, nie von selbst. Am Schreiben steht danach, wann, von wem und an wen es gesendet wurde.",
     ]);
     s.bild("postfach", 430);

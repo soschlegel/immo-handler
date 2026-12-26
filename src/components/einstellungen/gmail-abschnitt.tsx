@@ -1,4 +1,4 @@
-import { Mail, Plug } from "lucide-react";
+import { Mail, MailCheck, Plug } from "lucide-react";
 import { setzeImportzeitraumAktion, trenneGmailAktion } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -57,7 +57,7 @@ const GMAIL_MELDUNGEN: Record<string, { ton: "hinweis" | "fehler"; text: string 
     text: "Google hat den Code nicht angenommen (abgelaufen oder schon benutzt). Bitte erneut „Gmail verbinden“ wählen. Bleibt es dabei, AUTH_GOOGLE_SECRET und die Weiterleitungs-URI „{callback}“ in der Google Cloud Console prüfen.",
   },
   // Paket „mailversand“: „Senden erlauben“
-  "senden-erlaubt": { ton: "hinweis", text: "Google erlaubt der App jetzt das Senden aus diesem Postfach. Bitte unten „Gmail“ als Versandweg wählen." },
+  "senden-erlaubt": { ton: "hinweis", text: "Google erlaubt der App jetzt das Senden aus diesem Postfach. Als Versandweg legen Sie es auf der Seite eines Eigentümers an; nutzen können es nur Sie." },
   "senden-fehlt": {
     ton: "fehler",
     text: "Das Senden wurde nicht erlaubt; der Lesezugriff bleibt wie bisher. Bitte erneut „Senden erlauben“ wählen und bei Google das Häkchen bei „E-Mails senden“ setzen.",
@@ -118,6 +118,16 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
         </div>
         <div className="flex flex-wrap items-start gap-1">
           {v.neuVerbindenNoetig && v.eigene && <VerbindenKnopf text="Neu verbinden" primaer />}
+          {v.eigene && !v.neuVerbindenNoetig && !v.sendenErlaubt && (
+            // Paket „mailversand“: eigener Schritt mit erneuter Zustimmung bei Google; der Abruf läuft unverändert weiter
+            <form method="post" action="/api/gmail/verbinden">
+              <input type="hidden" name="senden" value="ja" />
+              <button type="submit" className={buttonKlassen("sekundaer", "klein")}>
+                <MailCheck aria-hidden />
+                Senden erlauben
+              </button>
+            </form>
+          )}
           <GmailAbrufKnopf id={v.id} deaktiviert={v.neuVerbindenNoetig} />
           <FormularDialog
             knopf="Importzeitraum"
@@ -178,12 +188,6 @@ function Verbindung({ v }: { v: GmailVerbindungAnsicht }) {
       </dl>
     </li>
   );
-}
-
-/** Fester Text zum Ergebnis des Verbindens; unbekannte Kennungen zeigen nichts. */
-export function GmailMeldung({ meldung, callback }: { meldung: string | null; callback: string }) {
-  const m = meldung && Object.hasOwn(GMAIL_MELDUNGEN, meldung) ? GMAIL_MELDUNGEN[meldung] : null;
-  return m && <Meldung ton={m.ton}>{m.text.replaceAll("{callback}", callback)}</Meldung>;
 }
 
 /**

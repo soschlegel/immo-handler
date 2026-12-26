@@ -66,16 +66,20 @@ describe("Datenschutzerklärung", () => {
   it("Mailversand: nur mit eingestelltem Weg, je Weg der passende Empfänger; Gmail widerspricht sich nicht", () => {
     expect(ds({})).not.toContain("Gesendete E-Mails");
     expect(ds({ gmail: "verbunden" })).not.toContain("gmail.send");
-    const smtp = ds({ versand: "SMTP", gmail: "verbunden" });
+    const SMTP = { gmail: false, smtp: true };
+    const GMAIL = { gmail: true, smtp: false };
+    const smtp = ds({ versand: SMTP, gmail: "verbunden" });
     expect(smtp).toContain("sieht sich eine Person vorher an und sendet sie selbst");
     expect(smtp).toContain("Über das Postfach sendet die App keine E-Mails");
-    expect(empfaenger({ versand: "SMTP" })).toContain("eingetragenen Mailserver (SMTP)");
-    expect(empfaenger({ versand: "SMTP" })).not.toContain("Google (Gmail) beim Senden");
-    const gmail = ds({ versand: "GMAIL", gmail: "verbunden" });
+    expect(empfaenger({ versand: SMTP })).toContain("eingetragenen Mailserver (SMTP)");
+    expect(empfaenger({ versand: SMTP })).not.toContain("Google (Gmail) beim Senden");
+    const gmail = ds({ versand: GMAIL, gmail: "verbunden" });
     expect(gmail).toContain("gmail.send");
     expect(gmail).not.toContain("sendet die App keine E-Mails");
     expect(gmail).toContain("Limited Use");
-    expect(empfaenger({ versand: "GMAIL" })).toContain("Google (Gmail) beim Senden");
+    expect(empfaenger({ versand: GMAIL })).toContain("Google (Gmail) beim Senden");
+    // je Eigentümer ein anderer Weg: beide Empfänger
+    expect(empfaenger({ versand: { gmail: true, smtp: true } })).toMatch(/Google \(Gmail\) beim Senden[\s\S]*eingetragenen Mailserver/);
     expect(ds({ versand: "frueher" })).toContain("Derzeit sendet die App keine E-Mails.");
     expect(empfaenger({ versand: "frueher" })).not.toContain("beim Senden");
   });

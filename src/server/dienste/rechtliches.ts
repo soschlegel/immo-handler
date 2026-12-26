@@ -6,7 +6,7 @@
 //  - die Betreiberangaben = Vermieter-Angaben „für alle Wohnobjekte“, nur Name, Anschrift, vertreten durch, E-Mail
 //    und Telefon (nie Bankverbindung, nie abweichende Angaben je Wohnobjekt, keine Ids);
 //  - ob Gmail verbunden ist bzw. früher abgerufene E-Mails gespeichert sind (nur ja/nein, keine Adresse);
-//  - welcher Weg für den E-Mail-Versand eingestellt ist (Gmail/SMTP/keiner), nie Server, Adresse oder Zugangsdaten;
+//  - welche Arten von Versandwegen eingerichtet sind (Gmail, SMTP), nie Server, Adresse oder Zugangsdaten;
 //  - die Art des wirksamen KI-Endpunkts (fremd/lokal), nie Name, Modell, Adresse oder Key.
 // Nur lesend; schreibt nichts, auch nicht ins AuditLog.
 
@@ -23,14 +23,14 @@ export interface OeffentlicheAngaben {
 }
 
 export async function oeffentlicheAngaben(): Promise<OeffentlicheAngaben> {
-  const [betreiber, verbindung, email, mailversand, gesendet, wirksam] = await Promise.all([
+  const [betreiber, verbindung, email, wege, gesendet, wirksam] = await Promise.all([
     db.vermieterangaben.findFirst({
       where: { wohnobjektId: null },
       select: { name: true, anschrift: true, vertretenDurch: true, email: true, telefon: true },
     }),
     db.gmailVerbindung.findFirst({ select: { id: true } }),
     db.email.findFirst({ select: { id: true } }),
-    db.mailversand.findUnique({ where: { id: "app" }, select: { weg: true } }),
+    db.versandweg.findMany({ where: { aktiv: true }, distinct: ["art"], select: { art: true } }),
     db.ausgehendeMail.findFirst({ select: { id: true } }),
     wirksamerEndpunkt(),
   ]);
@@ -46,7 +46,7 @@ export async function oeffentlicheAngaben(): Promise<OeffentlicheAngaben> {
         }
       : null,
     gmail: verbindung ? "verbunden" : email ? "getrennt" : null,
-    versand: mailversand?.weg ?? (gesendet ? "frueher" : null),
+    versand: wege.length > 0 ? { gmail: wege.some((w) => w.art === "GMAIL"), smtp: wege.some((w) => w.art === "SMTP") } : gesendet ? "frueher" : null,
     ki,
   };
 }

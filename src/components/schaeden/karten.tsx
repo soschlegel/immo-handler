@@ -16,7 +16,9 @@ import { centZuEingabe, euroText } from "@/lib/geld";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { KOSTENTRAEGER_TEXT, VERSICHERUNG_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { istMietermeldung, terminText, type SchadenKosten } from "@/lib/schaeden/regeln";
+import type { MailBereit } from "@/server/dienste/mail-listen";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
+import { OhneWegKnopf } from "@/components/mail/mail-am-dokument";
 import { AuftragDialog } from "./auftrag-dialog";
 import { AuftragMailDialog } from "./auftrag-mail-dialog";
 import { KOSTENTRAEGER_FELDER, TERMIN_FELDER, versicherungFelder, vorgangFelder, vorgangWerte, type HandwerkerWahl } from "./felder";
@@ -27,7 +29,7 @@ type Auswahl = {
 } | null;
 const versteckt = (s: SchadenAnsicht) => ({ id: s.id, baseVersion: String(s.version) });
 
-export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s: SchadenAnsicht; auswahl: Auswahl; mensch: boolean; rechnungAn: string; /** Paket „mailversand“ */ mailBereit: boolean }) {
+export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s: SchadenAnsicht; auswahl: Auswahl; mensch: boolean; rechnungAn: string; /** Paket „mailversand“ */ mailBereit: MailBereit }) {
   const k = s.kontakt;
   const telefon = k?.telefon || k?.mobil;
   return (
@@ -63,7 +65,8 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s
             ) : (
               <p className="text-xs text-gedaempft">Mit einem Handwerker lässt sich hier ein Auftrag schreiben, mit einem Termin auch die Ankündigung an den Mieter.</p>
             )}
-            {k && mailBereit && (
+            {k && mailBereit.schreibbar && mailBereit.grund && <OhneWegKnopf bereit={mailBereit} text="Auftrag per E-Mail" />}
+            {k && mailBereit.schreibbar && !mailBereit.grund && (
               <AuftragMailDialog
                 schadenId={s.id}
                 fotoIds={s.fotos.map((f) => f.id)}

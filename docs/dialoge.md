@@ -84,7 +84,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Handwerker und Termin, Versicherungsfall, Terminankündigung, Einbehalt und Einnahme zum Schaden | `schaeden/karten.tsx` | Schaden | 11, 6, 3 (`mindestens`), Kaution 6, Buchung 12 | `schadenvorgang-neu`, `schadenversicherung-neu`, `schadentermin-neu`, `kautionsbewegung-neu`, `schadenersatz-neu`, `schadenerstattung-neu` | neu |
 | Auftrag an den Handwerker (mit Auswahl der Fotos) | `schaeden/auftrag-dialog.tsx` | Schaden | 9 | `schadenauftrag-neu` | neu |
 | Auftrag an den Handwerker per E-Mail (Paket „mailversand“; öffnet einen Entwurf) | `schaeden/auftrag-mail-dialog.tsx` | Schaden | 4 + Fotos (`mindestens`) | `schadenauftrag-mail` | neu |
-| E-Mail-Versand einrichten (Paket „mailversand“) | `einstellungen/mail-einstellung.tsx` | Einstellungen › E-Mail-Versand | 9 | `mailversand` | neu |
+| Versandweg anlegen, bearbeiten (Paket „mailversand“; Gmail: 4 Felder) | `eigentuemer/versandwege-karte.tsx` | Eigentümer | 10–11 (`mindestens`) | `versandweg-neu`, `versandweg:<id>` | neu |
 | Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Stand und Notiz zum Interessenten (Paket „interessenten“) | `app/interessenten/[id]/page.tsx`, Felder `interessenten/felder.ts` | Interessent | 4 (`mindestens`) | `interessentenstand-neu` | neu |
 | Link für Interessenten erzeugen (je Zeitpunkt; danach Popup mit Link und PIN zum Kopieren) | `interessenten/link-dialog.tsx`, `interessenten/links-karte.tsx` | Interessent, Offene Links (Verweis) | 7–10 | `interessentenlink-besichtigung-neu`, `interessentenlink-anmietung-neu`, `interessentenlink-entscheidung-neu` | neu |
@@ -144,6 +144,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Umsatz zurücknehmen | `kontoabgleich/zuruecknehmen-dialog.tsx` mit `app/kontoabgleich/import/[id]/page.tsx` | 0 |
 | Dämpfung der Indexmiete gilt ab (Paket „mieterhoehung“) | `app/einstellungen/page.tsx` | 1 |
 | Regel für Absender, E-Mail zuordnen | `app/postfach/regeln/page.tsx`, `app/postfach/[id]/page.tsx` | 1–3 |
+| Standard-Versandweg am Objekt (Paket „mailversand“) | `eigentuemer/objekt-versandweg-karte.tsx` | 1 |
 | Dokument anhängen, Anhang entfernen, Entwurf verwerfen, gesendete E-Mail löschen (Paket „mailversand“) | `app/postfach/gesendet/[id]/page.tsx` | 0–1 |
 | Duplikate löschen | `emails/bereinigung-auswahl.tsx` | 0 |
 | Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |

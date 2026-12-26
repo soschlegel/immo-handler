@@ -13,7 +13,7 @@ import { darfSchreiben, darfVerwalten, type Akteur } from "@/server/access/regel
 import { istEingeschraenkt, kontaktBedingung, ladeSicht, undBereich, type OrtRecht } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
-import { holeMailBereit } from "./mail-einstellung";
+import { ladeWegwahl, objektDerMail } from "@/server/mail/weg";
 import { MAIL_UNBEKANNT, sichtbareMails, verlangeMail } from "@/server/mail/recht";
 
 export const PRO_SEITE = 25;
@@ -95,7 +95,9 @@ export async function holeMail(akteur: Akteur, id: string) {
     );
   /** für Knöpfe; die Dienste prüfen selbst */
   const rechte = { schreiben: darfSchreiben(akteur) && (await darf("aendern")), loeschen: istEingeschraenkt(akteur) ? darfSchreiben(akteur) && (await darf("zusatz")) : darfVerwalten(akteur) };
-  return { ...m, rechte, zustand: mailZustand(m), bezug: bezugVon(m), person: personName(m.gesendetVon ?? m.erstelltVon), bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
+  // Nur am Entwurf und nur für die lesende Person: wählbare Wege und der gewählte, wenn sie ihn nutzen kann.
+  const wahl = m.status === "ENTWURF" && rechte.schreiben && m.art !== "TEST" ? await ladeWegwahl(akteur, await objektDerMail(m)) : null;
+  return { ...m, wahl, gewaehlt: wahl?.wege.find((w) => w.id === m.versandwegId) ?? null, rechte, zustand: mailZustand(m), bezug: bezugVon(m), person: personName(m.gesendetVon ?? m.erstelltVon), bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
 }
 export type MailAnsicht = Awaited<ReturnType<typeof holeMail>>;
 
@@ -117,11 +119,11 @@ export async function versandVermerke(akteur: Akteur, dokumentIds: readonly stri
   const ids = [...new Set(dokumentIds)];
   const mails = await db.ausgehendeMail.findMany({
     where: await sichtbareMails(akteur, { status: { not: "ENTWURF" }, anhaenge: { some: { dokumentId: { in: ids } } } }),
-    select: { id: true, status: true, an: true, abgelehnt: true, weg: true, versuchAm: true, gesendetAm: true, gesendetVon: PERSON, anhaenge: { where: { dokumentId: { in: ids } }, select: { dokumentId: true } } },
+    select: { id: true, status: true, an: true, abgelehnt: true, weg: true, wegBezeichnung: true, absender: true, versuchAm: true, gesendetAm: true, gesendetVon: PERSON, anhaenge: { where: { dokumentId: { in: ids } }, select: { dokumentId: true } } },
     orderBy: [{ versuchAm: "desc" }, { id: "asc" }],
   });
   for (const m of mails) {
-    const v: MailVermerk = { mailId: m.id, zustand: mailZustand(m), am: formatiereZeitpunkt((m.gesendetAm ?? m.versuchAm)!), tag: ORTSTAG.format((m.gesendetAm ?? m.versuchAm)!), an: m.an.filter((a) => !m.abgelehnt.includes(a)), weg: m.weg, von: personName(m.gesendetVon) };
+    const v: MailVermerk = { mailId: m.id, zustand: mailZustand(m), am: formatiereZeitpunkt((m.gesendetAm ?? m.versuchAm)!), tag: ORTSTAG.format((m.gesendetAm ?? m.versuchAm)!), an: m.an.filter((a) => !m.abgelehnt.includes(a)), weg: m.weg, bezeichnung: m.wegBezeichnung, absender: m.absender, von: personName(m.gesendetVon) };
     for (const a of m.anhaenge) ergebnis.set(a.dokumentId!, [...(ergebnis.get(a.dokumentId!) ?? []), v]);
   }
   return ergebnis;
@@ -142,10 +144,26 @@ export async function mailbareSchreiben(akteur: Akteur, dokumentIds: readonly st
   return new Set(docs.filter((d) => vorgaenge.has(d.id) || d.uebergabeprotokolle.length > 0).map((d) => d.id));
 }
 
-/** Vermerke und Sende-Knöpfe für die Dokumente einer Seite. */
+/**
+ * Kann die Person zu diesem Bezug senden? Für Knöpfe: `schreibbar` = Bearbeiter in der Web-Oberfläche; ohne nutzbaren Versandweg nennt
+ * `grund`, was fehlt, und `einrichten` die Seite dafür (nur, wer ihn selbst anlegen darf).
+ */
+export async function holeMailBereit(akteur: Akteur, bezug: { mietverhaeltnisId?: string | null; schadenId?: string | null; emailId?: string | null }) {
+  verlangeWeb(akteur);
+  verlangeLesen(akteur);
+  if (!darfSchreiben(akteur)) return { schreibbar: false, grund: null, einrichten: null };
+  const { grund, einrichten } = await ladeWegwahl(akteur, await objektDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
+  return { schreibbar: true, grund, einrichten };
+}
+export type MailBereit = Awaited<ReturnType<typeof holeMailBereit>>;
+
+/** Vermerke und Sende-Knöpfe für die Dokumente einer Seite; ihre Schreiben gehören alle zu einem Mietverhältnis. */
 export async function holeMailStand(akteur: Akteur, dokumentIds: readonly (string | null | undefined)[]) {
   const ids = [...new Set(dokumentIds.filter((x): x is string => Boolean(x)))];
-  const [vermerke, bereit] = await Promise.all([versandVermerke(akteur, ids), holeMailBereit(akteur)]);
-  return { vermerke, darfSenden: bereit.darfSenden, mailbar: bereit.darfSenden ? await mailbareSchreiben(akteur, ids) : new Set<string>() };
+  const [vermerke, mailbar] = await Promise.all([versandVermerke(akteur, ids), darfSchreiben(akteur) ? mailbareSchreiben(akteur, ids) : new Set<string>()]);
+  const erstes = [...mailbar][0];
+  const d = erstes ? await db.dokument.findUnique({ where: { id: erstes }, select: { mietverhaeltnisId: true, abrechnung: { select: { mietverhaeltnisId: true } } } }) : null;
+  const bereit: MailBereit = d ? await holeMailBereit(akteur, { mietverhaeltnisId: d.mietverhaeltnisId ?? d.abrechnung?.mietverhaeltnisId }) : { schreibbar: false, grund: null, einrichten: null };
+  return { vermerke, mailbar, bereit };
 }
 export type MailStand = Awaited<ReturnType<typeof holeMailStand>>;

@@ -25,7 +25,6 @@ import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
-import * as mailEinstellung from "./mail-einstellung";
 import * as mailEntwuerfe from "./mail-entwuerfe";
 import * as mailListen from "./mail-listen";
 import * as mailVersand from "./mail-versand";
@@ -129,6 +128,7 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as versandwege from "./versandwege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
 import * as zaehler from "./zaehler";
@@ -443,9 +443,13 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
       // Paket „mailversand“
       ["beginneGmailVerbindung", (a) => gmailVerbindung.beginneGmailVerbindung(a, "http://localhost", true)],
-      ["holeMailEinstellung", (a) => mailEinstellung.holeMailEinstellung(a)],
-      ["setzeMailEinstellung", (a) => mailEinstellung.setzeMailEinstellung(a, 1, { weg: "" })],
-      ["holeMailBereit", (a) => mailEinstellung.holeMailBereit(a)],
+      ["holeVersandwege", (a) => versandwege.holeVersandwege(a, "x")],
+      ["legeVersandwegAn", (a) => versandwege.legeVersandwegAn(a, "x", { art: "SMTP" })],
+      ["aendereVersandweg", (a) => versandwege.aendereVersandweg(a, "x", 1, {})],
+      ["loescheVersandweg", (a) => versandwege.loescheVersandweg(a, "x")],
+      ["holeObjektVersandweg", (a) => versandwege.holeObjektVersandweg(a, "x")],
+      ["setzeObjektVersandweg", (a) => versandwege.setzeObjektVersandweg(a, "x", 0, null)],
+      ["holeMailBereit", (a) => mailListen.holeMailBereit(a, {})],
       ["entwirfSchreibenMail", (a) => mailEntwuerfe.entwirfSchreibenMail(a, exFoto.id)],
       ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, schaden.id, { beschreibung: "x" })],
       ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, "x")],
@@ -461,7 +465,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["mailbareSchreiben", (a) => mailListen.mailbareSchreiben(a, [exFoto.id])],
       ["holeMailStand", (a) => mailListen.holeMailStand(a, [exFoto.id])],
       ["sendeMail", (a) => mailVersand.sendeMail(a, mail.id, 1)],
-      ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a)],
+      ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a, "x")],
       ["klaereMail", (a) => mailVersand.klaereMail(a, mail.id, 1, true)],
       ["trenneGmailVerbindung", (a) => gmailVerbindung.trenneGmailVerbindung(a, "unbekannt")],
       ["setzeImportzeitraum", (a) => gmailVerbindung.setzeImportzeitraum(a, "unbekannt", 1, "12")],
