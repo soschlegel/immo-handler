@@ -17,6 +17,9 @@ import { holeInteressent } from "@/server/dienste/interessenten";
 import { uebernahmeVorgaben } from "@/server/dienste/interessenten-uebernahme";
 import { uebernimmAlsMieterAktion } from "../../aktionen";
 
+/** Paket „hausstrom“ */
+const HINWEIS_STROM = "Eine Summe: Betriebskosten mit dem Strom der Wohnung, dazu Heizung und Warmwasser.";
+
 export const metadata: Metadata = { title: "Als Mieter übernehmen" };
 
 const ZUSATZ: FeldDefinition[] = [
@@ -52,7 +55,7 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
       ]}
       zurueck={`/interessenten/${id}`}
       aktion={uebernimmAlsMieterAktion}
-      felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}
+      felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")).map((f) => (f.name === "nebenkostenVorauszahlung" && v.stromImVertrag ? { ...f, hinweis: HINWEIS_STROM } : f)), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}
       werte={{
         beginn: datumZuEingabe(v.beginn),
         kaltmiete: centZuEingabe(a.kaltmieteCent),

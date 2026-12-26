@@ -15,6 +15,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { TAG_MS } from "@/lib/datum";
 import { LINK_TAGE_MAX, type InteressentPhase } from "@/lib/interessenten/arten";
 import { leseEinstellungen, schwelleVorschlag, type LinkEinstellungen } from "@/lib/interessenten/link";
+import { leseBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { PHASE_VORAUSSETZUNG, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -48,6 +49,7 @@ export async function linkVorgaben(akteur: Akteur, wohnungId: string) {
   if (!w) throw new NichtGefundenFehler(EINHEIT_FEHLT);
   const { angebot: a, neuvermietungId, quelle } = await ladeAngebot(db, wohnungId);
   const nebenkostenCent = vorauszahlungCent(a);
+  const offen = quelle === "offen" ? await db.neuvermietung.findUnique({ where: { id: neuvermietungId! }, select: { vertragsbedingungen: true } }) : null;
   return {
     vermieterFehlt: !vermieterVollstaendig(await vermieterDerEinheit(db, wohnungId)),
     zimmer: w.zimmer !== null,
@@ -63,8 +65,9 @@ export async function linkVorgaben(akteur: Akteur, wohnungId: string) {
     flaecheZeigen: a.linkFlaeche,
     /** Für öffentliche Stellen zählen Unterkunft und Heizung getrennt */
     aufteilungPruefen: a.aufteilungPruefen,
-    /** fehlt im Vertragsentwurf (Paket „bedingungen“) */
+    /** fehlt im Vertragsentwurf (Paket „bedingungen“), außer die Vertragsbedingungen regeln den Strom (Paket „hausstrom“) */
     haushaltsstromCent: a.haushaltsstromCent,
+    stromGeregelt: leseBedingungen(offen?.vertragsbedingungen)?.strom.aktiv ?? false,
     /** offene Neuvermietung, in der sich das Angebot ändern lässt */
     neuvermietungId: quelle === "offen" ? neuvermietungId : null,
   };

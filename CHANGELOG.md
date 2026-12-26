@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.102 – 27.12.2026
+
+### Neu
+
+- **Strom der Wohnung aus einer Anlage des Hauses** (z. B. Blockheizkraftwerk): Schalter in den Vertragsbedingungen und im Mietvertrag, Standard aus, mit Risikohinweis. An ist der Strom in der Vorauszahlung auf Betriebskosten enthalten, nicht in den Heizkosten, und ein kurzer Absatz im Vertrag sagt das. Nicht für Solaranlagen.
+- **Mietangebot:** Mit dem Schalter steht der Strom in den kalten Nebenkosten mit Anmerkung; die Bruttokaltmiete rechnet ohne ihn.
+- **Nebenkostenabrechnung:** Hinweis, wenn ein Posten nach Strom der Wohnung aussieht und der Vertrag in der App ihn nicht regelt.
+
+### Geändert
+
+- **Mietvertrag, Vorlage 1.5:** Ohne den Schalter ist der Text wortgleich zu 1.4; erzeugte Verträge ändern sich nicht. Mietangebot, Vorlage 1.1: ohne den Schalter wortgleich zu 1.0.
+- Wissen: „Strom aus einer Anlage des Hauses“ ergänzt um den Schalter, die kürzeren Fristen für Stromrechnungen und das verbleibende Risiko.
 ## 0.2.101 – 26.12.2026
 
 ### Geändert

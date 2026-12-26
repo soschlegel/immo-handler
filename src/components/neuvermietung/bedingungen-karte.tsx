@@ -28,6 +28,7 @@ export function BedingungenKarte({ id, stand, bearbeiten }: { id: string; stand:
               { titel: "Schönheitsreparaturen", wert: a.schoenheitsreparaturen === "MIETER" ? "Mieter, nach Bedarf" : "Vermieter (Gesetz)" },
               { titel: "Kleinreparaturen", wert: a.kleinreparaturen.aktiv ? `Mieter, bis ${a.kleinreparaturen.einzel} € je Fall` : "Vermieter" },
               { titel: "Umlageschlüssel", wert: umlageKurz(a.betriebskosten), breit: true },
+              ...(a.strom.aktiv ? [{ titel: "Strom der Wohnung", wert: "aus einer Anlage des Hauses, in der Vorauszahlung auf Betriebskosten enthalten", breit: true }] : []),
               ...(a.betriebskosten.sonstige.trim() ? [{ titel: "Sonstige Betriebskosten", wert: a.betriebskosten.sonstige, breit: true }] : []),
             ]}
           />

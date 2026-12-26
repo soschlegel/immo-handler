@@ -190,7 +190,10 @@ describe.skipIf(!hatTestDatenbank)("Vertragsbedingungen (Datenbank)", () => {
     const hinweise = async () => (await holeNebenkostenStand(ed, abr.id)).hinweise.map((h) => h.text).filter((t) => t.includes("Mietvertrag"));
     expect(await hinweise()).toEqual([]);
     await erzeugeMietvertrag(ed, e.id, e.version + 1);
-    expect(await hinweise()).toEqual([expect.stringMatching(/^Gebäudeversicherung: verteilt nach „Miteigentumsanteil“, im zuletzt erzeugten Mietvertrag .* steht „Wohnfläche“/)]);
+    expect(await hinweise()).toEqual([
+      expect.stringMatching(/^Gebäudeversicherung: verteilt nach „Miteigentumsanteil“, im zuletzt erzeugten Mietvertrag .* steht „Wohnfläche“/),
+      expect.stringMatching(/^Strom Wohnungszähler: sieht nach Strom der Wohnung aus, im zuletzt erzeugten Mietvertrag .* ist er nicht geregelt/),
+    ]);
 
     expect((await holeUmlagevorgabe(ed, objekt.id)).vorschlag).toEqual({ umlage: { schluessel: "WEG", jeKostenart: [{ nr: 1, schluessel: "DIREKT" }] }, unklar: [], quelle: "Nebenkostenabrechnung 2024" });
 

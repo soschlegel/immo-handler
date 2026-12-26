@@ -15,8 +15,10 @@ import { leseDatum } from "@/lib/datum";
 import { werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { abweichungen } from "@/lib/mietvertrag/bedingungen";
 import { pruefeAngaben } from "@/lib/mietvertrag/pruefung";
+import { schalteStrom } from "@/lib/mietvertrag/strom";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { AbschnittBetriebskosten } from "./abschnitt-betriebskosten";
+import { AbschnittStrom } from "./abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
@@ -48,7 +50,7 @@ export function MietvertragFormular({
   schonUnterschrieben?: boolean;
   /** Paket „bedingungen“: Angaben, wie sie nach den Vertragsbedingungen der Neuvermietung stünden */
   bedingungen?: { neuvermietungId: string; angaben: Angaben } | null;
-  /** Haushaltsstrom im Angebot, für den der Vertrag keine Regelung enthält */
+  /** Haushaltsstrom im Angebot; ohne den Schalter im Abschnitt „Strom der Wohnung“ enthält der Vertrag dafür keine Regelung */
   haushaltsstrom?: { cent: number; abgezogen: boolean } | null;
 }) {
   const router = useRouter();
@@ -67,15 +69,17 @@ export function MietvertragFormular({
   const hinweise = useMemo(() => pruefeAngaben(gelesen, { heute: leseDatum(heute)!, vollstaendig: true }), [gelesen, heute]);
   const offen = hinweise.filter((h) => h.stufe === "fehler");
 
+  // Der Schalter für den Strom rechnet dessen Betrag in die Vorauszahlung hinein bzw. heraus.
+  const stromCent = haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null;
   const setze = useCallback((pfad: string, wert: unknown) => {
-    setA((alt) => mitWert(alt, pfad, wert));
+    setA((alt) => (pfad === "strom.aktiv" ? schalteStrom(alt, wert === true, stromCent) : mitWert(alt, pfad, wert)));
     setServerFehler((f) => {
       if (!(pfad in f)) return f;
       const { [pfad]: _, ...rest } = f;
       void _;
       return rest;
     });
-  }, []);
+  }, [stromCent]);
 
   const meldungen = useCallback(
     (pfad: string): FeldMeldungen => {
@@ -166,12 +170,13 @@ export function MietvertragFormular({
             {anders.length === 0 ? "Der Vertrag stimmt mit ihnen überein." : `Anders als dort: ${anders.map((x) => x.text).join(", ")}.`}
           </p>
         )}
-        {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} />}
+        {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} geregelt={a.strom.aktiv} />}
         <AbschnittParteien />
         <AbschnittMietsache />
         <AbschnittMietzeit />
         <AbschnittMiete />
         <AbschnittBetriebskosten />
+        <AbschnittStrom />
         <AbschnittZahlungKaution />
         <AbschnittZustand />
         <AbschnittAnlagen />
@@ -232,7 +237,7 @@ export function MietvertragFormular({
               Vertrag ersetzt ihn nicht von selbst und gilt erst, wenn er erneut unterschrieben ist.
             </Meldung>
           )}
-          {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} />}
+          {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} geregelt={a.strom.aktiv} />}
           <p className="font-medium">Muster der App, keine Rechtsberatung: Bitte das PDF vor der Verwendung prüfen.</p>
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variante="sekundaer" onClick={() => setRueckfrage(false)}>Abbrechen</Button>

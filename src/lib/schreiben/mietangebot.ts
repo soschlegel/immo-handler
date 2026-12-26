@@ -12,7 +12,8 @@ import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { bruttokaltmieteCent, gesamtmieteCent, type AngebotWerte } from "@/lib/neuvermietung/angebot";
 
-export const MIETANGEBOT_VORLAGE = { version: "1.0", stand: "26.12.2026" };
+// 1.1 (Paket „hausstrom“): Regelt der Vertrag den Strom der Wohnung, steht er in den kalten Nebenkosten mit Anmerkung; sonst wortgleich zu 1.0.
+export const MIETANGEBOT_VORLAGE = { version: "1.1", stand: "26.12.2026" };
 export const MIETANGEBOT_TITEL = "Mietangebot";
 export const MIETANGEBOT_UNTERZEILE = "zur Vorlage bei einer Stelle, die die Miete übernehmen soll (zum Beispiel Jobcenter oder Sozialamt)";
 /** Vorschlag im Dialog */
@@ -28,6 +29,8 @@ export interface MietangebotDaten {
   /** wesentlicher Energieträger der Heizung laut Energieausweis */
   energietraeger: string | null;
   angebot: AngebotWerte & { kaltmieteCent: number; aufteilungPruefen: boolean };
+  /** Die Vertragsbedingungen zählen den Strom der Wohnung zur Vorauszahlung auf Betriebskosten (Paket „hausstrom“) */
+  stromInNebenkosten?: boolean;
   interessenten: string[];
   erwachsene: number | null;
   kinder: number | null;
@@ -48,6 +51,8 @@ export function personenText(erwachsene: number | null, kinder: number | null): 
 export function mietangebot(d: MietangebotDaten) {
   const a = d.angebot;
   const gesamt = gesamtmieteCent(a);
+  const mitStrom = d.stromInNebenkosten === true && a.kalteNebenkostenCent !== null;
+  const strom = a.haushaltsstromCent || null;
   return {
     parteien: zeilen([
       ["Vermieter", d.vermieter.map((v) => `${v.name}, ${v.anschrift.replace(/\s*\n\s*/g, ", ")}`).join("\n")],
@@ -65,10 +70,14 @@ export function mietangebot(d: MietangebotDaten) {
     miete: zeilen([
       ["Kaltmiete im Monat", euroText(a.kaltmieteCent)],
       // Ungeprüfte Aufteilung: Es bleibt offen, ob Heizkosten darin stecken; das Angebot behauptet dann nichts.
-      [a.aufteilungPruefen ? "Nebenkosten im Monat (Vorauszahlung)" : "Kalte Nebenkosten im Monat (Vorauszahlung)", euro(a.kalteNebenkostenCent)],
-      ["Bruttokaltmiete im Monat (Kaltmiete und kalte Nebenkosten)", euro(bruttokaltmieteCent(a))],
+      [a.aufteilungPruefen ? "Nebenkosten im Monat (Vorauszahlung)" : "Kalte Nebenkosten im Monat (Vorauszahlung)", euro(mitStrom ? a.kalteNebenkostenCent! + (strom ?? 0) : a.kalteNebenkostenCent)],
+      ["Darin enthalten: Strom der Wohnung", mitStrom && (strom ? `rund ${euroText(strom)} im Monat` : "Betrag nicht angegeben")],
+      // Ohne Strombetrag ist die Bruttokaltmiete ohne Strom nicht bekannt.
+      mitStrom
+        ? ["Bruttokaltmiete im Monat (Kaltmiete und kalte Nebenkosten, ohne Strom)", strom !== null && euro(bruttokaltmieteCent(a))]
+        : ["Bruttokaltmiete im Monat (Kaltmiete und kalte Nebenkosten)", euro(bruttokaltmieteCent(a))],
       ["Heizung und Warmwasser im Monat (Vorauszahlung)", euro(a.heizkostenCent)],
-      ["Haushaltsstrom im Monat (Vorauszahlung; nicht Teil der Kosten der Unterkunft und Heizung)", euro(a.haushaltsstromCent)],
+      ["Haushaltsstrom im Monat (Vorauszahlung; nicht Teil der Kosten der Unterkunft und Heizung)", !mitStrom && euro(a.haushaltsstromCent)],
       ["Gesamtbetrag im Monat", euro(gesamt)],
       ["Kaution", euro(a.kautionCent)],
     ]),

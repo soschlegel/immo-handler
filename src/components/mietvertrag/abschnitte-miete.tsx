@@ -169,7 +169,7 @@ function KontoWahl() {
 export function AbschnittZahlungKaution() {
   const { a, bedingungen } = useFormular();
   return (
-    <Abschnitt id="zahlung" titel="6. Zahlung und Kaution" beschreibung="Die Miete ist bis zum dritten Werktag eines Monats im Voraus fällig.">
+    <Abschnitt id="zahlung" titel="7. Zahlung und Kaution" beschreibung="Die Miete ist bis zum dritten Werktag eines Monats im Voraus fällig.">
       <KontoWahl />
       <Feld pfad="zahlung.inhaber" beschriftung="Kontoinhaber" pflicht={!a.zahlung.lastschrift} />
       <Feld pfad="zahlung.iban" beschriftung="IBAN" pflicht={!a.zahlung.lastschrift} />

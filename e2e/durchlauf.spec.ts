@@ -4745,6 +4745,8 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await dialogAbschicken(page, "Neuvermietung beginnen", { "Kaltmiete im Monat": "700", "Kalte Nebenkosten im Monat": "120", "Heizkosten im Monat": "80", Kaution: "2100" }, "Beginnen");
   await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
   const neuvermietung = page.url();
+  await page.getByTestId("angebot-karte").getByRole("button", { name: "Ändern" }).click();
+  await expect(await dialogAbschicken(page, "Angebot ändern", { "Haushaltsstrom über die Nebenkosten": "30" }, "Speichern")).toBeHidden();
   await expect(page.getByTestId("angebot-karte")).toContainText(/820,00\s€/); // Bruttokaltmiete
   // Vertragsbedingungen: gelten für den Vertragsentwurf und später für den Mietvertrag
   await expect(page.getByTestId("fehlt-karte")).toContainText("Zustand bei Übergabe");
@@ -4754,6 +4756,13 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await page.getByRole("button", { name: "Kostenart hinzufügen" }).click();
   await page.getByLabel("Kostenart 1", { exact: true }).selectOption("8");
   await page.getByLabel("Umlageschlüssel für Nr. 8 Straßenreinigung und Müll").selectOption("EINHEITEN");
+  // Strom aus einer Anlage des Hauses: Standard aus mit rotem Hinweis, an in der Vorauszahlung auf Betriebskosten
+  await expect(page.getByTestId("strom-risiko")).toContainText("auf den Kosten sitzen bleiben");
+  await expect(page.getByTestId("haushaltsstrom-hinweis")).toBeVisible();
+  await page.getByRole("checkbox", { name: /^Strom der Wohnung aus einer Anlage des Hauses/ }).check();
+  await expect(page.getByTestId("haushaltsstrom-hinweis")).toHaveCount(0);
+  await expect(page.getByTestId("haushaltsstrom-geregelt")).toContainText(/30,00\s€/);
+  await page.getByLabel("Bezeichnung der Anlage (freiwillig)").fill("Blockheizkraftwerk im Keller");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText(/^Gespeichert um /)).toBeVisible();
   await page.goto(neuvermietung);
@@ -4780,8 +4789,8 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await phase.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Link erzeugen/ });
   await expect(feld(dialog, "Kaltmiete zeigen")).toHaveValue("700,00");
-  await expect(feld(dialog, "Nebenkosten zeigen")).toHaveValue("200,00");
-  await expect(feld(dialog, "Betrag im Monat (netto)")).toHaveValue(/^2\.?700,00$/);
+  await expect(feld(dialog, "Nebenkosten zeigen")).toHaveValue("230,00");
+  await expect(feld(dialog, "Betrag im Monat (netto)")).toHaveValue(/^2\.?790,00$/);
   await feld(dialog, "Betrag im Monat (netto)").fill("2500");
   await dialog.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const link = await page.getByRole("dialog", { name: "Link zum Weitergeben" }).getByLabel("Einladungslink", { exact: true }).inputValue();
@@ -4892,12 +4901,14 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" }).getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Vertragsentwurf/ }).getAttribute("href");
   const entwurfPdf = (await lesePdf(await (await page.request.get(entwurfHref!)).body())).text.replace(/\s+/g, " ");
-  for (const t of ["zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert"]) expect(entwurfPdf).toContain(t);
+  for (const t of ["zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert", "aus einer Anlage des Hauses (Blockheizkraftwerk im Keller)", "eine monatliche Vorauszahlung von 150,00 €", "Monatlich insgesamt 930,00 €"]) expect(entwurfPdf).toContain(t);
   await page.getByRole("link", { name: "Als Mieter übernehmen" }).click();
   const maske = formular(page, "Als Mieter übernehmen");
   const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
   await feld(maske, "Beginn").fill(heute);
   await expect(feld(maske, "Kaltmiete (€ im Monat)")).toHaveValue("700,00");
+  await expect(feld(maske, "Nebenkosten-Vorauszahlung (€ im Monat)")).toHaveValue("230,00");
+  await expect(maske.getByText("Eine Summe: Betriebskosten mit dem Strom der Wohnung")).toBeVisible();
   await expect(maske.getByLabel(/Wohnungsgeberbestätigung ausstellen/)).toBeChecked();
   await expect(maske.getByTestId("nachweise-uebernehmen")).toContainText(`löschen ab ${heute.slice(8)}.${heute.slice(5, 7)}.${Number(heute.slice(0, 4)) + 1}`);
   await maske.getByRole("button", { name: "Mietverhältnis anlegen", exact: true }).click();
@@ -4936,6 +4947,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.getByLabel("Geburtsdatum").first()).toHaveValue("1990-05-06");
   await expect(page.getByLabel("Bisherige Anschrift").first()).toHaveValue(`Altweg ${lauf}`);
   await expect(page.getByTestId("abweichungen")).toContainText("stimmt mit ihnen überein");
+  await expect(page.getByLabel("Vorauszahlung monatlich")).toHaveValue("150,00");
   await page.getByRole("radio", { name: "unrenoviert", exact: true }).check();
   await expect(page.getByTestId("abweichungen")).toContainText("Anders als dort: Zustand bei Übergabe");
 });

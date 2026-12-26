@@ -300,6 +300,20 @@ const NEUE_KOSTEN: Absatz = {
     "Grundsatz der Wirtschaftlichkeit (§ 560 Abs. 5 BGB). Sonstige Betriebskosten, die in diesem Vertrag nicht genannt sind, fallen nicht darunter.",
 };
 
+/**
+ * Vorlage 1.5, wahlweise (Paket „hausstrom“): Strom der Wohnung in der Vorauszahlung enthalten. Bewusst kurz, ohne Betrag und ohne Aussage zur
+ * Wirksamkeit (Entscheidung des Eigentümers); Rechtsstand und Risiko: ../strom.ts.
+ */
+function hausstrom(k: Kontext): Absatz {
+  const anlage = k.a.strom.anlage.trim();
+  return {
+    text:
+      `Der Strom für ${k.einheit} kommt aus einer Anlage des Hauses${anlage ? ` (${anlage})` : ""} und wird über den Zähler ${k.haus ? "des Hauses" : "der Wohnung"} erfasst. ` +
+      "Der Vermieter rechnet ihn mit der jährlichen Betriebskostenabrechnung ab, nach dem gemessenen Verbrauch und zu den Kosten, die ihm dafür berechnet werden. " +
+      "Die Vorauszahlung auf die Betriebskosten enthält ihn. Das Recht des Mieters, einen anderen Stromlieferanten zu wählen, bleibt unberührt.",
+  };
+}
+
 export function betriebskosten(k: Kontext): Baustein {
   const b = k.a.betriebskosten;
   const direkt = b.heizung === "MIETER_DIREKT";
@@ -350,6 +364,7 @@ export function betriebskosten(k: Kontext): Baustein {
   }
   if (b.art === "VORAUSZAHLUNG" || b.heizung === "GETRENNT") absaetze.push(...umlage(k));
   if (b.neueKosten && b.art === "VORAUSZAHLUNG") absaetze.push(NEUE_KOSTEN);
+  if (k.a.strom.aktiv && b.art === "VORAUSZAHLUNG") absaetze.push(hausstrom(k));
   return { id: "betriebskosten", titel: "Betriebskosten", absaetze };
 }
 

@@ -6,6 +6,7 @@
 import { formatiereDatum, plusJahre } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import type { Gelesen } from "./angaben";
+import { stromHindernis } from "./strom";
 
 export interface Hinweis {
   /** Pfad des Felds, z. B. „kaution.betrag“ oder „miete.staffeln.1.ab“. */
@@ -153,6 +154,10 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
   if (a.betriebskosten.schluessel === "MITEIGENTUM" && a.mietsache.art !== "EIGENTUMSWOHNUNG" && a.mietsache.art !== "HAUS") {
     warnung("betriebskosten.schluessel", "Die Umlage nach Miteigentumsanteilen ist für vermietete Eigentumswohnungen gedacht (§ 556a Abs. 3 BGB).");
   }
+
+  // Strom aus einer Anlage des Hauses (Vorlage 1.5)
+  const strom = stromHindernis(a);
+  if (strom) fehlerAn(strom.feld, strom.text);
 
   // Haus (Vorlage 1.1)
   if (a.mietsache.art === "HAUS" && a.haus.wartung === "MIETER") {

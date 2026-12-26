@@ -50,6 +50,10 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         genau bezeichnen). Rundung: Die Teile ergeben zusammen immer genau den Gesamtbetrag.
       </p>
       <p>
+        <strong>Strom der Wohnung.</strong> Sieht ein Posten nach Strom der Wohnung aus und regelt der geltende von der App erzeugte Mietvertrag ihn nicht,
+        steht oben ein Hinweis. Verträge von außerhalb kennt die App nicht; dann schweigt sie.
+      </p>
+      <p>
         <strong>Mieterwechsel.</strong> Ziehen Mieter im Jahr ein oder aus, teilt die App die Kosten der Einheit auf alle
         Zeiträume: verbrauchsabhängige Kosten (Wasser, Heizung, Warmwasser) nach den Zählerständen zu Beginn und Ende der
         Mietzeit (z. B. aus dem Übergabeprotokoll; ein Stand bis 14 Tage daneben zählt mit Vermerk), feste Kosten nach Tagen.

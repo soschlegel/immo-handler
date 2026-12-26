@@ -124,6 +124,22 @@ describe("Mietangebot", () => {
     expect(m.saetze.join(" ")).toContain("unverbindlich");
     expect(m.saetze.join(" ")).toContain("bis zum 18.01.2027");
   });
+  it("Strom in den Nebenkosten: Anmerkung darunter, Bruttokaltmiete ohne ihn; ohne Betrag wird keine behauptet", () => {
+    const zeilen = (haushaltsstromCent: number | null, kalteNebenkostenCent: number | null = 12_000) =>
+      mietangebot({ ...voll, stromInNebenkosten: true, angebot: { ...A, kalteNebenkostenCent, haushaltsstromCent } }).miete.map(([t, w]) => `${t}: ${normal(w)}`);
+    expect(zeilen(3_000)).toEqual([
+      "Kaltmiete im Monat: 600,00 €",
+      "Kalte Nebenkosten im Monat (Vorauszahlung): 150,00 €",
+      "Darin enthalten: Strom der Wohnung: rund 30,00 € im Monat",
+      "Bruttokaltmiete im Monat (Kaltmiete und kalte Nebenkosten, ohne Strom): 720,00 €",
+      "Heizung und Warmwasser im Monat (Vorauszahlung): 80,00 €",
+      "Gesamtbetrag im Monat: 830,00 €",
+      "Kaution: 1.800,00 €",
+    ]);
+    expect(zeilen(null).slice(1, 4)).toEqual(["Kalte Nebenkosten im Monat (Vorauszahlung): 120,00 €", "Darin enthalten: Strom der Wohnung: Betrag nicht angegeben", "Heizung und Warmwasser im Monat (Vorauszahlung): 80,00 €"]);
+    // Kalte Nebenkosten noch offen: Der Strom steht weiter für sich.
+    expect(zeilen(3_000, null).join()).toContain("Haushaltsstrom im Monat");
+  });
   it("Fehlendes entfällt; ungeprüfte Aufteilung behauptet keine Bruttokaltmiete", () => {
     const m = mietangebot({ ...voll, wohnflaecheQm: null, zimmer: null, baujahr: null, energietraeger: null, erwachsene: null, kinder: null, gueltigBis: null, angebot: { ...A, heizkostenCent: null, kautionCent: null, freiAb: null, aufteilungPruefen: true } });
     expect(m.mietsache.map(([t]) => t)).toEqual(["Mietsache", "Frühester Einzug"]);

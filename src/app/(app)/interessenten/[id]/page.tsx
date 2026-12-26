@@ -216,6 +216,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 angebotHref={vorgaben.neuvermietungId ? angebotHref(vorgaben.neuvermietungId) : null}
                 bedingungenHref={vorgaben.neuvermietungId ? `/neuvermietungen/${vorgaben.neuvermietungId}/bedingungen` : null}
                 haushaltsstromCent={vorgaben.haushaltsstromCent || null}
+                stromGeregelt={vorgaben.stromGeregelt}
               />
             </div>
           )}

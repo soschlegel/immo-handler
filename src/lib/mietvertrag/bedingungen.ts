@@ -11,11 +11,14 @@
 //    ein Ersatzwert ist keine Wahl.
 // 3. Heizung: Ob Heizkosten getrennt vorausgezahlt werden, sagt das Angebot. Nur „Mieter zahlt direkt“ kommt aus den Bedingungen.
 //    Grenzen der Kleinreparaturen werden nur mit eingeschalteter Klausel gespeichert, sonst gilt weiter der Vorschlag zur jeweiligen Miete.
+//    Strom aus einer Anlage des Hauses: gespeichert werden Schalter und Bezeichnung. Der Betrag des Angebots (`stromCent`) kommt beim Einschalten in
+//    die Vorauszahlung auf Betriebskosten (`schalteStrom`).
 // 4. Der tatsächliche Mietbeginn eines Mietverhältnisses geht vor (`beginnFest`).
 // 5. Aus dem letzten Vertrag der Einheit (`ausLetztemVertrag`) kommt nur, was an der Einheit hängt. Zustand und Schönheitsreparaturen, Mietzeit,
 //    Mietpreisbremse, Mieterhöhung, Konto, Anlagen und Sondervereinbarungen gehören zum alten Vertrag und beginnen neu.
 
 import { leereAngaben, leseAngaben, type Angaben } from "./angaben";
+import { schalteStrom } from "./strom";
 
 /** Pfade der Bedingungen mit Bezeichnung für die Hinweise */
 export const BEDINGUNGEN = [
@@ -47,6 +50,8 @@ export const BEDINGUNGEN = [
   { pfad: "betriebskosten.schluessel", text: "Umlageschlüssel" },
   { pfad: "betriebskosten.jeKostenart", text: "Umlageschlüssel je Kostenart" },
   { pfad: "betriebskosten.neueKosten", text: "neu entstehende Betriebskosten" },
+  { pfad: "strom.aktiv", text: "Strom aus einer Anlage des Hauses" },
+  { pfad: "strom.anlage", text: "Bezeichnung der Stromanlage" },
   { pfad: "zahlung.iban", text: "IBAN" },
   { pfad: "zahlung.inhaber", text: "Kontoinhaber" },
   { pfad: "zahlung.bank", text: "Bank" },
@@ -85,12 +90,13 @@ export function nurBedingungen(a: Angaben, vorbelegt: Angaben): Angaben {
   if (gleich(a.mietzeit.beginn, vorbelegt.mietzeit.beginn)) aus.mietzeit.beginn = "";
   if (KONTO.every((p) => gleich(lies(a, p), lies(vorbelegt, p))) || !iban(a.zahlung.iban)) for (const p of KONTO) setze(aus, p, "");
   if (!a.kleinreparaturen.aktiv) aus.kleinreparaturen = { aktiv: false, einzel: "", jahr: "" };
+  if (!a.strom.aktiv) aus.strom.anlage = "";
   if (a.betriebskosten.heizung !== "MIETER_DIREKT") aus.betriebskosten.heizung = "IN_BETRIEBSKOSTEN";
   return aus;
 }
 
 /** Legt gespeicherte Bedingungen über die Vorbelegung; null = unverändert. */
-export function mitBedingungen(vorbelegt: Angaben, bedingungen: Angaben | null, o: { beginnFest?: boolean } = {}): Angaben {
+export function mitBedingungen(vorbelegt: Angaben, bedingungen: Angaben | null, o: { beginnFest?: boolean; stromCent?: number | null } = {}): Angaben {
   const aus = structuredClone(vorbelegt);
   if (!bedingungen) return aus;
   for (const { pfad } of BEDINGUNGEN) {
@@ -98,10 +104,11 @@ export function mitBedingungen(vorbelegt: Angaben, bedingungen: Angaben | null, 
     if (pfad === "mietzeit.beginn" && (o.beginnFest || !wert)) continue;
     if (KONTO.includes(pfad) && !iban(bedingungen.zahlung.iban)) continue;
     if (pfad === "betriebskosten.heizung" && wert !== "MIETER_DIREKT") continue;
+    if (pfad === "strom.aktiv") continue;
     if (!bedingungen.kleinreparaturen.aktiv && (pfad === "kleinreparaturen.einzel" || pfad === "kleinreparaturen.jahr")) continue;
     setze(aus, pfad, wert);
   }
-  return aus;
+  return schalteStrom(aus, bedingungen.strom.aktiv, o.stromCent);
 }
 
 /** Gespeichertes JSON; null = noch nicht festgelegt */
@@ -110,12 +117,12 @@ export function leseBedingungen(json: unknown): Angaben | null {
 }
 
 /** Womit neue Bedingungen beginnen, wenn die App den letzten Vertrag der Einheit erzeugt hat (Regel 5). */
-export function ausLetztemVertrag(vorbelegt: Angaben, alt: Angaben): Angaben {
+export function ausLetztemVertrag(vorbelegt: Angaben, alt: Angaben, stromCent: number | null = null): Angaben {
   const aus = structuredClone(vorbelegt);
-  for (const pfad of ["mietsache.raeume", "mietsache.raeumeText", "mietsache.schluessel", "betriebskosten.art", "betriebskosten.sonstige", "betriebskosten.schluessel", "betriebskosten.jeKostenart", "betriebskosten.neueKosten", "zahlung.lastschrift", "kaution.art", "zustand.protokoll", "kleinreparaturen.aktiv", "kleinreparaturen.einzel"]) setze(aus, pfad, lies(alt, pfad));
+  for (const pfad of ["mietsache.raeume", "mietsache.raeumeText", "mietsache.schluessel", "betriebskosten.art", "betriebskosten.sonstige", "betriebskosten.schluessel", "betriebskosten.jeKostenart", "betriebskosten.neueKosten", "strom.anlage", "zahlung.lastschrift", "kaution.art", "zustand.protokoll", "kleinreparaturen.aktiv", "kleinreparaturen.einzel"]) setze(aus, pfad, lies(alt, pfad));
   if (alt.betriebskosten.heizung === "MIETER_DIREKT") aus.betriebskosten.heizung = "MIETER_DIREKT";
   if (aus.mietsache.art === "HAUS" && alt.mietsache.art === "HAUS") aus.haus = { ...alt.haus, grundstueckFlaeche: aus.haus.grundstueckFlaeche };
-  return aus;
+  return schalteStrom(aus, alt.strom.aktiv, stromCent);
 }
 
 /** Pfade, an denen der Vertrag von den Bedingungen abweicht (`soll` = Vorbelegung mit Bedingungen). */
@@ -126,6 +133,7 @@ export function abweichungen(ist: Angaben, soll: Angaben): { pfad: string; text:
     if (pfad === "zahlung.iban") return iban(a as string) !== iban(b as string);
     // Grenzen der Kleinreparaturen zählen nur, wenn die Klausel gilt.
     if (pfad.startsWith("kleinreparaturen.") && pfad !== "kleinreparaturen.aktiv" && !ist.kleinreparaturen.aktiv) return false;
+    if (pfad === "strom.anlage" && !ist.strom.aktiv) return false;
     return !gleich(a, b);
   });
 }

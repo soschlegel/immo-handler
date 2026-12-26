@@ -87,12 +87,15 @@ export async function uebernahmeVorgaben(akteur: Akteur, id: string) {
   const jetzt = await ladeStand(db, id, x.stand);
   const { angebot, neuvermietungId } = await ladeAngebot(db, x.wohnungId);
   const offen = neuvermietungId ? await db.neuvermietung.findUnique({ where: { id: neuvermietungId, abgeschlossenAm: null }, select: { vertragsbedingungen: true } }) : null;
+  const bedingungen = leseBedingungen(offen?.vertragsbedingungen);
   return {
     ...x,
+    /** Paket „hausstrom“: Der Vertrag regelt den Strom der Wohnung; er steckt dann in der einen Vorauszahlung des Mietverhältnisses */
+    stromImVertrag: bedingungen?.strom.aktiv ?? false,
     /** Vorschlag für Miete, Vorauszahlung, Kaution und Beginn */
     angebot,
     /** Mietbeginn laut Vertragsbedingungen, sonst „frei ab“ (Paket „bedingungen“) */
-    beginn: leseDatum(leseBedingungen(offen?.vertragsbedingungen)?.mietzeit.beginn ?? "") ?? angebot.freiAb,
+    beginn: leseDatum(bedingungen?.mietzeit.beginn ?? "") ?? angebot.freiAb,
     mieter: personen.map((p) => ({ name: personName(p), email: p.email, telefon: p.telefon, anrede: p.anrede, nachname: p.name, geburtsdatum: p.geburtsdatum, bisherigeAnschrift: p.anschrift })),
     nachweise: jetzt.unterlagen.map((u) => ({ id: u.id, art: u.art, typ: u.mimeTyp === "application/pdf" ? "PDF" : "Foto", hochgeladenAm: u.erstelltAm })),
     mietangebot: jetzt.mietangebot && { erzeugtAm: jetzt.mietangebot.erstelltAm, gueltigBis: jetzt.mietangebot.gueltigBis },

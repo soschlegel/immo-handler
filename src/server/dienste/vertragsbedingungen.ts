@@ -70,9 +70,9 @@ export async function holeVertragsbedingungen(akteur: Akteur, id: string) {
   const letzter = gespeichert
     ? null
     : await db.mietvertragsentwurf.findFirst({ where: { status: "ERZEUGT", mietverhaeltnis: { wohnungId: n.wohnungId } }, select: { angaben: true, erzeugtAm: true }, orderBy: [{ erzeugtAm: "desc" }, { id: "asc" }] });
-  let angaben = mitBedingungen(vorbelegt, gespeichert);
+  let angaben = mitBedingungen(vorbelegt, gespeichert, { stromCent: n.haushaltsstromCent });
   if (letzter) {
-    angaben = ausLetztemVertrag(vorbelegt, leseAngaben(letzter.angaben));
+    angaben = ausLetztemVertrag(vorbelegt, leseAngaben(letzter.angaben), n.haushaltsstromCent);
     if (n.wohnung.wohnobjekt.umlageVorgabe !== null) angaben.betriebskosten = { ...angaben.betriebskosten, schluessel: vorbelegt.betriebskosten.schluessel, jeKostenart: vorbelegt.betriebskosten.jeKostenart };
   }
   const ermittlung = await holeNebenkostenErmittlung(akteur, id);
@@ -103,7 +103,7 @@ export async function vertragsbedingungenStand(akteur: Akteur, id: string): Prom
   verlangeWeb(akteur);
   const { n, angaben: vorbelegt } = await lade(akteur, id);
   const gespeichert = leseBedingungen(n.vertragsbedingungen);
-  const angaben = mitBedingungen(vorbelegt, gespeichert);
+  const angaben = mitBedingungen(vorbelegt, gespeichert, { stromCent: n.haushaltsstromCent });
   // Ohne Bedingungen lässt der Entwurf das Konto offen, auch wenn eines hinterlegt ist (`vertragsentwurfPdf`).
   if (!gespeichert) angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
   return { gespeichert: gespeichert !== null, offen: offeneBedingungen(angaben), angaben };

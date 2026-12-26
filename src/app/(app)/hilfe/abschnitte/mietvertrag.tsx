@@ -47,6 +47,12 @@ export const Mietvertrag: HilfeAbschnitt = {
         Vertrag schon nennt. Ob solche Klauseln wirksam sind, ist nicht abschließend geklärt; der Hinweis am Schalter nennt die Urteile.
       </p>
       <p>
+        <strong>Strom aus einer Anlage des Hauses</strong> (ab Vorlage 1.5): ein Schalter, Standard aus. Eingeschaltet ist der Strom der Wohnung in der
+        Vorauszahlung auf Betriebskosten enthalten, und ein kurzer Absatz sagt, dass Sie ihn nach dem Zähler der Wohnung mit abrechnen. Stand der Betrag im
+        Angebot, rechnet der Schalter ihn hinein oder heraus; sonst steckt er schon in der Vorauszahlung. Der Text ist nicht anwaltlich geprüft, das Risiko
+        tragen Sie. Nicht für Solaranlagen und nicht mit einer Pauschale.
+      </p>
+      <p>
         <strong>Aus einer Neuvermietung:</strong> Entstand das Mietverhältnis über „Als Mieter übernehmen“, ist der Entwurf aus deren Vertragsbedingungen
         vorbelegt. Alles bleibt änderbar; was abweicht, steht oben und am Feld.
       </p>

@@ -9,16 +9,19 @@ import { speichereVertragsbedingungenAktion } from "@/app/(app)/neuvermietungen/
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
 import { useWaechter } from "@/components/formular/ungespeichert";
 import { AbschnittBetriebskosten } from "@/components/mietvertrag/abschnitt-betriebskosten";
+import { AbschnittStrom } from "@/components/mietvertrag/abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "@/components/mietvertrag/abschnitte-miete";
 import { AbschnittMietsache } from "@/components/mietvertrag/abschnitte-parteien";
 import { AbschnittAnlagen, AbschnittZustand } from "@/components/mietvertrag/abschnitte-weiteres";
 import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "@/components/mietvertrag/formular-felder";
+import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
 import { VertragsVorschau } from "@/components/mietvertrag/vorschau";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
 import { leseDatum } from "@/lib/datum";
 import { werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { pruefeAngaben } from "@/lib/mietvertrag/pruefung";
+import { schalteStrom } from "@/lib/mietvertrag/strom";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 
 const ZEIT = new Intl.DateTimeFormat("de-DE", { timeStyle: "short" });
@@ -32,6 +35,7 @@ export function BedingungenFormular({
   heute,
   konten,
   sonstige,
+  haushaltsstromCent,
 }: {
   id: string;
   version: number;
@@ -44,6 +48,8 @@ export function BedingungenFormular({
   heute: string;
   konten: KontoVorschlag[];
   sonstige: FormularKontext["sonstige"];
+  /** Haushaltsstrom im Angebot */
+  haushaltsstromCent: number | null;
 }) {
   const waechter = useWaechter();
   const [a, setA] = useState(start);
@@ -60,9 +66,9 @@ export function BedingungenFormular({
   const hinweise = useMemo(() => pruefeAngaben(gelesen, { heute: leseDatum(heute)! }), [gelesen, heute]);
 
   const setze = useCallback((pfad: string, wert: unknown) => {
-    setA((alt) => mitWert(alt, pfad, wert));
+    setA((alt) => (pfad === "strom.aktiv" ? schalteStrom(alt, wert === true, haushaltsstromCent) : mitWert(alt, pfad, wert)));
     setServerFehler({});
-  }, []);
+  }, [haushaltsstromCent]);
   const meldungen = useCallback(
     (pfad: string): FeldMeldungen => {
       const hier = hinweise.filter((h) => h.feld === pfad);
@@ -102,9 +108,11 @@ export function BedingungenFormular({
             {meldung.text}
           </Meldung>
         )}
+        {haushaltsstromCent && <HaushaltsstromHinweis cent={haushaltsstromCent} geregelt={a.strom.aktiv} />}
         <AbschnittZustand />
         <AbschnittMietsache />
         <AbschnittBetriebskosten />
+        <AbschnittStrom />
         <AbschnittMietzeit />
         <AbschnittMiete />
         <AbschnittZahlungKaution />

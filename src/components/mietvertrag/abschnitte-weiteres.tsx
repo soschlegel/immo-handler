@@ -8,7 +8,7 @@ export function AbschnittZustand() {
   const { a } = useFormular();
   const renoviert = a.zustand.art === "RENOVIERT";
   return (
-    <Abschnitt id="zustand" titel="7. Zustand, Schönheits- und Kleinreparaturen">
+    <Abschnitt id="zustand" titel="8. Zustand, Schönheits- und Kleinreparaturen">
       <Wahl
         pfad="zustand.art"
         beschriftung="Zustand bei Übergabe"
@@ -64,7 +64,7 @@ export function AbschnittZustand() {
 export function AbschnittAnlagen() {
   const { a } = useFormular();
   return (
-    <Abschnitt id="anlagen" titel="8. Anlagen und Sondervereinbarungen">
+    <Abschnitt id="anlagen" titel="9. Anlagen und Sondervereinbarungen">
       <Haken pfad="anlagen.hausordnung" beschriftung="Hausordnung als Anlage" breit />
       <Haken pfad="anlagen.energieausweis" beschriftung="Energieausweis vor Vertragsschluss vorgelegt" breit />
       {a.anlagen.energieausweis && <Feld pfad="anlagen.energieausweisDatum" beschriftung="Datum des Energieausweises" typ="datum" />}
@@ -84,7 +84,7 @@ export function AbschnittAnlagen() {
 
 export function AbschnittAbschluss() {
   return (
-    <Abschnitt id="abschluss" titel="9. Ort und Datum" beschreibung="Leer lassen, um beides bei der Unterschrift von Hand einzutragen. Ohne Datum gilt für die Prüfung des Kündigungsverzichts der heutige Tag.">
+    <Abschnitt id="abschluss" titel="10. Ort und Datum" beschreibung="Leer lassen, um beides bei der Unterschrift von Hand einzutragen. Ohne Datum gilt für die Prüfung des Kündigungsverzichts der heutige Tag.">
       <Feld pfad="abschluss.ort" beschriftung="Ort" />
       <Feld pfad="abschluss.datum" beschriftung="Datum" typ="datum" />
     </Abschnitt>

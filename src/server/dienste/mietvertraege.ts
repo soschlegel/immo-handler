@@ -9,6 +9,7 @@ import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { leseBedingungen, mitBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
+import { stromHindernis } from "@/lib/mietvertrag/strom";
 import type { VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
@@ -72,7 +73,10 @@ export interface HaushaltsstromHinweis {
   /** false: Die Vorauszahlung wurde seit dem Angebot geändert; ob der Strom darin steckt, ist unbekannt und nichts wird abgezogen. */
   abgezogen: boolean;
 }
-/** Paket „bedingungen“: Haushaltsstrom steht nie still im Vertrag; vor dem Erzeugen muss der Hinweis gesehen sein. */
+/**
+ * Paket „bedingungen“: Haushaltsstrom steht nie still im Vertrag; vor dem Erzeugen muss der Hinweis gesehen sein. Regelt der Vertrag den Strom selbst
+ * (Schalter aus Paket „hausstrom“), entfällt die Bestätigung.
+ */
 export const MELDUNG_HAUSHALTSSTROM = "Im Angebot der Neuvermietung steht Haushaltsstrom, für den der Vertrag keine Regelung enthält. Bitte den Hinweis dazu lesen und erneut bestätigen.";
 
 /** Vorbelegung aus Bestand, Angebot und Vertragsbedingungen der Neuvermietung, aus der das Mietverhältnis entstand (falls es eine gab). */
@@ -94,7 +98,7 @@ async function vorbelegungFuer(client: Tx | typeof db, sicht: Parameters<typeof 
     mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
   );
   const bedingungen = leseBedingungen(nv?.vertragsbedingungen);
-  return { ...bestand, angaben: mitBedingungen(bestand.angaben, bedingungen, { beginnFest: true }), neuvermietungId: bedingungen && nv ? nv.id : null, haushaltsstrom };
+  return { ...bestand, angaben: mitBedingungen(bestand.angaben, bedingungen, { beginnFest: true, stromCent: haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null }), neuvermietungId: bedingungen && nv ? nv.id : null, haushaltsstrom };
 }
 
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */
@@ -168,7 +172,9 @@ export async function vertragsentwurfPdf(akteur: Akteur, wohnungId: string, miet
   await verlangeOrt(akteur, { wohnungId }, "aendern", "Diese Einheit gibt es nicht.");
   const w = await db.wohnung.findUniqueOrThrow({ where: { id: wohnungId }, select: WOHNUNG_AUSWAHL });
   const bedingungen = leseBedingungen(vertragsbedingungen);
-  const angaben = mitBedingungen((await bestandsAngaben(db, await ladeSicht(akteur), w, miete, mieter)).angaben, bedingungen);
+  const angaben = mitBedingungen((await bestandsAngaben(db, await ladeSicht(akteur), w, miete, mieter)).angaben, bedingungen, { stromCent: miete.haushaltsstromCent });
+  const hindernis = stromHindernis(angaben);
+  if (hindernis) throw new RegelFehler(hindernis.text);
   if (!bedingungen) angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
   const { werte } = werteAus(angaben);
   return mietvertragAlsPdf(setzeVertrag(werte, { entwurf: true }), { mietsache: mietsacheKurz(werte), entwurf: true });
@@ -297,11 +303,12 @@ export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion
   if (!optionen.trotzUnterschrift && (await hatUnterschriebenenVertrag(db, e.mietverhaeltnisId))) throw new RegelFehler(MELDUNG_SCHON_UNTERSCHRIEBEN);
 
   const mv = await db.mietverhaeltnis.findUniqueOrThrow({ where: { id: e.mietverhaeltnisId }, select: MV_AUSWAHL });
-  const strom = mv.wohnung.art === "STELLPLATZ" ? null : (await vorbelegungFuer(db, await ladeSicht(akteur), mv)).haushaltsstrom;
+  const angaben = leseAngaben(e.angaben);
+  const strom = angaben.strom.aktiv || mv.wohnung.art === "STELLPLATZ" ? null : (await vorbelegungFuer(db, await ladeSicht(akteur), mv)).haushaltsstrom;
   if (strom && optionen.haushaltsstromCent !== strom.cent) throw new RegelFehler(MELDUNG_HAUSHALTSSTROM);
 
   const stichtag = heute();
-  const gelesen = werteAus(leseAngaben(e.angaben));
+  const gelesen = werteAus(angaben);
   const fehler = fehlerJeFeld(pruefeAngaben(gelesen, { heute: stichtag, vollstaendig: true }));
   if (Object.keys(fehler).length > 0) {
     throw new EingabeFehler(fehler, "Der Vertrag lässt sich noch nicht erzeugen. Bitte die markierten Angaben ergänzen oder korrigieren.");

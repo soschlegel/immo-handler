@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { InteressentSchreibenArt } from "@/generated/prisma/client";
 import { datumZuEingabe, heute } from "@/lib/datum";
 import { personName, phaseErlaubt } from "@/lib/interessenten/regeln";
+import { leseBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { einheitText } from "@/lib/nutzung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
@@ -71,7 +72,7 @@ async function ladeGrundlage(akteur: Akteur, id: string) {
   if (!x.neuvermietung || x.neuvermietung.abgeschlossenAm) throw new RegelFehler(MELDUNG_NEUVERMIETUNG_ZU);
   const { angebot } = await ladeAngebot(db, x.wohnungId);
   if (angebot.kaltmieteCent === null) throw new RegelFehler(MELDUNG_KEINE_MIETE);
-  return { ...x, angebot: { ...angebot, kaltmieteCent: angebot.kaltmieteCent } };
+  return { ...x, angebot: { ...angebot, kaltmieteCent: angebot.kaltmieteCent }, stromGeregelt: leseBedingungen(x.neuvermietung.vertragsbedingungen)?.strom.aktiv ?? false };
 }
 
 async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: InteressentSchreibenArt, pdf: Buffer, dateiname: string, gueltigBis: Date | null): Promise<{ id: string }> {
@@ -112,6 +113,7 @@ export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: un
     baujahr: stellplatz ? null : (ausweise.find((e) => e?.baujahr)?.baujahr ?? w.wohnobjekt.baujahr),
     energietraeger: stellplatz ? null : (ausweise.find((e) => e?.energietraeger)?.energietraeger ?? null),
     angebot: g.angebot,
+    stromInNebenkosten: g.stromGeregelt,
     interessenten: g.personen.map(personName),
     erwachsene: g.erwachsene,
     kinder: g.kinder,
@@ -123,14 +125,14 @@ export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: un
 
 /**
  * Erzeugt den Mietvertrag als gekennzeichneten Entwurf ohne Unterschriftsfelder; ein Mietverhältnis entsteht nicht. Grundlage sind Angebot und
- * Vertragsbedingungen der Neuvermietung. Steht Haushaltsstrom im Angebot, fehlt er im Entwurf: Der Dialog weist darauf hin und schickt den gezeigten
- * Betrag mit (`haushaltsstromCent`).
+ * Vertragsbedingungen der Neuvermietung. Steht Haushaltsstrom im Angebot und regeln die Bedingungen ihn nicht (Schalter aus Paket „hausstrom“), fehlt er
+ * im Entwurf: Der Dialog weist darauf hin und schickt den gezeigten Betrag mit (`haushaltsstromCent`).
  */
 export async function erzeugeVertragsentwurf(akteur: Akteur, id: string, eingabe: unknown = {}): Promise<{ id: string }> {
   const g = await ladeGrundlage(akteur, id);
   const a = g.angebot;
   const { haushaltsstromCent } = pruefe(entwurfSchema, eingabe);
-  if (a.haushaltsstromCent && haushaltsstromCent !== a.haushaltsstromCent) throw new RegelFehler(MELDUNG_HAUSHALTSSTROM);
+  if (!g.stromGeregelt && a.haushaltsstromCent && haushaltsstromCent !== a.haushaltsstromCent) throw new RegelFehler(MELDUNG_HAUSHALTSSTROM);
   const pdf = await vertragsentwurfPdf(
     akteur,
     g.wohnungId,

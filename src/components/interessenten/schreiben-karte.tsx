@@ -47,6 +47,7 @@ export function SchreibenKarte({
   angebotHref,
   bedingungenHref,
   haushaltsstromCent,
+  stromGeregelt,
 }: {
   id: string;
   stand: InteressentStand;
@@ -58,8 +59,9 @@ export function SchreibenKarte({
   /** null, wenn sich das Angebot nicht mehr ändern lässt */
   angebotHref: string | null;
   bedingungenHref: string | null;
-  /** Haushaltsstrom im Angebot: fehlt im Vertragsentwurf */
+  /** Haushaltsstrom im Angebot: fehlt im Vertragsentwurf, wenn ihn die Vertragsbedingungen nicht regeln */
   haushaltsstromCent: number | null;
+  stromGeregelt: boolean;
 }) {
   const { amt, schreiben, unterlagen } = pruefung;
   const erlaubt = phaseErlaubt("ANMIETUNG", stand);
@@ -104,7 +106,7 @@ export function SchreibenKarte({
                   <p className="text-gedaempft">
                     Der Mietvertrag aus Angebot, {bedingungenHref ? <Verweis imText href={bedingungenHref}>Vertragsbedingungen</Verweis> : "Vertragsbedingungen"} und Angaben der Person, auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet und ohne Unterschriftsfelder. Was noch nicht feststeht, steht als offen darin. Ein Mietverhältnis entsteht nicht.
                   </p>
-                  {haushaltsstromCent && <HaushaltsstromHinweis cent={haushaltsstromCent} />}
+                  {haushaltsstromCent && <HaushaltsstromHinweis cent={haushaltsstromCent} geregelt={stromGeregelt} />}
                 </div>
               }
             />

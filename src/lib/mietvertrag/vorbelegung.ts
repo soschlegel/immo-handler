@@ -109,7 +109,7 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
   a.mietzeit = { ...a.mietzeit, beginn: datumZuEingabe(m.mietverhaeltnis.beginn), art: "UNBEFRISTET" };
   a.miete = { ...a.miete, grundmiete: centZuEingabe(m.mietverhaeltnis.kaltmieteCent) };
   const { nebenkostenVorauszahlungCent: summe, heizkostenCent: heiz, haushaltsstromCent: strom } = m.mietverhaeltnis;
-  // Haushaltsstrom gehört nicht zu den Betriebskosten (src/lib/wissen/artikel/strom-aus-anlage-im-haus.ts); bleibt nichts übrig, ist der Betrag offen.
+  // Haushaltsstrom gehört nicht zu den Betriebskosten; hinein kommt er nur mit dem Schalter (./strom.ts). Bleibt nichts übrig, ist der Betrag offen.
   const voraus = summe !== null && strom ? (summe > strom ? summe - strom : null) : summe;
   a.betriebskosten =
     heiz && voraus !== null && voraus > heiz

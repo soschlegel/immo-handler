@@ -164,6 +164,11 @@ export const angabenSchema = z.object({
       neueKosten: schalter,
     })
     .prefault({}),
+  /**
+   * Vorlage 1.5 (Paket „hausstrom“): Strom der Wohnung aus einer Anlage des Hauses, in der Vorauszahlung auf Betriebskosten enthalten. Ergänzt ohne
+   * neue Angaben-Version: fehlt in älteren Entwürfen = aus. Regeln und Rechtsstand: ./strom.ts
+   */
+  strom: z.object({ aktiv: schalter, anlage: text(150) }).prefault({}),
   zahlung: z
     .object({ iban: text(50), inhaber: text(200), bank: text(200), lastschrift: schalter })
     .prefault({}),

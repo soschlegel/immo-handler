@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
 import { BedingungenFormular } from "@/components/neuvermietung/bedingungen-formular";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Meldung } from "@/components/ui/meldung";
@@ -45,10 +44,9 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
           {b.umlageVorgabe ? "Die Umlageschlüssel sind am Wohnobjekt vorgegeben und hier für diesen Vertrag änderbar." : "Für dieses Wohnobjekt sind noch keine Umlageschlüssel vorgegeben."}{" "}
           <Verweis imText href={`/wohnobjekte/${o.id}/umlageschluessel`}>Umlageschlüssel am Wohnobjekt</Verweis>
         </p>
-        {b.haushaltsstromCent && <HaushaltsstromHinweis cent={b.haushaltsstromCent} />}
         {b.kontoVerborgen && !b.angaben.zahlung.iban && <Meldung ton="hinweis">Für diese Einheit ist ein Konto für die Miete hinterlegt, das Sie nicht sehen dürfen. Bitte einen Administrator, die Entwürfe zu erzeugen, wenn es darin stehen soll.</Meldung>}
       </div>
-      <BedingungenFormular id={b.id} version={b.version} angaben={b.angaben} gespeichert={b.gespeichert} bearbeiten={b.offen} heute={datumZuEingabe(heute())} konten={b.konten} sonstige={b.sonstige} />
+      <BedingungenFormular id={b.id} version={b.version} angaben={b.angaben} gespeichert={b.gespeichert} bearbeiten={b.offen} heute={datumZuEingabe(heute())} konten={b.konten} sonstige={b.sonstige} haushaltsstromCent={b.haushaltsstromCent} />
     </>
   );
 }

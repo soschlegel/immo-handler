@@ -45,8 +45,11 @@ export const Neuvermietung: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Haushaltsstrom im Vertrag.</strong> Steht Haushaltsstrom im Angebot, nennt der Vertrag ihn nicht: Seine Vorauszahlung auf Betriebskosten ist
-        um diesen Betrag kleiner, und vor dem Erzeugen erscheint ein Hinweis. Für die Stromlieferung brauchen Sie eine eigene, rechtlich geprüfte
-        Regelung (Wissen: „Strom aus einer Anlage des Hauses“).
+        um diesen Betrag kleiner, und vor dem Erzeugen erscheint ein Hinweis. Kommt der Strom aus einer Anlage des Hauses, etwa einem Blockheizkraftwerk,
+        schalten Sie in den Vertragsbedingungen <strong>Strom der Wohnung aus einer Anlage des Hauses wird über den Vermieter abgerechnet</strong> ein.
+        Dann ist er in der Vorauszahlung auf Betriebskosten enthalten, nicht in den Heizkosten, und ein kurzer Absatz im Vertrag sagt das. Lesen Sie vorher
+        den Risikohinweis am Schalter (Wissen: „Strom aus einer Anlage des Hauses“). Im Mietangebot steht er dann in den kalten Nebenkosten mit Anmerkung;
+        die Bruttokaltmiete rechnet ohne Strom.
       </p>
       <p>
         <strong>Abschließen.</strong> Mit <strong>Als Mieter übernehmen</strong> ist die Neuvermietung vermietet und der offene Link widerrufen; den
