@@ -264,6 +264,7 @@ describe.skipIf(!hatTestDatenbank)("Mailversand (Datenbank)", { timeout: 30_000 
       const gesehen = await version(id);
       await setze(n.admin.sitzung, id, { text: "inzwischen geändert" });
       expect(await fehlerVon(sendeMail(n.editor.sitzung, id, gesehen))).toMatchObject({ status: 409 });
+      expect(await fehlerVon(sendeMail(n.editor.sitzung, id, await version(id), "frueher@example.com"))).toMatchObject({ status: 422, message: expect.stringContaining("Absender hat sich") });
       expect(smtp.zustand.verbindungen).toBe(0);
     });
 

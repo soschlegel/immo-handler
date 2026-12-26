@@ -237,7 +237,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                     {m.an.length === 0 && <p className="text-sm font-medium text-warnung">Es fehlt noch ein Empfänger. Bitte unter „Bearbeiten“ eintragen.</p>}
                     {absender && m.an.length > 0 && <p className="text-sm text-gedaempft">Versand über {MAIL_WEG_TEXT[absender.weg]}. Nach dem Klick lässt sich die E-Mail nicht zurückholen.</p>}
                     <div className="flex flex-wrap items-start gap-2">
-                      {bereit?.darfSenden && m.an.length > 0 && <MailKnopf aktion={sendeMailAktion} versteckt={versteckt} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />}
+                      {bereit?.darfSenden && m.an.length > 0 && <MailKnopf aktion={sendeMailAktion} versteckt={{ ...versteckt, absender: absender?.adresse ?? "" }} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />}
                       <Link href={`/postfach/gesendet/${m.id}`} className={buttonKlassen("sekundaer", "klein")}>
                         <PencilLine aria-hidden />
                         Bearbeiten

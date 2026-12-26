@@ -63,10 +63,11 @@ async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], schadenId: str
 }
 
 /**
- * Sendet einen Entwurf, genau einmal. Wirft, solange nichts hinausgegangen ist und der Entwurf bleibt; danach steht der Ausgang an der E-Mail
+ * Sendet einen Entwurf, genau einmal. `gezeigterAbsender` ist die Adresse aus der Vorschau: Hat ein Administrator den Versandweg inzwischen
+ * geändert, geht die E-Mail nicht still unter einer anderen Adresse hinaus. Wirft, solange nichts hinausgegangen ist und der Entwurf bleibt; danach steht der Ausgang an der E-Mail
  * und in der Rückgabe.
  */
-export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown): Promise<{ id: string; ausgang: MailAusgang["art"] }> {
+export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown, gezeigterAbsender?: string): Promise<{ id: string; ausgang: MailAusgang["art"] }> {
   verlangeWeb(akteur);
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -86,6 +87,7 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
   const w = await ladeSendeweg();
   if (!w.ok) throw new RegelFehler(w.grund);
   const { absender } = w.weg;
+  if (gezeigterAbsender !== undefined && gezeigterAbsender !== absender.adresse) throw new RegelFehler(`Der Absender hat sich inzwischen geändert (jetzt ${absender.adresse}). Bitte die Vorschau neu laden und erneut senden.`);
   const messageId = neueMessageId(absender.adresse);
   const mime = await baueMime({ absender, antwortAn: absender.antwortAn, an: empfaenger.adressen, betreff: m.betreff, text: m.text, anhaenge, messageId, inReplyTo: m.inReplyTo, referenzen: m.referenzen, datum: new Date() });
   const senden = await bereiteWegVor(w.weg, empfaenger.adressen, mime, m);
