@@ -156,7 +156,7 @@ export async function FinanzenAmOrt({
       {/* Paket „breitbild“: die kurzen Listen nebeneinander, die Buchungen darunter über die volle Breite. */}
       <div className={istWohnung ? "spalten-liste" : "spalten-karte"}>
       <section aria-labelledby={`darlehen-${ort.id}`} className="min-w-0">
-        <div className="mb-3 flex items-center justify-between gap-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h3 id={`darlehen-${ort.id}`} className="text-sm font-semibold tracking-tight">
             Darlehen
           </h3>
@@ -169,7 +169,7 @@ export async function FinanzenAmOrt({
       </section>
       {istWohnung && (
         <section aria-labelledby={`grundsteuer-${ort.id}`} className="min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h3 id={`grundsteuer-${ort.id}`} className="text-sm font-semibold tracking-tight">
               Grundsteuer
             </h3>
@@ -193,7 +193,7 @@ export async function FinanzenAmOrt({
       )}
       {/* Paket „steuer“: Abschreibung (Stammdaten; den Jahresbetrag rechnet die App) */}
       {mitAfa && <section aria-labelledby={`abschreibung-${ort.id}`} className="min-w-0">
-        <div className="mb-3 flex items-center justify-between gap-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h3 id={`abschreibung-${ort.id}`} className="text-sm font-semibold tracking-tight">
             Abschreibung (Gebäude)
           </h3>
@@ -211,7 +211,7 @@ export async function FinanzenAmOrt({
         )}
       </section>}
       {mitAfa && <section aria-labelledby={`wirtschaftsgueter-${ort.id}`} className="min-w-0">
-        <div className="mb-3 flex items-center justify-between gap-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h3 id={`wirtschaftsgueter-${ort.id}`} className="text-sm font-semibold tracking-tight">
             Bewegliche Wirtschaftsgüter
           </h3>

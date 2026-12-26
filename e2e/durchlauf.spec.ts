@@ -1269,6 +1269,7 @@ test("Einrichten: Wohnfläche über den Link nachtragen, Punkt verschwindet; Pr�
   await page.goto("/wohnobjekte");
   await page.getByRole("link", { name: new RegExp(objektName) }).first().click();
   const bezeichnung = `WE ohne Fläche ${lauf}`;
+  await page.getByRole("link", { name: /^Einheiten \d/ }).click();
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: bezeichnung }, "Anlegen")).toBeHidden();
   const einheitPfad = await page.getByRole("link", { name: bezeichnung, exact: true }).getAttribute("href");
