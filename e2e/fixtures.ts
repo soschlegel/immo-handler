@@ -32,9 +32,7 @@ export async function warteAufHydrierung(page: Page): Promise<void> {
     return teile.every((t) => Object.keys(t).some((k) => k.startsWith("__reactProps$")));
   };
   // Leitet die Seite im Browser weiter, verschwindet der Kontext der Abfrage; dann zählt die neue Seite.
-  await page.waitForFunction(fertig, undefined, { timeout: 15_000, polling: 50 }).catch(() => {
-    if (process.env.DURCHLAUF_GRUPPE) console.log(`(nicht vollständig hydriert: ${page.url()})`);
-  });
+  await page.waitForFunction(fertig, undefined, { timeout: 15_000, polling: 50 }).catch(() => console.log(`(nicht vollständig hydriert: ${page.url()})`));
 }
 
 function zaehleAnfragen(page: Page): void {
