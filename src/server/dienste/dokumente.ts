@@ -377,8 +377,8 @@ export async function loescheDokument(akteur: Akteur, id: string) {
   return { ort: ortVon(dok) };
 }
 
-/** Datei eines Dokuments zur Auslieferung (Rechteprüfung wie Lesen; geschützte nur mit Schreibrecht am Ort in der Web-Oberfläche). */
-export async function ladeDokumentDatei(akteur: Akteur, id: string) {
+/** Prüfung vor jedem Abruf der Datei (wie Lesen; geschützte nur mit Schreibrecht am Ort in der Web-Oberfläche). Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function dokumentDateiAngaben(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
   await verlangeDokumentImBereich(akteur, id, "lesen");
   const dok = await db.dokument.findUnique({
@@ -391,6 +391,12 @@ export async function ladeDokumentDatei(akteur: Akteur, id: string) {
     await verlangeDokumentImBereich(akteur, id, "aendern");
   }
   if (!(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler("Die Datei zu diesem Dokument fehlt in der Ablage.");
+  return { sha256: dok.sha256, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname, geschuetzt: dok.geschuetzt };
+}
+
+/** Datei eines Dokuments zur Auslieferung; der Abruf eines geschützten Dokuments steht im AuditLog. */
+export async function ladeDokumentDatei(akteur: Akteur, id: string) {
+  const dok = await dokumentDateiAngaben(akteur, id);
   if (dok.geschuetzt) await auditEintrag(db, akteur, "ansehen", "Dokument", id, { geschuetzt: true });
   const inhalt = await leseAbgelegteDatei(dok.sha256);
   return { inhalt, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };

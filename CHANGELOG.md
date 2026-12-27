@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (dateiansicht)
+
+### Behoben
+
+- **Aus geöffneten Dateien führt immer ein Weg zurück:** In der installierten App und am Handy öffnen Vertragsentwurf, Mietangebot, Nachweise, Verträge, Protokolle, Fotos und andere Dateien jetzt in einer eigenen Ansicht mit „Zurück“, Dateiname und „Herunterladen“. Vorher füllte die Datei das Fenster, und die App ließ sich nur noch schließen. Gilt auch im Mieterbereich. Am Rechner öffnet sich wie bisher ein neuer Tab.
+
+### Neu
+
+- **Dateiansicht:** Bilder lassen sich durch Antippen vergrößern. PDFs erscheinen am Rechner in der Seite; am Handy steht ein großer Knopf „Herunterladen“, weil Handy-Browser PDFs nicht zuverlässig innerhalb einer Seite zeigen.
+
+### Technisch
+
+- Adressen `/datei/<Art>/<Ids>` und `/mein/datei/<Art>/<Ids>` mit fester Tabelle der Datei-Arten (`src/lib/datei-ansicht.ts`); Links auf Dateien nur noch über `DateiVerweis`.
+- Kopfzeilen: PDF-Antworten erlauben das Einbetten durch die App selbst (`frame-ancestors 'self'` statt `'none'`); fremde Seiten bleiben ausgesperrt. Die Seiten-Richtlinie nennt `frame-src 'self'` ausdrücklich, das galt schon über `default-src`.
+- Das Protokoll geschützter Dokumente, Nachweise und Schreiben zählt wie bisher einen Eintrag je Abruf der Datei; die Ansicht selbst erzeugt keinen.
+
 ## 0.2.103 – 27.12.2026
 
 ### Neu

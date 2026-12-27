@@ -38,6 +38,12 @@ export const AppInstallieren: HilfeAbschnitt = {
         </li>
       </ul>
       <p>
+        <strong>Dateien ansehen:</strong> In der installierten App und am Handy öffnen sich Dateien in einer eigenen Ansicht.{" "}
+        <strong>Zurück</strong> führt dorthin, wo Sie waren, <strong>Herunterladen</strong> speichert die Datei auf dem Gerät. Bilder
+        vergrößern Sie durch Antippen. Ein PDF zeigt das Handy meist nicht innerhalb der App; laden Sie es herunter, dann öffnet es die
+        PDF-Anzeige des Geräts. Am Rechner öffnet sich eine Datei wie gewohnt in einem neuen Tab.
+      </p>
+      <p>
         <strong>Teilen an die App (nur Android):</strong> Nach der Installation steht „Immobilien“ im Teilen-Menü
         anderer Apps. Ein geteiltes PDF oder Foto (auch Text- und WebP-Dateien, bis zu 10 Dateien, je höchstens 25 MB, zusammen höchstens 60 MB je Teilen)
         landet in Ihrem persönlichen <strong>Eingang</strong>. Auf dem iPhone und am Computer gibt es dieses

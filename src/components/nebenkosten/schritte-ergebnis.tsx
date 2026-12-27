@@ -7,6 +7,7 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -221,7 +222,7 @@ export function SchrittErgebnis({ s, schreiben, dokumente, mail }: Props) {
             <ul className="flex flex-col gap-3 text-sm">
               {dokumente.map((d) => (
                 <li key={d.id} className="flex flex-col items-start gap-1.5">
-                  <Verweis href={`/api/dokumente/${d.id}/datei`} target="_blank">{d.titel}</Verweis>
+                  <DateiVerweis href={`/api/dokumente/${d.id}/datei`}>{d.titel}</DateiVerweis>
                   <VersandVermerke dokumentId={d.id} stand={mail} />
                   <SchreibenSendenKnopf dokumentId={d.id} stand={mail} />
                 </li>

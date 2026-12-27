@@ -54,11 +54,17 @@ export async function entferneSchadenFoto(akteur: Akteur, fotoId: string) {
   return { schadenId: f.schadenId };
 }
 
-/** Foto zum Anzeigen; es muss zum Schaden gehören. */
-export async function ladeSchadenFoto(akteur: Akteur, schadenId: string, fotoId: string) {
+/** Prüfung vor jedem Abruf: Das Foto muss zum Schaden gehören. Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function schadenFotoAngaben(akteur: Akteur, schadenId: string, fotoId: string) {
   verlangeLesen(akteur);
   await verlangeSchaden(akteur, schadenId, "lesen");
   const f = await db.schadenFoto.findFirst({ where: { id: fotoId, schadenId }, select: { sha256: true, mimeTyp: true, dateiname: true } });
   if (!f || !(await dateiVorhanden(f.sha256))) throw new NichtGefundenFehler(FOTO_UNBEKANNT);
+  return f;
+}
+
+/** Datei eines Schadensfotos. */
+export async function ladeSchadenFoto(akteur: Akteur, schadenId: string, fotoId: string) {
+  const f = await schadenFotoAngaben(akteur, schadenId, fotoId);
   return { inhalt: await leseAbgelegteDatei(f.sha256), mimeTyp: f.mimeTyp, dateiname: f.dateiname };
 }

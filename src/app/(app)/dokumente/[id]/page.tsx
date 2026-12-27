@@ -1,6 +1,7 @@
 import { ortOptionen } from "@/components/emails/optionen";
 import { mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import type { OrtsOption } from "@/lib/orts-optionen";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
@@ -104,10 +105,10 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
         aktionen={
           <>
             {mitDatei && (inline || vorschau) && (
-              <a href={vorschau ?? datei} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+              <DateiVerweis art="schlicht" href={vorschau ?? datei} className={buttonKlassen("sekundaer", "klein")}>
                 <ExternalLink aria-hidden />
                 {vorschau ? "Vorschau ansehen" : "Ansehen"}
-              </a>
+              </DateiVerweis>
             )}
             {mitDatei && (
               <a href={`${datei}?download=1`} className={buttonKlassen("sekundaer", "klein")}>
@@ -146,10 +147,11 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
         <Meldung ton="hinweis" className="mb-6">
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span>Das PDF ist erzeugt und hier am Objekt abgelegt.</span>
-            <a href={inline ? datei : `${datei}?download=1`} target={inline ? "_blank" : undefined} rel="noopener" className={buttonKlassen("primaer", "klein")}>
+            {/* `erzeugt=1` setzt nur „PDF für die Bank“: immer ein PDF */}
+            <DateiVerweis art="schlicht" href={datei} className={buttonKlassen("primaer", "klein")}>
               <ExternalLink aria-hidden />
               PDF öffnen
-            </a>
+            </DateiVerweis>
           </span>
         </Meldung>
       )}
@@ -171,7 +173,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 {d.ocrSeitenGesamt && d.ocrSeitenGesamt > 1 ? ` Die Datei hat ${d.ocrSeitenGesamt} Seiten.` : ""}
               </p>
               {vorschau && (
-                <a href={vorschau} target="_blank" rel="noopener" className="block">
+                <DateiVerweis art="schlicht" href={vorschau} className="block">
                   {/* eslint-disable-next-line @next/next/no-img-element -- geschützte Datei-Route, kein next/image */}
                   <img
                     src={vorschau}
@@ -179,7 +181,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                     loading="lazy"
                     className="max-h-96 w-full rounded-md border border-rand bg-white object-contain"
                   />
-                </a>
+                </DateiVerweis>
               )}
             </KarteInhalt>
           </Karte>

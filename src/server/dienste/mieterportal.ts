@@ -210,13 +210,19 @@ export async function holeMeineVermieter(akteur: Akteur, mietverhaeltnisId: stri
   return v.vermieter.map((x) => ({ name: x.name, anschrift: x.anschrift, email: x.email, telefon: x.telefon }));
 }
 
-/** Datei eines für den Mieter sichtbaren Dokuments (Filter wie in der Liste, über alle eigenen Mietverhältnisse). */
-export async function ladeMeineDokumentDatei(akteur: Akteur, dokumentId: string) {
+/** Prüfung vor jedem Abruf: für den Mieter sichtbares Dokument (Filter wie in der Liste, über alle eigenen Mietverhältnisse). Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function meineDokumentDateiAngaben(akteur: Akteur, dokumentId: string) {
   const ids = await erlaubteMietverhaeltnisse(akteur);
   const dok = await db.dokument.findFirst({
     where: { id: dokumentId, ...sichtbaresDokument(ids) },
     select: { sha256: true, mimeTyp: true, dateiname: true },
   });
   if (!dok || !(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler(UNBEKANNT);
+  return dok;
+}
+
+/** Datei eines freigegebenen Dokuments. */
+export async function ladeMeineDokumentDatei(akteur: Akteur, dokumentId: string) {
+  const dok = await meineDokumentDateiAngaben(akteur, dokumentId);
   return { inhalt: await leseAbgelegteDatei(dok.sha256), mimeTyp: dok.mimeTyp, dateiname: dok.dateiname };
 }

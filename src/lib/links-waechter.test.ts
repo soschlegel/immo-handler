@@ -10,7 +10,7 @@ const DATEIEN = readdirSync("src", { recursive: true, encoding: "utf8" })
   .filter((p) => p.endsWith(".tsx") && !p.startsWith("generated/") && !p.includes(".test.") && p !== "components/ui/verweis.tsx");
 
 /** Öffnende Tags von `Link` und `a`; `=>` in Attributen beendet das Tag nicht. */
-const TAG = /<(?:Link|a)\s(?:=>|[^>])*>/g;
+const TAG = /<(?:Link|a|DateiVerweis)\s(?:=>|[^>])*>/g;
 /** Große Fläche mit Symbol statt eines Bildes (Grundriss als PDF) */
 const AUSNAHMEN = new Set(["components/expose/expose-teile.tsx"]);
 

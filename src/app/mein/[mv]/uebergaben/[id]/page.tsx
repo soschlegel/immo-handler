@@ -2,6 +2,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
 import { buttonKlassen } from "@/components/ui/button";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
@@ -26,9 +27,9 @@ export default async function MeineUebergabeSeite({ params }: PageProps<"/mein/[
         beschreibung={`${ansicht.objekt.name} · ${ansicht.wohnung.bezeichnung} · ${ansicht.datum}`}
         aktionen={
           ansicht.dokumentId && (
-            <a href={`/api/mein/dokumente/${ansicht.dokumentId}/datei`} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+            <DateiVerweis art="schlicht" href={`/api/mein/dokumente/${ansicht.dokumentId}/datei`} className={buttonKlassen("sekundaer", "klein")}>
               <FileText aria-hidden /> PDF öffnen
-            </a>
+            </DateiVerweis>
           )
         }
       />

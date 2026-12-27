@@ -8,6 +8,7 @@ import { VertragsVorschau } from "@/components/mietvertrag/vorschau";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
@@ -166,10 +167,10 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
             <KarteInhalt className="flex flex-wrap gap-2">
               {e.dokument ? (
                 <>
-                  <a href={`/api/dokumente/${e.dokument.id}/datei`} target="_blank" rel="noopener" className={buttonKlassen("primaer", "klein")}>
+                  <DateiVerweis art="schlicht" href={`/api/dokumente/${e.dokument.id}/datei`} className={buttonKlassen("primaer", "klein")}>
                     <FileText aria-hidden />
                     PDF öffnen (Fassung ohne Unterschrift)
-                  </a>
+                  </DateiVerweis>
                   <Link href={`/dokumente/${e.dokument.id}`} className={buttonKlassen("sekundaer", "klein")}>
                     Dokument ansehen
                   </Link>

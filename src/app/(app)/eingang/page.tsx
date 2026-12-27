@@ -1,5 +1,6 @@
 import { ortOptionen, titelOrte } from "@/components/emails/optionen";
 import type { OrtsOption } from "@/lib/orts-optionen";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { ExternalLink, FileText, FolderInput, Image as BildIcon } from "lucide-react";
 import type { Metadata } from "next";
@@ -128,7 +129,7 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                       <Icon className="size-4" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <Verweis href={inline ? datei : `${datei}?download=1`} target={inline ? "_blank" : undefined}>{e.dateiname}</Verweis>
+                      {inline ? <DateiVerweis href={datei}>{e.dateiname}</DateiVerweis> : <Verweis href={`${datei}?download=1`}>{e.dateiname}</Verweis>}
                       <p className="text-xs text-gedaempft">
                         {groesseText(e.groesse)} · {formatiereZeitpunkt(e.erstelltAm)}
                       </p>
@@ -141,10 +142,10 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
                     {inline && (
                       // Auf dem Handy reicht der Dateiname als Link; der Knopf erscheint erst ab Tablet-Breite.
                       <span className="hidden sm:inline-flex">
-                        <a href={datei} target="_blank" rel="noopener" className={buttonKlassen("geist", "klein")}>
+                        <DateiVerweis art="schlicht" href={datei} className={buttonKlassen("geist", "klein")}>
                           <ExternalLink aria-hidden />
                           Ansehen
-                        </a>
+                        </DateiVerweis>
                       </span>
                     )}
                     <FormularDialog

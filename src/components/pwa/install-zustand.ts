@@ -22,7 +22,8 @@ declare global {
 /** Eigenes Ereignis am window: Angebot oder Installation hat sich geändert. */
 const INSTALL_EREIGNIS = "immo-install-angebot";
 
-function standalone(): boolean {
+/** Läuft die Seite als installierte App? Nur im Browser aufrufen. */
+export function alsAppGestartet(): boolean {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     window.matchMedia("(display-mode: window-controls-overlay)").matches ||
@@ -32,7 +33,7 @@ function standalone(): boolean {
 
 function aktuellerZustand(): InstallZustand {
   return installZustand({
-    standalone: standalone(),
+    standalone: alsAppGestartet(),
     angebot: !!window.__immoInstallAngebot,
     sicher: window.isSecureContext,
     userAgent: navigator.userAgent,

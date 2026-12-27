@@ -188,11 +188,17 @@ export async function holeEingang(akteur: Akteur, id: string, mitText = false) {
   }
 }
 
-/** Datei eines eigenen Eintrags zur Auslieferung (nur Web-Oberfläche). Fremde oder unbekannte Ids → 404. */
-export async function ladeEingangsDatei(akteur: Akteur, id: string) {
+/** Prüfung vor jedem Abruf der Datei (nur Web-Oberfläche; fremde oder unbekannte Ids → 404). Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function eingangsDateiAngaben(akteur: Akteur, id: string) {
   const nutzerId = verlangeEingang(akteur, true);
   const e = await eigenerEintrag(db, nutzerId, id);
   if (!(await dateiVorhanden(e.sha256))) throw new NichtGefundenFehler("Die Datei fehlt in der Ablage.");
+  return { sha256: e.sha256, mimeTyp: e.mimeTyp, dateiname: e.dateiname };
+}
+
+/** Datei eines eigenen Eintrags zur Auslieferung. */
+export async function ladeEingangsDatei(akteur: Akteur, id: string) {
+  const e = await eingangsDateiAngaben(akteur, id);
   return { inhalt: await leseAbgelegteDatei(e.sha256), mimeTyp: e.mimeTyp, dateiname: e.dateiname };
 }
 

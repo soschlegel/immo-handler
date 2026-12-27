@@ -2,6 +2,7 @@ import { CircleCheck, FileText } from "lucide-react";
 import { erzeugeMietangebotAktion, erzeugeVertragsentwurfAktion, loescheSchreibenAktion } from "@/app/(app)/interessenten/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -118,7 +119,7 @@ export function SchreibenKarte({
               <li key={x.id} className="flex items-center gap-3 pt-3 text-sm not-last:pb-3">
                 <FileText className="size-4 shrink-0 text-gedaempft" aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <Verweis href={`/api/interessenten/${id}/schreiben/${x.id}`} target="_blank" rel="noopener noreferrer">{ART_TEXT[x.art]}</Verweis>
+                  <DateiVerweis href={`/api/interessenten/${id}/schreiben/${x.id}`}>{ART_TEXT[x.art]}</DateiVerweis>
                   <span className="block text-xs text-gedaempft">
                     erzeugt {formatiereZeitpunkt(x.erstelltAm)} Uhr{x.gueltigBis ? `, gilt bis ${formatiereDatum(x.gueltigBis)}` : ""}
                   </span>

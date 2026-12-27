@@ -208,13 +208,19 @@ export async function holeMeinenSchaden(akteur: Akteur, mietverhaeltnisId: strin
   return { ...meldung, neuBis: ungesehen({ neuesFuerMieterAm, gesehen }), dokumente };
 }
 
-/** Eigenes Foto einer eigenen Meldung (über alle eigenen Mietverhältnisse); Fotos der Verwaltung ergeben 404. */
-export async function ladeMeinSchadenFoto(akteur: Akteur, schadenId: string, fotoId: string) {
+/** Prüfung vor jedem Abruf: eigenes Foto einer eigenen Meldung (über alle eigenen Mietverhältnisse), Fotos der Verwaltung ergeben 404. Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function meinSchadenFotoAngaben(akteur: Akteur, schadenId: string, fotoId: string) {
   const ids = await erlaubteMietverhaeltnisse(akteur);
   const f = await db.schadenFoto.findFirst({
     where: { id: fotoId, schadenId, vomMieter: true, schaden: sichtbar(ids) },
     select: { sha256: true, mimeTyp: true, dateiname: true },
   });
   if (!f || !(await dateiVorhanden(f.sha256))) throw new NichtGefundenFehler(UNBEKANNT);
+  return f;
+}
+
+/** Datei eines selbst hochgeladenen Fotos. */
+export async function ladeMeinSchadenFoto(akteur: Akteur, schadenId: string, fotoId: string) {
+  const f = await meinSchadenFotoAngaben(akteur, schadenId, fotoId);
   return { inhalt: await leseAbgelegteDatei(f.sha256), mimeTyp: f.mimeTyp, dateiname: f.dateiname };
 }

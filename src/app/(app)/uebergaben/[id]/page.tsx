@@ -8,6 +8,7 @@ import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
 import type { AufnahmeDaten } from "@/components/uebergabe/typen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -123,9 +124,9 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
         aktionen={
           <>
             {p.status === "ABGESCHLOSSEN" && p.dokumentId && (
-              <a href={`/api/dokumente/${p.dokumentId}/datei`} target="_blank" rel="noopener" className={buttonKlassen("sekundaer", "klein")}>
+              <DateiVerweis art="schlicht" href={`/api/dokumente/${p.dokumentId}/datei`} className={buttonKlassen("sekundaer", "klein")}>
                 <FileText aria-hidden /> PDF öffnen
-              </a>
+              </DateiVerweis>
             )}
             {p.status === "ABGESCHLOSSEN" && !p.dokumentId && aufnehmen && (
               <FormularDialog

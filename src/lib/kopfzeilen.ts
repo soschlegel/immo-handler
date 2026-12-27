@@ -15,8 +15,9 @@
 // - form-action mit GitHub und Google: Anmelden und „Gmail verbinden“ sind Formulare, deren Antwort zum Anbieter
 //   weiterleitet; Chromium prüft auch Weiterleitungsziele gegen form-action.
 // - connect-src im Entwicklungsserver ws:/wss: für HMR (ältere Safari-Versionen zählen ws nicht zu 'self').
-// Alles andere bleibt bei 'self' bzw. 'none' (object-src, base-uri, frame-ancestors). frame-src fällt auf
-// default-src 'self' zurück; die App bettet derzeit nichts ein.
+// - frame-src 'self': Die Dateiansicht (/datei/…) bettet PDFs der eigenen Datei-Routen ein; galt schon über default-src,
+//   steht aber ausdrücklich da. Kein blob: und kein data: in Rahmen.
+// Alles andere bleibt bei 'self' bzw. 'none' (object-src, base-uri, frame-ancestors).
 
 /** Ziele der OAuth-Weiterleitungen nach einem Formular-POST (Anmeldung, Gmail verbinden). */
 export const OAUTH_FORMULAR_ZIELE = ["https://github.com", "https://accounts.google.com"] as const;
@@ -60,6 +61,7 @@ export function seitenRichtlinie({ nonce, dev = false, https = false }: SeitenRi
     ["connect-src", ["'self'", ...(dev ? ["ws:", "wss:"] : [])]],
     ["worker-src", ["'self'"]],
     ["manifest-src", ["'self'"]],
+    ["frame-src", ["'self'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'none'"]],
     ["form-action", ["'self'", ...OAUTH_FORMULAR_ZIELE]],
@@ -79,7 +81,7 @@ export function sicherheitsKopfzeilen({ https }: { https: boolean }): Record<str
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": PERMISSIONS_POLICY,
-    // Für Browser ohne frame-ancestors; Dateiantworten setzen eigene Werte nicht, die Seiten-CSP hat Vorrang.
+    // Für Browser ohne frame-ancestors; wo die Richtlinie frame-ancestors nennt, hat sie Vorrang (CSP 2), auch bei PDFs.
     "X-Frame-Options": "DENY",
     "Cross-Origin-Opener-Policy": "same-origin",
     ...(https ? { "Strict-Transport-Security": "max-age=31536000" } : {}),
@@ -88,13 +90,13 @@ export function sicherheitsKopfzeilen({ https }: { https: boolean }): Record<str
 
 /**
  * Content-Security-Policy einer ausgelieferten Datei (Dokument, Foto, Unterschrift). Bilder und alles andere in einer
- * Sandbox ohne Skripte und ohne Nachladen (wie im Digital Brain). PDF bekommt nur `frame-ancestors 'none'`, keine
- * Sandbox: Der Betrachter des Browsers (PDFium, pdf.js) führt nichts aus der Datei mit den Rechten der App aus, und
+ * Sandbox ohne Skripte und ohne Nachladen (wie im Digital Brain). PDF bekommt nur `frame-ancestors 'self'` (allein die
+ * Dateiansicht der App darf es einbetten, keine fremde Seite), keine Sandbox: Der Betrachter des Browsers (PDFium, pdf.js) führt nichts aus der Datei mit den Rechten der App aus, und
  * ob er unter `sandbox` noch anzeigt, ist nur für Chromium geprüft (zeigt an), nicht für Firefox und Safari — ein
  * leerer Betrachter oder ein erzwungener Download wäre für die tägliche Arbeit schlimmer als der geringe Gewinn.
  */
 export function dateiRichtlinie(mimeTyp: string): string {
-  if (mimeTyp.toLowerCase() === "application/pdf") return "frame-ancestors 'none'";
+  if (mimeTyp.toLowerCase() === "application/pdf") return "frame-ancestors 'self'";
   return "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox";
 }
 

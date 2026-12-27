@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Fotos und Unterschriften kommen über eigene Datei-Routen mit Rechteprüfung; keine Bildoptimierung. */
 import type { ReactNode } from "react";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
-import { Verweis } from "@/components/ui/verweis";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { cn } from "@/lib/cn";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { papierSatz, type RaumZustand } from "@/lib/uebergabe";
@@ -24,14 +24,14 @@ function Fotos({ fotos, dateiBasis }: { fotos: FotoAnsicht[]; dateiBasis: string
     <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 print:grid-cols-3">
       {fotos.map((f) => (
         <li key={f.id} className="break-inside-avoid">
-          <a href={`${dateiBasis}/fotos/${f.id}`} target="_blank" rel="noopener" className="block">
+          <DateiVerweis art="schlicht" href={`${dateiBasis}/fotos/${f.id}`} className="block">
             <img
               src={`${dateiBasis}/fotos/${f.id}?klein=1`}
               alt={f.beschriftung ?? f.dateiname}
               loading="lazy"
               className="aspect-[4/3] w-full rounded-md border border-rand bg-flaeche-2 object-cover print:aspect-auto print:max-h-56 print:object-contain"
             />
-          </a>
+          </DateiVerweis>
           {f.beschriftung && <p className="mt-0.5 text-xs text-gedaempft">{f.beschriftung}</p>}
         </li>
       ))}
@@ -174,7 +174,7 @@ export function ProtokollAnsicht({
           <p className="font-medium">{papierSatz(a.papier)}</p>
           {a.papier.dokument && dokumentBasis && (
             <p className="mt-1">
-              <Verweis href={`${dokumentBasis}/${a.papier.dokument.id}/datei`} target="_blank">Scan öffnen: {a.papier.dokument.titel}</Verweis>
+              <DateiVerweis href={`${dokumentBasis}/${a.papier.dokument.id}/datei`}>Scan öffnen: {a.papier.dokument.titel}</DateiVerweis>
             </p>
           )}
           <p className="mt-1 whitespace-pre-line">{a.papier.hinweis}</p>

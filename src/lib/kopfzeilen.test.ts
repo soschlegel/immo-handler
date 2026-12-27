@@ -34,6 +34,8 @@ describe("seitenRichtlinie", () => {
     const r = zerlege(seitenRichtlinie({ nonce: NONCE }));
     expect(r["frame-ancestors"]).toEqual(["'none'"]);
     expect(r["object-src"]).toEqual(["'none'"]);
+    // Eingebettet wird nur Eigenes (PDF in der Dateiansicht), nie blob:, data: oder Fremdes.
+    expect(r["frame-src"]).toEqual(["'self'"]);
     expect(r["base-uri"]).toEqual(["'none'"]);
     expect(r["default-src"]).toEqual(["'self'"]);
   });
@@ -150,8 +152,8 @@ describe("dateiRichtlinie", () => {
     }
   });
 
-  it("PDF: nicht einbettbar, aber ohne Sandbox (Betrachter des Browsers)", () => {
-    expect(dateiRichtlinie("application/pdf")).toBe("frame-ancestors 'none'");
-    expect(dateiRichtlinie("Application/PDF")).toBe("frame-ancestors 'none'");
+  it("PDF: nur von der App selbst einbettbar (Dateiansicht), ohne Sandbox (Betrachter des Browsers)", () => {
+    expect(dateiRichtlinie("application/pdf")).toBe("frame-ancestors 'self'");
+    expect(dateiRichtlinie("Application/PDF")).toBe("frame-ancestors 'self'");
   });
 });

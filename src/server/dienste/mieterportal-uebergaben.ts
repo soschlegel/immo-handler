@@ -51,14 +51,20 @@ export async function holeMeineUebergabe(akteur: Akteur, mietverhaeltnisId: stri
   }
 }
 
-/** Foto eines sichtbaren Protokolls (über alle eigenen Mietverhältnisse). */
-export async function ladeMeinUebergabeFoto(akteur: Akteur, protokollId: string, fotoId: string) {
+/** Prüfung vor jedem Abruf: Foto eines sichtbaren Protokolls (über alle eigenen Mietverhältnisse). Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function meinUebergabeFotoAngaben(akteur: Akteur, protokollId: string, fotoId: string) {
   const ids = await erlaubteMietverhaeltnisse(akteur);
   const f = await db.protokollFoto.findFirst({
     where: { id: fotoId, protokollId, protokoll: sichtbar(ids) },
     select: { sha256: true, mimeTyp: true, dateiname: true },
   });
   if (!f) throw new NichtGefundenFehler(UNBEKANNT);
+  return f;
+}
+
+/** Datei eines Fotos aus einem sichtbaren Protokoll. */
+export async function ladeMeinUebergabeFoto(akteur: Akteur, protokollId: string, fotoId: string) {
+  const f = await meinUebergabeFotoAngaben(akteur, protokollId, fotoId);
   return leseProtokollDatei(f.sha256, f.mimeTyp, f.dateiname);
 }
 

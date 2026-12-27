@@ -12,6 +12,7 @@ import { mietzeitFrageDaten } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
@@ -111,10 +112,10 @@ export default async function AufhebungsvertragSeite({ params }: PageProps<"/auf
               <KarteInhalt className="flex flex-wrap gap-2">
                 {a.dokument ? (
                   <>
-                    <a href={`/api/dokumente/${a.dokument.id}/datei`} target="_blank" rel="noopener" className={buttonKlassen("primaer", "klein")}>
+                    <DateiVerweis art="schlicht" href={`/api/dokumente/${a.dokument.id}/datei`} className={buttonKlassen("primaer", "klein")}>
                       <FileText aria-hidden />
                       PDF öffnen (Fassung ohne Unterschrift)
-                    </a>
+                    </DateiVerweis>
                     <Link href={`/dokumente/${a.dokument.id}`} className={buttonKlassen("sekundaer", "klein")}>
                       Dokument ansehen
                     </Link>

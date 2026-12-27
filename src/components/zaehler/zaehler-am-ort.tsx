@@ -1,4 +1,5 @@
 import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { KurzListe } from "@/components/ui/kurz-liste";
 import { Gauge } from "lucide-react";
 import {
@@ -121,10 +122,10 @@ function ZaehlerKarte({ z, schreiben, loeschen }: { z: ZaehlerMitStaenden; schre
                 )}
               </span>
               {s.dokumentId && (
-                <a href={`/api/dokumente/${s.dokumentId}/datei`} target="_blank" rel="noopener" className="shrink-0" title="Foto der Ablesung öffnen">
+                <DateiVerweis art="schlicht" href={`/api/dokumente/${s.dokumentId}/datei`} className="shrink-0" title="Foto der Ablesung öffnen">
                   {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau aus der eigenen Ablage */}
                   <img src={`/api/dokumente/${s.dokumentId}/datei?klein=1`} alt={`Foto der Ablesung vom ${formatiereDatum(s.datum)}`} loading="lazy" className="size-10 rounded-md border border-rand bg-flaeche-2 object-cover" />
-                </a>
+                </DateiVerweis>
               )}
               {s.quelle === "UEBERGABE" && s.uebergabeprotokollId ? (
                 <Verweis href={`/uebergaben/${s.uebergabeprotokollId}`}>
