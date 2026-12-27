@@ -259,6 +259,15 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Ein Abruf je Ansicht:** Seiten rufen geschützte Dateien nie zusätzlich für Name, Typ oder Vorschau ab, sonst stimmt das Protokoll nicht. „Anzeigen“ führt aus der Dateiansicht immer als gewöhnlicher Link im selben Fenster zur Datei-Route, nie über `target="_blank"`, `window.open` oder `location.replace`.
 - **Pflichtangaben neben den Stichtagen:** Fehlende gesetzliche Pflichtangaben der Abrechnung stehen in `src/lib/nebenkosten/pflichtangaben.ts`, nicht in der Stichtags-Tabelle; Ids der Gründe nie umbenennen.
 - **Hinweise mit Kennung:** Jeder neue Hinweis an der Nebenkostenabrechnung bekommt eine feste `kennung` und die betroffenen `postenIds` und wird in `docs/api.md` eingetragen.
+- **Nach kleiner Korrektur nur das Betroffene prüfen:** Wird ein Bündel-Lauf rot und die Korrektur ist klein, vor dem Schieben nur die rote Gruppe des Browser-Durchlaufs, die Tests zu den geänderten Dateien (`pruefen.mjs --seit`), Typen und Lint wiederholen; der volle Lauf läuft im Workflow.
+- **Unterschriftsbild nur über `arten.ts`:** Ob das Unterschriftsbild in ein Schreiben darf, steht allein in `src/lib/unterschrift/arten.ts`; eine neue Schreibenart bekommt dort einen Eintrag mit Form und Fundstelle, im Zweifel kein Bild. Mietvertrag, Vertragsentwurf und alles mit gesetzlicher Schriftform nie.
+- **Nur-Web-Fähigkeiten einspeisen:** Was REST, MCP und Worker nie dürfen (z. B. Unterschriftsbild einsetzen), reicht die Server Action als Objekt in den Dienst; die Dienste haben dafür kein Eingabefeld. Ein Bündel-Test belegt, dass Worker und API-Routen den Code nicht laden (Muster `src/server/unterschrift/wege.test.ts`).
+- **Vorschau ist verbindlich:** Verändert die App eine Datei vor dem Speichern (z. B. Freistellen), schickt das Formular den Prüfwert der Vorschau mit und der Dienst vergleicht; gespeichert wird nur, was die Vorschau zeigte.
+- **`DATEI_SPALTEN` und `ladeVerweise` gemeinsam pflegen:** Eine neue Spalte mit Datei-Hash kommt in beide (`src/server/wartung/ablage.ts`), sonst zählt die Datei als „ohne Verweis“.
+- **Bezug einer E-Mail vollständig laden:** Verweise ausgehender E-Mails nur über `MAIL_BEZUG` laden (`src/server/mail/weg.ts`); ein fehlendes Feld gälte als „ohne Ort“ und öffnete alle Versandwege.
+- **E-Mails an Interessenten verschwinden mit ihnen:** Wer Kontaktdaten eines Interessenten löscht, ruft `loescheInteressentMails` auf.
+- **Versand-Dateien in den Wächter:** Neue Dateien rund um Entwürfe und Versand gehören in das Muster `GESPERRT` von `src/server/mail/mail-wege.test.ts`.
+- **Enum-Werte in CHECKs als Text:** Nutzt ein CHECK einen Enum-Wert, den dieselbe Migration anlegt, als `"spalte"::text = '…'` vergleichen.
 
 ## Sparsam mit Kontext arbeiten
 
