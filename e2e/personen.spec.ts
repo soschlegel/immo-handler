@@ -4,7 +4,7 @@
 import { testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
 import { hausName, lauf, mieterEmail, mieterPasswort, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, mvReiter, nachgestelltesAbonnement, waehleOrt } from "./hilfen";
+import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, legeInDenEingang, mvReiter, nachgestelltesAbonnement, waehleOrt } from "./hilfen";
 
 test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
   test.describe.configure({ mode: "serial" });
@@ -394,8 +394,7 @@ test.describe("Kette: Nachgetragenes Mietverhältnis", () => {
     await ablegen.locator('input[type="file"]').first().setInputFiles(await blattFoto(name));
     await ablegen.getByRole("button", { name: /^Original behalten/ }).click();
     await expect(ablegen.getByText("Das Original bleibt.", { exact: true })).toBeVisible();
-    await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
-    await expect(ablegen).toBeHidden();
+    await legeInDenEingang(ablegen);
     const eintrag = page.getByRole("listitem").filter({ hasText: name });
     await eintrag.getByRole("button", { name: "Zuordnen", exact: true }).click();
     const zuordnen = formular(page, "Zuordnen");

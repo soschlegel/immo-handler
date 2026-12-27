@@ -8,7 +8,7 @@ import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument } from "./fixtures";
 import { lauf, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
+import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
 
 test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeugt das Exposé als PDF", async ({ page }) => {
@@ -461,8 +461,7 @@ test("Eingang: Fotos als ein PDF ablegen; einzeln abgelegte Fotos nachträglich 
       await dialog.getByRole("checkbox", { name: /Als ein Dokument \(PDF\) ablegen/ }).check();
       await expect(dialog.getByText("2 Fotos werden zu einem PDF mit 2 Seiten.", { exact: false })).toBeVisible();
     }
-    await dialog.getByRole("button", { name: "In den Eingang legen" }).click();
-    await expect(dialog).toBeHidden();
+    await legeInDenEingang(dialog);
   };
 
   const vorher = await eintraege.filter({ hasText: /Fotos vom .+\.pdf/ }).count();

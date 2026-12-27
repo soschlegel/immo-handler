@@ -8,7 +8,7 @@ import { Client } from "pg";
 import sharp from "sharp";
 import { erzeugeFoto } from "../src/lib/scan/test-hilfe";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
-import { expect } from "./fixtures";
+import { expect, warteAufHydrierung } from "./fixtures";
 import { lauf } from "./grundlage";
 
 /** Kleinstes gültiges PNG (1 × 1 Pixel) für den Foto-Upload. */
@@ -67,6 +67,22 @@ export async function waehleOrt(bereich: Page | Locator, beschriftung: string, w
           : gruppe!.locator('[data-wert^="wohnobjekt:"]');
   await eintrag.click();
   await expect(liste).toHaveCount(0);
+}
+
+/**
+ * Vorgeschlagen ist das letzte abgeschlossene Jahr. Die Schritte rechnen mit festen Daten aus 2025; ohne die Angabe
+ * schlügen sie ab dem 1. Januar 2027 fehl.
+ */
+export async function abrechnungsjahr2025(jahr: Locator) {
+  await expect(jahr).toHaveValue(String(new Date().getFullYear() - 1));
+  await jahr.fill("2025");
+}
+
+/** Schickt „Dateien in den Eingang legen“ ab. Das Formular lädt die Seite neu; danach sind ihre Knöpfe bereit. */
+export async function legeInDenEingang(dialog: Locator) {
+  await dialog.getByRole("button", { name: "In den Eingang legen" }).click();
+  await expect(dialog).toBeHidden();
+  await warteAufHydrierung(dialog.page());
 }
 
 /** Füllt das offene Formular (Popup, Detailfeld oder Formularseite) und schickt es ab. */

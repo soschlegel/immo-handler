@@ -92,12 +92,12 @@ export function waehleSchritte(bericht, texte) {
   return auswahl;
 }
 
-/** Vorgabe für gleichzeitige Gruppen: je Gruppe etwa drei Kerne und 4 GB freier Speicher (Server, Browser, Übersetzung). */
+/** Vorgabe für gleichzeitige Gruppen: je Gruppe zwei Kerne und 3 GB freier Speicher (gemessen: Server, Browser und Übersetzung). */
 export function gleichzeitig(wunsch, { kerne, freieGb, gruppen }) {
   if (wunsch !== undefined && wunsch !== "") {
     const n = Number(wunsch);
     if (!Number.isInteger(n) || n < 1) throw new Error("DURCHLAUF_PARALLEL braucht eine ganze Zahl ab 1.");
     return Math.min(n, gruppen);
   }
-  return Math.max(1, Math.min(gruppen, Math.floor(kerne / 3), Math.floor(freieGb / 4)));
+  return Math.max(1, Math.min(gruppen, Math.floor(kerne / 2), Math.floor(freieGb / 3)));
 }

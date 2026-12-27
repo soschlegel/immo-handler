@@ -5,7 +5,7 @@ import type { Locator } from "@playwright/test";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { expect, test } from "./fixtures";
 import { lauf, objektName, wohnungPfad } from "./grundlage";
-import { abMietbeginn, alsAdmin, dialogAbschicken, feld, formular, laufIban, mvReiter, PNG, verwerfen, waehleOrt } from "./hilfen";
+import { abMietbeginn, alsAdmin, dialogAbschicken, feld, formular, laufIban, legeInDenEingang, mvReiter, PNG, verwerfen, waehleOrt } from "./hilfen";
 
 // Paket „beleg“: Beleg beim Buchen hochladen, „Beleg hinzufügen“ an einer Buchung ohne Beleg (Filter „ohne Beleg“),
 // eine Datei aus dem Eingang „als Beleg buchen“. Geprüft an der Wohnung dieses Laufs (Filter auf den Ort).
@@ -59,16 +59,10 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   await page.getByRole("button", { name: "Dateien in den Eingang legen" }).click();
   const ablegen = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
   await ablegen.locator('input[type="file"]').setInputFiles(datei(`quittung-${lauf}.txt`));
-  await ablegen.getByRole("button", { name: "In den Eingang legen" }).click();
-  // Das Formular lädt die Seite neu; erst danach ist der Ablage-Dialog weg
-  await expect(ablegen).toBeHidden();
+  await legeInDenEingang(ablegen);
   const eintrag = page.getByRole("listitem").filter({ hasText: `quittung-${lauf}.txt` });
   dialog = page.getByRole("dialog", { name: "Als Beleg buchen" });
-  // Die Seite wurde nach dem Ablegen neu geladen: Der Knopf wirkt erst, wenn sein Handler hydriert ist.
-  await expect(async () => {
-    await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
-    await expect(dialog).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 20_000 });
+  await eintrag.getByRole("button", { name: "Als Beleg buchen" }).click();
   await waehleOrt(dialog, "Ort", { wert: `wohnung:${wohnungId}` });
   await buchungAusgabe(dialog, `Baumarkt ${lauf}`, "23,90");
   await dialog.getByRole("button", { name: "Buchen", exact: true }).click();

@@ -2,7 +2,7 @@
 // (Ereignis securitypolicyviolation) und Konsolenfehler und lässt den Test am Ende scheitern, wenn welche auftraten.
 // Vor `goto`, `reload` und dem Ende des Tests wartet es auf laufende Antworten: Next überträgt Seiten als Strom, auch nach
 // dem Speichern im Hintergrund. Verlässt der Test die Seite mitten darin, meldet der Server „The destination stream
-// errored while writing data“.
+// errored while writing data“. Nach `goto` und `reload` wartet es, bis die Bedienelemente bereit sind.
 
 import { test as basis, expect, type BrowserContext, type Locator, type Page, type Request } from "@playwright/test";
 
@@ -21,6 +21,22 @@ async function warteAufAntworten(page: Page): Promise<void> {
   }
 }
 
+/**
+ * Wartet nach dem Laden einer Adresse, bis React alle Bedienelemente übernommen hat (Hydrierung): Vorher gehen Eingaben
+ * verloren und Knöpfe wirken nicht – auf einem ausgelasteten Rechner dauert das Sekunden. React merkt sich die
+ * Eigenschaften am Element; daran ist die Übernahme erkennbar. Nach 15 s geht es in jedem Fall weiter.
+ */
+export async function warteAufHydrierung(page: Page): Promise<void> {
+  const fertig = () => {
+    const teile = [...document.querySelectorAll("button, input:not([type=hidden]), select, textarea, summary")];
+    return teile.every((t) => Object.keys(t).some((k) => k.startsWith("__reactProps$")));
+  };
+  // Leitet die Seite im Browser weiter, verschwindet der Kontext der Abfrage; dann zählt die neue Seite.
+  await page.waitForFunction(fertig, undefined, { timeout: 15_000, polling: 50 }).catch(() => {
+    if (process.env.DURCHLAUF_GRUPPE) console.log(`(nicht vollständig hydriert: ${page.url()})`);
+  });
+}
+
 function zaehleAnfragen(page: Page): void {
   const laufend = new Set<Request>();
   offen.set(page, laufend);
@@ -30,11 +46,15 @@ function zaehleAnfragen(page: Page): void {
   const { goto, reload } = page;
   page.goto = async (...a) => {
     await warteAufAntworten(page);
-    return goto.apply(page, a);
+    const antwort = await goto.apply(page, a);
+    await warteAufHydrierung(page);
+    return antwort;
   };
   page.reload = async (...a) => {
     await warteAufAntworten(page);
-    return reload.apply(page, a);
+    const antwort = await reload.apply(page, a);
+    await warteAufHydrierung(page);
+    return antwort;
   };
 }
 

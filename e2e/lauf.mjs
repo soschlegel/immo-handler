@@ -120,7 +120,10 @@ async function warteAufServer(port, server) {
   throw new Error(beendet ? "Der Entwicklungsserver ist beim Start ausgestiegen." : "Der Entwicklungsserver wurde nicht rechtzeitig bereit.");
 }
 
-const dauer = (ms) => `${Math.floor(ms / 60_000)}:${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")} min`;
+const dauer = (ms) => {
+  const sekunden = Math.round(ms / 1000);
+  return `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, "0")} min`;
+};
 
 async function haupt() {
   const aufruf = leseAufruf(process.argv.slice(2), alleGruppen);

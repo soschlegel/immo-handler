@@ -5,7 +5,7 @@
 
 import { beobachte, expect, test, waehleDokument } from "./fixtures";
 import { dokumentInhalt, dokumentTitel, hausName, lauf, mieterEmail, mieterName, mieterPasswort, objektName, wohnungName } from "./grundlage";
-import { alsAdmin, dialogAbschicken, feld, formular } from "./hilfen";
+import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, feld, formular } from "./hilfen";
 
 test.describe("Kette: Vom Objekt bis zum Mieter", () => {
   test.describe.configure({ mode: "serial" });
@@ -96,12 +96,12 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await expect(page.getByRole("button", { name: "Nebenkostenabrechnung anlegen" })).toHaveCount(0);
     await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
     // Vorschlag: das letzte abgeschlossene Jahr, in dem das Mietverhältnis lief (Beginn 01.03.2025)
-    await expect(feld(page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" }), "Abrechnungsjahr")).toHaveValue("2025");
+    await abrechnungsjahr2025(feld(page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" }), "Abrechnungsjahr"));
     await page.goto(`${wohnungPfad}?reiter=finanzen`);
     await page.getByRole("link", { name: "Abrechnung anlegen" }).click();
     const nk = formular(page, "Abrechnung anlegen");
     await feld(nk, "Art").selectOption("NEBENKOSTEN");
-    await expect(feld(nk, "Jahr")).toHaveValue("2025");
+    await abrechnungsjahr2025(feld(nk, "Jahr"));
     await feld(nk, "Mietverhältnis").selectOption({ index: 1 });
     await nk.getByRole("button", { name: "Posten hinzufügen" }).click();
     await feld(nk, "Bezeichnung").fill("Grundsteuer");

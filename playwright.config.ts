@@ -19,18 +19,20 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   // Erster Aufruf einer Seite übersetzt sie im Entwicklungsmodus erst; das dauert auf CI-Rechnern einige Sekunden.
-  timeout: 180_000,
-  expect: { timeout: 30_000 },
+  // Mehrere Gruppen gleichzeitig lasten einen Rechner aus; die Wartezeiten sind Obergrenzen und kosten sonst nichts.
+  timeout: 300_000,
+  expect: { timeout: 60_000 },
   reporter: [["list"], ["html", { open: "never", outputFolder: `playwright-report/${gruppe}` }], ["json", { outputFile: `.durchlauf/${gruppe}.json` }]],
   outputDir: `test-results/${gruppe}`,
   use: {
     baseURL: `http://localhost:${process.env.PORT}`,
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
-    trace: "retain-on-failure",
+    // Ohne Bildfolge: Sie kostet je Gruppe ein Zehntel der Rechenzeit; der Zustand der Seite je Schritt bleibt in der Spur.
+    trace: { mode: "retain-on-failure", screenshots: false },
     screenshot: "only-on-failure",
     navigationTimeout: 120_000,
-    actionTimeout: 30_000,
+    actionTimeout: 60_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

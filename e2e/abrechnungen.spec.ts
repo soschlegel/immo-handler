@@ -3,7 +3,7 @@
 
 import { expect, test } from "./fixtures";
 import { lauf, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { alsAdmin, dialogAbschicken, feld, formular, mvReiter, waehleOrt } from "./hilfen";
+import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, feld, formular, mvReiter, waehleOrt } from "./hilfen";
 
 test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Verteilung prüfen, PDF, versendet ins Mietkonto, neue Vorauszahlung als Stufe", async ({ page }) => {
   await alsAdmin(page);
@@ -50,7 +50,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await mvReiter(page, "Abrechnungen");
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
-  await expect(feld(erstellen, "Abrechnungsjahr")).toHaveValue("2025");
+  await abrechnungsjahr2025(feld(erstellen, "Abrechnungsjahr"));
   await erstellen.getByRole("button", { name: "Erstellen", exact: true }).click();
   await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
   const wegPfad = new URL(page.url()).pathname;
@@ -314,7 +314,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
     await mvReiter(page, "Abrechnungen");
     await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
     const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
-    await expect(feld(erstellen, "Abrechnungsjahr")).toHaveValue("2025");
+    await abrechnungsjahr2025(feld(erstellen, "Abrechnungsjahr"));
     await erstellen.getByRole("button", { name: "Erstellen", exact: true }).click();
     await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
     const wegPfad = new URL(page.url()).pathname;
