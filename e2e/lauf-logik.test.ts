@@ -67,6 +67,7 @@ describe("Aufruf des Browser-Durchlaufs", () => {
 
   it("gleichzeitige Gruppen: Vorgabe nach Kernen und Speicher, sonst der Wunsch", () => {
     expect(gleichzeitig(undefined, { kerne: 16, freieGb: 40, gruppen: 6 })).toBe(6);
+    expect(gleichzeitig(undefined, { kerne: 16, freieGb: 40, gruppen: 7 })).toBe(6);
     expect(gleichzeitig("", { kerne: 16, freieGb: 9, gruppen: 6 })).toBe(3);
     expect(gleichzeitig(undefined, { kerne: 2, freieGb: 3, gruppen: 6 })).toBe(1);
     expect(gleichzeitig("4", { kerne: 2, freieGb: 3, gruppen: 6 })).toBe(4);
