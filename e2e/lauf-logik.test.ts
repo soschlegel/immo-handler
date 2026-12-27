@@ -1,0 +1,75 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { testAnmeldungErlaubt } from "@/server/anmeldung/test-schalter";
+import { datenbankFuer, gehoertZumLauf, gleichzeitig, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
+
+const url = (name: string) => `postgresql://immo:immo@localhost:5432/${name}`;
+
+describe("Gruppen des Browser-Durchlaufs", () => {
+  it("nimmt jede Datei <gruppe>.spec.ts als Gruppe", () => {
+    expect(gruppenAus(["hilfen.ts", "konto.spec.ts", "anlegen.spec.ts", "lauf-logik.test.ts", "daten"])).toEqual(["anlegen", "konto"]);
+    expect(() => gruppenAus(["Großes Haus.spec.ts"])).toThrow(/Kleinbuchstaben/);
+    expect(() => gruppenAus(["vorlage.spec.ts"])).toThrow(/vergeben/);
+  });
+
+  it("der Workflow fragt die Gruppen ab, statt sie aufzuzählen, und das Image wartet auf alle", () => {
+    const workflow = readFileSync(".github/workflows/images.yml", "utf8");
+    expect(workflow).toContain("node e2e/lauf.mjs --liste");
+    expect(workflow).toContain("gruppe: ${{ fromJSON(needs.gruppen.outputs.gruppen) }}");
+    expect(workflow).toMatch(/needs: \[checks, browser\]/);
+  });
+});
+
+describe("Datenbanken des Browser-Durchlaufs", () => {
+  it("nimmt nur Datenbanken auf _dev als Stamm, nie eine eigene Kopie", () => {
+    expect(stammAus(`${url("immo_paket_dev")}?schema=public`)).toBe("immo_paket");
+    for (const n of ["immo", "immo_test", "immo_dev_alt", "immo_lauf_konto_dev", ""]) expect(() => stammAus(url(n)), n).toThrow(/_dev/);
+    expect(() => stammAus(undefined)).toThrow(/_dev/);
+  });
+
+  it("die Kopien erfüllen die Schranke der Test-Anmeldung, aber nur außerhalb von production", () => {
+    const name = datenbankFuer("immo", "neue-ansicht");
+    expect(name).toBe("immo_lauf_neue_ansicht_dev");
+    expect(testAnmeldungErlaubt("development", url(name))).toBe(true);
+    expect(testAnmeldungErlaubt("production", url(name))).toBe(false);
+    expect(() => datenbankFuer("a".repeat(60), "konto")).toThrow(/länger/);
+  });
+
+  it("räumt nur die eigenen Kopien weg", () => {
+    expect(gehoertZumLauf("immo", "immo_lauf_konto_dev")).toBe(true);
+    for (const n of ["immo_dev", "immo_test", "immo_paket_lauf_konto_dev", "immo_lauf_konto_test", "immo_lauf_dev"]) expect(gehoertZumLauf("immo", n), n).toBe(false);
+  });
+});
+
+describe("Aufruf des Browser-Durchlaufs", () => {
+  const alle = ["anlegen", "fotos", "konto"];
+
+  it("ohne Angabe alle Gruppen, sonst die genannten in dieser Reihenfolge", () => {
+    expect(leseAufruf([], alle).gruppen).toEqual(alle);
+    expect(leseAufruf(["konto", "anlegen", "konto"], alle).gruppen).toEqual(["konto", "anlegen"]);
+    expect(leseAufruf(["fotos", "--schritt", "Drei Fotos", "--", "--headed"], alle)).toMatchObject({ gruppen: ["fotos"], schritte: ["Drei Fotos"], weiter: ["--headed"] });
+    expect(() => leseAufruf(["foto"], alle)).toThrow(/Unbekannt: foto/);
+    expect(() => leseAufruf(["--schritt"], alle)).toThrow(/fehlt/);
+  });
+
+  it("wählt zu einem Schritt einer Kette alle Schritte davor, sonst nur ihn", () => {
+    const schritt = (title: string, line: number) => ({ title, line });
+    const bericht = {
+      suites: [
+        { file: "konto.spec.ts", specs: [schritt("Allein A", 10), schritt("Allein B", 20)], suites: [{ specs: [schritt("Haus anlegen", 30), schritt("Haus ändern", 40), schritt("Haus löschen", 50)] }] },
+        { file: "fotos.spec.ts", specs: [schritt("Foto", 5)] },
+      ],
+    };
+    expect([...waehleSchritte(bericht, ["haus ändern"])]).toEqual([["konto", [30, 40]]]);
+    expect([...waehleSchritte(bericht, ["Allein B", "Foto"])]).toEqual([["konto", [20]], ["fotos", [5]]]);
+    expect(() => waehleSchritte(bericht, ["Foto", "gibt es nicht"])).toThrow(/„gibt es nicht“/);
+  });
+
+  it("gleichzeitige Gruppen: Vorgabe nach Kernen und Speicher, sonst der Wunsch", () => {
+    expect(gleichzeitig(undefined, { kerne: 16, freieGb: 40, gruppen: 6 })).toBe(5);
+    expect(gleichzeitig("", { kerne: 16, freieGb: 9, gruppen: 6 })).toBe(2);
+    expect(gleichzeitig(undefined, { kerne: 2, freieGb: 3, gruppen: 6 })).toBe(1);
+    expect(gleichzeitig("4", { kerne: 2, freieGb: 3, gruppen: 6 })).toBe(4);
+    for (const w of ["0", "zwei", "1.5"]) expect(() => gleichzeitig(w, { kerne: 8, freieGb: 9, gruppen: 6 })).toThrow(/ganze Zahl/);
+  });
+});

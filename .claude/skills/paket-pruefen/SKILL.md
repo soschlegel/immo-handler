@@ -40,11 +40,27 @@ Gibt es keine, ist das kein Fehler. Ändert sich eine Datei, von der alles
 abhängt (etwa `package.json` oder die Vitest-Konfiguration), laufen alle
 Tests.
 
-Sub-Agenten prüfen ihr Paket damit und mit dem einen Browser-Schritt, den
-es berührt (im Projekt: `npx playwright test -g "<Anfang des Titels>"` auf
-einer frischen Datenbank). Den vollen Lauf (ohne Option, dazu Build und
+Sub-Agenten prüfen ihr Paket damit und mit den Browser-Schritten, die es
+berührt (nächster Abschnitt). Den vollen Lauf (ohne Option, dazu Build und
 ganzer Browser-Durchlauf) fährt der Hauptagent einmal je Bündel fertiger
 Pakete.
+
+## Browser-Durchlauf: einzelne Schritte oder Gruppen
+
+```powershell
+npm run test:browser -- --schritt "<Teil des Titels>"   # auch mehrfach
+npm run test:browser -- vertrag                         # eine Gruppe (oder mehrere)
+npm run test:browser                                    # alle Gruppen gleichzeitig
+```
+
+Eine Gruppe ist eine Datei `e2e/<gruppe>.spec.ts`. Der Aufruf legt von selbst
+eine frische Datenbank mit Grunddaten, ein Datenverzeichnis und einen eigenen
+Entwicklungsserver an und räumt danach auf; `DATABASE_URL` bleibt unberührt.
+Zu einem Schritt aus einer „Kette“ (`test.describe`) laufen die Schritte davor
+von selbst mit. Mitschnitte: `.durchlauf/<gruppe>.log` und
+`.durchlauf/<gruppe>.server.log`, Spuren bei Fehlern: `test-results/<gruppe>/`.
+Ports: ab `PORT` + 1 (`DURCHLAUF_PORT`); gleichzeitige Gruppen:
+`DURCHLAUF_PARALLEL`. Angaben für Playwright nach einem zweiten `--`.
 
 Mehr Kontext nur gezielt aus dem Log holen (Suche nach Dateiname oder
 Fehlertext), nicht das ganze Log lesen.

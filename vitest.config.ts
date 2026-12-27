@@ -25,7 +25,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "logik",
-          include: ["src/**/*.test.ts", ".claude/skills/**/*.test.ts"],
+          include: ["src/**/*.test.ts", ".claude/skills/**/*.test.ts", "e2e/**/*.test.ts"],
           exclude: ["**/node_modules/**", DATENBANK_TESTS],
           // Ohne Datenbank: Ein falsch benannter Datenbank-Test wird hier übersprungen und fällt in der Prüfkette auf.
           env: { DATABASE_URL: "", DATABASE_URL_TEST: "" },

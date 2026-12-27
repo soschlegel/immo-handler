@@ -5,7 +5,12 @@ import type { NextConfig } from "next";
 // eingesetzt; jeder Build bekommt einen eigenen Cache, alte werden beim Aktivieren gelöscht.
 const APP_BUILD_ID = process.env.APP_BUILD_ID || randomBytes(6).toString("hex");
 
+// Nur für den Browser-Durchlauf (e2e/lauf.mjs): Mehrere Entwicklungsserver gleichzeitig brauchen je einen eigenen Ordner für
+// den Bau und eine eigene tsconfig, weil next dev beide beschreibt. Wirkt nie beim Bauen oder in Produktion.
+const durchlauf = process.env.NODE_ENV === "development" ? process.env.DURCHLAUF_GRUPPE : undefined;
+
 const nextConfig: NextConfig = {
+  ...(durchlauf ? { distDir: `.next/durchlauf/${durchlauf}`, typescript: { tsconfigPath: `.durchlauf/${durchlauf}.tsconfig.json` } } : {}),
   output: "standalone",
   env: { APP_BUILD_ID },
   // AGENTS.md wird vom Eigentümer gepflegt; Next soll dort keine eigenen Blöcke einfügen.

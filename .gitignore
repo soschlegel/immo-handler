@@ -37,6 +37,7 @@ stack.env.*
 /.agent-bilder/
 
 # Browser-Durchlauf (npm run test:browser)
+/.durchlauf/
 /test-results/
 /playwright-report/
 

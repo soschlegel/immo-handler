@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (durchlauf)
+
+### Technisch
+
+- Betrifft nur die Entwicklung: Der Browser-Durchlauf besteht aus sechs unabhängigen Gruppen (`e2e/<gruppe>.spec.ts`), die gleichzeitig laufen, lokal und im Workflow, jede mit eigener Datenbank und eigenem Entwicklungsserver. Einzelne Schritte: `npm run test:browser -- --schritt "<Teil des Titels>"`.
+
 ## 0.2.103 – 27.12.2026
 
 ### Neu

@@ -1,37 +1,30 @@
-// Browser-Durchlauf (npm run test:browser, nicht Teil von npm test): startet den Entwicklungsserver gegen DATABASE_URL
-// und spielt die wichtigsten Wege durch (e2e/). Braucht die Test-Anmeldung, also eine Datenbank, deren Name auf _dev
-// endet, und NODE_ENV nicht production (src/server/anmeldung/test-schalter.ts). Legt Datensätze mit eindeutigen Namen
-// an und räumt sie nicht weg; deshalb nie gegen Daten laufen lassen, die man behalten will.
+// Einstellungen des Browser-Durchlaufs. Playwright läuft je Gruppe (e2e/<gruppe>.spec.ts) einmal und wird von e2e/lauf.mjs
+// gestartet (npm run test:browser): Dort entstehen Datenbank, Datenverzeichnis und Entwicklungsserver der Gruppe. Die
+// Test-Anmeldung gibt es nur, wenn der Name der Datenbank auf _dev endet und NODE_ENV nicht production ist
+// (src/server/anmeldung/test-schalter.ts).
 
 import { defineConfig, devices } from "@playwright/test";
-import { config as ladeEnv } from "dotenv";
-import { bereiteZertifikatVor, ZERTIFIKAT_DATEI } from "./e2e/smtp-zertifikat";
-import { datenbankName } from "./src/server/anmeldung/test-schalter";
 
-ladeEnv({ quiet: true });
-
-const name = datenbankName(process.env.DATABASE_URL);
-if (!name?.endsWith("_dev")) {
-  throw new Error(`Der Browser-Durchlauf braucht eine Datenbank mit Namen auf _dev (DATABASE_URL zeigt auf ${name ?? "nichts"}).`);
+if (!process.env.DURCHLAUF_KENNUNG) {
+  throw new Error('Bitte über „npm run test:browser“ starten, einzeln z. B. mit: npm run test:browser -- --schritt "<Teil des Titels>" (e2e/lauf.mjs).');
 }
-const port = Number(process.env.PORT ?? 3000);
-bereiteZertifikatVor();
-const ci = Boolean(process.env.CI);
+const gruppe = process.env.DURCHLAUF_GRUPPE ?? "liste";
 
 export default defineConfig({
   testDir: "e2e",
-  // Die Wege bauen aufeinander auf (Objekt → Wohnung → Mietverhältnis → Mieter-Zugang) und laufen nacheinander.
+  testMatch: "*.spec.ts",
+  // Innerhalb einer Gruppe nacheinander in einem Browser: Die Schritte teilen sich Datenbank und Server.
   fullyParallel: false,
   workers: 1,
-  forbidOnly: ci,
+  forbidOnly: Boolean(process.env.CI),
   retries: 0,
   // Erster Aufruf einer Seite übersetzt sie im Entwicklungsmodus erst; das dauert auf CI-Rechnern einige Sekunden.
   timeout: 180_000,
   expect: { timeout: 30_000 },
-  reporter: ci ? [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]] : [["list"]],
-  outputDir: "test-results",
+  reporter: [["list"], ["html", { open: "never", outputFolder: `playwright-report/${gruppe}` }], ["json", { outputFile: `.durchlauf/${gruppe}.json` }]],
+  outputDir: `test-results/${gruppe}`,
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL: `http://localhost:${process.env.PORT}`,
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
     trace: "retain-on-failure",
@@ -40,14 +33,4 @@ export default defineConfig({
     actionTimeout: 30_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `npm run dev -- --port ${port}`,
-    url: `http://localhost:${port}/api/health`,
-    // Lokal darf ein schon laufender Server dieses Worktrees genutzt werden, im Workflow nie.
-    reuseExistingServer: !ci,
-    timeout: 240_000,
-    env: { NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NODE_EXTRA_CA_CERTS: ZERTIFIKAT_DATEI },
-    stdout: "ignore",
-    stderr: "pipe",
-  },
 });
