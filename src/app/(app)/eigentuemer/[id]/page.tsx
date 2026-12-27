@@ -13,6 +13,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { ZugaengeKarte } from "@/components/einstellungen/zugriff-karten";
 import { VersandwegeKarte } from "@/components/eigentuemer/versandwege-karte";
+import { UnterschriftKarte } from "@/components/unterschrift/unterschrift-karte";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { formatiereIban } from "@/lib/iban";
 import { personenartAnzeige } from "@/lib/schreiben/form";
@@ -59,7 +60,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
                 aktion={loescheEigentuemerAktion}
                 id={e.id}
                 was="Eigentümer"
-                text={`Löschen geht nur, wenn er an keinem Objekt und keiner Einheit mehr eingetragen ist. Seine Versandwege werden mitgelöscht.${
+                text={`Löschen geht nur, wenn er an keinem Objekt und keiner Einheit mehr eingetragen ist. Seine Versandwege und sein Unterschriftsbild werden mitgelöscht.${
                   zugaenge > 0
                     ? ` ${zugaenge === 1 ? "Eine Person verliert" : `${zugaenge} Personen verlieren`} dabei die Verknüpfung ihres Zugangs mit diesem Eigentümer (ihr Bereich umfasst seine Orte dann nicht mehr).`
                     : ""
@@ -124,6 +125,7 @@ export default async function EigentuemerDetailSeite({ params }: PageProps<"/eig
             </KurzListe>
           )}
         </Karte>
+        <UnterschriftKarte akteur={akteur} eigentuemerId={e.id} />
         <VersandwegeKarte akteur={akteur} eigentuemerId={e.id} />
         <ZugaengeKarte akteur={akteur} eigentuemerId={e.id} />
       </div>

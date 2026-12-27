@@ -30,6 +30,7 @@ import { indexAus, ladeDaempfungAb, MIETANPASSUNG_AUSWAHL, type ErhoehungsGrundl
 import { ladeMvImBestand, MV_UNBEKANNT } from "@/server/mietkonto/mv";
 import { briefAlsPdf } from "@/server/pdf/brief";
 import { verlangenAlsPdf } from "@/server/pdf/mieterhoehung";
+import type { EingesetzteUnterschrift, UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { holeMietanpassung, verlangeWebSchreiben } from "./mietanpassung";
@@ -175,6 +176,7 @@ async function legeSchreibenAb(
   pdf: Buffer,
   brief: Awaited<ReturnType<typeof briefDaten>>,
   daten: Omit<Prisma.MieterhoehungUncheckedCreateInput, "mietverhaeltnisId" | "dokumentId"> & { art: "VERGLEICHSMIETE" | "INDEX"; datum: Date; wirksamAb: Date },
+  unterschrift?: EingesetzteUnterschrift,
 ) {
   const name = ERHOEHUNG_TEXT[daten.art];
   return mitSchreibenAmMv(
@@ -187,6 +189,7 @@ async function legeSchreibenAb(
       datum: daten.datum,
       objektArt: "Mieterhoehung",
       vorlage: MIETERHOEHUNG_VORLAGE.version,
+      unterschrift,
     },
     async (tx, dokumentId) => {
       const m = await tx.mieterhoehung.create({ data: { ...daten, mietverhaeltnisId, dokumentId }, select: AUSWAHL });
@@ -204,7 +207,7 @@ async function legeSchreibenAb(
 }
 
 /** Mieterhöhungsverlangen als PDF (nur Web-Sitzung ab EDITOR). */
-export async function erstelleVerlangen(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
+export async function erstelleVerlangen(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   verlangeWebSchreiben(akteur);
   const d = pruefe(verlangenSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
@@ -239,7 +242,8 @@ export async function erstelleVerlangen(akteur: Akteur, mietverhaeltnisId: strin
     vergleichswohnungen: wohnungen,
     kappungQuelle: g.gebiet.quelle,
   });
-  return legeSchreibenAb(akteur, mietverhaeltnisId, await verlangenAlsPdf(schreiben), brief, {
+  const unterschrift = await einsetzer?.lade("MIETERHOEHUNG", brief.absenderIds);
+  return legeSchreibenAb(akteur, mietverhaeltnisId, await verlangenAlsPdf(schreiben, { unterschrift: unterschrift?.bild }), brief, {
     art: "VERGLEICHSMIETE",
     datum,
     zugangAngenommen: zugang,
@@ -259,11 +263,11 @@ export async function erstelleVerlangen(akteur: Akteur, mietverhaeltnisId: strin
       letzteErhoehung: datumZuEingabe(r.letzteErhoehung.ab),
       fruehesterZugang: datumZuEingabe(r.fruehesterZugang),
     },
-  });
+  }, unterschrift);
 }
 
 /** Erklärung „Anpassung der Miete nach dem Verbraucherpreisindex“ als PDF (nur Web-Sitzung ab EDITOR). */
-export async function erstelleIndexerklaerung(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
+export async function erstelleIndexerklaerung(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   verlangeWebSchreiben(akteur);
   const d = pruefe(indexerklaerungSchema, eingabe);
   await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", MV_UNBEKANNT);
@@ -280,7 +284,8 @@ export async function erstelleIndexerklaerung(akteur: Akteur, mietverhaeltnisId:
   const brief = await briefDaten(mietverhaeltnisId, datum);
   const schreiben = baueIndexSchreiben({ ...brief, datum, zugang, zusatz: d.zusatz, ergebnis: r, alt, neu });
   const stand = (s: IndexStand) => ({ monat: datumZuEingabe(s.monat), wertZehntel: s.wertZehntel, basisjahr: s.basisjahr });
-  return legeSchreibenAb(akteur, mietverhaeltnisId, await briefAlsPdf(schreiben, { thema: ERHOEHUNG_TEXT.INDEX }), brief, {
+  const unterschrift = await einsetzer?.lade("INDEXERKLAERUNG", brief.absenderIds);
+  return legeSchreibenAb(akteur, mietverhaeltnisId, await briefAlsPdf(schreiben, { thema: ERHOEHUNG_TEXT.INDEX, unterschrift: unterschrift?.bild }), brief, {
     art: "INDEX",
     datum,
     zugangAngenommen: zugang,
@@ -297,7 +302,7 @@ export async function erstelleIndexerklaerung(akteur: Akteur, mietverhaeltnisId:
       letzteAenderung: datumZuEingabe(r.letzteAenderung.ab),
       fruehesterZugang: datumZuEingabe(r.fruehesterZugang),
     },
-  });
+  }, unterschrift);
 }
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,8 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
+import { useUnterschrift } from "@/components/unterschrift/haken";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import { centZuEingabe, euroText, leseEuro } from "@/lib/geld";
 import { EINBEHALT_GRUENDE, GRUND_TEXT, type EinbehaltGrund } from "@/lib/kaution/regeln";
 import { KAUTION_VORLAGE } from "@/lib/kaution/schreiben";
@@ -73,6 +75,7 @@ export function KautionsabrechnungFormular({
   guthabenCent,
   abgerechnet,
   vorschlaege,
+  unterschrift,
 }: {
   kopf: FormularSeiteKopf;
   mietverhaeltnisId: string;
@@ -83,7 +86,9 @@ export function KautionsabrechnungFormular({
   /** schon abgerechnet am … (Text) */
   abgerechnet: string | null;
   vorschlaege: AbrechnungsVorschlaege;
+  unterschrift: UnterschriftWahl | null;
 }) {
+  const u = useUnterschrift(unterschrift, "KAUTIONSABRECHNUNG");
   const seite = useFormularSeite(kopf.zurueck);
   const [schritt, setSchritt] = useState<1 | 2>(1);
   const [datum, setDatum] = useState(heute);
@@ -134,6 +139,7 @@ export function KautionsabrechnungFormular({
         rueckzahlungAm: auszahlungCent > 0 ? rueckzahlungAm : "",
         rueckzahlungErfassen: erfassen && auszahlungCent > 0 ? "ja" : "nein",
         vorAuszug: vorAuszug && vorAuszugOk ? "ja" : "nein",
+        ...u.werte,
       });
       if (!r.ok) {
         setFehler({ meldung: r.meldung || "Bitte die Angaben prüfen.", felder: r.feldFehler });
@@ -327,6 +333,7 @@ export function KautionsabrechnungFormular({
               Das Schreiben wird als Dokument am Mietverhältnis abgelegt (nicht für Mieter freigegeben).
               {auszahlungCent > 0 && erfassen && " Die Rückzahlung wird als Bewegung erfasst."}
             </p>
+            {u.haken}
             </FormularAbschnitt>
             <div className="formular-knoepfe flex justify-end gap-2">
               <Button variante="geist" onClick={() => setSchritt(1)}>

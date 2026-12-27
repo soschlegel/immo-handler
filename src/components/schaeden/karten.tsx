@@ -12,11 +12,13 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { KOSTENTRAEGER_TEXT, VERSICHERUNG_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { istMietermeldung, terminText, type SchadenKosten } from "@/lib/schaeden/regeln";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { MailBereit } from "@/server/dienste/mail-listen";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
 import { OhneWegKnopf } from "@/components/mail/mail-am-dokument";
@@ -30,9 +32,10 @@ type Auswahl = {
 } | null;
 const versteckt = (s: SchadenAnsicht) => ({ id: s.id, baseVersion: String(s.version) });
 
-export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s: SchadenAnsicht; auswahl: Auswahl; mensch: boolean; rechnungAn: string; /** Paket „mailversand“ */ mailBereit: MailBereit }) {
+export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit, unterschrift }: { s: SchadenAnsicht; unterschrift: UnterschriftWahl | null; auswahl: Auswahl; mensch: boolean; rechnungAn: string; /** Paket „mailversand“ */ mailBereit: MailBereit }) {
   const k = s.kontakt;
   const telefon = k?.telefon || k?.mobil;
+  const termin = unterschriftTeile(unterschrift, "TERMINANKUENDIGUNG");
   return (
     <Karte data-testid="schaden-vorgang">
       <KarteKopf
@@ -62,6 +65,7 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s
                 mitMieter={s.mietverhaeltnisId !== null}
                 werte={{ beschreibung: s.beschreibung || s.titel, datum: datumZuEingabe(heute()), kostenArt: "OHNE", rechnungAn, wunschtermin: terminText(s) }}
                 aktion={erzeugeHandwerkerauftragAktion}
+                unterschrift={unterschrift}
               />
             ) : (
               <p className="text-xs text-gedaempft">Mit einem Handwerker lässt sich hier ein Auftrag schreiben, mit einem Termin auch die Ankündigung an den Mieter.</p>
@@ -84,9 +88,9 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit }: { s
                 titel="Terminankündigung an den Mieter"
                 beschreibung={`Erzeugt ein PDF zum Termin am ${terminText(s)}. Muster ohne Rechtsberatung; verschickt wird nichts, und der Mieter sieht das Dokument nicht im Mieterbereich.`}
                 aktion={erzeugeTerminankuendigungAktion}
-                felder={TERMIN_FELDER}
-                werte={{ anlass: s.titel, datum: datumZuEingabe(heute()) }}
-                versteckt={{ id: s.id }}
+                felder={[...TERMIN_FELDER, ...termin.felder]}
+                werte={{ anlass: s.titel, datum: datumZuEingabe(heute()), ...termin.werte }}
+                versteckt={{ id: s.id, ...termin.versteckt }}
                 absenden="PDF erzeugen"
               />
             )}

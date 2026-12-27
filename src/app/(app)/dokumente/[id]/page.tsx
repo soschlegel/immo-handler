@@ -201,6 +201,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
                 ...(d.loeschenAb ? [{ titel: "Zu löschen ab", wert: formatiereDatum(d.loeschenAb) }] : []),
                 ...(mail.vermerke.has(d.id) ? [{ titel: "Versand", wert: <VersandVermerke dokumentId={d.id} stand={mail} />, breit: true }] : []),
+                ...(d.mitUnterschriftsbild ? [{ titel: "Unterschrift", wert: "mit Unterschriftsbild erzeugt, nicht eigenhändig unterschrieben", breit: true }] : []),
                 { titel: "Notiz", wert: d.notiz, aufklappbar: true },
                 ...(d.email
                   ? [

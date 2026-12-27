@@ -1112,6 +1112,8 @@ model Dokument {
   fuerMieter        Boolean           @default(false)
   /// Paket „interessenten“: Selbstauskunft und Nachweise eines Mieters. Nie für Mieter, kein ausgelesener Text, keine Texterkennung, KI oder Suche, Inhalt nie über REST/MCP (CHECK in der Datenbank). Setzt nur die App beim Anlegen.
   geschuetzt        Boolean           @default(false)
+  /// Paket „unterschrift“: von der App mit dem Unterschriftsbild eines Eigentümers erzeugt; die Datei gibt es dann nicht über REST/MCP. Setzt nur die App.
+  mitUnterschriftsbild Boolean        @default(false)
   /// Löschdatum (Vormerkung mit Erinnerung; gelöscht wird nur durch einen Menschen)
   loeschenAb        DateTime?         @db.Date
   /// Rolle in der Abrechnung (nur mit abrechnungId; CHECK in der Datenbank)
@@ -1849,8 +1851,28 @@ model Eigentuemer {
   zugaenge EinladungEigentuemer[]
   /// Paket „mailversand“
   versandwege Versandweg[]
+  /// Paket „unterschrift“
+  unterschriftsbild Unterschriftsbild?
 
   @@index([name])
+}
+
+/// Unterschriftsbild eines Eigentümers für Schreiben ohne gesetzliche Schriftform (Paket „unterschrift“, src/lib/unterschrift/arten.ts).
+/// Das PNG liegt in der Ablage. Eigene Tabelle, damit keine Abfrage am Eigentümer es mitlädt; nie über REST/MCP.
+model Unterschriftsbild {
+  eigentuemerId String   @id
+  sha256        String
+  breite        Int
+  hoehe         Int
+  /// Schreibenarten, bei denen der Haken im Dialog vorbelegt ist (Standard: keine)
+  vorgaben      String[] @default([])
+  version       Int      @default(1)
+  erstelltAm    DateTime @default(now())
+  geaendertAm   DateTime @updatedAt
+
+  eigentuemer Eigentuemer @relation(fields: [eigentuemerId], references: [id], onDelete: Cascade)
+
+  @@index([sha256])
 }
 
 /// Anteil eines Eigentümers an genau einem Ort (Wohnobjekt oder Einheit; CHECK). Anteile einer Einheit ersetzen die

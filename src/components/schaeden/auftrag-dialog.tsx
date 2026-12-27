@@ -3,22 +3,25 @@
 import { useId } from "react";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { Aktion } from "@/components/formular/typen";
+import { unterschriftTeile } from "@/components/unterschrift/felder";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import { AUFTRAG_FELDER, MIETER_NENNEN_FELD } from "./felder";
 
 /** Auftrag an den Handwerker bzw. Bitte um ein Angebot als PDF, mit Auswahl der Fotos für die Anlage. */
-export function AuftragDialog({ schadenId, fotoIds, mitMieter, werte, aktion }: { schadenId: string; fotoIds: string[]; mitMieter: boolean; werte: Record<string, string>; aktion: Aktion }) {
+export function AuftragDialog({ schadenId, fotoIds, mitMieter, werte, aktion, unterschrift }: { schadenId: string; fotoIds: string[]; mitMieter: boolean; werte: Record<string, string>; aktion: Aktion; unterschrift: UnterschriftWahl | null }) {
   const id = useId();
+  const u = unterschriftTeile(unterschrift, "HANDWERKERAUFTRAG");
   return (
     <FormularDialog
       adresse="schadenauftrag-neu"
-      feldzahl={9}
+      feldzahl={10}
       knopf="Auftrag schreiben"
       titel="Auftrag an den Handwerker"
       beschreibung="Erzeugt ein PDF am Schaden. Muster ohne Rechtsberatung; verschickt wird nichts."
       aktion={aktion}
-      felder={mitMieter ? [...AUFTRAG_FELDER, MIETER_NENNEN_FELD] : AUFTRAG_FELDER}
-      werte={werte}
-      versteckt={{ id: schadenId }}
+      felder={[...AUFTRAG_FELDER, ...(mitMieter ? [MIETER_NENNEN_FELD] : []), ...u.felder]}
+      werte={{ ...werte, ...u.werte }}
+      versteckt={{ id: schadenId, ...u.versteckt }}
       absenden="PDF erzeugen"
       zusatz={(fehler) =>
         fotoIds.length > 0 && (

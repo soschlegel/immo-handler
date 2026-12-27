@@ -14,12 +14,14 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Textbereich } from "@/components/ui/textbereich";
 import { Verweis } from "@/components/ui/verweis";
+import { useUnterschrift } from "@/components/unterschrift/haken";
 import { formatiereDatum } from "@/lib/datum";
 import { centZuEingabe, euroText, leseEuro } from "@/lib/geld";
 import { BEGRUENDUNG_TEXT, BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
 import { einwaende, endeEinwand, FEHLT_TEXT, gebietHinweis, pruefeVergleichsmieterhoehung, rechenweg } from "@/lib/mieterhoehung/regeln";
 import { flaecheText, MIETERHOEHUNG_VORLAGE } from "@/lib/mieterhoehung/schreiben";
 import { mieteJeQmCent } from "@/lib/mietrecht/vergleichsmiete";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import { RechenwegListe } from "./rechenweg-liste";
 import { DatumFelder, FormularFuss, useAbsenden, useDatumUndZugang } from "./schreiben-seite";
 import { gebietAus, laufzeitAus, stufenAus, type ErhoehungsWerte } from "./werte";
@@ -45,6 +47,7 @@ export function VerlangenFormular({
   vergleichHref,
   einheitHref,
   hinweise,
+  unterschrift,
 }: {
   kopf: FormularSeiteKopf;
   werte: ErhoehungsWerte;
@@ -53,6 +56,7 @@ export function VerlangenFormular({
   vergleichHref: string;
   einheitHref: string;
   hinweise: string[];
+  unterschrift: UnterschriftWahl | null;
 }) {
   const seite = useFormularSeite(kopf.zurueck);
   const d = useDatumUndZugang(heute);
@@ -63,6 +67,7 @@ export function VerlangenFormular({
   const [qualifiziert, setQualifiziert] = useState("");
   const [wohnungen, setWohnungen] = useState([LEER, LEER, LEER]);
   const [zusatz, setZusatz] = useState("");
+  const u = useUnterschrift(unterschrift, "MIETERHOEHUNG");
 
   const gebiet = gebietAus(werte);
   const r = d.zugangTag ? pruefeVergleichsmieterhoehung({ stufen: stufenAus(werte), zugang: d.zugangTag, flaecheHundertstelQm: werte.flaecheHundertstelQm, spanne: werte.spanne, gebiet }) : null;
@@ -104,6 +109,7 @@ export function VerlangenFormular({
                 qualifizierteAngaben: begruendung === "QUALIFIZIERTER_MIETSPIEGEL" ? "" : qualifiziert,
                 ...(mitWohnungen ? { vergleichswohnungen: wohnungen } : {}),
                 zusatz,
+                ...u.werte,
               }),
             "Mieterhöhungsverlangen erzeugt",
           );
@@ -232,6 +238,7 @@ export function VerlangenFormular({
             <Formularfeld id="me-zusatz" beschriftung="Zusatztext (optional)" hinweis="Erscheint als eigener Absatz vor dem Schluss.">
               <Textbereich id="me-zusatz" rows={2} value={zusatz} onChange={(e) => setZusatz(e.target.value)} />
             </Formularfeld>
+            {u.haken}
             <p className="text-xs text-gedaempft">
               Das PDF liegt danach als Dokument am Mietverhältnis (nicht für Mieter freigegeben), mit einer vorbereiteten Zustimmungserklärung auf der letzten Seite. Die Miete ändert sich erst, wenn Sie die Zustimmung eintragen.
             </p>

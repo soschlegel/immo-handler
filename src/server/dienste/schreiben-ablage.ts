@@ -14,6 +14,7 @@ import { db, type Tx } from "@/server/db";
 import { legeDateiAb, sha256 } from "@/server/speicher";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
+import type { EingesetzteUnterschrift } from "@/server/unterschrift/einsetzer";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 
 export const dateinameTeil = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "").slice(0, 60);
@@ -22,7 +23,7 @@ export async function mitSchreibenAmMv<T>(
   akteur: Akteur,
   mietverhaeltnisId: string,
   pdf: Buffer,
-  a: { titel: string; dateiname: string; datum: Date; objektArt: string; vorlage: string },
+  a: { titel: string; dateiname: string; datum: Date; objektArt: string; vorlage: string; /** Paket „unterschrift“: eingesetztes Bild, wird am Dokument und im AuditLog vermerkt */ unterschrift?: EingesetzteUnterschrift },
   arbeit: (tx: Tx, dokumentId: string) => Promise<{ objektId: string; wert: T }>,
 ): Promise<T & { dokumentId: string }> {
   const hash = sha256(pdf);
@@ -33,7 +34,8 @@ export async function mitSchreibenAmMv<T>(
       await legeDateiAb(pdf);
       const dok = await erzeugeDokument(tx, akteur, neu, { hash, dateiname: a.dateiname, mimeTyp: "application/pdf", groesse: pdf.length }, { herkunft: a.objektArt });
       const r = await arbeit(tx, dok.id);
-      await auditEintrag(tx, akteur, "exportieren", a.objektArt, r.objektId, { dokumentId: dok.id, vorlage: a.vorlage, groesse: pdf.length });
+      await auditEintrag(tx, akteur, "exportieren", a.objektArt, r.objektId, { dokumentId: dok.id, vorlage: a.vorlage, groesse: pdf.length, ...a.unterschrift?.vermerk });
+      await a.unterschrift?.halteFest(tx, dok.id);
       return { ...r.wert, dokumentId: dok.id };
     });
   } catch (fehler) {
@@ -71,6 +73,8 @@ export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
     empfaenger: empfaenger.anschrift,
     empfaengerQuelle: empfaenger.quelle,
     vermieter: vermieter.map((v) => ({ name: v.name, personenart: v.personenart, anschrift: v.anschrift, vertretenDurch: v.vertretenDurch, email: v.email, telefon: v.telefon })),
+    /** Ids der Vermieter (Betreiber ohne Id), für das Unterschriftsbild */
+    absenderIds: vermieter.map(({ id }) => ({ id })),
     bank: bankFuerSchreiben(await ladeOrtsBank(db, mv.wohnungId), vermieter),
   };
 }

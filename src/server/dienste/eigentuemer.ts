@@ -13,6 +13,7 @@ import { eigentuemerBedingung, eigentumsanteilBedingung, handeltFuer, ladeSicht,
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
+import { raeumeDateiAuf } from "./dokument-ablage";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { optText } from "./schemata";
 import { vermieterSchema } from "./vermieterangaben";
@@ -168,7 +169,7 @@ export async function zugaengeZumEigentuemer(akteur: Akteur, id: string): Promis
 /** Löschen nur ohne Anteile (sonst klare Meldung, wo er noch eingetragen ist). */
 export async function loescheEigentuemer(akteur: Akteur, id: string): Promise<void> {
   verlangeVerwalten(akteur);
-  await db.$transaction(async (tx) => {
+  const bild = await db.$transaction(async (tx) => {
     const e = await tx.eigentuemer.findUnique({ where: { id }, select: { name: true, _count: { select: { anteile: true, zugaenge: true } } } });
     if (!e) throw new NichtGefundenFehler(UNBEKANNT);
     if (e._count.anteile > 0) {
@@ -177,10 +178,15 @@ export async function loescheEigentuemer(akteur: Akteur, id: string): Promise<vo
         `Der Eigentümer kann nicht gelöscht werden: Er ist noch an ${n === 1 ? "einem Ort" : `${n} Orten`} eingetragen. Bitte dort zuerst die Anteile ändern.`,
       );
     }
+    // Paket „unterschrift“: Der Datensatz des Bilds geht mit (Cascade), die Datei danach.
+    const u = await tx.unterschriftsbild.findUnique({ where: { eigentuemerId: id }, select: { sha256: true } });
     await tx.eigentuemer.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Eigentuemer", id, {
       name: e.name,
       ...(e._count.zugaenge > 0 ? { zugaengeOhneBereich: e._count.zugaenge } : {}),
+      ...(u ? { unterschriftsbild: "gelöscht" } : {}),
     });
+    return u;
   });
+  if (bild) await raeumeDateiAuf(bild.sha256);
 }

@@ -99,6 +99,8 @@ export type BlockTeil =
   | { art: "absatz"; text: string; optionen?: AbsatzOptionen }
   | { art: "ueberschrift"; text: string; ebene?: 1 | 2 }
   | { art: "abstand"; pt: number }
+  /** Bild links am Rand, proportional in `maxBreite` × `maxHoehe` Punkt (Paket „unterschrift“) */
+  | { art: "bild"; daten: Uint8Array; maxBreite: number; maxHoehe: number }
   | { art: "unterschriften"; felder: UnterschriftsFeld[]; spalten?: number; hoehe?: number };
 
 /** Ein Bild in einer Bilderreihe; ohne lesbare `daten` erscheint ein Kasten mit `platzhalter`. */

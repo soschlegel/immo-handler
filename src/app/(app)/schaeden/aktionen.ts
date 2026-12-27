@@ -21,6 +21,7 @@ import {
 } from "@/server/dienste/schaeden-bezuege";
 import { entferneSchadenFoto, fuegeSchadenFotosHinzu } from "@/server/dienste/schaeden-fotos";
 import { erzeugeHandwerkerauftrag, erzeugeTerminankuendigung } from "@/server/dienste/schaeden-schreiben";
+import { einsetzerAusFormular } from "@/server/dienste/unterschrift-einsetzen";
 import { vorauszahlungsHinweise } from "@/server/dienste/versand-mietzeit";
 import { dateienAus } from "@/server/formular-dateien";
 
@@ -98,8 +99,8 @@ export async function legeSchadenAufgabeAnAktion(_: AktionsErgebnis, daten: Form
 
 export async function erzeugeHandwerkerauftragAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const eingabe = { ...formularDaten(daten), fotoIds: daten.getAll("fotoIds").filter((w): w is string => typeof w === "string"), mieterNennen: daten.getAll("mieterNennen").includes("ja") };
-  return ergebnis(await fuehreAus((akteur) => erzeugeHandwerkerauftrag(akteur, text(daten, "id"), eingabe)));
+  return ergebnis(await fuehreAus((akteur) => erzeugeHandwerkerauftrag(akteur, text(daten, "id"), eingabe, einsetzerAusFormular(akteur, daten))));
 }
 export async function erzeugeTerminankuendigungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeTerminankuendigung(akteur, text(daten, "id"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((akteur) => erzeugeTerminankuendigung(akteur, text(daten, "id"), formularDaten(daten), einsetzerAusFormular(akteur, daten))));
 }

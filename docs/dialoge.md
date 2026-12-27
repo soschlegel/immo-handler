@@ -91,6 +91,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Auftrag an den Handwerker (mit Auswahl der Fotos) | `schaeden/auftrag-dialog.tsx` | Schaden | 9 | `schadenauftrag-neu` | neu |
 | Auftrag an den Handwerker per E-Mail (Paket „mailversand“; öffnet einen Entwurf) | `schaeden/auftrag-mail-dialog.tsx` | Schaden | 4 + Fotos (`mindestens`) | `schadenauftrag-mail` | neu |
 | Versandweg anlegen, bearbeiten (Paket „mailversand“; Gmail: 4 Felder) | `eigentuemer/versandwege-karte.tsx` | Eigentümer | 10–11 (`mindestens`) | `versandweg-neu`, `versandweg:<id>` | neu |
+| Unterschriftsbild hinterlegen, ersetzen (Paket „unterschrift“; mit Vorschau) | `unterschrift/bild-dialog.tsx` | Eigentümer | 2 (`mindestens`) | `unterschriftsbild` | neu |
 | Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Stand und Notiz zum Interessenten (Paket „interessenten“) | `app/interessenten/[id]/page.tsx`, Felder `interessenten/felder.ts` | Interessent | 4 (`mindestens`) | `interessentenstand-neu` | neu |
 | Link für Interessenten erzeugen (je Zeitpunkt; danach Popup mit Link und PIN zum Kopieren) | `interessenten/link-dialog.tsx`, `interessenten/links-karte.tsx` | Interessent, Offene Links (Verweis) | 7–10 | `interessentenlink-besichtigung-neu`, `interessentenlink-anmietung-neu`, `interessentenlink-entscheidung-neu` | neu |
@@ -127,6 +128,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Begründung einer Ausnahme an einem festen Posten ändern (Paket „kuendigung“) | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 1 |
 | Schaden: Meldung einordnen, Foto oder Schaden löschen (Paket „schaeden“) | `app/schaeden/[id]/page.tsx` | 0–2 |
 | Kontakt: Objekt zuordnen, Freigabe für Mieter je Objekt, Zuordnung entfernen (Paket „kontakte“) | `kontakte/objekte-karte.tsx`, `kontakte/kontakt-liste.tsx` | 0–2 |
+| Unterschriftsbild: Haken vorbelegen, löschen (Paket „unterschrift“) | `unterschrift/unterschrift-karte.tsx` | 0–1 |
 | Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
 | Schaden: Buchung bzw. Dokument verknüpfen, Herkunft einer Einnahme („Woher?“), Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Neuvermietung: als vermietet abschließen (1 Feld), ohne Vermietung beenden, Übrigen absagen (Paket „neuvermietung“) | `app/neuvermietungen/[id]/page.tsx` | Neuvermietung | 0–1 | – | neu |

@@ -20,6 +20,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { andereOffene, ladeOffeneKuendigungen } from "@/server/kuendigung/offene";
 import { briefAlsPdf } from "@/server/pdf/brief";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { holeAuszugAufgaben } from "./auszug-aufgaben";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { holeKuendigung, UNBEKANNT_KUENDIGUNG } from "./kuendigungen";
@@ -130,7 +131,7 @@ const schreibenSchema = z.object({
  * Erzeugt „Bestätigung Ihrer Kündigung“ als PDF am Mietverhältnis (Korrespondenz, nicht für Mieter freigegeben). Bestimmt die
  * Kündigung des Vermieters das Ende, nennt der Text beide Tage – nur, wenn der Dialog das geltende Ende gezeigt hat.
  */
-export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string, eingabe: unknown) {
+export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   const k = await lade(akteur, id);
   const d = pruefe(schreibenSchema, eingabe);
   if (k.von !== "MIETER") throw new RegelFehler(MELDUNG_NUR_MIETER);
@@ -168,7 +169,8 @@ export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string,
     mitVorauszahlung: (stufe?.nebenkostenVorauszahlungCent ?? 0) > 0,
     zusatz: d.zusatz,
   });
-  const pdf = await briefAlsPdf(schreiben, { thema: BESTAETIGUNG_TITEL });
+  const unterschrift = await einsetzer?.lade("KUENDIGUNGSBESTAETIGUNG", brief.absenderIds);
+  const pdf = await briefAlsPdf(schreiben, { thema: BESTAETIGUNG_TITEL, unterschrift: unterschrift?.bild });
   return mitSchreibenAmMv(
     akteur,
     k.mietverhaeltnisId,
@@ -179,6 +181,7 @@ export async function erzeugeKuendigungsbestaetigung(akteur: Akteur, id: string,
       datum,
       objektArt: "Kuendigung",
       vorlage: BESTAETIGUNG_VORLAGE.version,
+      unterschrift,
     },
     async (tx, dokumentId) => {
       // Ohne neue Version: Das Schreiben ändert an der Kündigung nichts, offene Formulare bleiben gültig.

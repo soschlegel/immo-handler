@@ -32,6 +32,7 @@ import { holeSchadenBezuege, schadenAuswahl } from "@/server/dienste/schaeden-be
 import { MailListe } from "@/components/mail/mail-liste";
 import { holeMailBereit, listeMails } from "@/server/dienste/mail-listen";
 import { schadenSchreibenVorgaben } from "@/server/dienste/schaeden-schreiben";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { aendereSchadenAktion, entferneSchadenFotoAktion, fuegeSchadenFotosHinzuAktion, loescheSchadenAktion, trageVerlaufEinAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Schaden" };
@@ -44,12 +45,13 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
   const ortWert = `${ort.art}:${ort.id}`;
   const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
   const mensch = akteur.art === "sitzung";
-  const [bezuege, auswahl, aufgaben, finanzen, vorgaben] = await Promise.all([
+  const [bezuege, auswahl, aufgaben, finanzen, vorgaben, unterschrift] = await Promise.all([
     holeSchadenBezuege(akteur, s.id),
     rechte.schreiben ? schadenAuswahl(akteur, s.id) : null,
     rechte.schreiben ? aufgabenAuswahl(akteur, ort) : null,
     rechte.schreiben ? finanzAuswahl(akteur, ort) : null,
     rechte.schreiben && mensch && s.kontakt ? schadenSchreibenVorgaben(akteur, s.id) : { rechnungAn: "" },
+    rechte.schreiben && mensch && s.kontakt ? holeUnterschriftWahl(akteur, s.wohnungId ? { wohnungId: s.wohnungId } : { wohnobjektId: s.wohnobjektId! }) : null,
   ]);
   // Paket „mailversand“
   const [bereit, mails] = await Promise.all([holeMailBereit(akteur, { schadenId: s.id }), listeMails(akteur, { schadenId: s.id, proSeite: 20 })]);
@@ -157,7 +159,7 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
           <MailListe grenze={SICHTBAR} mails={mails.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${mails.gesamt})`} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          <VorgangKarte s={s} auswahl={auswahl} mensch={mensch} rechnungAn={vorgaben.rechnungAn} mailBereit={bereit} />
+          <VorgangKarte s={s} auswahl={auswahl} mensch={mensch} rechnungAn={vorgaben.rechnungAn} mailBereit={bereit} unterschrift={unterschrift} />
           <KostentraegerKarte s={s} schreiben={rechte.schreiben} optionen={buchungOpt} ort={ortWert} />
           <VersicherungKarte s={s} auswahl={auswahl} optionen={buchungOpt} ort={ortWert} kosten={bezuege.kosten} />
         </div>

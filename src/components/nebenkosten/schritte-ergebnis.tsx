@@ -11,19 +11,21 @@ import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
+import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { MailStand } from "@/server/dienste/mail-listen";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
 import { SchrittKnoepfe } from "./schritte-kosten";
 
-type Props = { s: NebenkostenStand; schreiben: boolean; /** Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“) */ gesperrt?: string; dokumente: { id: string; titel: string }[]; /** Paket „mailversand“ */ mail: MailStand };
+type Props = { s: NebenkostenStand; schreiben: boolean; /** Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“) */ gesperrt?: string; dokumente: { id: string; titel: string }[]; /** Paket „mailversand“ */ mail: MailStand; /** Paket „unterschrift“ */ unterschrift: UnterschriftWahl | null };
 const versteckt = (s: NebenkostenStand) => ({ id: s.abrechnung.id, baseVersion: String(s.abrechnung.version) });
 const istFest = (s: NebenkostenStand) => istFesteAbrechnung({ art: "NEBENKOSTEN", status: s.abrechnung.status });
 
-export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "dokumente" | "mail">) {
+export function SchrittVorauszahlungen({ s, schreiben, gesperrt }: Omit<Props, "dokumente" | "mail" | "unterschrift">) {
   const v = s.vorauszahlung;
   const a = s.abrechnung;
   return (
@@ -95,7 +97,8 @@ function SchreibenHinweise({ s }: { s: NebenkostenStand }) {
   );
 }
 
-export function SchrittErgebnis({ s, schreiben, dokumente, mail }: Props) {
+export function SchrittErgebnis({ s, schreiben, dokumente, mail, unterschrift }: Props) {
+  const u = unterschriftTeile(unterschrift, "NEBENKOSTENABRECHNUNG");
   const a = s.abrechnung;
   const co2 = a.co2AnteilVermieterCent ?? 0;
   const e = a.ergebnisCent;
@@ -172,6 +175,7 @@ export function SchrittErgebnis({ s, schreiben, dokumente, mail }: Props) {
                     { name: "neueVorauszahlungAb", beschriftung: "Neue Vorauszahlung ab", typ: "datum", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
                     { name: "neueVorauszahlungBetrag", beschriftung: "Neue Vorauszahlung monatlich", typ: "euro", nurWenn: { feld: "neueVorauszahlung", werte: ["ja"] } },
                   ] satisfies FeldDefinition[])),
+              ...u.felder,
             ]}
             werte={{
               datum: datumZuEingabe(heute()),
@@ -180,8 +184,9 @@ export function SchrittErgebnis({ s, schreiben, dokumente, mail }: Props) {
               neueVorauszahlung: stufe ? "ja" : "nein",
               neueVorauszahlungAb: stufe ? datumZuEingabe(stufe.gueltigAb) : datumZuEingabe(naechsterMonat),
               neueVorauszahlungBetrag: centZuEingabe(stufe?.nebenkostenVorauszahlungCent ?? nv?.monatCent ?? null),
+              ...u.werte,
             }}
-            versteckt={versteckt(s)}
+            versteckt={{ ...versteckt(s), ...u.versteckt }}
             absenden="PDF erzeugen"
           />
           {!istFest(s) && (

@@ -32,6 +32,7 @@ import { Kuendigung } from "./kuendigung";
 import { Kurzanleitung } from "./kurzanleitung";
 import { MieterZugang } from "./mieter-zugang";
 import { MailVersand } from "./mail-versand";
+import { Unterschriftsbild } from "./unterschriftsbild";
 import { MieteMietkonto } from "./miete-mietkonto";
 import { Kaution } from "./kaution";
 import { Mahnwesen } from "./mahnwesen";
@@ -61,6 +62,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Expose,
   Kontakte,
   Eigentuemer,
+  Unterschriftsbild,
   DokumenteAbrechnungen,
   Texterkennung,
   Abrechnungsteile,

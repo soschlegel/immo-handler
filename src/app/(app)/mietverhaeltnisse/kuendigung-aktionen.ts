@@ -10,6 +10,7 @@ import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { legeAuszugAufgabenAn } from "@/server/dienste/auszug-aufgaben";
 import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { bestaetigeKuendigung, erzeugeKuendigungsbestaetigung, nimmKuendigungZurueck } from "@/server/dienste/kuendigung-ablauf";
+import { einsetzerAusFormular } from "@/server/dienste/unterschrift-einsetzen";
 import { aendereKuendigung, legeKuendigungAn, loescheKuendigung, setzeKuendigungsregeln } from "@/server/dienste/kuendigungen";
 import { dateienAus } from "@/server/formular-dateien";
 
@@ -66,7 +67,7 @@ export async function nimmKuendigungZurueckAktion(_: AktionsErgebnis, daten: For
 }
 
 export async function erzeugeKuendigungsbestaetigungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((a) => erzeugeKuendigungsbestaetigung(a, text(daten, "id"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((a) => erzeugeKuendigungsbestaetigung(a, text(daten, "id"), formularDaten(daten), einsetzerAusFormular(a, daten))));
 }
 
 export async function legeAuszugAufgabenAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

@@ -45,9 +45,9 @@ function setzeAufstellung(satz: PdfSatz, a: AufstellungsDaten): void {
   satz.liste(a.erlaeuterungen.map((e) => `${e.titel}: ${e.text}`), LISTE);
 }
 
-export async function nebenkostenAlsPdf(s: Brief, a: AufstellungsDaten, o: { erstelltAm?: Date } = {}): Promise<Buffer> {
+export async function nebenkostenAlsPdf(s: Brief, a: AufstellungsDaten, o: { erstelltAm?: Date; unterschrift?: Uint8Array } = {}): Promise<Buffer> {
   const satz = briefSatz(s, { thema: "Betriebskostenabrechnung", erstelltAm: o.erstelltAm });
-  setzeBrief(satz, s);
+  setzeBrief(satz, s, o.unterschrift);
   const rahmen = { kopfzeile: s.kopfzeile, nummeriert: true, seiteOben: true };
   satz.beginneAbschnitt(rahmen);
   setzeAufstellung(satz, a);

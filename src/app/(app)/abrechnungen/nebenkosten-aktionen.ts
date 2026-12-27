@@ -16,6 +16,7 @@ import {
   uebernimmNeueVorauszahlung,
 } from "@/server/dienste/nebenkosten";
 import { erzeugeNebenkostenPdf } from "@/server/dienste/nebenkosten-pdf";
+import { einsetzerAusFormular } from "@/server/dienste/unterschrift-einsetzen";
 import { entscheideCo2Angaben, entscheideStichtag } from "@/server/dienste/stichtage";
 
 /** Legt die Abrechnung des Mietverhältnisses für das Jahr an (oder öffnet die vorhandene) und führt zum Weg. */
@@ -60,5 +61,5 @@ export async function entscheideCo2Aktion(_: AktionsErgebnis, daten: FormData): 
 }
 
 export async function erzeugeNebenkostenPdfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeNebenkostenPdf(akteur, text(daten, "id"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((akteur) => erzeugeNebenkostenPdf(akteur, text(daten, "id"), formularDaten(daten), einsetzerAusFormular(akteur, daten))));
 }

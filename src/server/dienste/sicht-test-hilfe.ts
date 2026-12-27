@@ -202,6 +202,8 @@ export async function bauePruefbestand(admin: Akteur) {
   const mailTest = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "TEST" } });
   // Versandweg des fremden Eigentümers, Standard an seinem Objekt und am Mischhaus
   const versandweg = await db.versandweg.create({ data: { eigentuemerId: F.id, bezeichnung: `SMTP ${MARKE}`, art: "SMTP", smtpHost: "smtp.fremd.example", smtpPort: 465, smtpSicherheit: "TLS", smtpAdresse: "fremd@fremd.test", smtpBenutzer: MARKE } });
+  // Paket „unterschrift“: Unterschriftsbild des fremden Eigentümers (nur die Zeile)
+  await db.unterschriftsbild.create({ data: { eigentuemerId: F.id, sha256: MARKE, breite: 300, hoehe: 100 } });
   for (const o of [o2, o3]) await db.objektVersandweg.create({ data: { wohnobjektId: o.id, versandwegId: versandweg.id, bezeichnung: versandweg.bezeichnung } });
   await nutzer.ladeEin(admin, { email: ERNA, rolle: "EDITOR", eingeschraenkt: true, eigentuemerIds: [E.id] });
   const u = await db.user.create({ data: { email: ERNA, name: "Erna", rolle: "EDITOR" } });

@@ -69,6 +69,8 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
   Belegmappe: async (ids) => new Map(ids.map((id) => [id, "/belege"])),
   EmailRegel: sammelSeite("/postfach/regeln", (ids) => db.emailRegel.findMany({ ...wo(ids), ...nurId })),
   Kontakt: eigeneSeite("/kontakte", (ids) => db.kontakt.findMany({ ...wo(ids), ...nurId })),
+  // Paket „unterschrift“: Id ist die des Eigentümers
+  Unterschriftsbild: eigeneSeite("/eigentuemer", (ids) => db.eigentuemer.findMany({ ...wo(ids), ...nurId })),
   // Paket „Exposé“: Angaben am Reiter „Exposé“ der Einheit, Energieausweis an seinem Gebäude.
   Expose: async (ids) => {
     const e = await db.expose.findMany({ ...wo(ids), select: { id: true, wohnungId: true } });

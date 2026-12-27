@@ -9,6 +9,7 @@ import { aendereKautionsbewegung, legeKautionsbewegungAn, loescheKautionsbewegun
 import { markiereKautionErledigt, nimmKautionErledigtZurueck } from "@/server/dienste/kaution-erledigung";
 import { rechneKautionAb } from "@/server/dienste/kaution-abrechnung";
 import { erstelleMahnschreiben, vermerkeVersand } from "@/server/dienste/mahnwesen";
+import { einsetzerAusFormular, einsetzerAusWerten } from "@/server/dienste/unterschrift-einsetzen";
 
 export async function setzeKautionsangabenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((a) => setzeKautionsangaben(a, text(daten, "mietverhaeltnisId"), text(daten, "baseVersion"), formularDaten(daten))));
@@ -37,13 +38,13 @@ export async function nimmKautionErledigtZurueckAktion(_: AktionsErgebnis, daten
 
 /** Abrechnung der Kaution aus dem geführten Dialog (einfache Werte; Ergebnis mit Id des Dokuments). */
 export async function rechneKautionAbAktion(mietverhaeltnisId: string, eingabe: Record<string, unknown>) {
-  const a = await fuehreAus((akteur) => rechneKautionAb(akteur, mietverhaeltnisId, eingabe));
+  const a = await fuehreAus((akteur) => rechneKautionAb(akteur, mietverhaeltnisId, eingabe, einsetzerAusWerten(akteur, eingabe)));
   if (!a.ok) return { ok: false as const, meldung: a.ergebnis.status === "fehler" ? a.ergebnis.meldung : "", feldFehler: a.ergebnis.status === "fehler" ? (a.ergebnis.feldFehler ?? {}) : {} };
   return { ok: true as const, dokumentId: a.wert.dokumentId, auszahlungCent: a.wert.auszahlungCent };
 }
 
 export async function erstelleMahnschreibenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((a) => erstelleMahnschreiben(a, text(daten, "mietverhaeltnisId"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((a) => erstelleMahnschreiben(a, text(daten, "mietverhaeltnisId"), formularDaten(daten), einsetzerAusFormular(a, daten))));
 }
 
 export async function vermerkeVersandAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

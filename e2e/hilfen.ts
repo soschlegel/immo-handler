@@ -7,6 +7,7 @@ import type { Locator, Page } from "@playwright/test";
 import { Client } from "pg";
 import sharp from "sharp";
 import { erzeugeFoto } from "../src/lib/scan/test-hilfe";
+import { testUnterschrift } from "../src/lib/unterschrift/test-hilfe";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { expect, warteAufHydrierung } from "./fixtures";
 import { lauf } from "./grundlage";
@@ -202,6 +203,20 @@ export async function blattFoto(name: string, mitBlatt = true) {
   const ecke = (x: number, y: number) => ({ x: (b / 2 + x * Math.cos(w) - y * Math.sin(w)) / b, y: (h / 2 + x * Math.sin(w) + y * Math.cos(w)) / h });
   const foto = erzeugeFoto({ breite: b, hoehe: h, untergrund: "dunkel", blaetter: mitBlatt ? [{ ecken: [ecke(-350, -495), ecke(350, -495), ecke(350, 495), ecke(-350, 495)] }] : [] });
   const jpeg = sharp(Buffer.from(foto.daten.buffer), { raw: { width: b, height: h, channels: 4 } }).removeAlpha().jpeg({ quality: 90 });
+  return { name, mimeType: "image/jpeg", buffer: await jpeg.toBuffer() };
+}
+
+/** Zahl der Bilder im PDF des Dokuments auf der offenen Dokumentseite */
+export async function bilderImPdf(page: Page): Promise<number> {
+  const antwort = await page.request.get(`/api${new URL(page.url()).pathname}/datei`);
+  const seiten = (await PDFDocument.load(await antwort.body())).getPages();
+  return seiten.reduce((n, s) => n + (s.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.keys().length ?? 0), 0);
+}
+
+/** Paket „unterschrift“: gerechnetes Foto einer Unterschrift auf ungleichmäßig hellem Papier */
+export async function unterschriftFoto(name: string) {
+  const t = testUnterschrift();
+  const jpeg = sharp(Buffer.from(t.daten.buffer), { raw: { width: t.breite, height: t.hoehe, channels: 4 } }).removeAlpha().jpeg({ quality: 90 });
   return { name, mimeType: "image/jpeg", buffer: await jpeg.toBuffer() };
 }
 

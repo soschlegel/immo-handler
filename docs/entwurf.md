@@ -608,6 +608,17 @@ Vorgaben des Eigentümers (26.12.2026): Nichts geht ohne Klick eines Menschen hi
 - **AuditLog:** `senden` und Ausgang mit Art, Weg und Zahlen, ohne Adressen, Betreff und Text.
 - **Oberfläche:** Entwurf und Vorschau unter `/postfach/gesendet/[id]`, Liste `/postfach/gesendet` (Reiter unter „Post“), Knöpfe an Schreiben, Dokument, Schaden und E-Mail (ohne nutzbaren Weg erklären sie, wo man ihn anlegt), Karte „Versandwege“ am Eigentümer, Karte „E-Mail-Versand“ am Wohnobjekt, „Senden erlauben“ bei der Gmail-Verbindung.
 
+## 8b. Unterschriftsbild in Schreiben (Paket „unterschrift“)
+
+Vorgaben des Eigentümers (27.12.2026): je Eigentümer ein Bild der Unterschrift, einsetzbar nur per Haken eines Menschen und nur in Schreiben ohne gesetzliche Schriftform; nie im Miet- und Aufhebungsvertrag.
+
+- **Zuordnung:** `src/lib/unterschrift/arten.ts` ist die einzige Stelle: jede Schreibenart mit Form (keine, Textform, Schriftform, Zweifel) und Fundstelle. Bild nur bei „keine“ und „Textform“; im Zweifel nicht.
+- **Datenmodell:** eigene Tabelle `Unterschriftsbild` (Schlüssel = Eigentümer, Cascade) mit Datei-Hash, Maßen und Vorgaben, damit keine Abfrage am Eigentümer das Bild mitlädt. `Dokument.mitUnterschriftsbild` vermerkt das Einsetzen.
+- **Bild:** PNG oder JPEG bis 10 MB und 50 Megapixel, neu als PNG kodiert (ohne Metadaten). Freistellen und Beschneiden als reine Funktion (`src/lib/unterschrift/freistellen.ts`). Die Vorschau rechnet dasselbe; gespeichert wird nur, was sie gezeigt hat (Prüfwert). Keine eigene Adresse: Das Bild steht eingebettet in der Karte.
+- **Einsetzen:** Die Dienste der Schreiben nehmen einen optionalen Einsetzer (`src/server/unterschrift/einsetzer.ts`), den nur Server Actions bauen (`src/server/dienste/unterschrift-einsetzen.ts`). REST, MCP und Worker laden diesen Code nicht (Wächter `src/server/unterschrift/wege.test.ts`).
+- **Wessen Bild:** nur bei genau einem Vermieter, der ein zugeordneter Eigentümer ist. Der Dialog schickt mit, wen er genannt hat; hat der Vermieter gewechselt, entsteht kein Schreiben.
+- **Rechte:** sehen, pflegen und einsetzen ADMIN und mit dem Eigentümer verknüpfte Personen (`verlangeFuerEigentuemer`), nur Web-Sitzung. Die Datei eines Schreibens mit Bild gibt es nicht mit einem Key, weil das Bild darin steckt.
+
 ## 9. API-Keys, REST, MCP
 
 - Key-Format `immo_<zufall>`; gespeichert nur Hash und Präfix; einmalig sichtbar. Übergabe als `Authorization: Bearer`.

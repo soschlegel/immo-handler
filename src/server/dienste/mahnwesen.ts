@@ -27,6 +27,7 @@ import { db } from "@/server/db";
 import { ladeMietkonten, type Mietkonto } from "@/server/mietkonto/laden";
 import { ladeMvImBestand, MELDUNG_KANDIDAT, MV_UNBEKANNT } from "@/server/mietkonto/mv";
 import { briefAlsPdf } from "@/server/pdf/brief";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { briefDaten, dateinameTeil, mitSchreibenAmMv } from "./schreiben-ablage";
@@ -115,7 +116,7 @@ export const mahnschreibenSchema = z.object({
 });
 
 /** Erzeugt eine Zahlungserinnerung oder Mahnung (nur Web-Sitzung ab EDITOR). */
-export async function erstelleMahnschreiben(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
+export async function erstelleMahnschreiben(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   verlangeSchreiben(akteur);
   if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB_MAHNUNG);
   const d = pruefe(mahnschreibenSchema, eingabe);
@@ -146,7 +147,8 @@ export async function erstelleMahnschreiben(akteur: Akteur, mietverhaeltnisId: s
     kontoAb: stand.konto.kontoAb,
     zusatz: d.zusatz,
   });
-  const pdf = await briefAlsPdf(schreiben, { thema: MAHN_ART_TEXT[d.art] });
+  const unterschrift = await einsetzer?.lade(d.art === "MAHNUNG" ? "MAHNUNG" : "ZAHLUNGSERINNERUNG", brief.absenderIds);
+  const pdf = await briefAlsPdf(schreiben, { thema: MAHN_ART_TEXT[d.art], unterschrift: unterschrift?.bild });
   const rueckstandCent = stand.offen.reduce((s, p) => s + p.offenCent, 0);
   return mitSchreibenAmMv(
     akteur,
@@ -158,6 +160,7 @@ export async function erstelleMahnschreiben(akteur: Akteur, mietverhaeltnisId: s
       datum,
       objektArt: "Mahnschreiben",
       vorlage: MAHN_VORLAGE.version,
+      unterschrift,
     },
     async (tx, dokumentId) => {
       const m = await tx.mahnschreiben.create({

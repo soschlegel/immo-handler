@@ -18,11 +18,13 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
+import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { formularName } from "@/lib/formular/adresse";
 import { ART_TEXT, endeBeimBestaetigen, endeNachRuecknahme, FORM_TEXT, STATUS_TEXT, vermieterEndeGilt, VON_GENITIV, VON_TEXT, type KuendigungStatus } from "@/lib/kuendigung/regeln";
 import { BESTAETIGUNG_VORLAGE } from "@/lib/kuendigung/schreiben";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { holeAuszugAufgaben } from "@/server/dienste/auszug-aufgaben";
 import type { KuendigungAnsicht } from "@/server/dienste/kuendigungen";
 import type { MailStand } from "@/server/dienste/mail-listen";
@@ -58,6 +60,8 @@ export interface KuendigungProps {
   anschriftHinweis: string | null;
   /** offene Mieterhöhungsverlangen und Indexerklärungen bei gesetztem Mietende (`offeneErhoehungHinweise`) */
   erhoehungHinweise: string[];
+  /** Paket „unterschrift“ */
+  unterschrift: UnterschriftWahl | null;
   /** Abschnitt „Aufhebungsvertrag“ */
   aufhebung: ReactNode;
 }
@@ -122,6 +126,7 @@ function Angaben({ k, zwei, mail }: { k: KuendigungAnsicht; zwei: boolean; mail:
 }
 
 export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAnsicht; p: KuendigungProps; frist: FristDaten; mitAufgaben: boolean }) {
+  const unterschrift = unterschriftTeile(p.unterschrift, "KUENDIGUNGSBESTAETIGUNG");
   const { mv, schreiben, mensch, mietzeit } = p;
   const versteckt = { id: k.id, baseVersion: String(k.version) };
   const erfasst = k.status === "ERFASST";
@@ -206,9 +211,9 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
                 ) : undefined
               }
               aktion={erzeugeKuendigungsbestaetigungAktion}
-              felder={BESTAETIGUNG_FELDER}
-              werte={{ datum: datumZuEingabe(p.heute) }}
-              versteckt={{ id: k.id, ...(frueher ? { geltendesEnde: datumZuEingabe(mv.ende) } : {}) }}
+              felder={[...BESTAETIGUNG_FELDER, ...unterschrift.felder]}
+              werte={{ datum: datumZuEingabe(p.heute), ...unterschrift.werte }}
+              versteckt={{ id: k.id, ...(frueher ? { geltendesEnde: datumZuEingabe(mv.ende) } : {}), ...unterschrift.versteckt }}
               absenden="PDF erzeugen"
             />
           )}

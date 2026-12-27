@@ -45,6 +45,10 @@ export const Eigentuemer: HilfeAbschnitt = {
         (siehe „E-Mails senden“).
       </p>
       <p>
+        <strong>Unterschriftsbild:</strong> Auf derselben Seite lässt sich ein Bild der Unterschrift hinterlegen (siehe
+        „Unterschriftsbild in Schreiben“).
+      </p>
+      <p>
         <strong>Filter:</strong> Wohnobjekte, Einheiten, Mieter und Finanzen (Buchungen, Darlehen, Grundsteuer) lassen
         sich nach Eigentümer filtern; gezählt wird, wo er einen Anteil hat. Der <strong>Steuer-Report</strong> rechnet
         mit gewähltem Eigentümer jeden Betrag mit seinem Anteil am jeweiligen Ort, in ganzen Cent und so, dass die

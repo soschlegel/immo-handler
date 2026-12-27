@@ -11,6 +11,7 @@ import { oder404 } from "@/server/aktion";
 import { holeKaution } from "@/server/dienste/kaution";
 import { vorschlaegeKautionsabrechnung } from "@/server/dienste/kaution-abrechnung";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 
 export const metadata: Metadata = { title: "Kaution abrechnen" };
 
@@ -27,6 +28,7 @@ export default async function KautionAbrechnenSeite({ params, searchParams }: Pa
   // Schon zurückgezahlt (auch gleich nach dem Speichern): nichts mehr abzurechnen.
   if (k.kandidat || k.status === "zurueckgezahlt") redirect(zurueck);
   const v = await vorschlaegeKautionsabrechnung(akteur, mv.id);
+  const unterschrift = await holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id });
   const mieter = mv.mieter.map((m) => m.name).join(", ");
   const o = mv.wohnung.wohnobjekt;
   return (
@@ -42,6 +44,7 @@ export default async function KautionAbrechnenSeite({ params, searchParams }: Pa
       }}
       mietverhaeltnisId={mv.id}
       mieter={mieter}
+      unterschrift={unterschrift}
       heute={datumZuEingabe(heute)}
       guthabenCent={k.stand.guthabenCent}
       abgerechnet={k.angaben?.abgerechnetAm ? formatiereDatum(k.angaben.abgerechnetAm) : null}

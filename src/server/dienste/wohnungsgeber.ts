@@ -20,6 +20,7 @@ import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import { briefAlsPdf } from "@/server/pdf/brief";
 import { wohnungsgeberbestaetigungPdf } from "@/server/pdf/wohnungsgeberbestaetigung";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 import { datumOpt, datumPflicht, jaNeinOpt, optText } from "./schemata";
 import { briefDaten, dateinameTeil, mitSchreibenAmMv } from "./schreiben-ablage";
@@ -169,7 +170,7 @@ export async function setzeWohnungsgeberStand(akteur: Akteur, mietverhaeltnisId:
 const auszugSchema = z.object({ datum: datumOpt(), auszug: datumPflicht("Bitte den Auszugstag angeben."), zusatz: optText(1000) });
 
 /** Erzeugt „Bestätigung des Auszugs“ (freiwillig) und legt sie am Mietverhältnis ab. */
-export async function erzeugeAuszugsbestaetigung(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
+export async function erzeugeAuszugsbestaetigung(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   const mv = await ladeZumErzeugen(akteur, mietverhaeltnisId);
   const d = pruefe(auszugSchema, eingabe);
   if (!mv.ende) throw new RegelFehler("Bestätigen lässt sich der Auszug erst, wenn am Mietverhältnis ein Ende eingetragen ist.");
@@ -177,7 +178,8 @@ export async function erzeugeAuszugsbestaetigung(akteur: Akteur, mietverhaeltnis
   if (d.auszug.getTime() > datum.getTime()) throw new EingabeFehler({ auszug: "Der Auszugstag liegt nach dem Datum des Schreibens. Bestätigt wird nur, was geschehen ist." });
   const b = await briefDaten(mv.id, datum);
   if (b.vermieter.length === 0) throw new RegelFehler(MELDUNG_WOHNUNGSGEBER_FEHLT);
-  const pdf = await briefAlsPdf(baueAuszugsbestaetigung({ ...b, datum, auszug: d.auszug, zusatz: d.zusatz }), { thema: AUSZUG_TITEL });
+  const unterschrift = await einsetzer?.lade("AUSZUGSBESTAETIGUNG", b.absenderIds);
+  const pdf = await briefAlsPdf(baueAuszugsbestaetigung({ ...b, datum, auszug: d.auszug, zusatz: d.zusatz }), { thema: AUSZUG_TITEL, unterschrift: unterschrift?.bild });
   return mitSchreibenAmMv(
     akteur,
     mv.id,
@@ -188,6 +190,7 @@ export async function erzeugeAuszugsbestaetigung(akteur: Akteur, mietverhaeltnis
       datum,
       objektArt: "Auszugsbestaetigung",
       vorlage: `${AUSZUG_TITEL} ${AUSZUG_VORLAGE.version}`,
+      unterschrift,
     },
     async () => ({ objektId: mv.id, wert: {} }),
   );

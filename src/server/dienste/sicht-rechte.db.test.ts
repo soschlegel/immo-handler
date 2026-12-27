@@ -143,6 +143,8 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as unterschriftEinsetzen from "./unterschrift-einsetzen";
+import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
@@ -434,6 +436,13 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, f.schaden.id, { beschreibung: "x" })],
     ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, f.email.id)],
     ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a, f.versandweg.id)],
+    // Paket „unterschrift“
+    ["zeigeUnterschriftVorschau (fremder Eigentümer)", (a) => unterschriftsbild.zeigeUnterschriftVorschau(a, f.F.id, { datei: null, ohneHintergrund: true })],
+    ["speichereUnterschriftsbild (fremder Eigentümer)", (a) => unterschriftsbild.speichereUnterschriftsbild(a, f.F.id, 1, { datei: null, ohneHintergrund: true, gezeigt: "" })],
+    ["setzeUnterschriftVorgaben (fremder Eigentümer)", (a) => unterschriftsbild.setzeUnterschriftVorgaben(a, f.F.id, 1, {})],
+    ["loescheUnterschriftsbild (fremder Eigentümer)", (a) => unterschriftsbild.loescheUnterschriftsbild(a, f.F.id)],
+    ["unterschriftEinsetzer (fremder Eigentümer)", (a) => unterschriftEinsetzen.unterschriftEinsetzer(a, { einsetzen: true, eigentuemerId: f.F.id })!.lade("MAHNUNG", [{ id: f.F.id }])],
+    ["holeUnterschriftWahl (fremde Einheit)", (a) => unterschriftEinsetzen.holeUnterschriftWahl(a, { wohnungId: f.w2.id })],
     ["legeVersandwegAn (fremder Eigentümer)", (a) => versandwege.legeVersandwegAn(a, f.F.id, { art: "SMTP", bezeichnung: "x", smtpHost: "smtp.example.com", smtpPort: "465", smtpSicherheit: "TLS", smtpAdresse: "a@example.com" })],
     ["aendereVersandweg", (a) => versandwege.aendereVersandweg(a, f.versandweg.id, 1, { bezeichnung: "x", smtpHost: "smtp.example.com", smtpPort: "465", smtpSicherheit: "TLS", smtpAdresse: "a@example.com" })],
     ["loescheVersandweg", (a) => versandwege.loescheVersandweg(a, f.versandweg.id)],
@@ -885,6 +894,9 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["mailbareSchreiben", async (a) => [...(await mailListen.mailbareSchreiben(a, [b.fremd.dokW2.id]))]],
     ["holeMailBereit (fremder Bezug)", (a) => mailListen.holeMailBereit(a, { mietverhaeltnisId: b.fremd.mv2.id })],
     ["holeMailBereit (ohne Zuordnung)", (a) => mailListen.holeMailBereit(a, {})],
+    ["holeUnterschriftsbild (fremder Eigentümer: keine Karte)", (a) => unterschriftsbild.holeUnterschriftsbild(a, b.fremd.F.id)],
+    ["holeUnterschriftsbild (eigener Eigentümer)", (a) => unterschriftsbild.holeUnterschriftsbild(a, e.E.id)],
+    ["holeUnterschriftWahl (eigene Einheit in der Hülle)", (a) => unterschriftEinsetzen.holeUnterschriftWahl(a, { wohnungId: e.w3a.id })],
     ["holeVersandwege (fremder Eigentümer: keine Karte)", (a) => versandwege.holeVersandwege(a, b.fremd.F.id)],
     ["holeVersandwege (eigener Eigentümer)", (a) => versandwege.holeVersandwege(a, e.E.id)],
     ["holeObjektVersandweg (Hülle mit fremdem Standard)", (a) => versandwege.holeObjektVersandweg(a, e.o3.id)],
@@ -1114,6 +1126,8 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind oder nichts Ortsbezogenes liefern. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "unterschrift-einsetzen.ts:einsetzerAusFormular": "liest nur Haken und Id aus dem Formular; geprüft wird im Einsetzer (oben mit fremdem Eigentümer)",
+  "unterschrift-einsetzen.ts:einsetzerAusWerten": "liest nur Haken und Id aus den Werten; geprüft wird im Einsetzer (oben mit fremdem Eigentümer)",
   "interessenten.ts:darfPruefung": "reine Rechteprüfung der Dienste (liefert nur ja oder nein)",
   "interessenten.ts:verlangeInteressent": "Transaktionshilfe: lädt und prüft das Recht an der Einheit",
   "interessenten.ts:wechsleStandInTx": "Transaktionshilfe der geprüften Dienste (Stand, Absage, Übernahme)",

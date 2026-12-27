@@ -27,6 +27,7 @@ import { EingabeFehler, KonfliktFehler, RegelFehler, VerbotenFehler } from "@/se
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { db } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { ladeMvImBestand } from "@/server/mietkonto/mv";
@@ -87,7 +88,7 @@ export const kautionsabrechnungSchema = z.object({
  * Rechnet die Kaution ab (nur Web-Sitzung ab EDITOR): Bewegungen, Buchungen, Schreiben und Status in einem Schritt.
  * Liefert die Id des Dokuments und den Auszahlungsbetrag.
  */
-export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
+export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   verlangeSchreiben(akteur);
   if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB_KAUTION);
   const d = pruefe(kautionsabrechnungSchema, eingabe);
@@ -130,7 +131,8 @@ export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string,
     mieterKonto: d.mieterKonto,
     rueckzahlungAm: stand.guthabenCent > 0 ? d.rueckzahlungAm : null,
   });
-  const pdf = await briefAlsPdf(schreiben, { thema: "Abrechnung der Mietkaution" });
+  const unterschrift = await einsetzer?.lade("KAUTIONSABRECHNUNG", brief.absenderIds);
+  const pdf = await briefAlsPdf(schreiben, { thema: "Abrechnung der Mietkaution", unterschrift: unterschrift?.bild });
   const erfassen = d.rueckzahlungErfassen && stand.guthabenCent > 0;
   const vorherSchluessel = daten.bewegungen.map((b) => `${b.id}:${b.version}`).join(",");
 
@@ -144,6 +146,7 @@ export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string,
       datum,
       objektArt: "Kaution",
       vorlage: KAUTION_VORLAGE.version,
+      unterschrift,
     },
     async (tx, dokumentId) => {
       const mv = await ladeMvImBestand(tx, mietverhaeltnisId);

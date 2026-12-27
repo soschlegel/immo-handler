@@ -27,6 +27,7 @@ import { mitAnlage } from "@/server/nebenkosten/anlage";
 import { nebenkostenAlsPdf } from "@/server/nebenkosten/pdf";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 import { pruefe } from "./gemeinsam";
 import { aufstellungAus } from "./nebenkosten-aufstellung";
@@ -78,7 +79,7 @@ function anlagenName(d: { titel: string; abrechnungsRolle: string | null }, stan
 }
 
 /** Erzeugt das PDF und legt es an der Abrechnung ab; liefert die Id des Dokuments. */
-export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string, eingabe: unknown) {
+export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   verlangeSchreiben(akteur);
   if (akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_NUR_WEB_NK);
   const d = pruefe(nebenkostenPdfSchema, eingabe);
@@ -127,7 +128,8 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
     neueVorauszahlung: neue,
     anlagen: anlage ? [anlagenName(anlage, stand)] : [],
   });
-  let pdf = await nebenkostenAlsPdf(schreiben, aufstellungAus(stand, { messdienstFlaeche: flaecheHundertstel(d.messdienstFlaeche), co2Stufe: d.co2Stufe }));
+  const unterschrift = await einsetzer?.lade("NEBENKOSTENABRECHNUNG", vermieter);
+  let pdf = await nebenkostenAlsPdf(schreiben, aufstellungAus(stand, { messdienstFlaeche: flaecheHundertstel(d.messdienstFlaeche), co2Stufe: d.co2Stufe }), { unterschrift: unterschrift?.bild });
   if (anlage) {
     const datei = await db.dokument.findUniqueOrThrow({ where: { id: anlage.id }, select: { sha256: true } });
     pdf = await mitAnlage(pdf, await leseAbgelegteDatei(datei.sha256), d.anlageSeiten);
@@ -151,7 +153,8 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
         { hash, dateiname: `Betriebskostenabrechnung_${stand.abrechnung.jahr}_${stand.wohnung.bezeichnung.replace(/[^\p{L}\p{N}]+/gu, "_")}.pdf`, mimeTyp: "application/pdf", groesse: pdf.length },
         { herkunft: `Nebenkostenabrechnung:${abrechnungId}` },
       );
-      await auditEintrag(tx, akteur, "exportieren", "Abrechnung", abrechnungId, { dokumentId: dok.id, vorlage: SCHREIBEN_VORLAGE.version, groesse: pdf.length, faelligAm: datumZuEingabe(faelligAm), ...(anlage ? { anlageId: anlage.id } : {}) });
+      await auditEintrag(tx, akteur, "exportieren", "Abrechnung", abrechnungId, { dokumentId: dok.id, vorlage: SCHREIBEN_VORLAGE.version, groesse: pdf.length, faelligAm: datumZuEingabe(faelligAm), ...(anlage ? { anlageId: anlage.id } : {}), ...unterschrift?.vermerk });
+      await unterschrift?.halteFest(tx, dok.id);
       return { dokumentId: dok.id, groesse: pdf.length };
     });
   } catch (fehler) {

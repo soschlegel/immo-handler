@@ -1,12 +1,13 @@
 // Browser-Durchlauf, Gruppe „vertrag“: Mietvertrag, Schreiben mit Anrede und Konto der Einheit, Mieterhöhung, Kündigungen und
 // Aufhebungsvertrag, Neuvermietung mit Interessent bis zum neuen Mietverhältnis.
 
+import { randomUUID } from "node:crypto";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, waehleDokument } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
-import { alsAdmin, dialogAbschicken, feld, formular, fuelleMietvertrag, mvReiter, pdfUnter, PNG } from "./hilfen";
+import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto } from "./hilfen";
 
 // Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
 // für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
@@ -913,4 +914,87 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.getByLabel("Vorauszahlung monatlich")).toHaveValue("150,00");
   await page.getByRole("radio", { name: "unrenoviert", exact: true }).check();
   await expect(page.getByTestId("abweichungen")).toContainText("Anders als dort: Zustand bei Übergabe");
+});
+
+// Paket „unterschrift“: Bild am Eigentümer mit Vorschau hinterlegen, Haken vorbelegen, Schreiben mit und ohne Bild; bei der
+// Wohnungsgeberbestätigung (Schriftform) fehlt der Haken.
+test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben setzen; bei Schriftform fehlt der Haken", async ({ page }) => {
+  const [eigentuemer, objekt, einheit, mv] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const name = `Siegrid Signatur ${lauf}`;
+  const vorTagen = (tage: number) => new Date(Date.now() - tage * 86_400_000).toISOString().slice(0, 10);
+  await alsAdmin(page);
+  await inDatenbank([
+    ['INSERT INTO "Eigentuemer" (id, name, anschrift, "geaendertAm") VALUES ($1, $2, $3, now())', [eigentuemer, name, "Federweg 1, 12345 Musterstadt"]],
+    ['INSERT INTO "Wohnobjekt" (id, name, strasse, plz, ort, "geaendertAm") VALUES ($1, $2, $3, $4, $5, now())', [objekt, `Federhaus ${lauf}`, "Federweg 2", "12345", "Musterstadt"]],
+    ['INSERT INTO "Eigentumsanteil" (id, "eigentuemerId", "wohnobjektId", "anteilProzent") VALUES ($1, $2, $3, 100)', [randomUUID(), eigentuemer, objekt]],
+    ['INSERT INTO "Wohnung" (id, "wohnobjektId", bezeichnung, "geaendertAm") VALUES ($1, $2, $3, now())', [einheit, objekt, `Feder ${lauf}`]],
+    ['INSERT INTO "Mietverhaeltnis" (id, "wohnungId", beginn, ende, "kaltmieteCent", "geaendertAm") VALUES ($1, $2, $3, $4, 50000, now())', [mv, einheit, vorTagen(700), vorTagen(10)]],
+    ['INSERT INTO "Mietstufe" (id, "mietverhaeltnisId", "gueltigAb", "kaltmieteCent", "geaendertAm") VALUES ($1, $2, $3, 50000, now())', [randomUUID(), mv, vorTagen(700)]],
+    ['INSERT INTO "Mieter" (id, "mietverhaeltnisId", name, "geaendertAm") VALUES ($1, $2, $3, now())', [randomUUID(), mv, `Tom Tinte${lauf}`]],
+  ]);
+  const auszug = page.getByRole("dialog", { name: "Bestätigung des Auszugs erzeugen" });
+  const haken = auszug.getByRole("checkbox", { name: `Unterschriftsbild von ${name} einsetzen` });
+  const oeffneAuszug = async () => {
+    await page.goto(`/mietverhaeltnisse/${mv}?reiter=vertrag`);
+    await page.getByRole("button", { name: "Auszug bestätigen" }).click();
+    await expect(auszug).toBeVisible();
+  };
+  const oeffneDokument = async () => {
+    await expect(auszug).toBeHidden();
+    await page.goto(`/mietverhaeltnisse/${mv}?reiter=dokumente`);
+    const titel = page.locator('a[href^="/dokumente/"]').filter({ hasText: "Bestätigung des Auszugs" }).first();
+    await page.goto((await titel.getAttribute("href"))!);
+  };
+
+  // Ohne hinterlegtes Bild gibt es keinen Haken
+  await oeffneAuszug();
+  await expect(haken).toHaveCount(0);
+
+  // Hinterlegen: erst die Vorschau, dann speichern
+  await page.goto(`/eigentuemer/${eigentuemer}`);
+  const karte = page.getByTestId("unterschriftsbild");
+  await karte.getByRole("button", { name: "Hinterlegen", exact: true }).click();
+  const dialog = formular(page, "Unterschriftsbild hinterlegen");
+  await feld(dialog, "Bild der Unterschrift").setInputFiles(await unterschriftFoto("unterschrift.jpg"));
+  const vorschau = dialog.getByRole("img", { name: "Vorschau der Unterschrift" });
+  const breite = () => vorschau.evaluate((b: HTMLImageElement) => b.naturalWidth);
+  await expect(vorschau).toBeVisible();
+  const beschnitten = await breite();
+  await dialog.getByRole("checkbox", { name: /^Hintergrund entfernen/ }).uncheck();
+  await expect.poll(async () => ((await vorschau.count()) ? breite() : 0)).toBeGreaterThan(beschnitten + 100);
+  await dialog.getByRole("checkbox", { name: /^Hintergrund entfernen/ }).check();
+  await expect.poll(async () => ((await vorschau.count()) ? breite() : 0)).toBe(beschnitten);
+  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(karte.getByRole("img", { name: "Hinterlegte Unterschrift" })).toBeVisible();
+  await expect(karte).toContainText("keinem Schreiben");
+
+  // Standard aus: Der Haken ist da, aber nicht gesetzt; mit Haken steht das Bild im PDF und der Vermerk am Dokument
+  await oeffneAuszug();
+  await expect(haken).not.toBeChecked();
+  await haken.check();
+  await auszug.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await oeffneDokument();
+  await expect(page.getByText("mit Unterschriftsbild erzeugt, nicht eigenhändig unterschrieben")).toBeVisible();
+  expect(await bilderImPdf(page)).toBeGreaterThan(0);
+
+  // Vorgabe: vorbelegt, aber änderbar
+  await page.goto(`/eigentuemer/${eigentuemer}`);
+  await karte.getByRole("button", { name: "Vorgaben ändern" }).click();
+  const vorgaben = page.getByRole("dialog", { name: "Haken vorbelegen" });
+  await expect(vorgaben.getByRole("checkbox", { name: /Mietvertrag|Aufhebungsvertrag|Wohnungsgeberbestätigung/ })).toHaveCount(0);
+  await vorgaben.getByRole("checkbox", { name: "Bestätigung des Auszugs" }).check();
+  await vorgaben.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(vorgaben).toBeHidden();
+  await expect(karte.getByRole("list", { name: "Vorbelegte Schreiben" })).toHaveText("Bestätigung des Auszugs");
+  await oeffneAuszug();
+  await expect(haken).toBeChecked();
+  await haken.uncheck();
+  await auszug.getByRole("button", { name: "Abbrechen", exact: true }).click();
+
+  // Schriftform (§ 19 BMG): kein Haken
+  await page.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  const wgb = formular(page, "Wohnungsgeberbestätigung erzeugen");
+  await expect(wgb.getByRole("checkbox", { name: /festhalten/ })).toBeVisible();
+  await expect(wgb.getByRole("checkbox", { name: /Unterschriftsbild/ })).toHaveCount(0);
 });

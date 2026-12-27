@@ -14,6 +14,7 @@ import { oder404 } from "@/server/aktion";
 import { holeMietanpassung } from "@/server/dienste/mietanpassung";
 import { listeMieterhoehungen } from "@/server/dienste/mieterhoehungen";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 
 export const metadata: Metadata = { title: "Mieterhöhung" };
 
@@ -46,8 +47,9 @@ export default async function MieterhoehungSeite({ params, searchParams }: PageP
   const hinweise = (await listeMieterhoehungen(akteur, mv.id)).some(offen)
     ? ["Zu diesem Mietverhältnis gibt es schon ein Schreiben ohne Ergebnis. Bitte prüfen, ob es erledigt oder zurückgezogen ist."]
     : [];
-  if (stand.art === "INDEXMIETE" && werte.index) return <IndexFormular kopf={kopf("Indexanpassung prüfen")} werte={{ ...werte, index: werte.index }} heute={heute} hinweise={hinweise} />;
+  const unterschrift = await holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id });
+  if (stand.art === "INDEXMIETE" && werte.index) return <IndexFormular kopf={kopf("Indexanpassung prüfen")} werte={{ ...werte, index: werte.index }} heute={heute} hinweise={hinweise} unterschrift={unterschrift} />;
   const vergleichHref =
     stand.spanneHerkunft === "einheit" ? `/wohnungen/${mv.wohnung.id}?formular=${formularName("vergleichsmiete", mv.wohnung.id)}` : `/wohnobjekte/${o.id}?formular=vergleichsmiete`;
-  return <VerlangenFormular kopf={kopf("Mieterhöhung prüfen")} werte={werte} heute={heute} vergleichHref={vergleichHref} einheitHref={`/wohnungen/${mv.wohnung.id}/bearbeiten`} hinweise={hinweise} />;
+  return <VerlangenFormular kopf={kopf("Mieterhöhung prüfen")} werte={werte} heute={heute} vergleichHref={vergleichHref} einheitHref={`/wohnungen/${mv.wohnung.id}/bearbeiten`} hinweise={hinweise} unterschrift={unterschrift} />;
 }

@@ -29,6 +29,8 @@ const AKTIONEN: Record<string, { text: string; ton: AbzeichenTon }> = {
   "senden-fehlgeschlagen": { text: "Nicht gesendet", ton: "fehler" },
   "senden-unklar": { text: "Ausgang unklar", ton: "warnung" },
   klaeren: { text: "Ausgang eingetragen", ton: "akzent" },
+  // Paket „unterschrift“
+  einsetzen: { text: "Eingesetzt", ton: "akzent" },
   "eingang-aufraeumen": { text: "Eingang aufgeräumt", ton: "neutral" },
 };
 
@@ -41,6 +43,7 @@ const OBJEKTARTEN: Record<string, string> = {
   EmailRegel: "E-Mail-Regel",
   AusgehendeMail: "Ausgehende E-Mail",
   Versandweg: "Versandweg",
+  Unterschriftsbild: "Unterschriftsbild",
   EingangsDatei: "Eingang",
   GmailVerbindung: "Gmail-Verbindung",
   KiEndpunkt: "KI-Endpunkt",

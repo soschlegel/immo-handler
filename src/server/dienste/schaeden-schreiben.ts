@@ -21,6 +21,7 @@ import { bildFuerPdf, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { briefAlsPdf, briefSatz, setzeBrief } from "@/server/pdf/brief";
 import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
 import { leseAbgelegteDatei } from "@/server/speicher";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { mitAbgelegterDatei } from "./beleg-buchung";
 import { erzeugeDokument, pruefeNeuesDokument } from "./dokumente";
 import { finanzOrtFelder, finanzOrtVon } from "./finanz-ort";
@@ -83,7 +84,7 @@ async function ladeAnlagen(schadenId: string, ids: readonly string[]) {
 }
 
 /** Erzeugt „Auftrag zur Reparatur“ bzw. „Bitte um ein Angebot“ an den Handwerker und legt das PDF am Schaden ab. */
-export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, eingabe: unknown) {
+export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   const x = await lade(akteur, id);
   const d = pruefe(auftragSchema, eingabe);
   if (!x.kontakt) throw new RegelFehler(MELDUNG_OHNE_HANDWERKER);
@@ -113,7 +114,8 @@ export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, einga
   });
   const titel = d.kostenArt === "ANGEBOT" ? ANGEBOT_TITEL : AUFTRAG_TITEL;
   const satz = briefSatz(brief, { thema: titel });
-  setzeBrief(satz, brief);
+  const unterschrift = await einsetzer?.lade("HANDWERKERAUFTRAG", o.vermieter);
+  setzeBrief(satz, brief, unterschrift?.bild);
   if (fotos.length > 0) {
     satz.neueSeite();
     satz.ueberschrift("Anlage: Fotos");
@@ -128,7 +130,8 @@ export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, einga
     const dok = await erzeugeDokument(tx, akteur, neu, abgelegt, { herkunft: "Schaden" });
     await tx.dokument.update({ where: { id: dok.id }, data: { schadenId: id, schadenRolle: "SCHREIBEN" } });
     await tx.schaden.update({ where: { id }, data: { bewegtAm: new Date() } });
-    await auditEintrag(tx, akteur, "exportieren", "Schaden", id, { dokumentId: dok.id, schreiben: "auftrag", vorlage: AUFTRAG_VORLAGE.version, mieterGenannt: vorOrt !== null, fotos: fotos.length });
+    await auditEintrag(tx, akteur, "exportieren", "Schaden", id, { dokumentId: dok.id, schreiben: "auftrag", vorlage: AUFTRAG_VORLAGE.version, mieterGenannt: vorOrt !== null, fotos: fotos.length, ...unterschrift?.vermerk });
+    await unterschrift?.halteFest(tx, dok.id);
     return { dokumentId: dok.id };
   });
 }
@@ -136,7 +139,7 @@ export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, einga
 const terminSchema = z.object({ datum: datumOpt(), anlass: pflichtText("Bitte den Schaden in Worten nennen.", MAX_TITEL), zusatz: optText(1000) });
 
 /** Erzeugt „Ankündigung eines Termins“ an die Mieter und legt das PDF am Mietverhältnis und am Schaden ab. */
-export async function erzeugeTerminankuendigung(akteur: Akteur, id: string, eingabe: unknown) {
+export async function erzeugeTerminankuendigung(akteur: Akteur, id: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer) {
   const x = await lade(akteur, id);
   const d = pruefe(terminSchema, eingabe);
   if (!x.mietverhaeltnisId) throw new RegelFehler(MELDUNG_OHNE_MIETER);
@@ -158,7 +161,8 @@ export async function erzeugeTerminankuendigung(akteur: Akteur, id: string, eing
     termin: { terminAm: x.terminAm, terminVon: x.terminVon, terminBis: x.terminBis },
     zusatz: d.zusatz,
   });
-  const pdf = await briefAlsPdf(brief, { thema: TERMIN_TITEL });
+  const unterschrift = await einsetzer?.lade("TERMINANKUENDIGUNG", b.absenderIds);
+  const pdf = await briefAlsPdf(brief, { thema: TERMIN_TITEL, unterschrift: unterschrift?.bild });
   return mitSchreibenAmMv(
     akteur,
     x.mietverhaeltnisId,
@@ -169,6 +173,7 @@ export async function erzeugeTerminankuendigung(akteur: Akteur, id: string, eing
       datum,
       objektArt: "Schaden",
       vorlage: TERMIN_VORLAGE.version,
+      unterschrift,
     },
     async (tx, dokumentId) => {
       await tx.dokument.update({ where: { id: dokumentId }, data: { schadenId: id, schadenRolle: "SCHREIBEN" } });

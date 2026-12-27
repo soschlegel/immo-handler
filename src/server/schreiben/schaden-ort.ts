@@ -3,7 +3,7 @@
 
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { db } from "@/server/db";
-import { betreiberAngaben, eigentumDesObjekts, vermieterAus, vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { vermieterDerEinheit, vermieterDesObjekts } from "@/server/eigentum/wirksam";
 
 /** Vermieter, Name und Anschrift des Orts (Einheit mit eigener Anschrift, sonst Objekt). */
 export async function schadenOrtDaten(x: { wohnobjektId: string | null; wohnungId: string | null }) {
@@ -16,6 +16,5 @@ export async function schadenOrtDaten(x: { wohnobjektId: string | null; wohnungI
   }
   const id = x.wohnobjektId!;
   const o = await db.wohnobjekt.findUniqueOrThrow({ where: { id }, select: { name: true, strasse: true, plz: true, ort: true } });
-  const { anteile } = await eigentumDesObjekts(db, id);
-  return { ortName: o.name, anschrift: { strasse: o.strasse, plz: o.plz, ort: o.ort }, vermieter: vermieterAus(anteile, anteile.length > 0 ? null : await betreiberAngaben(db)).vermieter };
+  return { ortName: o.name, anschrift: { strasse: o.strasse, plz: o.plz, ort: o.ort }, vermieter: (await vermieterDesObjekts(db, id)).vermieter };
 }

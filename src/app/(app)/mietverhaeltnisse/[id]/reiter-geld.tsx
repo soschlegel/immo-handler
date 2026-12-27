@@ -14,17 +14,19 @@ import { holeMailStand } from "@/server/dienste/mail-listen";
 import { holeMieterBank } from "@/server/dienste/mieter-bank";
 import { listeMieterhoehungen } from "@/server/dienste/mieterhoehungen";
 import { holeMietanpassung } from "@/server/dienste/mietanpassung";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { anschriftHinweis } from "./anschrift";
 import type { MvAngaben } from "./mietverhaeltnis";
 
 export async function ReiterGeld({ akteur, mv, rechte, mensch, heute, mietkonto }: MvAngaben) {
   const bearbeiten = rechte.schreiben && mensch;
-  const [kaution, mahnStand, mietanpassung, mieterhoehungen, mieterBank] = await Promise.all([
+  const [kaution, mahnStand, mietanpassung, mieterhoehungen, mieterBank, unterschrift] = await Promise.all([
     holeKaution(akteur, mv.id),
     holeMahnStand(akteur, mv.id),
     holeMietanpassung(akteur, mv.id),
     listeMieterhoehungen(akteur, mv.id),
     bearbeiten ? holeMieterBank(akteur, mv.id) : undefined,
+    bearbeiten ? holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id }) : null,
   ]);
   const mail = await holeMailStand(akteur, [kaution.angaben?.abrechnungDokumentId, ...mahnStand.verlauf.map((m) => m.dokumentId), ...mieterhoehungen.map((m) => m.dokumentId)]);
   return (
@@ -48,7 +50,7 @@ export async function ReiterGeld({ akteur, mv, rechte, mensch, heute, mietkonto 
           <MietkontoBereich daten={mietkonto} wohnungId={mv.wohnung.id} schreiben={rechte.schreiben} loeschen={rechte.unterangabeLoeschen} mensch={mensch} />
         </Abschnitt>
         <Abschnitt id="mahnungen" className="empty:hidden">
-          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={rechte.schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis(mv, heute)} mail={mail} />
+          <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={rechte.schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis(mv, heute)} mail={mail} unterschrift={unterschrift} />
         </Abschnitt>
         {mietkonto.konto && (
           <Abschnitt id="mietanpassung">

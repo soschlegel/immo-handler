@@ -43,13 +43,17 @@ export interface VerkleinernOptionen {
   pngBehalten?: boolean;
 }
 
-type SharpFabrik = (eingabe: Uint8Array, o?: { failOn?: string; limitInputPixels?: number }) => {
+type SharpFabrik = (eingabe: Uint8Array, o?: { failOn?: string; limitInputPixels?: number; raw?: { width: number; height: number; channels: 4 } }) => {
   rotate(): ReturnType<SharpFabrik>;
   resize(o: { width: number; height: number; fit: "inside"; withoutEnlargement: boolean }): ReturnType<SharpFabrik>;
   flatten(o: { background: string }): ReturnType<SharpFabrik>;
   jpeg(o: { quality: number; mozjpeg?: boolean }): ReturnType<SharpFabrik>;
   png(o: { compressionLevel: number; palette?: boolean }): ReturnType<SharpFabrik>;
+  toColourspace(raum: "srgb"): ReturnType<SharpFabrik>;
+  ensureAlpha(): ReturnType<SharpFabrik>;
+  raw(): ReturnType<SharpFabrik>;
   toBuffer(): Promise<Buffer>;
+  toBuffer(o: { resolveWithObject: true }): Promise<{ data: Buffer; info: { width: number; height: number } }>;
 };
 
 let geladen: Promise<SharpFabrik | null> | null = null;
@@ -106,4 +110,44 @@ export async function bildFuerPdf(daten: Uint8Array, mimeTyp: string, o: Verklei
 export async function tiffVorschau(daten: Uint8Array): Promise<Uint8Array | null> {
   const b = await bildFuerPdf(daten, "image/tiff", { kante: 1600, qualitaet: 82 });
   return b.daten;
+}
+
+/** Punkte eines Bilds (RGBA, 8 Bit). */
+export interface Bildpunkte {
+  daten: Uint8Array;
+  breite: number;
+  hoehe: number;
+}
+
+/**
+ * Paket „unterschrift“: liest ein PNG oder JPEG in seine Punkte, nach EXIF gedreht und auf `kante` verkleinert. null ohne sharp, bei
+ * unlesbaren Daten oder über ORIGINAL_MAX_PIXEL. Metadaten gehen dabei verloren.
+ */
+export async function bildpunkte(daten: Uint8Array, kante: number): Promise<Bildpunkte | null> {
+  if (!flaecheErlaubt(masseAmInhalt(daten), ORIGINAL_MAX_PIXEL)) return null;
+  const sharp = await ladeSharp();
+  if (!sharp) return null;
+  try {
+    const { data, info } = await sharp(daten, { failOn: "error", limitInputPixels: ORIGINAL_MAX_PIXEL })
+      .rotate()
+      .resize({ width: kante, height: kante, fit: "inside", withoutEnlargement: true })
+      .toColourspace("srgb")
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    return { daten: new Uint8Array(data), breite: info.width, hoehe: info.height };
+  } catch {
+    return null;
+  }
+}
+
+/** Punkte als PNG mit Durchsichtigkeit und ohne Metadaten, auf `kante` verkleinert; null ohne sharp. */
+export async function punkteAlsPng(b: Bildpunkte, kante: number): Promise<Bildpunkte | null> {
+  const sharp = await ladeSharp();
+  if (!sharp) return null;
+  const { data, info } = await sharp(b.daten, { raw: { width: b.breite, height: b.hoehe, channels: 4 } })
+    .resize({ width: kante, height: kante, fit: "inside", withoutEnlargement: true })
+    .png({ compressionLevel: 9 })
+    .toBuffer({ resolveWithObject: true });
+  return { daten: new Uint8Array(data), breite: info.width, hoehe: info.height };
 }

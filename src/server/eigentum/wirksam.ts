@@ -206,6 +206,12 @@ export async function vermieterDerEinheit(client: Client, wohnungId: string): Pr
   return vermieterAus(eigentum.anteile, eigentum.anteile.length > 0 ? null : await betreiberAngaben(client));
 }
 
+/** Vermieter für Schreiben zu einem Wohnobjekt ohne Einheit (Schäden am Haus): seine Eigentümer, sonst der Betreiber. */
+export async function vermieterDesObjekts(client: Client, wohnobjektId: string): Promise<VermieterDerEinheit> {
+  const { anteile } = await eigentumDesObjekts(client, wohnobjektId);
+  return vermieterAus(anteile, anteile.length > 0 ? null : await betreiberAngaben(client));
+}
+
 export interface AuswertungsAnteile {
   /** wirksame Anteile je Einheit */
   einheit: Map<string, Anteil[]>;

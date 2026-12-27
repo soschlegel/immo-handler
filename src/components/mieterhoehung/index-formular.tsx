@@ -11,16 +11,18 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Textbereich } from "@/components/ui/textbereich";
+import { useUnterschrift } from "@/components/unterschrift/haken";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { HINWEIS_DAEMPFUNG, HINWEIS_ZU_LANG, indexFehler, indexRechenweg, indexStandText, indexZuFruehText, leseIndexwert, leseMonat, rechneIndexmiete } from "@/lib/mieterhoehung/indexmiete";
 import { endeEinwand, gebietHinweis } from "@/lib/mieterhoehung/regeln";
 import { MIETERHOEHUNG_VORLAGE } from "@/lib/mieterhoehung/schreiben";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import { RechenwegListe } from "./rechenweg-liste";
 import { DatumFelder, FormularFuss, useAbsenden, useDatumUndZugang } from "./schreiben-seite";
 import { daempfungAus, gebietAus, indexStandAus, laufzeitAus, stufenAus, type ErhoehungsWerte } from "./werte";
 
-export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: FormularSeiteKopf; werte: ErhoehungsWerte & { index: NonNullable<ErhoehungsWerte["index"]> }; heute: string; hinweise: string[] }) {
+export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { unterschrift: UnterschriftWahl | null; kopf: FormularSeiteKopf; werte: ErhoehungsWerte & { index: NonNullable<ErhoehungsWerte["index"]> }; heute: string; hinweise: string[] }) {
   const seite = useFormularSeite(kopf.zurueck);
   const d = useDatumUndZugang(heute);
   const { fehler, laeuft, sende } = useAbsenden(seite);
@@ -29,6 +31,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: Formular
   const [basisjahr, setBasisjahr] = useState(String(werte.index.basisjahr));
   const [bestaetigt, setBestaetigt] = useState(false);
   const [zusatz, setZusatz] = useState("");
+  const u = useUnterschrift(unterschrift, "INDEXERKLAERUNG");
 
   const alt = indexStandAus(werte)!;
   const m = leseMonat(monat);
@@ -53,7 +56,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: Formular
         onSubmit={(e) => {
           e.preventDefault();
           sende(
-            () => erstelleIndexerklaerungAktion(werte.mietverhaeltnisId, { datum: d.datum, zugang: d.zugang, indexMonat: monat, indexWert: wert, indexBasisjahr: basisjahr, ohneDaempfungBestaetigt: zuLang && bestaetigt ? "ja" : "nein", zusatz }),
+            () => erstelleIndexerklaerungAktion(werte.mietverhaeltnisId, { datum: d.datum, zugang: d.zugang, indexMonat: monat, indexWert: wert, indexBasisjahr: basisjahr, ohneDaempfungBestaetigt: zuLang && bestaetigt ? "ja" : "nein", zusatz, ...u.werte }),
             "Indexerklärung erzeugt",
           );
         }}
@@ -116,6 +119,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise }: { kopf: Formular
             <Formularfeld id="ix-zusatz" beschriftung="Zusatztext (optional)" hinweis="Erscheint als eigener Absatz vor dem Schluss.">
               <Textbereich id="ix-zusatz" rows={2} value={zusatz} onChange={(e) => setZusatz(e.target.value)} />
             </Formularfeld>
+            {u.haken}
             <p className="text-xs text-gedaempft">
               Das PDF liegt danach als Dokument am Mietverhältnis (nicht für Mieter freigegeben). Eine Zustimmung ist nicht nötig. Die Miete ändert sich in der App erst, wenn Sie nach dem Versand „Neue Miete übernehmen“ wählen.
             </p>

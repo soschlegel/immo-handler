@@ -8,6 +8,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { legeStaffelnAn, setzeDaempfung, setzeMietanpassung } from "@/server/dienste/mietanpassung";
 import { erstelleIndexerklaerung, erstelleVerlangen, nimmErhoehungErgebnisZurueck, setzeErhoehungErgebnis, uebernimmMieterhoehung, vermerkeErhoehungVersand } from "@/server/dienste/mieterhoehungen";
+import { einsetzerAusWerten } from "@/server/dienste/unterschrift-einsetzen";
 
 export async function setzeMietanpassungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((a) => setzeMietanpassung(a, text(daten, "mietverhaeltnisId"), text(daten, "baseVersion"), formularDaten(daten))));
@@ -48,14 +49,14 @@ async function fuerSeite(dienst: (a: Akteur) => Promise<string[]>): Promise<Seit
 
 export async function erstelleVerlangenAktion(mietverhaeltnisId: string, eingabe: Record<string, unknown>): Promise<SeitenErgebnis> {
   return fuerSeite(async (a) => {
-    await erstelleVerlangen(a, mietverhaeltnisId, eingabe);
+    await erstelleVerlangen(a, mietverhaeltnisId, eingabe, einsetzerAusWerten(a, eingabe));
     return [];
   });
 }
 
 export async function erstelleIndexerklaerungAktion(mietverhaeltnisId: string, eingabe: Record<string, unknown>): Promise<SeitenErgebnis> {
   return fuerSeite(async (a) => {
-    await erstelleIndexerklaerung(a, mietverhaeltnisId, eingabe);
+    await erstelleIndexerklaerung(a, mietverhaeltnisId, eingabe, einsetzerAusWerten(a, eingabe));
     return [];
   });
 }

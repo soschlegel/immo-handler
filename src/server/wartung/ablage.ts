@@ -28,6 +28,7 @@ export const DATEI_SPALTEN = [
   "InteressentSchreiben.sha256",
   "Uebergabeprotokoll.unterschriftVermieterSha",
   "Uebergabeprotokoll.unterschriftMieterSha",
+  "Unterschriftsbild.sha256",
 ] as const;
 
 export interface AblagePruefung {
@@ -48,7 +49,7 @@ interface Verweis {
 
 /** Alle Verweise auf Dateien (je Zeile und Spalte). */
 async function ladeVerweise(): Promise<Verweis[]> {
-  const [dokumente, eingang, fotos, schadenFotos, unterlagen, protokolle] = await Promise.all([
+  const [dokumente, eingang, fotos, schadenFotos, unterlagen, protokolle, unterschriftsbilder] = await Promise.all([
     db.dokument.findMany({ select: { id: true, sha256: true } }),
     db.eingangsDatei.findMany({ select: { id: true, sha256: true } }),
     db.protokollFoto.findMany({ select: { id: true, sha256: true } }),
@@ -58,6 +59,7 @@ async function ladeVerweise(): Promise<Verweis[]> {
       where: { OR: [{ unterschriftVermieterSha: { not: null } }, { unterschriftMieterSha: { not: null } }] },
       select: { id: true, unterschriftVermieterSha: true, unterschriftMieterSha: true },
     }),
+    db.unterschriftsbild.findMany({ select: { eigentuemerId: true, sha256: true } }),
   ]);
   return [
     ...dokumente.map((d) => ({ art: "Dokument", id: d.id, hash: d.sha256 })),
@@ -70,6 +72,7 @@ async function ladeVerweise(): Promise<Verweis[]> {
         .filter((h): h is string => h !== null)
         .map((hash) => ({ art: "Uebergabeprotokoll", id: p.id, hash })),
     ),
+    ...unterschriftsbilder.map((u) => ({ art: "Unterschriftsbild", id: u.eigentuemerId, hash: u.sha256 })),
   ];
 }
 

@@ -139,6 +139,8 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as unterschriftEinsetzen from "./unterschrift-einsetzen";
+import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
@@ -462,6 +464,13 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
     ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "unbekannt", 1, { muster: "x@example.com" })],
       ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "unbekannt")],
       ["gmailZustand", (a) => gmailVerbindung.gmailZustand(a)],
+      // Paket „unterschrift“
+      ["holeUnterschriftsbild", (a) => unterschriftsbild.holeUnterschriftsbild(a, "x")],
+      ["zeigeUnterschriftVorschau", (a) => unterschriftsbild.zeigeUnterschriftVorschau(a, "x", { datei: null, ohneHintergrund: true })],
+      ["speichereUnterschriftsbild", (a) => unterschriftsbild.speichereUnterschriftsbild(a, "x", 0, { datei: null, ohneHintergrund: true, gezeigt: "" })],
+      ["setzeUnterschriftVorgaben", (a) => unterschriftsbild.setzeUnterschriftVorgaben(a, "x", 1, {})],
+      ["loescheUnterschriftsbild", (a) => unterschriftsbild.loescheUnterschriftsbild(a, "x")],
+      ["holeUnterschriftWahl", (a) => unterschriftEinsetzen.holeUnterschriftWahl(a, { wohnungId: b.wohnungA.id })],
       // Paket „mailversand“
       ["beginneGmailVerbindung", (a) => gmailVerbindung.beginneGmailVerbindung(a, "http://localhost", true)],
       ["holeVersandwege", (a) => versandwege.holeVersandwege(a, "x")],
@@ -1013,6 +1022,9 @@ const AUSNAHME_DATEIEN: Record<string, string> = {
 
 /** Einzelne exportierte Funktionen, die keine eigenständigen Dienstfunktionen sind. */
 const AUSNAHME_FUNKTIONEN: Record<string, string> = {
+  "unterschrift-einsetzen.ts:unterschriftEinsetzer": "liefert nur den Einsetzer; beim Laden des Bilds prüft er alles selbst (Test unterschriftsbild.db.test.ts)",
+  "unterschrift-einsetzen.ts:einsetzerAusFormular": "liest nur Haken und Id aus dem Formular (siehe unterschriftEinsetzer)",
+  "unterschrift-einsetzen.ts:einsetzerAusWerten": "liest nur Haken und Id aus den Werten (siehe unterschriftEinsetzer)",
   "wissen.ts:darfWissenNotizen": "reine Rechte-Abfrage für die Knöpfe",
   "interessenten.ts:darfPruefung": "reine Rechteprüfung der Dienste (liefert nur ja oder nein)",
   "interessenten.ts:verlangeInteressent": "Transaktionshilfe: lädt und prüft das Recht an der Einheit",

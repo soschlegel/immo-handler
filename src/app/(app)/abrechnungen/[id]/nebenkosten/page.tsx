@@ -22,6 +22,7 @@ import { oder404 } from "@/server/aktion";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { holeMailStand } from "@/server/dienste/mail-listen";
 import { holeNebenkostenStand } from "@/server/dienste/nebenkosten";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 
 export const metadata: Metadata = { title: "Nebenkostenabrechnung erstellen" };
 
@@ -52,6 +53,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
       ? (await listeDokumente(akteur, { art: "abrechnung", id })).filter((d) => d.abrechnungsRolle === "ANSCHREIBEN").map((d) => ({ id: d.id, titel: d.titel }))
       : [];
   const mail = await holeMailStand(akteur, dokumente.map((d) => d.id));
+  const unterschrift = schritt === "ergebnis" && rechte.schreiben && akteur.art === "sitzung" ? await holeUnterschriftWahl(akteur, { wohnungId: s.wohnung.id }) : null;
   const status = STATUS[s.abrechnung.status];
   const mieter = s.mietverhaeltnis?.mieter.join(", ") ?? "";
 
@@ -91,7 +93,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
           {schritt === "kosten" && <SchrittKosten s={s} schreiben={schreiben} gesperrt={gesperrt} />}
           {schritt === "verteilung" && <SchrittVerteilung s={s} schreiben={schreiben} gesperrt={gesperrt} />}
           {schritt === "vorauszahlungen" && <SchrittVorauszahlungen s={s} schreiben={schreiben} gesperrt={gesperrt} />}
-          {schritt === "ergebnis" && <SchrittErgebnis s={s} schreiben={rechte.schreiben} dokumente={dokumente} mail={mail} />}
+          {schritt === "ergebnis" && <SchrittErgebnis s={s} schreiben={rechte.schreiben} dokumente={dokumente} mail={mail} unterschrift={unterschrift} />}
         </div>
       </LinkReiter>
     </>

@@ -24,6 +24,7 @@ import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
 import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { holeWohnungsgeber } from "@/server/dienste/wohnungsgeber";
 import { anschriftHinweis } from "./anschrift";
 import type { MvAngaben } from "./mietverhaeltnis";
@@ -53,7 +54,7 @@ async function Mietvertrag({ akteur, mv, rechte, mensch, heute }: MvAngaben) {
 
 export async function ReiterVertrag(a: MvAngaben) {
   const { akteur, mv, rechte, mensch, heute } = a;
-  const [kuendigungen, auszug, aufhebungen, waehlbareSchreiben, abrechnungenZeit, mieterhoehungen, wohnungsgeber] = await Promise.all([
+  const [kuendigungen, auszug, aufhebungen, waehlbareSchreiben, abrechnungenZeit, mieterhoehungen, wohnungsgeber, unterschrift] = await Promise.all([
     listeKuendigungen(akteur, mv.id),
     holeAuszugAufgaben(akteur, mv.id),
     listeAufhebungsvertraege(akteur, mv.id),
@@ -61,6 +62,7 @@ export async function ReiterVertrag(a: MvAngaben) {
     abrechnungenZurMietzeit(akteur, mv.id),
     listeMieterhoehungen(akteur, mv.id),
     holeWohnungsgeber(akteur, mv.id),
+    rechte.schreiben && mensch ? holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id }) : null,
   ]);
   const mail = await holeMailStand(akteur, [wohnungsgeber.dokumentId, ...kuendigungen.map((k) => k.bestaetigungDokument?.id)]);
   return (
@@ -82,11 +84,12 @@ export async function ReiterVertrag(a: MvAngaben) {
               mensch={mensch}
               anschriftHinweis={anschriftHinweis(mv, heute)}
               erhoehungHinweise={offeneErhoehungHinweise(mv.ende, mieterhoehungen.filter(offen))}
+              unterschrift={unterschrift}
               aufhebung={<AufhebungAmMv mietverhaeltnisId={mv.id} eintraege={aufhebungen} schreiben={rechte.schreiben && mensch} />}
             />
           </Abschnitt>
           <Abschnitt id="wohnungsgeber" className="empty:hidden">
-            <WohnungsgeberKarte mietverhaeltnisId={mv.id} w={wohnungsgeber} schreiben={rechte.schreiben && mensch} heute={datumZuEingabe(heute)} mail={mail} />
+            <WohnungsgeberKarte mietverhaeltnisId={mv.id} w={wohnungsgeber} schreiben={rechte.schreiben && mensch} heute={datumZuEingabe(heute)} mail={mail} unterschrift={unterschrift} />
           </Abschnitt>
         </div>
         <div className="flex min-w-0 flex-col gap-6">

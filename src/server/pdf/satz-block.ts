@@ -6,6 +6,16 @@
 import type { PdfSatz } from "./satz";
 import type { BlockTeil } from "./satz-typen";
 
+type BildTeil = Extract<BlockTeil, { art: "bild" }>;
+
+/** Bild und Maße, verzerrungsfrei eingepasst und nie vergrößert. */
+function eingepasst(satz: PdfSatz, t: BildTeil) {
+  const offen = satz.oeffneBild(t.daten);
+  if (!offen) throw new Error("Das Bild ließ sich nicht lesen.");
+  const faktor = Math.min(t.maxBreite / offen.breite, t.maxHoehe / offen.hoehe, 1);
+  return { bild: offen.bild as Buffer, breite: offen.breite * faktor, hoehe: offen.hoehe * faktor };
+}
+
 export function teilHoehe(satz: PdfSatz, t: BlockTeil): number {
   switch (t.art) {
     case "absatz":
@@ -14,6 +24,8 @@ export function teilHoehe(satz: PdfSatz, t: BlockTeil): number {
       return satz.ueberschriftHoehe(t.text, { ebene: t.ebene });
     case "abstand":
       return t.pt;
+    case "bild":
+      return eingepasst(satz, t).hoehe;
     case "unterschriften":
       return satz.unterschriftenHoehe(t.felder, { spalten: t.spalten, hoehe: t.hoehe });
   }
@@ -31,6 +43,15 @@ function setzeTeil(satz: PdfSatz, t: BlockTeil, folgeZeilen: number): void {
       return satz.ueberschrift(t.text, { ebene: t.ebene, folgeZeilen });
     case "abstand":
       return satz.abstand(t.pt);
+    case "bild": {
+      const { bild, breite, hoehe } = eingepasst(satz, t);
+      satz.stelleSicher(hoehe);
+      const y = satz.doc.y;
+      satz.doc.image(bild, satz.links, y, { width: breite, height: hoehe });
+      satz.doc.x = satz.links;
+      satz.doc.y = y + hoehe;
+      return satz.markiereInhalt();
+    }
     case "unterschriften":
       return satz.unterschriften(t.felder, { spalten: t.spalten, hoehe: t.hoehe });
   }

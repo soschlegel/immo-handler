@@ -53,6 +53,7 @@ const UNBEKANNT = "Dieses Dokument gibt es nicht.";
 /** Große Felder, die beim Ändern und Löschen nicht gebraucht werden. */
 const OHNE_GROSSE_FELDER = { text: true, kiErgebnis: true } as const;
 const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Einheit, Mietverhältnis oder Abrechnung).";
+export const MELDUNG_MIT_UNTERSCHRIFT = "Dieses Schreiben enthält das Unterschriftsbild eines Eigentümers: Die Datei gibt es nur in der Web-Oberfläche, nicht mit einem API-Key.";
 export const MELDUNG_GESCHUETZT = "Dieses Dokument ist geschützt: Seinen Inhalt gibt es nur in der Web-Oberfläche für Personen, die das Mietverhältnis bearbeiten dürfen.";
 export const MELDUNG_GESCHUETZT_ORT = "Dieses Dokument ist geschützt und bleibt am Mietverhältnis.";
 export const MELDUNG_GESCHUETZT_FREIGABE = "Dieses Dokument ist geschützt und lässt sich nicht für Mieter freigeben.";
@@ -383,13 +384,14 @@ export async function dokumentDateiAngaben(akteur: Akteur, id: string) {
   await verlangeDokumentImBereich(akteur, id, "lesen");
   const dok = await db.dokument.findUnique({
     where: { id },
-    select: { sha256: true, mimeTyp: true, dateiname: true, groesse: true, geschuetzt: true },
+    select: { sha256: true, mimeTyp: true, dateiname: true, groesse: true, geschuetzt: true, mitUnterschriftsbild: true },
   });
   if (!dok) throw new NichtGefundenFehler(UNBEKANNT);
   if (dok.geschuetzt) {
     if (akteur.art !== "sitzung" || !darfSchreiben(akteur)) throw new VerbotenFehler(MELDUNG_GESCHUETZT);
     await verlangeDokumentImBereich(akteur, id, "aendern");
   }
+  if (dok.mitUnterschriftsbild && akteur.art !== "sitzung") throw new VerbotenFehler(MELDUNG_MIT_UNTERSCHRIFT);
   if (!(await dateiVorhanden(dok.sha256))) throw new NichtGefundenFehler("Die Datei zu diesem Dokument fehlt in der Ablage.");
   return { sha256: dok.sha256, mimeTyp: dok.mimeTyp, dateiname: dok.dateiname, geschuetzt: dok.geschuetzt };
 }

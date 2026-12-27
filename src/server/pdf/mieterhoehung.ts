@@ -4,9 +4,9 @@
 import type { Verlangen } from "@/lib/mieterhoehung/schreiben";
 import { briefSatz, setzeBrief } from "./brief";
 
-export async function verlangenAlsPdf(v: Verlangen, o: { erstelltAm?: Date } = {}): Promise<Buffer> {
-  const satz = briefSatz(v.brief, { thema: "Mieterhöhungsverlangen", ...o });
-  setzeBrief(satz, v.brief);
+export async function verlangenAlsPdf(v: Verlangen, o: { erstelltAm?: Date; unterschrift?: Uint8Array } = {}): Promise<Buffer> {
+  const satz = briefSatz(v.brief, { thema: "Mieterhöhungsverlangen", erstelltAm: o.erstelltAm });
+  setzeBrief(satz, v.brief, o.unterschrift);
   const z = v.zustimmung;
   satz.neueSeite();
   satz.absatz(z.empfaenger.join("\n"), { ausrichtung: "left", abstandDanach: 26 });

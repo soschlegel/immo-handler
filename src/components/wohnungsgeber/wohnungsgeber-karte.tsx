@@ -6,7 +6,9 @@ import type { FeldDefinition } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import { WGB_WEG_TEXT } from "@/lib/wohnungsgeber/regeln";
 import type { MailStand } from "@/server/dienste/mail-listen";
 import type { WohnungsgeberAnsicht } from "@/server/dienste/wohnungsgeber";
@@ -36,13 +38,17 @@ export function WohnungsgeberKarte({
   schreiben,
   heute,
   mail,
+  unterschrift,
 }: {
   mietverhaeltnisId: string;
   w: WohnungsgeberAnsicht;
   schreiben: boolean;
   heute: string;
   mail: MailStand;
+  /** nur für die Bestätigung des Auszugs; die Wohnungsgeberbestätigung wird eigenhändig unterschrieben */
+  unterschrift: UnterschriftWahl | null;
 }) {
+  const u = unterschriftTeile(unterschrift, "AUSZUGSBESTAETIGUNG");
   if (w.stand.art === "entfaellt") return null;
   // die zuletzt erzeugte Bestätigung als PDF
   const { dokumentId } = w;
@@ -138,9 +144,10 @@ export function WohnungsgeberKarte({
                   { name: "auszug", beschriftung: "Auszugstag", typ: "datum", pflicht: true },
                   { name: "datum", beschriftung: "Datum des Schreibens", typ: "datum" },
                   { name: "zusatz", beschriftung: "Zusatz", typ: "textbereich", breit: true },
+                  ...u.felder,
                 ]}
-                werte={{ auszug: datumZuEingabe(w.ausgezogenAm), datum: heute }}
-                versteckt={{ mietverhaeltnisId }}
+                werte={{ auszug: datumZuEingabe(w.ausgezogenAm), datum: heute, ...u.werte }}
+                versteckt={{ mietverhaeltnisId, ...u.versteckt }}
                 absenden="PDF erzeugen"
               />
             </div>
