@@ -135,12 +135,20 @@ export async function ladeWegwahl(akteur: Akteur, ort: MailOrt | null): Promise<
   return { wege, vorbelegtId: null, grund: `${ort ? `Für die Eigentümer ${ort.wohnungId ? "dieser Einheit" : "dieses Objekts"} gibt es keinen Versandweg, den Sie nutzen können` : "Es gibt keinen Versandweg, den Sie nutzen können"}${gestoert.length > 0 ? ` (${gestoert.join("; ")})` : ""}. ${wo}`, einrichten };
 }
 
+/** Verweise einer ausgehenden E-Mail auf ihren Bezug; immer alle laden, sonst gälte sie still als „ohne Ort“. */
+export const MAIL_BEZUG = { mietverhaeltnisId: true, schadenId: true, emailId: true, interessentId: true, wohnobjektId: true, wohnungId: true } as const satisfies Prisma.AusgehendeMailSelect;
+export type MailBezug = Record<keyof typeof MAIL_BEZUG, string | null>;
+export const OHNE_BEZUG: MailBezug = { mietverhaeltnisId: null, schadenId: null, emailId: null, interessentId: null, wohnobjektId: null, wohnungId: null };
+
 /** Einheit bzw. Wohnobjekt einer ausgehenden E-Mail aus ihrem Bezug; null = nicht zugeordnete E-Mail (oder Bezug gelöscht). */
-export async function ortDerMail(m: { mietverhaeltnisId: string | null; schadenId: string | null; emailId: string | null }): Promise<MailOrt | null> {
+export async function ortDerMail(m: MailBezug): Promise<MailOrt | null> {
   const W = { select: { id: true, wohnobjektId: true } } as const;
   const ort = (wohnung: { id: string; wohnobjektId: string } | null | undefined, wohnobjektId?: string | null): MailOrt | null =>
     wohnung ? { wohnobjektId: wohnung.wohnobjektId, wohnungId: wohnung.id } : wohnobjektId ? { wohnobjektId, wohnungId: null } : null;
   if (m.mietverhaeltnisId) return ort((await db.mietverhaeltnis.findUnique({ where: { id: m.mietverhaeltnisId }, select: { wohnung: W } }))?.wohnung);
+  if (m.interessentId) return ort((await db.interessent.findUnique({ where: { id: m.interessentId }, select: { wohnung: W } }))?.wohnung);
+  if (m.wohnungId) return ort(await db.wohnung.findUnique({ where: { id: m.wohnungId }, select: W.select }));
+  if (m.wohnobjektId) return ort(null, m.wohnobjektId);
   if (m.schadenId) {
     const s = await db.schaden.findUnique({ where: { id: m.schadenId }, select: { wohnobjektId: true, wohnung: W } });
     return ort(s?.wohnung, s?.wohnobjektId);

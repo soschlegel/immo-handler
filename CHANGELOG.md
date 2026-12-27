@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (pdfversand)
+
+### Neu
+
+- **Dokumente per E-Mail senden:** Jedes abgelegte Dokument lässt sich aus der Dokumentenliste, von seiner Seite und aus der Dateiansicht per E-Mail senden. Den Empfänger tragen Sie ein oder übernehmen ihn aus den Mietern, Kontakten und der Hausverwaltung des Orts; weitere Dokumente lassen sich anhängen.
+- **Mietangebot und Vertragsentwurf an Interessenten senden:** Knopf am Schreiben auf der Seite des Interessenten, Empfänger und Anrede vorbelegt. Danach steht dort, wann und an wen es ging. Die E-Mails verschwinden mit dem Interessenten bzw. bei der Übernahme als Mieter.
+- **Nebenkostenabrechnung von ihrer Seite aus senden:** „Per E-Mail senden“ nimmt das zuletzt erzeugte Schreiben, alle Mieter mit Adresse sind vorbelegt. Den Status ändert das nicht; die Seite bietet danach „Als versendet markieren“ an.
+
+Wie bisher geht nichts von selbst hinaus: Entwurf, Vorschau, Klick auf „Jetzt senden“. Selbstauskunft und Nachweise lassen sich nicht senden.
+
+### Geändert
+
+- Versandvermerke stehen jetzt auch in den Dokumentenlisten an Objekt und Einheit.
+- Datenschutzhinweise ergänzt (Fassung 30).
+
+### Technisch
+
+- Migration `pdfversand` (rein ergänzend): Arten `INTERESSENT` und `DOKUMENT`, Bezüge auf Interessent, Einheit und Objekt an `AusgehendeMail`, `interessentSchreibenId` am Anhang, zwei CHECK-Bedingungen.
+- REST, MCP und Worker laden weiterhin weder Versand noch Entwürfe; der Wächter-Test kennt die neuen Dateien.
+
 ## 0.2.105 – 27.12.2026
 
 ### Technisch

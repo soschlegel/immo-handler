@@ -3,7 +3,7 @@
 // Entwurf einer ausgehenden E-Mail bearbeiten (Paket „mailversand“): Versandweg, Empfänger, Betreff, Text. „Weiter zur Vorschau“ speichert und zeigt, was
 // hinausginge; gesendet wird hier nichts. Geänderte Felder schützt der Wächter vor stillem Verlust.
 
-import { Quote } from "lucide-react";
+import { Plus, Quote } from "lucide-react";
 import { startTransition, useActionState, useEffect, useId, useRef } from "react";
 import { speichereMailEntwurfAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { START, type AktionsErgebnis } from "@/components/formular/typen";
@@ -15,11 +15,13 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { Textbereich } from "@/components/ui/textbereich";
+import { gleicheAdresse } from "@/lib/mail/regeln";
 
-export function EntwurfFormular({ wege, versandwegId, id, version, an, betreff, text, bekannt, zitat }: { wege: AuswahlOption[]; versandwegId: string; id: string; version: number; an: string[]; betreff: string; text: string; bekannt: { adresse: string; name: string }[]; zitat: string | null }) {
+export function EntwurfFormular({ wege, versandwegId, id, version, an, betreff, text, bekannt, zurWahl = false, zitat }: { wege: AuswahlOption[]; versandwegId: string; id: string; version: number; an: string[]; betreff: string; text: string; bekannt: { adresse: string; name: string }[]; /** Empfänger offen: bekannte Adressen als Knöpfe statt im Hinweis */ zurWahl?: boolean; zitat: string | null }) {
   const basis = useId();
   const waechter = useWaechter();
   const feld = useRef<HTMLTextAreaElement>(null);
+  const anFeld = useRef<HTMLInputElement>(null);
   const [zustand, ausloesen, laeuft] = useActionState(async (vorher: AktionsErgebnis, daten: FormData) => {
     const r = await speichereMailEntwurfAktion(vorher, daten);
     if (r.status === "ok") {
@@ -54,9 +56,36 @@ export function EntwurfFormular({ wege, versandwegId, id, version, an, betreff, 
         beschriftung="An"
         pflicht
         fehler={fehler.an}
-        hinweis={bekannt.length > 0 ? `Hinterlegt: ${bekannt.map((b) => `${b.adresse} – ${b.name}`).join("; ")}. Mehrere Adressen mit Komma trennen.` : "In den Stammdaten ist keine E-Mail-Adresse hinterlegt. Mehrere Adressen mit Komma trennen."}
+        hinweis={zurWahl ? `${bekannt.length > 0 ? "Adresse eintragen oder unten übernehmen." : "Zu diesem Ort ist keine E-Mail-Adresse hinterlegt."} Mehrere Adressen mit Komma trennen.` : bekannt.length > 0 ? `Hinterlegt: ${bekannt.map((b) => `${b.adresse} – ${b.name}`).join("; ")}. Mehrere Adressen mit Komma trennen.` : "In den Stammdaten ist keine E-Mail-Adresse hinterlegt. Mehrere Adressen mit Komma trennen."}
+        zusatz={
+          zurWahl &&
+          bekannt.length > 0 && (
+            <div role="group" aria-label="Hinterlegte Adressen" className="flex flex-wrap gap-2">
+              {bekannt.map((b) => (
+                <Button
+                  key={b.adresse}
+                  variante="sekundaer"
+                  groesse="klein"
+                  title={b.adresse}
+                  className="h-auto min-h-9 max-w-full py-1.5 text-left whitespace-normal"
+                  onClick={() => {
+                    const f = anFeld.current;
+                    if (!f) return;
+                    const bisher = f.value.split(/[,;]/).map((t) => t.trim()).filter(Boolean);
+                    if (bisher.some((t) => gleicheAdresse(t, b.adresse))) return;
+                    f.value = [...bisher, b.adresse].join(", ");
+                    geaendert();
+                  }}
+                >
+                  <Plus aria-hidden />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{b.name}</span>
+                </Button>
+              ))}
+            </div>
+          )
+        }
       >
-        <Eingabefeld name="an" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} defaultValue={an.join(", ")} />
+        <Eingabefeld ref={anFeld} name="an" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} defaultValue={an.join(", ")} />
       </Formularfeld>
       <Formularfeld id={`${basis}-betreff`} beschriftung="Betreff" pflicht fehler={fehler.betreff}>
         <Eingabefeld name="betreff" maxLength={200} autoComplete="off" defaultValue={betreff} />

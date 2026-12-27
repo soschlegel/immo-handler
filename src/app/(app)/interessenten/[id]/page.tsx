@@ -27,6 +27,7 @@ import { MIETER_ANREDE_TEXT } from "@/lib/schreiben/anrede";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
+import { holeMailBereit, schreibenVermerke } from "@/server/dienste/mail-listen";
 import { holeInteressent, zaehleUebrige, type InteressentAnsicht } from "@/server/dienste/interessenten";
 import { linkVorgaben } from "@/server/dienste/interessenten-links";
 import { loescheInteressentAktion, loeschePruefdatenAktion, sageUebrigenAbAktion, setzeLoeschfristAktion, setzeStandAktion } from "../aktionen";
@@ -126,6 +127,8 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   const heute = heuteBerechnen();
   const [vorgaben, uebrige] = await Promise.all([web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0]);
   const p = i.pruefung;
+  // Paket „pdfversand“
+  const [bereit, vermerke] = await Promise.all([p?.schreiben.length ? holeMailBereit(akteur, { interessentId: i.id }) : null, schreibenVermerke(akteur, p?.schreiben.map((x) => x.id) ?? [])]);
   const ortName = `${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`;
   const versteckt = { id: i.id, baseVersion: String(i.version) };
   return (
@@ -172,7 +175,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 id={i.id}
                 was="Interessent"
                 text={`Alles zu dieser Person verschwindet. Im Protokoll bleibt nur, dass gelöscht wurde, ohne Namen.${i.mietverhaeltnisId ? " Das Mietverhältnis bleibt." : ""} Das lässt sich nicht rückgängig machen.`}
-                mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.pruefung?.schreiben.length ? ["Mietangebot und Vertragsentwurf"] : []), ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
+                mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.pruefung?.schreiben.length ? ["Mietangebot und Vertragsentwurf samt E-Mails dazu"] : []), ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
               />
             )}
           </>
@@ -218,6 +221,8 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 bedingungenHref={vorgaben.neuvermietungId ? `/neuvermietungen/${vorgaben.neuvermietungId}/bedingungen` : null}
                 haushaltsstromCent={vorgaben.haushaltsstromCent || null}
                 stromGeregelt={vorgaben.stromGeregelt}
+                vermerke={vermerke}
+                bereit={bereit ?? { schreibbar: false, grund: null, einrichten: null }}
               />
             </div>
           )}

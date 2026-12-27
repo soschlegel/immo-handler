@@ -3,7 +3,8 @@
 //
 // Ablage: eigene Tabelle `InteressentSchreiben`, kein Dokument. Beides nennt den Interessenten; als Dokument an der Einheit stünde sein Name in
 // Suche, KI, Exporten und REST/MCP und überlebte sein Löschen. So verschwindet es mit ihm (interessenten-loeschen.ts). Beim Übernehmen als
-// Mieter wird das letzte Mietangebot auf Wunsch ein Dokument am Mietverhältnis, der Rest verschwindet (interessenten-uebernahme.ts). Die App verschickt nichts; über den Mailversand ist es nicht erreichbar.
+// Mieter wird das letzte Mietangebot auf Wunsch ein Dokument am Mietverhältnis, der Rest verschwindet (interessenten-uebernahme.ts). Von selbst
+// verschickt die App nichts; per E-Mail geht es nur über einen Entwurf hinaus (`entwirfInteressentMail`, Paket „pdfversand“).
 //
 // Nutzt pdfkit: nicht aus Dateien importieren, die der Worker lädt.
 

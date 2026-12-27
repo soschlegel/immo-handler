@@ -5,9 +5,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { DateiAnsicht } from "@/components/datei/datei-ansicht";
+import { MailSymbolKnopf } from "@/components/mail/mail-symbol-knopf";
 import { dateiAdressen } from "@/lib/datei-ansicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { ladeDateiAngaben } from "@/server/datei-ansicht";
+import { holeDokumentMailBereit } from "@/server/dienste/mail-listen";
 
 const lade = cache(async (art: string, pfad: string) => {
   const ids = pfad.split("/");
@@ -24,5 +26,10 @@ export async function generateMetadata({ params }: PageProps<"/datei/[art]/[...i
 
 export default async function DateiSeite({ params }: PageProps<"/datei/[art]/[...ids]">) {
   const { art, ids } = await params;
-  return <DateiAnsicht {...await lade(art, ids.join("/"))} />;
+  const datei = await lade(art, ids.join("/"));
+  // Paket „pdfversand“: abgelegte Dokumente und Schreiben an Interessenten; Eingang, Fotos und Nachweise nicht. Die Dienste prüfen selbst.
+  let aktion = null;
+  if (art === "schreiben") aktion = <MailSymbolKnopf ziel={{ interessentId: ids[0], schreibenId: ids[1] }} name="Per E-Mail senden" mitText />;
+  else if ((art === "dokument" || art === "vorschau") && (await holeDokumentMailBereit(await akteurFuerSeite(), ids[0]))?.schreibbar) aktion = <MailSymbolKnopf ziel={{ dokumentId: ids[0] }} name="Per E-Mail senden" mitText />;
+  return <DateiAnsicht {...datei} aktion={aktion} />;
 }

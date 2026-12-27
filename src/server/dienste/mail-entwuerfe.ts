@@ -1,5 +1,5 @@
 // Entwürfe ausgehender E-Mails (Paket „mailversand“): aus einem erzeugten Schreiben an die Mieter, aus einem Schaden an den Handwerker, als
-// Antwort auf eine E-Mail. Hier wird nie etwas gesendet – das tut nur `sendeMail` (mail-versand.ts). Regeln: src/lib/mail/regeln.ts.
+// Antwort auf eine E-Mail. An Interessenten und zu beliebigen Dokumenten: mail-entwuerfe-dokumente.ts. Hier wird nie etwas gesendet – das tut nur `sendeMail` (mail-versand.ts). Regeln: src/lib/mail/regeln.ts.
 //
 // Rechte: nur Menschen in der Web-Oberfläche ab EDITOR, mit Änderungsrecht am Bezug (Mietverhältnis, Schaden, E-Mail). Anhängen lässt sich nur,
 // was die Person lesen darf, und nie ein geschütztes Dokument. Name und Telefon des Mieters gehen nur mit ausdrücklichem Haken in den Auftrag.
@@ -8,12 +8,12 @@ import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { absenderAnzeige } from "@/lib/mail/absender";
-import { antwortBetreff, antwortKopf, hatSteuerzeichen, istMailAdresse, leseEmpfaenger, mailZustand, MAX_ANHAENGE, MAX_ANHANG_BYTES, MAX_BETREFF, MAX_TEXT, type MailArt } from "@/lib/mail/regeln";
+import { antwortBetreff, antwortKopf, hatSteuerzeichen, istMailAdresse, leseEmpfaenger, mailZustand, MAX_ANHAENGE, MAX_BETREFF, MAX_TEXT } from "@/lib/mail/regeln";
 import { antwortText, auftragMail, schreibenMail } from "@/lib/mail/texte";
 import { MAX_BESCHREIBUNG } from "@/lib/schaeden/arten";
 import { anredeZeile, BRIEF_MIETER_AUSWAHL } from "@/lib/schreiben/anrede";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
-import { verlangeSchreiben, verlangeVerwalten, verlangeWeb } from "@/server/access/pruefen";
+import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { dokumentBedingung, emailBedingung, istEingeschraenkt, ladeSicht, undBereich, verlangeOrt, verlangeTreffer } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
@@ -21,8 +21,9 @@ import { db, type Tx } from "@/server/db";
 import { mailDokumentWahl } from "@/server/dokumente/auswahl-bedingungen";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { beginne, legeEntwurfAn, offenerEntwurf, pruefeAnhaenge, verlangeWegwahl } from "@/server/mail/entwurf";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
-import { ladeWegwahl, ortDerMail, type Wegwahl } from "@/server/mail/weg";
+import { ladeWegwahl, MAIL_BEZUG, ortDerMail } from "@/server/mail/weg";
 import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
 import { finanzOrtFelder, finanzOrtVon } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -33,41 +34,6 @@ const DOKUMENT_UNBEKANNT = "Dieses Dokument gibt es nicht.";
 export const MELDUNG_GESCHUETZT = "Geschützte Dokumente (Selbstauskunft und Nachweise) lassen sich nicht per E-Mail senden.";
 export const MELDUNG_KEIN_SCHREIBEN = "Per E-Mail an die Mieter gehen nur Schreiben, die die App als PDF erzeugt hat und die am Mietverhältnis liegen.";
 export const MELDUNG_NICHT_ENTWURF = "Diese E-Mail ist kein Entwurf mehr. Gesendet wird ein Entwurf höchstens einmal.";
-export const MELDUNG_ZU_GROSS = "Die Anhänge sind zusammen größer als 15 MB. Viele Anbieter nehmen so große E-Mails nicht an.";
-
-function beginne(akteur: Akteur) {
-  verlangeWeb(akteur);
-  verlangeSchreiben(akteur);
-}
-
-/** Entwürfe gibt es nur mit einem nutzbaren Versandweg; sonst sammelten sich Texte, die niemand senden kann. Vorbelegung: weg.ts, Regel 4. */
-async function verlangeWegwahl(akteur: Akteur, bezug: { mietverhaeltnisId?: string | null; schadenId?: string | null; emailId?: string | null }): Promise<Wegwahl> {
-  const wahl = await ladeWegwahl(akteur, await ortDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
-  if (wahl.grund) throw new RegelFehler(wahl.grund);
-  return wahl;
-}
-
-type Neu = Omit<Prisma.AusgehendeMailUncheckedCreateInput, "anhaenge" | "status" | "erstelltVonId">;
-type NeuerAnhang = { dokumentId?: string; schadenFotoId?: string; name: string; mimeTyp: string; groesse: number };
-
-function pruefeAnhaenge(liste: readonly { groesse: number }[]) {
-  if (liste.length > MAX_ANHAENGE) throw new RegelFehler(`Höchstens ${MAX_ANHAENGE} Anhänge.`);
-  if (liste.reduce((s, a) => s + a.groesse, 0) > MAX_ANHANG_BYTES) throw new RegelFehler(MELDUNG_ZU_GROSS);
-}
-
-async function legeEntwurfAn(tx: Tx, akteur: Akteur, daten: Neu, anhaenge: NeuerAnhang[]) {
-  pruefeAnhaenge(anhaenge);
-  const m = await tx.ausgehendeMail.create({
-    data: { ...daten, erstelltVonId: akteur.nutzer.id, anhaenge: { create: anhaenge.map((a, reihenfolge) => ({ ...a, reihenfolge })) } },
-    select: { id: true },
-  });
-  await auditEintrag(tx, akteur, "anlegen", "AusgehendeMail", m.id, { art: daten.art, anhaenge: anhaenge.length });
-  return m;
-}
-
-/** Doppelklick und zweiter Aufruf: Der eigene offene Entwurf zum selben Bezug öffnet sich wieder, statt sich zu verdoppeln. */
-const offenerEntwurf = (tx: Tx | typeof db, akteur: Akteur, art: MailArt, bezug: Prisma.AusgehendeMailWhereInput) =>
-  tx.ausgehendeMail.findFirst({ where: { art, status: "ENTWURF", erstelltVonId: akteur.nutzer.id, ...bezug }, select: { id: true }, orderBy: { erstelltAm: "desc" } });
 
 /** Schreiben an die Mieter: ein von der App erzeugtes PDF am Mietverhältnis (oder an seiner Abrechnung) als Anhang. */
 export async function entwirfSchreibenMail(akteur: Akteur, dokumentId: string): Promise<{ id: string }> {
@@ -204,7 +170,7 @@ export async function aendereMailEntwurf(akteur: Akteur, id: string, baseVersion
   beginne(akteur);
   const { versandwegId, ...d } = pruefe(entwurfSchema, eingabe);
   await verlangeMail(akteur, id, "aendern");
-  const m = await db.ausgehendeMail.findUnique({ where: { id }, select: { mietverhaeltnisId: true, schadenId: true, emailId: true, versandwegId: true } });
+  const m = await db.ausgehendeMail.findUnique({ where: { id }, select: { ...MAIL_BEZUG, versandwegId: true } });
   if (!m) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
   const mitFeld = typeof eingabe === "object" && eingabe !== null && "versandwegId" in eingabe;
   const weg = mitFeld ? versandwegId : m.versandwegId;
@@ -213,7 +179,7 @@ export async function aendereMailEntwurf(akteur: Akteur, id: string, baseVersion
   return aendereInTx(akteur, id, baseVersion, { ...d, versandwegId: weg });
 }
 
-/** Hängt ein Dokument der App an (Schreiben und Antwort; Aufträge tragen nur Fotos des Schadens). */
+/** Hängt ein Dokument der App an (Schreiben, Antwort, Dokument; Aufträge tragen nur Fotos des Schadens, E-Mails an Interessenten nur deren Schreiben). */
 export async function haengeMailDokumentAn(akteur: Akteur, id: string, baseVersion: unknown, dokumentId: string) {
   beginne(akteur);
   await verlangeMail(akteur, id, "aendern");
@@ -275,8 +241,8 @@ export async function kopiereMailAlsEntwurf(akteur: Akteur, id: string): Promise
     legeEntwurfAn(
       tx,
       akteur,
-      { art: m.art, versandwegId, an: m.an, betreff: m.betreff, text: m.text, mietverhaeltnisId: m.mietverhaeltnisId, schadenId: m.schadenId, emailId: m.emailId, inReplyTo: m.inReplyTo, referenzen: m.referenzen },
-      m.anhaenge.flatMap((a) => (a.dokumentId || a.schadenFotoId ? [{ dokumentId: a.dokumentId ?? undefined, schadenFotoId: a.schadenFotoId ?? undefined, name: a.name, mimeTyp: a.mimeTyp, groesse: a.groesse }] : [])),
+      { art: m.art, versandwegId, an: m.an, betreff: m.betreff, text: m.text, mietverhaeltnisId: m.mietverhaeltnisId, schadenId: m.schadenId, emailId: m.emailId, interessentId: m.interessentId, wohnungId: m.wohnungId, wohnobjektId: m.wohnobjektId, inReplyTo: m.inReplyTo, referenzen: m.referenzen },
+      m.anhaenge.flatMap((a) => (a.dokumentId || a.schadenFotoId || a.interessentSchreibenId ? [{ dokumentId: a.dokumentId ?? undefined, schadenFotoId: a.schadenFotoId ?? undefined, interessentSchreibenId: a.interessentSchreibenId ?? undefined, name: a.name, mimeTyp: a.mimeTyp, groesse: a.groesse }] : [])),
     ),
   );
 }

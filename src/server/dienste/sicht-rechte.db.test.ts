@@ -118,6 +118,7 @@ import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
 import * as mailEntwuerfe from "./mail-entwuerfe";
+import * as mailEntwuerfeDokumente from "./mail-entwuerfe-dokumente";
 import * as mailListen from "./mail-listen";
 import * as mailVersand from "./mail-versand";
 import * as mieterportalMitteilungen from "./mieterportal-mitteilungen";
@@ -418,7 +419,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["aendereRegel", (a) => emailRegeln.aendereRegel(a, "x", 1, { muster: "x@example.com" })],
     ["loescheRegel", (a) => emailRegeln.loescheRegel(a, "x")],
     // Paket „mailversand“
-    ...[f.mail, f.mailSchaden, f.mailAntwort, f.mailUnklar, f.mailTest].flatMap((m): Aufruf[] => [
+    ...[f.mail, f.mailSchaden, f.mailAntwort, f.mailUnklar, f.mailTest, f.mailInteressent, f.mailDokument, f.mailObjekt].flatMap((m): Aufruf[] => [
       [`holeMail (${m.art} ${m.status})`, (a) => mailListen.holeMail(a, m.id)],
       [`holeZitatQuelle (${m.art})`, (a) => mailListen.holeZitatQuelle(a, m.id)],
       [`sendeMail (${m.art} ${m.status})`, (a) => mailVersand.sendeMail(a, m.id, m.version)],
@@ -431,6 +432,8 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
       [`sucheAuswahlDokumente (Anhang: ${m.art})`, (a) => dokumentAuswahl.sucheAuswahlDokumente(a, `mail:${m.id}`)],
     ]),
     ["entwirfSchreibenMail", (a) => mailEntwuerfe.entwirfSchreibenMail(a, f.dokW2.id)],
+    ["entwirfDokumentMail", (a) => mailEntwuerfeDokumente.entwirfDokumentMail(a, f.dokW2.id)],
+    ["entwirfInteressentMail", (a) => mailEntwuerfeDokumente.entwirfInteressentMail(a, f.interessent.id, f.interessentSchreiben.id)],
     ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, f.schaden.id, { beschreibung: "x" })],
     ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, f.email.id)],
     ["sendeTestnachricht", (a) => mailVersand.sendeTestnachricht(a, f.versandweg.id)],
@@ -882,6 +885,8 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeMails (fremder Bezug: leer)", (a) => mailListen.listeMails(a, { mietverhaeltnisId: b.fremd.mv2.id })],
     ["versandVermerke (fremdes Dokument: leer)", async (a) => [...(await mailListen.versandVermerke(a, [b.fremd.dokW2.id]))]],
     ["holeMailStand (fremdes Dokument: leer)", async (a) => [...(await mailListen.holeMailStand(a, [b.fremd.dokW2.id])).vermerke]],
+    ["schreibenVermerke (fremdes Schreiben: leer)", async (a) => [...(await mailListen.schreibenVermerke(a, [b.fremd.interessentSchreiben.id]))]],
+    ["holeDokumentMailBereit (fremdes Dokument: kein Knopf)", async (a) => [await mailListen.holeDokumentMailBereit(a, b.fremd.dokW2.id)]],
     ["mailbareSchreiben", async (a) => [...(await mailListen.mailbareSchreiben(a, [b.fremd.dokW2.id]))]],
     ["holeMailBereit (fremder Bezug)", (a) => mailListen.holeMailBereit(a, { mietverhaeltnisId: b.fremd.mv2.id })],
     ["holeMailBereit (ohne Zuordnung)", (a) => mailListen.holeMailBereit(a, {})],

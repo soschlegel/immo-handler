@@ -1,4 +1,5 @@
-// Der eine Weg, auf dem E-Mails die App verlassen (Paket „mailversand“). Jeder Versand – Schreiben, Auftrag, Antwort, Testnachricht – geht durch
+// Der eine Weg, auf dem E-Mails die App verlassen (Paket „mailversand“). Jeder Versand – Schreiben, Auftrag, Antwort, Schreiben an
+// Interessenten, Dokument, Testnachricht – geht durch
 // `sendeMail` und beginnt mit einem Klick eines Menschen auf „Jetzt senden“ in der Vorschau.
 //
 // Ablauf und Regeln:
@@ -16,7 +17,7 @@
 // Fachliche Zustände („versendet“ an Abrechnung, Mahnung, Mieterhöhung, „beauftragt“ am Schaden) ändert der Versand nie: Sie lösen Fristen und
 // Forderungen aus oder sperren die Abrechnung, und ob die E-Mail der maßgebliche Versand ist, entscheidet ein Mensch.
 
-import { hatSteuerzeichen, leseEmpfaenger, mailZustand, MAX_ANHANG_BYTES, MAX_JE_STUNDE, gleicherFaden, ohneSteuerzeichen } from "@/lib/mail/regeln";
+import { hatSteuerzeichen, leseEmpfaenger, mailZustand, MAX_ANHANG_BYTES, MAX_JE_STUNDE, NUR_MIT_ANHANG, gleicherFaden, ohneSteuerzeichen } from "@/lib/mail/regeln";
 import { TEST_MAIL } from "@/lib/mail/texte";
 import { KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
@@ -28,20 +29,21 @@ import { clientDaten } from "@/server/gmail/google";
 import { holeSendeToken, sendeGmail } from "@/server/gmail/senden";
 import { MELDUNG_UNKLAR, type MailAusgang } from "@/server/mail/ausgang";
 import { baueMime, neueMessageId } from "@/server/mail/mime";
+import { MELDUNG_ZU_GROSS } from "@/server/mail/entwurf";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { sendeSmtp } from "@/server/mail/smtp";
 import { ladeSendeweg, ortDerMail, type Sendeweg } from "@/server/mail/weg";
 import { bereinigeDateiname, leseAbgelegteDatei } from "@/server/speicher";
 import { pruefeVersion } from "./gemeinsam";
-import { MELDUNG_GESCHUETZT, MELDUNG_NICHT_ENTWURF, MELDUNG_ZU_GROSS } from "./mail-entwuerfe";
+import { MELDUNG_GESCHUETZT, MELDUNG_NICHT_ENTWURF } from "./mail-entwuerfe";
 
 const STUNDE_MS = 60 * 60 * 1000;
 export const MELDUNG_GRENZE = `Höchstens ${MAX_JE_STUNDE} E-Mails je Person und Stunde. Bitte später erneut versuchen; der Entwurf bleibt.`;
 
-type AnhangZeile = { name: string; mimeTyp: string; dokumentId: string | null; schadenFotoId: string | null };
+type AnhangZeile = { name: string; mimeTyp: string; dokumentId: string | null; schadenFotoId: string | null; interessentSchreibenId: string | null };
 
 /** Liest die Anhänge frisch und prüft sie noch einmal: lesbar für die Person, nicht geschützt, Datei vorhanden, zusammen nicht zu groß. */
-async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], schadenId: string | null) {
+async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], { schadenId, interessentId }: { schadenId: string | null; interessentId: string | null }) {
   const s = await ladeSicht(akteur);
   const fertig: { name: string; mimeTyp: string; inhalt: Buffer }[] = [];
   let summe = 0;
@@ -53,6 +55,8 @@ async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], schadenId: str
       hash = d?.sha256;
     } else if (a.schadenFotoId && schadenId) {
       hash = (await db.schadenFoto.findFirst({ where: { id: a.schadenFotoId, schadenId }, select: { sha256: true } }))?.sha256;
+    } else if (a.interessentSchreibenId && interessentId) {
+      hash = (await db.interessentSchreiben.findFirst({ where: { id: a.interessentSchreibenId, interessentId }, select: { sha256: true } }))?.sha256;
     }
     const inhalt = hash ? await leseAbgelegteDatei(hash).catch(() => null) : null;
     if (!inhalt) throw new RegelFehler(`Der Anhang „${a.name}“ ist nicht mehr vorhanden. Bitte aus dem Entwurf nehmen.`);
@@ -82,8 +86,8 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
   if (!empfaenger.ok) throw new RegelFehler(empfaenger.meldung);
   if (empfaenger.adressen.length === 0) throw new RegelFehler("Bitte mindestens einen Empfänger angeben.");
   if (!m.betreff.trim() || hatSteuerzeichen(m.betreff) || !m.text.trim()) throw new RegelFehler("Bitte Betreff und Text prüfen.");
-  if (m.art === "SCHREIBEN" && m.anhaenge.length === 0) throw new RegelFehler("Das Schreiben hängt nicht mehr an. Bitte den Entwurf verwerfen und am Dokument neu beginnen.");
-  const anhaenge = await ladeAnhaenge(akteur, m.anhaenge, m.schadenId);
+  if (NUR_MIT_ANHANG.includes(m.art) && m.anhaenge.length === 0) throw new RegelFehler(`Das ${m.art === "DOKUMENT" ? "Dokument" : "Schreiben"} hängt nicht mehr an. Bitte den Entwurf verwerfen und ${m.art === "INTERESSENT" ? "am Interessenten" : "am Dokument"} neu beginnen.`);
+  const anhaenge = await ladeAnhaenge(akteur, m.anhaenge, m);
 
   const w = await ladeSendeweg(akteur, m.versandwegId, m.art === "TEST" ? { test: true } : { ort: await ortDerMail(m) });
   if (!w.ok) throw new RegelFehler(w.grund);

@@ -3,15 +3,16 @@
 
 import { Mail } from "lucide-react";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
-import { entwirfSchreibenMailAktion } from "@/app/(app)/postfach/gesendet/aktionen";
+import { entwirfDokumentMailAktion, entwirfSchreibenMailAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe } from "@/lib/datum";
-import { vermerkText } from "@/lib/mail/vermerk";
+import { vermerkText, type MailVermerk } from "@/lib/mail/vermerk";
 import type { MailBereit, MailStand } from "@/server/dienste/mail-listen";
 import { MailKnopf } from "./mail-knopf";
 
-export function VersandVermerke({ dokumentId, stand }: { dokumentId: string; stand: MailStand }) {
-  const vermerke = stand.vermerke.get(dokumentId) ?? [];
+export const VersandVermerke = ({ dokumentId, stand }: { dokumentId: string; stand: MailStand }) => <VermerkListe vermerke={stand.vermerke.get(dokumentId) ?? []} />;
+
+export function VermerkListe({ vermerke }: { vermerke: readonly MailVermerk[] }) {
   if (vermerke.length === 0) return null;
   return (
     <ul className="flex flex-col gap-1 text-sm" aria-label="Versand per E-Mail" data-versandvermerk>
@@ -44,4 +45,12 @@ export function SchreibenSendenKnopf({ dokumentId, stand, text }: { dokumentId: 
   const knopf = text ?? "Per E-Mail senden";
   if (stand.bereit.grund) return <OhneWegKnopf bereit={stand.bereit} text={knopf} />;
   return <MailKnopf aktion={entwirfSchreibenMailAktion} versteckt={{ dokumentId }} text={knopf} />;
+}
+
+/** Ein beliebiges Dokument (Paket „pdfversand“); `bereit` null = kein Knopf. Ein Schreiben an die Mieter öffnet seinen eigenen Entwurf. */
+export function DokumentSendenKnopf({ dokumentId, bereit }: { dokumentId: string; bereit: MailBereit | null }) {
+  if (!bereit?.schreibbar) return null;
+  const knopf = "Per E-Mail senden";
+  if (bereit.grund) return bereit.einrichten ? <OhneWegKnopf bereit={bereit} text={knopf} /> : <GesperrtKnopf knopf={knopf} titel="Per E-Mail senden geht hier nicht" meldung={bereit.grund} />;
+  return <MailKnopf aktion={entwirfDokumentMailAktion} versteckt={{ dokumentId }} text={knopf} />;
 }

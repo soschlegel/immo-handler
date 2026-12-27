@@ -1,5 +1,6 @@
 // Hilfe-Abschnitt „Nebenkostenabrechnung erstellen“ (Paket „nebenkosten“; Liste und Reihenfolge: ./index.ts).
 
+import { Verweis } from "@/components/ui/verweis";
 import type { HilfeAbschnitt } from "./typ";
 
 export const Nebenkostenabrechnung: HilfeAbschnitt = {
@@ -107,7 +108,8 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         Abrechnung (oder der Hausgeldabrechnung) wählen und bei Bedarf den Seitenbereich angeben, z. B. „1–8“; geschützte oder
         beschädigte PDFs lehnt die App ab. Das <strong>Zahlungsziel</strong> des Schreibens (Vorgabe 30 Tage) gilt nach dem Versand auch
         als Fälligkeit im Mietkonto. <strong>Der Text ist ein Muster der App ohne Rechtsberatung</strong>; prüfen Sie ihn vor dem
-        Versand. Mit <strong>Als versendet markieren</strong> steht das Ergebnis im Mietkonto.
+        Versand. <strong>Per E-Mail senden</strong> schickt das PDF nach einer Vorschau an die Mieter (Hilfe:{" "}
+        <Verweis imText href="#mail-versand">E-Mails senden</Verweis>); den Status ändert das nicht. Mit <strong>Als versendet markieren</strong> steht das Ergebnis im Mietkonto.
       </p>
       <p>
         <strong>Versendet ist fest.</strong> Eine versendete oder erledigte Nebenkostenabrechnung lässt sich weder ändern noch

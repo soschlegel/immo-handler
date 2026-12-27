@@ -67,10 +67,12 @@ async function vorgabeAus(akteur: Akteur, quelle: string): Promise<Vorgabe> {
       return { where: { mietverhaeltnisId: (await ladeMv(akteur, id, "aendern")).id }, recht: "lesen", vorrang: { kategorie: "PROTOKOLL" } };
     case "mail": {
       await verlangeMail(akteur, id, "aendern");
-      const m = await db.ausgehendeMail.findUnique({ where: { id }, select: { art: true, mietverhaeltnisId: true } });
+      const m = await db.ausgehendeMail.findUnique({ where: { id }, select: { art: true, mietverhaeltnisId: true, wohnungId: true, wohnobjektId: true } });
       const where = m && mailDokumentWahl(m);
       if (!where) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
-      return { where, recht: "lesen", vorrang: null };
+      // Weitere Dokumente zu einem Dokument: das eigene Haus kommt auf der ersten Seite mit.
+      const w = m.wohnungId ? { id: m.wohnungId } : m.wohnobjektId ? { wohnobjektId: m.wohnobjektId } : null;
+      return { where, recht: "lesen", vorrang: w && { OR: [{ wohnung: w }, { mietverhaeltnis: { wohnung: w } }, { abrechnung: { wohnung: w } }, ...(m.wohnobjektId ? [{ wohnobjektId: m.wohnobjektId }] : [])] } };
     }
     case "beleg":
       return { where: id ? belegBedingung(leseFinanzOrt({ ort: id })) : MIT_ORT, recht: "lesen", vorrang: { kategorie: { in: ["RECHNUNG", "KAUFVERTRAG"] } } };

@@ -279,6 +279,7 @@ export async function loescheWohnobjekt(akteur: Akteur, id: string) {
     ]);
     // Was per Cascade mitgeht, steht im AuditLog (Zahlen je Art).
     const mitgeloescht = (await zaehleMitgeloescht(tx, id)) ?? [];
+    await tx.ausgehendeMail.deleteMany({ where: { wohnobjektId: id, status: "ENTWURF" } });
     await tx.wohnobjekt.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnobjekt", id, {
       name: w.name,

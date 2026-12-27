@@ -383,6 +383,8 @@ model Wohnobjekt {
   fernablesbarNotiz  String?
   verbrauchsinfo     Boolean?
   verbrauchsinfoVon  String?
+  /// Paket „pdfversand“
+  ausgehendeMails AusgehendeMail[]
 
   @@index([hausverwaltungId])
   @@index([name])
@@ -470,6 +472,8 @@ model Wohnung {
   interessentenLinks InteressentLink[]
   /// Paket „neuvermietung“
   neuvermietungen    Neuvermietung[]
+  /// Paket „pdfversand“
+  ausgehendeMails AusgehendeMail[]
 
   @@unique([wohnobjektId, bezeichnung])
   @@index([wohnobjektId])
@@ -3230,6 +3234,8 @@ model InteressentSchreiben {
   erstelltAm    DateTime                @default(now())
 
   interessent Interessent @relation(fields: [interessentId], references: [id], onDelete: Cascade)
+  /// Paket „pdfversand“: als Anhang ausgehender E-Mails (Versandvermerk)
+  mailAnhaenge AusgehenderAnhang[]
 
   @@index([interessentId])
   @@index([sha256])
@@ -3286,6 +3292,8 @@ model Interessent {
   unterlagen      InteressentUnterlage[]
   verlauf         InteressentVerlauf[]
   aufgaben        Aufgabe[]
+  /// Paket „pdfversand“
+  ausgehendeMails AusgehendeMail[]
 
   @@index([wohnungId, stand])
   @@index([mietverhaeltnisId])
@@ -3496,6 +3504,9 @@ enum MailArt {
   AUFTRAG
   ANTWORT
   TEST
+  /// Paket „pdfversand“: Mietangebot bzw. Vertragsentwurf an einen Interessenten; ein beliebiges abgelegtes Dokument
+  INTERESSENT
+  DOKUMENT
 }
 
 /// WIRD_GESENDET entsteht unter Sperre vor dem Netzaufruf; bleibt es stehen (Absturz), zeigt die App „unklar“. Aus keinem Zustand
@@ -3520,6 +3531,11 @@ model AusgehendeMail {
   mietverhaeltnisId String?
   schadenId         String?
   emailId           String?
+  /// Paket „pdfversand“: Interessent (nur INTERESSENT; die E-Mail verschwindet mit ihm)
+  interessentId     String?
+  /// Paket „pdfversand“: Ort des Dokuments (nur DOKUMENT, höchstens eines von beiden, CHECK)
+  wohnobjektId      String?
+  wohnungId         String?
   /// Kopfzeilen einer Antwort, aus der beantworteten E-Mail (nur gültige Kennungen)
   inReplyTo         String?
   referenzen        String?
@@ -3550,6 +3566,9 @@ model AusgehendeMail {
   mietverhaeltnis Mietverhaeltnis?    @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   schaden         Schaden?            @relation(fields: [schadenId], references: [id], onDelete: SetNull)
   email           Email?              @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  interessent     Interessent?        @relation(fields: [interessentId], references: [id], onDelete: Cascade)
+  wohnobjekt      Wohnobjekt?         @relation(fields: [wohnobjektId], references: [id], onDelete: SetNull)
+  wohnung         Wohnung?            @relation(fields: [wohnungId], references: [id], onDelete: SetNull)
   versandweg      Versandweg?         @relation(fields: [versandwegId], references: [id], onDelete: SetNull)
   erstelltVon     User?               @relation("MailErstellt", fields: [erstelltVonId], references: [id], onDelete: SetNull)
   gesendetVon     User?               @relation("MailGesendet", fields: [gesendetVonId], references: [id], onDelete: SetNull)
@@ -3559,17 +3578,22 @@ model AusgehendeMail {
   @@index([mietverhaeltnisId])
   @@index([schadenId])
   @@index([emailId])
+  @@index([interessentId])
+  @@index([wohnobjektId])
+  @@index([wohnungId])
   @@index([versandwegId])
   @@index([erstelltVonId])
   @@index([gesendetVonId])
 }
 
-/// Anhang als Verweis, keine Kopie: ein Dokument oder ein Foto des Schadens. Name und Größe bleiben stehen, wenn die Quelle gelöscht wird.
+/// Anhang als Verweis, keine Kopie: ein Dokument, ein Foto des Schadens oder ein Schreiben an einen Interessenten. Name und Größe bleiben stehen, wenn die Quelle gelöscht wird.
 model AusgehenderAnhang {
   id            String  @id @default(cuid())
   mailId        String
   dokumentId    String?
   schadenFotoId String?
+  /// Paket „pdfversand“
+  interessentSchreibenId String?
   name          String
   mimeTyp       String
   groesse       Int
@@ -3578,10 +3602,12 @@ model AusgehenderAnhang {
   mail        AusgehendeMail @relation(fields: [mailId], references: [id], onDelete: Cascade)
   dokument    Dokument?      @relation(fields: [dokumentId], references: [id], onDelete: SetNull)
   schadenFoto SchadenFoto?   @relation(fields: [schadenFotoId], references: [id], onDelete: SetNull)
+  interessentSchreiben InteressentSchreiben? @relation(fields: [interessentSchreibenId], references: [id], onDelete: SetNull)
 
   @@index([mailId, reihenfolge])
   @@index([dokumentId])
   @@index([schadenFotoId])
+  @@index([interessentSchreibenId])
 }
 
 /// Eigene Notiz im Bereich „Wissen“ (Paket „wissen“). Die Artikel sind Dateien im Repository (src/lib/wissen/artikel), darum ist

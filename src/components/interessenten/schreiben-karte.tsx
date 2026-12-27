@@ -1,7 +1,10 @@
 import { CircleCheck, FileText } from "lucide-react";
 import { erzeugeMietangebotAktion, erzeugeVertragsentwurfAktion, loescheSchreibenAktion } from "@/app/(app)/interessenten/aktionen";
+import { entwirfInteressentMailAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
+import { OhneWegKnopf, VermerkListe } from "@/components/mail/mail-am-dokument";
+import { MailKnopf } from "@/components/mail/mail-knopf";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
@@ -13,7 +16,9 @@ import { amtSchritte } from "@/lib/interessenten/amt";
 import type { InteressentStand } from "@/lib/interessenten/arten";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import { MIETANGEBOT_TAGE } from "@/lib/schreiben/mietangebot";
+import type { MailVermerk } from "@/lib/mail/vermerk";
 import type { InteressentAnsicht } from "@/server/dienste/interessenten";
+import type { MailBereit } from "@/server/dienste/mail-listen";
 
 const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: "Vertragsentwurf (nicht unterschrieben)" } as const;
 
@@ -49,6 +54,8 @@ export function SchreibenKarte({
   bedingungenHref,
   haushaltsstromCent,
   stromGeregelt,
+  vermerke,
+  bereit,
 }: {
   id: string;
   stand: InteressentStand;
@@ -63,6 +70,9 @@ export function SchreibenKarte({
   /** Haushaltsstrom im Angebot: fehlt im Vertragsentwurf, wenn ihn die Vertragsbedingungen nicht regeln */
   haushaltsstromCent: number | null;
   stromGeregelt: boolean;
+  /** Paket „pdfversand“: Versandvermerke je Schreiben; ob und wie die Person senden kann */
+  vermerke: ReadonlyMap<string, MailVermerk[]>;
+  bereit: MailBereit;
 }) {
   const { amt, schreiben, unterlagen } = pruefung;
   const erlaubt = phaseErlaubt("ANMIETUNG", stand);
@@ -87,7 +97,7 @@ export function SchreibenKarte({
               knopf="Mietangebot erzeugen"
               knopfVariante={amt.zahlt && schreiben.length === 0 ? "primaer" : "sekundaer"}
               titel="Mietangebot erzeugen"
-              beschreibung="Eine Seite mit Miete, Heizkosten, Kaution und Angaben zur Wohnung, mit Unterschriftszeile für Sie. Unverbindlich; die App verschickt nichts."
+              beschreibung="Eine Seite mit Miete, Heizkosten, Kaution und Angaben zur Wohnung, mit Unterschriftszeile für Sie. Unverbindlich; senden können Sie es danach selbst."
               aktion={erzeugeMietangebotAktion}
               felder={[{ name: "gueltigBis", beschriftung: "Bedingungen gelten bis", typ: "datum", breit: true, hinweis: "leer = ohne Frist" }]}
               werte={{ gueltigBis: datumZuEingabe(plusTage(heute, MIETANGEBOT_TAGE)) }}
@@ -116,20 +126,24 @@ export function SchreibenKarte({
         {schreiben.length > 0 && (
           <ul className="divide-y divide-rand border-t border-rand">
             {schreiben.map((x) => (
-              <li key={x.id} className="flex items-center gap-3 pt-3 text-sm not-last:pb-3">
-                <FileText className="size-4 shrink-0 text-gedaempft" aria-hidden />
-                <span className="min-w-0 flex-1">
+              <li key={x.id} className="flex items-start gap-3 pt-3 text-sm not-last:pb-3" data-schreiben={x.art}>
+                <FileText className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                  <span>
                   <DateiVerweis href={`/api/interessenten/${id}/schreiben/${x.id}`}>{ART_TEXT[x.art]}</DateiVerweis>
                   <span className="block text-xs text-gedaempft">
                     erzeugt {formatiereZeitpunkt(x.erstelltAm)} Uhr{x.gueltigBis ? `, gilt bis ${formatiereDatum(x.gueltigBis)}` : ""}
                   </span>
-                </span>
+                  </span>
+                  <VermerkListe vermerke={vermerke.get(x.id) ?? []} />
+                  {erlaubt && bereit.schreibbar && (bereit.grund ? <OhneWegKnopf bereit={bereit} text="Per E-Mail senden" /> : <MailKnopf aktion={entwirfInteressentMailAktion} versteckt={{ interessentId: id, schreibenId: x.id }} text="Per E-Mail senden" />)}
+                </div>
                 <LoeschenDialog aktion={loescheSchreibenAktion} was={x.art === "MIETANGEBOT" ? "Mietangebot" : "Vertragsentwurf"} knopf={`${ART_TEXT[x.art]} löschen`} nurIcon versteckt={{ id, schreibenId: x.id }} />
               </li>
             ))}
           </ul>
         )}
-        {schreiben.length > 0 && <p className="text-xs text-gedaempft">Nicht unter Dokumente, weil der Name darin steht. Wird mit dem Interessenten gelöscht. Beim Übernehmen als Mieter kann das letzte Mietangebot ans Mietverhältnis gehen.</p>}
+        {schreiben.length > 0 && <p className="text-xs text-gedaempft">Nicht unter Dokumente, weil der Name darin steht. Wird mit dem Interessenten gelöscht, ebenso die E-Mails dazu. Beim Übernehmen als Mieter kann das letzte Mietangebot ans Mietverhältnis gehen.</p>}
       </KarteInhalt>
     </Karte>
   );

@@ -15,6 +15,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
+import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { MAIL_ART_TEXT, MAIL_WEG_TEXT, MAX_ANHANG_BYTES, pruefeEmpfaenger, zitat } from "@/lib/mail/regeln";
 import { vermerkText } from "@/lib/mail/vermerk";
@@ -36,7 +37,7 @@ function Anhaenge({ m, bearbeiten }: { m: MailAnsicht; bearbeiten: boolean }) {
       <ul className="divide-y divide-rand rounded-lg border border-rand text-sm" aria-label="Anhänge">
         {m.anhaenge.map((a) => {
           const Icon = a.mimeTyp.startsWith("image/") ? FileImage : FileText;
-          const datei = a.dokumentId ? `/api/dokumente/${a.dokumentId}/datei` : a.schadenFotoId && m.schaden ? `/api/schaeden/${m.schaden.id}/fotos/${a.schadenFotoId}` : null;
+          const datei = a.dokumentId ? `/api/dokumente/${a.dokumentId}/datei` : a.schadenFotoId && m.schaden ? `/api/schaeden/${m.schaden.id}/fotos/${a.schadenFotoId}` : a.interessentSchreibenId && m.interessentId ? `/api/interessenten/${m.interessentId}/schreiben/${a.interessentSchreibenId}` : null;
           return (
             <li key={a.id} className="flex items-center gap-3 px-3 py-2">
               <Icon className="size-4 shrink-0 text-gedaempft" aria-hidden />
@@ -99,7 +100,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
   const vorschau = entwurf && (schritt === "vorschau" || !rechte.schreiben);
   const bearbeiten = entwurf && !vorschau;
   const [dokumente, quelle] = await Promise.all([
-    bearbeiten && m.art !== "AUFTRAG" && m.art !== "TEST" ? ladeAuswahlDokumente(akteur, `mail:${m.id}`) : [],
+    bearbeiten && ["SCHREIBEN", "ANTWORT", "DOKUMENT"].includes(m.art) ? ladeAuswahlDokumente(akteur, `mail:${m.id}`) : [],
     bearbeiten && m.art === "ANTWORT" ? holeZitatQuelle(akteur, m.id) : null,
   ]);
   const versteckt = { id: m.id, baseVersion: String(m.version) };
@@ -130,7 +131,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
               id={m.id}
               was={entwurf ? "Entwurf" : "E-Mail"}
               art={entwurf ? "verwerfen" : "loeschen"}
-              text={entwurf ? "Der Entwurf wird gelöscht. Dokumente und Fotos bleiben." : "Die E-Mail verschwindet hier und mit ihr der Versandvermerk am Dokument. Beim Empfänger ändert sich nichts. Das lässt sich nicht rückgängig machen."}
+              text={entwurf ? "Der Entwurf wird gelöscht. Dokumente, Schreiben und Fotos bleiben." : "Die E-Mail verschwindet hier und mit ihr der Versandvermerk am Dokument. Beim Empfänger ändert sich nichts. Das lässt sich nicht rückgängig machen."}
             />
           )
         }
@@ -143,7 +144,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
       )}
       {m.frueher.length > 0 && (
         <Meldung ton="hinweis" className="mb-6">
-          Dieses Schreiben ging schon einmal hinaus: {vermerkText(m.frueher[0])}.
+          {m.art === "DOKUMENT" ? "Ein angehängtes Dokument" : "Dieses Schreiben"} ging schon einmal hinaus: {vermerkText(m.frueher[0])}.
         </Meldung>
       )}
       {m.zustand === "UNKLAR" && (
@@ -162,7 +163,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
         <div className="grid items-start gap-6 @container lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Karte className="min-w-0">
             <KarteInhalt>
-              <EntwurfFormular wege={(m.wahl?.wege ?? []).map((w) => ({ wert: w.id, text: `${w.bezeichnung} – ${w.adresse}`, gruppe: w.eigentuemer.name }))} versandwegId={weg?.id ?? ""} id={m.id} version={m.version} an={m.an} betreff={m.betreff} text={m.text} bekannt={m.bekannt} zitat={quelle && zitat(quelle)} />
+              <EntwurfFormular wege={(m.wahl?.wege ?? []).map((w) => ({ wert: w.id, text: `${w.bezeichnung} – ${w.adresse}`, gruppe: w.eigentuemer.name }))} versandwegId={weg?.id ?? ""} id={m.id} version={m.version} an={m.an} betreff={m.betreff} text={m.text} bekannt={m.bekannt} zurWahl={m.art === "DOKUMENT"} zitat={quelle && zitat(quelle)} />
             </KarteInhalt>
           </Karte>
           <div className="flex min-w-0 flex-col gap-6">
@@ -267,6 +268,12 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                     <p className="flex items-start gap-2 text-xs text-gedaempft">
                       <CircleCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                       <span>Der Server hat die E-Mail angenommen. Ob sie ankam und gelesen wurde, weiß die App nicht; Fehlermeldungen kommen an das Postfach des Absenders.</span>
+                    </p>
+                  )}
+                  {m.abrechnung && m.zustand === "GESENDET" && !istFesteAbrechnung(m.abrechnung) && (
+                    <p className="text-sm">
+                      Die Abrechnung {m.abrechnung.jahr} gilt damit noch nicht als versendet. Ob diese E-Mail der maßgebliche Versand ist, entscheiden Sie:{" "}
+                      <Verweis imText href={`/abrechnungen/${m.abrechnung.id}`}>Zur Abrechnung</Verweis>
                     </p>
                   )}
                   {rechte.schreiben && m.art !== "TEST" && (m.zustand === "UNKLAR" || m.zustand === "FEHLGESCHLAGEN") && (

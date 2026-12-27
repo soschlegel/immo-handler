@@ -130,7 +130,8 @@ export function emailBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.Emai
 }
 
 /**
- * Ausgehende E-Mails (Paket „mailversand“): wie ihr Bezug – Mietverhältnis, Schaden bzw. beantwortete E-Mail. Testnachrichten und Mails, deren
+ * Ausgehende E-Mails (Paket „mailversand“): wie ihr Bezug – Mietverhältnis, Schaden, beantwortete E-Mail, Einheit bzw. Objekt des Dokuments.
+ * E-Mails an Interessenten verlangen auch zum Lesen das Änderungsrecht, wie Mietangebot und Vertragsentwurf selbst. Testnachrichten und Mails, deren
  * Bezug gelöscht ist, sehen nur Personen mit uneingeschränkter Sicht.
  */
 export function ausgehendeMailBedingung(s: Sicht, recht: OrtRecht = "lesen"): Prisma.AusgehendeMailWhereInput | undefined {
@@ -140,6 +141,9 @@ export function ausgehendeMailBedingung(s: Sicht, recht: OrtRecht = "lesen"): Pr
       { mietverhaeltnis: { wohnungId: ids(s.bereich.wohnungen[recht]) } },
       { schaden: objektOderWohnungBedingung(s, recht) },
       { email: emailBedingung(s, recht) },
+      { interessent: { wohnungId: ids(s.bereich.wohnungen[recht === "lesen" ? "aendern" : recht]) } },
+      { wohnungId: ids(s.bereich.wohnungen[recht]) },
+      { wohnobjektId: ids(s.bereich.objekte[recht]) },
     ],
   };
 }

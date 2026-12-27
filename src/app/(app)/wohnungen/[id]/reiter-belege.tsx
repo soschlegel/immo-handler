@@ -10,6 +10,7 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Verweis } from "@/components/ui/verweis";
 import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
 import { listeDokumente } from "@/server/dienste/dokumente";
+import { versandVermerke } from "@/server/dienste/mail-listen";
 import { listeEmails } from "@/server/dienste/emails";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -43,6 +44,7 @@ export async function ReiterAbrechnungen({ akteur, w, rechte }: Omit<ReiterAngab
 
 export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben, "heute">) {
   const dokumente = await listeDokumente(akteur, { art: "wohnung", id: w.id });
+  const vermerke = await versandVermerke(akteur, dokumente.map((d) => d.id));
   return (
     <div>
       {/* Fotos (Paket „Exposé“) stehen im Reiter „Exposé“, nicht in der Dokumentenliste. */}
@@ -52,6 +54,7 @@ export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben,
         ort={{ art: "wohnung", id: w.id }}
         titelOrt={{ name: w.bezeichnung }}
         schreiben={rechte.schreiben}
+        vermerke={vermerke}
       />
       {dokumente.some((d) => d.kategorie === "FOTO") && (
         <p className="mt-3 text-sm text-gedaempft">

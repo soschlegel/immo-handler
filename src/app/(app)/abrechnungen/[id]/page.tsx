@@ -47,7 +47,9 @@ import { loescheAbrechnungAktion, setzeAbrechnungsNotizAktion, setzeStatusAktion
 import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
-import { versandVermerke } from "@/server/dienste/mail-listen";
+import { SchreibenSendenKnopf } from "@/components/mail/mail-am-dokument";
+import { VersendetDialog } from "@/components/nebenkosten/versendet-dialog";
+import { holeMailStand } from "@/server/dienste/mail-listen";
 
 export const metadata: Metadata = { title: "Abrechnung" };
 
@@ -63,7 +65,12 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
     kiVerfuegbarPruefen(),
     schreiben ? grundsteuerVorschlag(akteur, a.id) : null,
   ]);
-  const vermerke = await versandVermerke(akteur, dokumente.map((d) => d.id));
+  const mail = await holeMailStand(akteur, dokumente.map((d) => d.id));
+  const { vermerke } = mail;
+  // Paket „pdfversand“: das zuletzt erzeugte Schreiben an die Mieter
+  const anMieter = a.art === "NEBENKOSTEN" && a.mietverhaeltnis !== null;
+  const anschreiben = dokumente.filter((d) => d.abrechnungsRolle === "ANSCHREIBEN" && (mail.mailbar.has(d.id) || vermerke.has(d.id))).sort((x, y) => y.eintrag.erstelltAm.localeCompare(x.eintrag.erstelltAm));
+  const perMail = (vermerke.get(anschreiben[0]?.id) ?? []).find((v) => v.zustand === "GESENDET");
   const versteckt = { id: a.id, baseVersion: String(a.version) };
   const status = STATUS[a.status];
   // Paket „sperre2“: versendet bzw. erledigt = fest (Regeln in `src/lib/abrechnung-sperre.ts`)
@@ -120,6 +127,19 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                 Verteilung und Schreiben
               </Link>
             )}
+            {schreiben &&
+              anMieter &&
+              (anschreiben[0] ? (
+                <SchreibenSendenKnopf dokumentId={anschreiben[0].id} stand={mail} />
+              ) : (
+                <GesperrtKnopf
+                  knopf="Per E-Mail senden"
+                  titel="Noch kein Schreiben als PDF"
+                  meldung="Per E-Mail geht das Schreiben an die Mieter mit der Aufstellung als PDF. Zu dieser Abrechnung hat die App noch keines erzeugt."
+                  href={`/abrechnungen/${a.id}/nebenkosten?schritt=ergebnis`}
+                  hrefText="Schreiben erzeugen"
+                />
+              ))}
             {bearbeiten}
             {schreiben && (
               <FormularDialog
@@ -145,6 +165,16 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
       {schreiben && gesperrt && (
         <Meldung ton="hinweis" className="mb-4">
           {gesperrt}
+        </Meldung>
+      )}
+      {schreiben && anMieter && !fest && perMail && (
+        <Meldung ton="hinweis" className="mb-4">
+          <div className="flex flex-col items-start gap-3">
+            <span>
+              Das Schreiben ging am {perMail.am} per E-Mail hinaus. Die Abrechnung steht noch auf „{status.text}“: Im Mietkonto erscheint das Ergebnis erst, wenn Sie sie als versendet markieren.
+            </span>
+            <VersendetDialog versteckt={versteckt} ergebnisFaelligAm={a.ergebnisFaelligAm} gesendetAm={perMail.am} />
+          </div>
         </Meldung>
       )}
       {/* Paket „kaution2“: gezahlte und abgerechnete Vorauszahlungen weichen ab */}

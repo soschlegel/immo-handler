@@ -220,6 +220,7 @@ export async function loescheWohnung(akteur: Akteur, id: string) {
     ]);
     // Paket „steuer“: geplante Zuführungen laut Wirtschaftsplan sind nur Hilfswerte des Steuer-Reports und gehen mit.
     await tx.ruecklagenplan.deleteMany({ where: { wohnungId: id } });
+    await tx.ausgehendeMail.deleteMany({ where: { wohnungId: id, status: "ENTWURF" } });
     await tx.wohnung.delete({ where: { id } });
     await auditEintrag(tx, akteur, "loeschen", "Wohnung", id, { bezeichnung: w.bezeichnung });
     return { wohnobjektId: w.wohnobjektId };

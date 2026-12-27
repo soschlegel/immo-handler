@@ -6,6 +6,7 @@
 import { ChevronRight, Download, FileImage, FileText, Mail, TextCursorInput } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { EintragMarke } from "@/components/formular/detailfeld";
+import { MailSymbolKnopf } from "@/components/mail/mail-symbol-knopf";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { AKTIONS_ZELLE, Zeile, Zelle } from "@/components/ui/tabelle";
@@ -112,7 +113,8 @@ function DokumentZeile({ d, ortArt, schreiben, aeltere = false, children }: { d:
       <Zelle className={cn(spalte("dokumente", "datum"), "text-gedaempft tabular-nums")}>{tag(d.datum)}</Zelle>
       <Zelle className={cn(spalte("dokumente", "kategorie"), "whitespace-nowrap text-gedaempft")}>{kategorie}</Zelle>
       <Zelle className={spalte("dokumente", "ki")}>{d.kiStatus !== "KEINE" && ki ? <Abzeichen ton={ki.ton}>{ki.text}</Abzeichen> : null}</Zelle>
-      <Zelle rechts className={cn(AKTIONS_ZELLE, "w-12 align-middle")}>
+      <Zelle rechts className={cn(AKTIONS_ZELLE, "w-12 align-middle whitespace-nowrap")}>
+        {schreiben && !d.geschuetzt && <MailSymbolKnopf ziel={{ dokumentId: d.id }} name={`${d.titel} per E-Mail senden`} />}
         {(!d.geschuetzt || schreiben) && (
           <a
             href={`/api/dokumente/${d.id}/datei?download=1`}

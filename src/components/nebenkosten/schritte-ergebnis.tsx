@@ -1,11 +1,11 @@
 // Schritte „Vorauszahlungen“ und „Ergebnis und Schreiben“ des geführten Wegs (Paket „nebenkosten“).
 
-import { setzeStatusAktion } from "@/app/(app)/abrechnungen/aktionen";
 import { erzeugeNebenkostenPdfAktion, setzeVorauszahlungenAktion, uebernimmNeueVorauszahlungAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
+import { VersendetDialog } from "./versendet-dialog";
 import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte } from "@/components/ui/karte";
@@ -185,15 +185,7 @@ export function SchrittErgebnis({ s, schreiben, dokumente, mail }: Props) {
             absenden="PDF erzeugen"
           />
           {!istFest(s) && (
-            <FormularDialog
-              knopf="Als versendet markieren"
-              titel="Abrechnung versendet?"
-              beschreibung={`Ab dem Versand steht das Ergebnis im Mietkonto (Nachzahlung als Forderung, Guthaben als Gutschrift) und die Abrechnung bleibt unverändert. ${a.ergebnisFaelligAm ? `Fällig laut Schreiben am ${formatiereDatum(a.ergebnisFaelligAm)}${a.ergebnisFaelligAm.getTime() < heute().getTime() ? " (schon vergangen – bitte prüfen, ob das Schreiben ein neues Zahlungsziel braucht)" : ""}.` : "Ohne erzeugtes Schreiben fällig 30 Tage nach dem Versand."}`}
-              aktion={setzeStatusAktion}
-              felder={[]}
-              versteckt={{ ...versteckt(s), status: "VERSENDET" }}
-              absenden="Versendet"
-            />
+            <VersendetDialog versteckt={versteckt(s)} ergebnisFaelligAm={a.ergebnisFaelligAm} />
           )}
         </SchrittKnoepfe>
       )}

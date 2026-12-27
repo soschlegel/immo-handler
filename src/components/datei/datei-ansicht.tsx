@@ -3,6 +3,7 @@
 // geschützten Dateien stimmt; der Leerzustand ruft nichts ab.
 
 import { Download } from "lucide-react";
+import type { ReactNode } from "react";
 import { buttonKlassen } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { DateiAdressen } from "@/lib/datei-ansicht";
@@ -13,7 +14,7 @@ import { NichtAnzeigbar } from "./nicht-anzeigbar";
 import { PdfAnzeige } from "./pdf-anzeige";
 import { ZurueckKnopf } from "./zurueck-knopf";
 
-export function DateiAnsicht({ adressen, dateiname, mimeTyp }: { adressen: DateiAdressen; dateiname: string; mimeTyp: string }) {
+export function DateiAnsicht({ adressen, dateiname, mimeTyp, aktion }: { adressen: DateiAdressen; dateiname: string; mimeTyp: string; /** weiterer Knopf im Kopf, nur in der Verwaltung (Paket „pdfversand“) */ aktion?: ReactNode }) {
   const { api, download, ersatz } = adressen;
   const datei = { api, download, dateiname, mimeTyp };
   const anzeigbar = imBrowserAnzeigbar(mimeTyp);
@@ -24,6 +25,7 @@ export function DateiAnsicht({ adressen, dateiname, mimeTyp }: { adressen: Datei
         <h1 className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base" title={dateiname}>
           {dateiname}
         </h1>
+        {aktion}
         {anzeigbar && <NeuesFensterKnopf href={api} />}
         <a href={download} download className={cn(buttonKlassen("sekundaer"), "min-h-11 min-w-11 max-sm:px-0")}>
           <Download aria-hidden />

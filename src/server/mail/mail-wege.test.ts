@@ -6,7 +6,7 @@ import { join, relative } from "node:path";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 
-const GESPERRT = /src\/server\/(dienste\/mail-(versand|entwuerfe)|mail\/smtp|gmail\/senden)\.ts$|node_modules\/nodemailer\//;
+const GESPERRT = /src\/server\/(dienste\/mail-(versand|entwuerfe|entwuerfe-dokumente)|mail\/(smtp|entwurf)|gmail\/senden)\.ts$|node_modules\/nodemailer\//;
 
 async function geladen(eingaenge: string[]): Promise<string[]> {
   const r = await build({ entryPoints: eingaenge, bundle: true, write: false, metafile: true, platform: "node", format: "esm", outdir: "unbenutzt", logLevel: "silent", external: ["pg-native", "sharp", "next", "next/*"], loader: { ".node": "empty", ".ttf": "empty" } });
@@ -43,6 +43,9 @@ describe("Senden nur aus der Web-Oberfläche", { timeout: 60_000 }, () => {
         .sort();
     expect(nutzt(/\b(sendeSmtp|sendeGmail)\(/)).toEqual(["src/server/dienste/mail-versand.ts", "src/server/gmail/senden.ts", "src/server/mail/smtp.ts"]);
     expect(nutzt(/from "@\/server\/dienste\/mail-versand"/)).toEqual(["src/app/(app)/postfach/gesendet/aktionen.ts"]);
+    expect(nutzt(/from "@\/server\/dienste\/mail-entwuerfe(-dokumente)?"/)).toEqual(["src/app/(app)/postfach/gesendet/aktionen.ts"]);
+    // Paket „pdfversand“: Der Mieterbereich bietet das Senden nirgends an.
+    expect(nutzt(/components\/mail\/|postfach\/gesendet\/aktionen|mail-listen/).filter((p) => /\/mein\/|mieterportal/.test(p))).toEqual([]);
     expect(nutzt(/from "nodemailer/)).toEqual(["src/server/mail/mime.ts", "src/server/mail/smtp.ts"]);
   });
 });

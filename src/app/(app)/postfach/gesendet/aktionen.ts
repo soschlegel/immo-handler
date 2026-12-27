@@ -8,6 +8,7 @@ import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { aendereMailEntwurf, entferneMailAnhang, entwirfAntwortMail, entwirfAuftragMail, entwirfSchreibenMail, haengeMailDokumentAn, kopiereMailAlsEntwurf, loescheMail } from "@/server/dienste/mail-entwuerfe";
+import { entwirfDokumentMail, entwirfInteressentMail } from "@/server/dienste/mail-entwuerfe-dokumente";
 import { klaereMail, sendeMail, sendeTestnachricht } from "@/server/dienste/mail-versand";
 
 const seite = (id: string, vorschau = false) => `/postfach/gesendet/${id}${vorschau ? "?schritt=vorschau" : ""}`;
@@ -29,6 +30,16 @@ export async function entwirfAuftragMailAktion(_: AktionsErgebnis, daten: FormDa
 
 export async function entwirfAntwortMailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return zumEntwurf(await fuehreAus((akteur) => entwirfAntwortMail(akteur, text(daten, "emailId"))));
+}
+
+/** Mietangebot bzw. Vertragsentwurf an den Interessenten (Paket „pdfversand“). */
+export async function entwirfInteressentMailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return zumEntwurf(await fuehreAus((akteur) => entwirfInteressentMail(akteur, text(daten, "interessentId"), text(daten, "schreibenId"))));
+}
+
+/** Ein abgelegtes Dokument an frei gewählte Empfänger (Paket „pdfversand“). */
+export async function entwirfDokumentMailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return zumEntwurf(await fuehreAus((akteur) => entwirfDokumentMail(akteur, text(daten, "dokumentId"))));
 }
 
 export async function kopiereMailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

@@ -10,7 +10,7 @@ Zugriff für Programme (REST) und KI-Assistenten (MCP) auf die Stammdaten, Konta
 - Eingeschränkte Sicht (Paket „zugang“): Keys erben die Einschränkung ihrer Person, je Anfrage frisch aus ihrer Freischaltung. Listen, Summen, Suche und Übersicht enthalten dann nur ihren Bereich (eigene Objekte und Freigaben); Einzelabruf, `PATCH` und Unterpfade fremder Objekte und `POST` an fremde Orte antworten `404` (nicht `403`, damit nichts über fremde Objekte verraten wird), nur lesbare Objekte (Freigabe „nur lesen“, Hülle eines Objekts mit einzelnen eigenen Einheiten) beim Ändern `403`. Die KI-Auswertung (`POST dokumente/{id}/ki-auswertung`) geht für sie nur an eigenen Orten. Neue Wohnobjekte gehören zu 100 % ihrem Eigentümer (bei mehreren Eigentümern Feld `eigentuemerId` im Dienst; über REST/MCP nur mit genau einem Eigentümer).
 - Begrenzung: 120 Anfragen je Minute und Key, danach `429` mit `Retry-After` (Sekunden).
 
-- E-Mails senden (Paket „mailversand“) gibt es über REST und MCP nicht, auch keine Entwürfe: Gesendet wird nur von Menschen in der Web-Oberfläche nach einer Vorschau.
+- E-Mails senden (Pakete „mailversand“, „pdfversand“) gibt es über REST und MCP nicht, auch keine Entwürfe und keine Liste gesendeter E-Mails; das gilt für Schreiben, Abrechnungen, Mietangebote und Dokumente gleich: Gesendet wird nur von Menschen in der Web-Oberfläche nach einer Vorschau.
 
 ## REST `/api/v1`
 

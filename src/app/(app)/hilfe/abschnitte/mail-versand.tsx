@@ -7,7 +7,7 @@ export const MailVersand: HilfeAbschnitt = {
   id: "mail-versand",
   gruppe: "dokumente",
   titel: "E-Mails senden",
-  kurz: "Schreiben an Mieter, Aufträge an Handwerker und Antworten per E-Mail – nur nach Vorschau und Klick.",
+  kurz: "Abrechnungen, Schreiben, Mietangebote, Aufträge und beliebige Dokumente per E-Mail – nur nach Vorschau und Klick.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -21,8 +21,24 @@ export const MailVersand: HilfeAbschnitt = {
         <strong>Was Sie senden können.</strong> Ein von der App erzeugtes <strong>Schreiben an die Mieter</strong> als PDF (Knopf{" "}
         <strong>Per E-Mail senden</strong> am Schreiben und am Dokument); einen <strong>Auftrag an den Handwerker</strong> mit
         Anschrift, Wunschtermin und Fotos (am Schaden, <strong>Auftrag per E-Mail</strong>); eine <strong>Antwort</strong> auf eine
-        E-Mail im Postfach. Text und Empfänger sind Vorschläge und frei änderbar. An Schreiben und Antworten lassen sich weitere
-        Dokumente hängen, zusammen höchstens 15 MB; Selbstauskunft und Nachweise nie.
+        E-Mail im Postfach. Text und Empfänger sind Vorschläge und frei änderbar. An Schreiben, Antworten und Dokumente lassen sich mit{" "}
+        <strong>Dokument anhängen</strong> weitere Dokumente hängen, zusammen höchstens 15 MB; Selbstauskunft und Nachweise nie.
+      </p>
+      <p>
+        <strong>Beliebiges Dokument.</strong> In jeder Dokumentenliste (Symbol mit dem Brief), auf der Seite des Dokuments und in der
+        Dateiansicht öffnet <strong>Per E-Mail senden</strong> einen Entwurf mit der Datei als Anhang. Den Empfänger tragen Sie selbst ein;
+        hinterlegte Adressen von Mietern, Kontakten und Hausverwaltung des Orts übernehmen Sie mit einem Klick. Das Dokument muss einem
+        Objekt, einer Einheit, einem Mietverhältnis oder einer Abrechnung zugeordnet sein.
+      </p>
+      <p>
+        <strong>Nebenkostenabrechnung.</strong> Auf der Seite der Abrechnung sendet <strong>Per E-Mail senden</strong> das zuletzt erzeugte
+        Schreiben mit der Aufstellung; alle Mieter mit hinterlegter Adresse sind vorbelegt. Gibt es noch kein PDF, führt der Knopf dorthin,
+        wo Sie es erzeugen. Danach bietet die Seite <strong>Als versendet markieren</strong> an; von selbst geschieht das nicht.
+      </p>
+      <p>
+        <strong>Mietangebot und Vertragsentwurf</strong> senden Sie auf der Seite des Interessenten, solange er „will anmieten“ oder
+        „ausgewählt“ ist. Diese E-Mails sehen nur Bearbeiter und Administratoren. Sie verschwinden zusammen mit dem Interessenten und auch, wenn
+        Sie ihn als Mieter übernehmen, weil dann seine Kontaktdaten dort gelöscht werden.
       </p>
       <p>
         <strong>Name und Telefonnummer des Mieters</strong> gehen nur in den Auftrag, wenn Sie das im Dialog ankreuzen. Steht eine
