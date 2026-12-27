@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.108 – 27.12.2026
+
+### Behoben
+
+- Das Unterschriftsbild steht im Mietangebot nicht mehr über die halbe Seitenbreite, sondern wie in den Briefen klein über der Linie (höchstens rund 4,6 × 1,4 cm; in den Briefen bisher 6 × 1,7 cm).
+- Im Mietangebot steht vor dem Datum der Ort aus der Anschrift des Vermieters („Ort, Datum“ war ohne Ort). Vorlage 1.2.
+
 ## 0.2.107 – 27.12.2026
 
 ### Neu

@@ -3,6 +3,7 @@
 
 import { mietangebot, MIETANGEBOT_TITEL, MIETANGEBOT_UNTERZEILE, MIETANGEBOT_VORLAGE, type MietangebotDaten } from "@/lib/schreiben/mietangebot";
 import { PdfSatz } from "./satz";
+import { UNTERSCHRIFT_MASSE } from "./satz-typen";
 
 export async function mietangebotPdf(d: MietangebotDaten, o: { unterschrift?: Uint8Array } = {}): Promise<Buffer> {
   const a = mietangebot(d);
@@ -21,7 +22,7 @@ export async function mietangebotPdf(d: MietangebotDaten, o: { unterschrift?: Ui
   satz.unterschriften(
     [
       { beschriftung: "Ort, Datum", vorbelegt: a.datum },
-      { beschriftung: "Unterschrift des Vermieters", name: a.unterschrift, bild: o.unterschrift },
+      { beschriftung: "Unterschrift des Vermieters", name: a.unterschrift, bild: o.unterschrift, bildMax: UNTERSCHRIFT_MASSE },
     ],
     { hoehe: 56 },
   );

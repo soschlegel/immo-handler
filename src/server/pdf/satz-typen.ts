@@ -78,7 +78,12 @@ export interface UnterschriftsFeld {
   vorbelegt?: string;
   /** Gezeichnete Unterschrift (PNG oder JPEG), proportional in die freie Fläche über der Linie gesetzt. */
   bild?: Uint8Array;
+  /** Größte Fläche des Bildes in Punkt; ohne Angabe füllt es das Feld (gezeichnete Unterschriften der Übergabe). */
+  bildMax?: { maxBreite: number; maxHoehe: number };
 }
+
+/** Größte Fläche eines hinterlegten Unterschriftsbilds in Punkt (rund 4,6 × 1,4 cm), in Briefen wie im Mietangebot. */
+export const UNTERSCHRIFT_MASSE = { maxBreite: 130, maxHoehe: 40 } as const;
 
 export interface AbsatzOptionen {
   /** Randmarke links, z. B. „(1)“ oder „•“; der Text steht hängend eingerückt daneben. */

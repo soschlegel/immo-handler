@@ -3,6 +3,8 @@
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 import { briefAlsPdf, briefSatz, setzeBrief } from "./brief";
+import { PdfSatz } from "./satz";
+import { UNTERSCHRIFT_MASSE } from "./satz-typen";
 import { lesePdf, testPng } from "./test-hilfe";
 import { TEST_DATUM, testKaution, testMahnung } from "./test-schreiben";
 
@@ -47,12 +49,32 @@ describe("Unterschriftsbild im Schreiben", () => {
       setzeBrief(satz, testMahnung(1), testPng(breite, hoehe));
       expect(gesetzt).toHaveLength(1);
       expect(gesetzt[0].width / gesetzt[0].height).toBeCloseTo(breite / hoehe, 5);
-      expect(gesetzt[0].width).toBeLessThanOrEqual(170);
-      expect(gesetzt[0].height).toBeLessThanOrEqual(48);
+      expect(gesetzt[0].width).toBeLessThanOrEqual(130);
+      expect(gesetzt[0].height).toBeLessThanOrEqual(40);
     }
   });
 
   it("ein unlesbares Bild bricht ab, statt still zu fehlen", async () => {
     await expect(briefAlsPdf(testMahnung(1), { ...O, unterschrift: new Uint8Array([1, 2, 3]) })).rejects.toThrow("ließ sich nicht lesen");
+  });
+});
+
+describe("Unterschriftsbild im Unterschriftsfeld", () => {
+  it("bleibt mit bildMax klein, statt das halbe Blatt zu füllen", () => {
+    for (const [breite, hoehe] of [[1600, 300], [600, 200], [200, 400]]) {
+      const satz = new PdfSatz({ titel: "Test", kopfzeile: "Test", thema: "Test" });
+      const gesetzt: { width: number; height: number }[] = [];
+      const doc = satz.doc as unknown as { image: (...a: unknown[]) => unknown };
+      const echt = doc.image.bind(doc);
+      doc.image = (...a) => {
+        gesetzt.push(a[3] as { width: number; height: number });
+        return echt(...a);
+      };
+      satz.unterschriften([{ beschriftung: "Ort, Datum" }, { beschriftung: "Unterschrift", bild: testPng(breite, hoehe), bildMax: UNTERSCHRIFT_MASSE }], { hoehe: 56 });
+      expect(gesetzt).toHaveLength(1);
+      expect(gesetzt[0].width / gesetzt[0].height).toBeCloseTo(breite / hoehe, 5);
+      expect(gesetzt[0].width).toBeLessThanOrEqual(130);
+      expect(gesetzt[0].height).toBeLessThanOrEqual(40);
+    }
   });
 });

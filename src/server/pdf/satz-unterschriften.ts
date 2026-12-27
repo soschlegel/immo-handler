@@ -48,7 +48,7 @@ export function setzeUnterschriften(satz: PdfSatz, felder: UnterschriftsFeld[], 
       if (f.bild) {
         const offen = satz.oeffneBild(f.bild);
         if (!offen) throw new Error(`Das Bild der Unterschrift „${f.beschriftung}“ ließ sich nicht lesen.`);
-        const faktor = Math.min(feldBreite / offen.breite, (frei - 4) / offen.hoehe, 1);
+        const faktor = Math.min(Math.min(feldBreite, f.bildMax?.maxBreite ?? Infinity) / offen.breite, Math.min(frei - 4, f.bildMax?.maxHoehe ?? Infinity) / offen.hoehe, 1);
         const h = offen.hoehe * faktor;
         satz.doc.image(offen.bild as Buffer, x, y + frei - 2 - h, { width: offen.breite * faktor, height: h });
       }

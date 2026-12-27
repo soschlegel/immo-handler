@@ -8,6 +8,7 @@
 
 import type { Brief, BriefTabelle } from "@/lib/schreiben/brief";
 import { FARBE, GROESSE, PdfSatz } from "./satz";
+import { UNTERSCHRIFT_MASSE } from "./satz-typen";
 
 /** Leeres Dokument mit den Angaben und der Kopfzeile eines Schreibens. */
 export function briefSatz(b: Brief, o: { thema: string; erstelltAm?: Date }): PdfSatz {
@@ -52,8 +53,6 @@ export function setzeBrief(satz: PdfSatz, b: Brief, unterschrift?: Uint8Array): 
   setzeBriefSchluss(satz, { letzterAbsatz: ohneNach ? b.vorTabelle.at(-1) : b.nachTabelle.at(-1), gruss: b.gruss, unterschrift: b.unterschrift, bild: unterschrift, anlagen: b.anlagen });
 }
 
-/** Größte Fläche des Unterschriftsbilds in Punkt (rund 6 × 1,7 cm). */
-const UNTERSCHRIFT_MASSE = { maxBreite: 170, maxHoehe: 48 } as const;
 
 /**
  * Schluss eines Schreibens: letzter Absatz (wenn angegeben, noch nicht gesetzt), Gruß, Namen und Anlagen als ein Block, damit

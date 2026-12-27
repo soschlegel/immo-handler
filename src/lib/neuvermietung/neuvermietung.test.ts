@@ -133,6 +133,10 @@ describe("Mietangebot", () => {
     expect(m.saetze.join(" ")).toContain("unverbindlich");
     expect(m.saetze.join(" ")).toContain("bis zum 18.01.2027");
   });
+  it("Ort und Datum: Ort aus der Anschrift des Vermieters, ohne erkennbaren Ort nur das Datum", () => {
+    expect(mietangebot(voll).datum).toBe("Leipzig, 04.01.2027");
+    expect(mietangebot({ ...voll, vermieter: [{ name: "Vera Vermieter", anschrift: "Postfach" }] }).datum).toBe("04.01.2027");
+  });
   it("Strom in den Nebenkosten: Anmerkung darunter, Bruttokaltmiete ohne ihn; ohne Betrag wird keine behauptet", () => {
     const zeilen = (haushaltsstromCent: number | null, kalteNebenkostenCent: number | null = 12_000) =>
       mietangebot({ ...voll, stromInNebenkosten: true, angebot: { ...A, kalteNebenkostenCent, haushaltsstromCent } }).miete.map(([t, w]) => `${t}: ${normal(w)}`);

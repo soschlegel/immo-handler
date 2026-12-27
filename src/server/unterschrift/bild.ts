@@ -7,7 +7,7 @@ import { bildTypAmInhalt, flaecheErlaubt, masseAmInhalt, ORIGINAL_MAX_PIXEL } fr
 import { bildpunkte, punkteAlsPng } from "@/server/pdf/bilder";
 
 export const UNTERSCHRIFT_MAX_BYTE = 10 * 1024 * 1024;
-/** Kante beim Lesen und beim Ablegen; im PDF steht das Bild höchstens 6 cm breit. */
+/** Kante beim Lesen und beim Ablegen; im PDF steht das Bild höchstens rund 4,6 cm breit. */
 const [LESE_KANTE, ABLAGE_KANTE] = [2000, 900];
 const [MIN_BREITE, MIN_HOEHE] = [60, 15];
 

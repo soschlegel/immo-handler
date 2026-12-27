@@ -10,10 +10,12 @@
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
+import { ortAus } from "@/lib/schreiben/brief";
 import { bruttokaltmieteCent, gesamtmieteCent, type AngebotWerte } from "@/lib/neuvermietung/angebot";
 
 // 1.1 (Paket „hausstrom“): Regelt der Vertrag den Strom der Wohnung, steht er in den kalten Nebenkosten mit Anmerkung; sonst wortgleich zu 1.0.
-export const MIETANGEBOT_VORLAGE = { version: "1.1", stand: "26.12.2026" };
+// 1.2 (0.2.108): Vor dem Datum steht der Ort aus der Anschrift des Vermieters.
+export const MIETANGEBOT_VORLAGE = { version: "1.2", stand: "27.12.2026" };
 export const MIETANGEBOT_TITEL = "Mietangebot";
 export const MIETANGEBOT_UNTERZEILE = "zur Vorlage bei einer Stelle, die die Miete übernehmen soll (zum Beispiel Jobcenter oder Sozialamt)";
 /** Vorschlag im Dialog */
@@ -85,7 +87,8 @@ export function mietangebot(d: MietangebotDaten) {
       "Dieses Mietangebot ist unverbindlich. Ein Mietvertrag kommt erst zustande, wenn beide Seiten einen Vertrag unterschrieben haben.",
       ...(d.gueltigBis ? [`Die genannten Bedingungen gelten bis zum ${formatiereDatum(d.gueltigBis)}.`] : []),
     ],
-    datum: formatiereDatum(d.datum),
+    // Ort der Anschrift des ersten Vermieters (endet sie auf „PLZ Ort“), sonst nur das Datum
+    datum: [d.vermieter[0] ? ortAus(d.vermieter[0].anschrift) : null, formatiereDatum(d.datum)].filter(Boolean).join(", "),
     unterschrift: d.vermieter.map((v) => v.name).join(", "),
   };
 }
