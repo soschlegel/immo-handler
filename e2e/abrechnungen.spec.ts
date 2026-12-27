@@ -238,7 +238,7 @@ test.describe("Kette: Steuer-Report der Wohnung", () => {
 
     // Zuführung laut Hausgeld-Abrechnung 2025 eintragen
     await page.goto("/abrechnungen");
-    await page.getByRole("link", { name: "Abrechnung anlegen" }).click();
+    await page.getByRole("link", { name: "Abrechnung anlegen" }).first().click();
     const ab = formular(page, "Abrechnung anlegen");
     await waehleOrt(ab, "Einheit", { objekt: objektName, einheit: wohnungName });
     await feld(ab, "Art").selectOption("HAUSGELD");
