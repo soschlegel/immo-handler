@@ -75,7 +75,7 @@ export default async function MeinHilfeSeite() {
             <strong>Als App:</strong> Sie können den Mieter-Bereich auf den Startbildschirm legen – auf dem iPhone in
             Safari über Teilen → „Zum Home-Bildschirm“, auf Android in Chrome über das Menü → „App installieren“. Es
             werden dabei keine Daten auf dem Gerät gespeichert. Dokumente und Fotos öffnen sich am Handy in einer eigenen
-            Ansicht mit „Zurück“ und „Herunterladen“. Haben Sie den Zugang zu Ihrer Authenticator-App
+            Ansicht mit „Zurück“ und „Herunterladen“; ein PDF öffnen Sie dort mit „Anzeigen“. Haben Sie den Zugang zu Ihrer Authenticator-App
             verloren, kann Ihre Vermieterin oder Ihr Vermieter den zweiten Faktor mit einem neuen Link entfernen.
           </p>
         </KarteInhalt>

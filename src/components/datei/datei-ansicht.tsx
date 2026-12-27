@@ -15,6 +15,7 @@ import { ZurueckKnopf } from "./zurueck-knopf";
 
 export function DateiAnsicht({ adressen, dateiname, mimeTyp }: { adressen: DateiAdressen; dateiname: string; mimeTyp: string }) {
   const { api, download, ersatz } = adressen;
+  const datei = { api, download, dateiname, mimeTyp };
   const anzeigbar = imBrowserAnzeigbar(mimeTyp);
   return (
     <div className="flex h-dvh flex-col">
@@ -23,7 +24,7 @@ export function DateiAnsicht({ adressen, dateiname, mimeTyp }: { adressen: Datei
         <h1 className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base" title={dateiname}>
           {dateiname}
         </h1>
-        {anzeigbar && <NeuesFensterKnopf href={api} kompakt />}
+        {anzeigbar && <NeuesFensterKnopf href={api} />}
         <a href={download} download className={cn(buttonKlassen("sekundaer"), "min-h-11 min-w-11 max-sm:px-0")}>
           <Download aria-hidden />
           <span className="max-sm:sr-only">Herunterladen</span>
@@ -31,11 +32,11 @@ export function DateiAnsicht({ adressen, dateiname, mimeTyp }: { adressen: Datei
       </header>
       <main className="flex min-h-0 flex-1 flex-col bg-flaeche-2">
         {!anzeigbar ? (
-          <NichtAnzeigbar download={download} text="Der Browser kann diesen Dateityp nicht zeigen. Laden Sie die Datei herunter und öffnen Sie sie mit einem passenden Programm." />
+          <NichtAnzeigbar {...datei} text="Der Browser kann diesen Dateityp nicht zeigen. Laden Sie die Datei herunter und öffnen Sie sie mit einem passenden Programm." />
         ) : mimeTyp === "application/pdf" ? (
-          <PdfAnzeige api={api} download={download} dateiname={dateiname} />
+          <PdfAnzeige {...datei} />
         ) : (
-          <BildAnzeige api={api} download={download} dateiname={dateiname} />
+          <BildAnzeige {...datei} />
         )}
       </main>
     </div>

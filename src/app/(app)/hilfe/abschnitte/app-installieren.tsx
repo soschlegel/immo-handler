@@ -40,8 +40,9 @@ export const AppInstallieren: HilfeAbschnitt = {
       <p>
         <strong>Dateien ansehen:</strong> In der installierten App und am Handy öffnen sich Dateien in einer eigenen Ansicht.{" "}
         <strong>Zurück</strong> führt dorthin, wo Sie waren, <strong>Herunterladen</strong> speichert die Datei auf dem Gerät. Bilder
-        vergrößern Sie durch Antippen. Ein PDF zeigt das Handy meist nicht innerhalb der App; laden Sie es herunter, dann öffnet es die
-        PDF-Anzeige des Geräts. Am Rechner öffnet sich eine Datei wie gewohnt in einem neuen Tab.
+        vergrößern Sie durch Antippen. Ein PDF zeigt das Handy meist nicht innerhalb der Ansicht: <strong>Anzeigen</strong> öffnet es dann im
+        ganzen Fenster, mit der Zurück-Geste kommen Sie wieder in die Ansicht. <strong>Teilen</strong> gibt es an ein anderes Programm,
+        etwa Mail oder die PDF-App; der Knopf erscheint nur, wenn Ihr Browser das kann. Am Rechner öffnet sich eine Datei wie gewohnt in einem neuen Tab.
       </p>
       <p>
         <strong>Teilen an die App (nur Android):</strong> Nach der Installation steht „Immobilien“ im Teilen-Menü

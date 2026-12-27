@@ -5,12 +5,12 @@ import { cn } from "@/lib/cn";
 import { NichtAnzeigbar } from "./nicht-anzeigbar";
 
 /** Bild eingepasst; Antippen vergrößert auf das 2,5-Fache um die angetippte Stelle, noch einmal passt es wieder ein. Zwei-Finger-Zoom geht zusätzlich. */
-export function BildAnzeige({ api, download, dateiname }: { api: string; download: string; dateiname: string }) {
+export function BildAnzeige({ api, download, dateiname, mimeTyp }: { api: string; download: string; dateiname: string; mimeTyp: string }) {
   const flaeche = useRef<HTMLDivElement>(null);
   const [gross, setGross] = useState(false);
   const [fehler, setFehler] = useState(false);
 
-  if (fehler) return <NichtAnzeigbar download={download} text="Das Bild konnte nicht geladen werden. Laden Sie die Datei herunter oder öffnen Sie sie später noch einmal." />;
+  if (fehler) return <NichtAnzeigbar api={api} download={download} dateiname={dateiname} mimeTyp={mimeTyp} text="Das Bild konnte nicht geladen werden. Laden Sie die Datei herunter oder öffnen Sie sie später noch einmal." />;
 
   const tippe = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();

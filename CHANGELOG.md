@@ -10,7 +10,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 ### Neu
 
-- **Dateiansicht:** Bilder lassen sich durch Antippen vergrößern. PDFs erscheinen am Rechner in der Seite; am Handy steht ein großer Knopf „Herunterladen“, weil Handy-Browser PDFs nicht zuverlässig innerhalb einer Seite zeigen.
+- **Dateiansicht:** Bilder lassen sich durch Antippen vergrößern. PDFs erscheinen am Rechner in der Seite; am Handy, wo Browser sie nicht zuverlässig innerhalb einer Seite zeigen, stehen dafür drei Knöpfe: „Anzeigen“ öffnet das PDF im ganzen Fenster, und die Zurück-Geste führt wieder in die Ansicht; „Teilen“ gibt es an ein anderes Programm (nur, wenn der Browser das kann, höchstens 50 MB); „Herunterladen“ speichert es.
 
 ### Technisch
 
