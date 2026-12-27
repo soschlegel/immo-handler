@@ -70,6 +70,8 @@ describe("Datenschutzerklärung", () => {
     const GMAIL = { gmail: true, smtp: false };
     const smtp = ds({ versand: SMTP, gmail: "verbunden" });
     expect(smtp).toContain("sieht sich eine Person vorher an und sendet sie selbst");
+    expect(smtp).toContain("Mietangebot und Vertragsentwurf an Mietinteressenten");
+    expect(smtp).toContain("abgelegte Dokumente an Empfänger, die die Person selbst einträgt");
     expect(smtp).toContain("Über das Postfach sendet die App keine E-Mails");
     expect(empfaenger({ versand: SMTP })).toContain("eingetragenen Mailserver (SMTP)");
     expect(empfaenger({ versand: SMTP })).not.toContain("Google (Gmail) beim Senden");

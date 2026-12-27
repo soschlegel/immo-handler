@@ -3,17 +3,20 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { formatiereZeitpunkt } from "@/lib/datum";
-import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
+import { personName } from "@/lib/interessenten/regeln";
 import { absenderAnzeige } from "@/lib/mail/absender";
-import { mailZustand, type BekannteAdresse } from "@/lib/mail/regeln";
+import { mailZustand, NUR_MIT_ANHANG } from "@/lib/mail/regeln";
 import type { MailVermerk } from "@/lib/mail/vermerk";
+import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeWeb } from "@/server/access/pruefen";
 import { darfSchreiben, darfVerwalten, type Akteur } from "@/server/access/regeln";
-import { istEingeschraenkt, kontaktBedingung, ladeSicht, undBereich, type OrtRecht } from "@/server/access/sicht";
+import { dokumentBedingung, istEingeschraenkt, ladeSicht, undBereich, type OrtRecht } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
-import { ladeWegwahl, ortDerMail } from "@/server/mail/weg";
+import { bezugDesDokuments, DOKUMENT_ORT } from "@/server/mail/dokument-bezug";
+import { bekannteAdressen } from "@/server/mail/vorschlaege";
+import { ladeWegwahl, OHNE_BEZUG, ortDerMail, type MailBezug } from "@/server/mail/weg";
 import { MAIL_UNBEKANNT, sichtbareMails, verlangeMail } from "@/server/mail/recht";
 
 export const PRO_SEITE = 25;
@@ -25,16 +28,22 @@ const BEZUG = {
   mietverhaeltnis: { select: { id: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { name: true, email: true }, orderBy: { erstelltAm: "asc" } } } },
   schaden: { select: { id: true, titel: true, kontaktId: true } },
   email: { select: { id: true, betreff: true, von: true, vonAdresse: true, datum: true } },
+  interessent: { select: { id: true, wohnung: { select: { bezeichnung: true } }, personen: { select: { vorname: true, name: true }, orderBy: { reihenfolge: "asc" } } } },
+  wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } } },
+  wohnobjekt: { select: { id: true, name: true } },
 } as const satisfies Prisma.AusgehendeMailInclude;
 
 const LISTE = { id: true, art: true, status: true, an: true, betreff: true, versuchAm: true, gesendetAm: true, erstelltAm: true, ...BEZUG, erstelltVon: PERSON, gesendetVon: PERSON, _count: { select: { anhaenge: true } } } as const satisfies Prisma.AusgehendeMailSelect;
 type Zeile = Prisma.AusgehendeMailGetPayload<{ select: typeof LISTE }>;
 
-const personName = (p: { name: string | null; email: string } | null) => p && (p.name ?? p.email);
+const nutzerName = (p: { name: string | null; email: string } | null) => p && (p.name ?? p.email);
 
-function bezugVon(m: Pick<Zeile, "mietverhaeltnis" | "schaden" | "email">): { text: string; href: string } | null {
+function bezugVon(m: Pick<Zeile, keyof typeof BEZUG>): { text: string; href: string } | null {
   if (m.mietverhaeltnis) return { text: `${m.mietverhaeltnis.wohnung.bezeichnung} · ${m.mietverhaeltnis.mieter.map((x) => x.name).join(", ") || "Mietverhältnis"}`, href: `/mietverhaeltnisse/${m.mietverhaeltnis.id}` };
   if (m.schaden) return { text: m.schaden.titel, href: `/schaeden/${m.schaden.id}` };
+  if (m.interessent) return { text: `${m.interessent.wohnung.bezeichnung} · ${m.interessent.personen.map(personName).join(", ") || "Interessent"}`, href: `/interessenten/${m.interessent.id}` };
+  if (m.wohnung) return { text: `${m.wohnung.wohnobjekt.name} · ${m.wohnung.bezeichnung}`, href: `/wohnungen/${m.wohnung.id}?reiter=dokumente` };
+  if (m.wohnobjekt) return { text: m.wohnobjekt.name, href: objektAbschnittHref(m.wohnobjekt.id, "dokumente") };
   return m.email && { text: m.email.betreff || "(ohne Betreff)", href: `/postfach/${m.email.id}` };
 }
 
@@ -46,7 +55,7 @@ const zeile = (m: Zeile) => ({
   betreff: m.betreff,
   am: m.gesendetAm ?? m.versuchAm ?? m.erstelltAm,
   bezug: bezugVon(m),
-  person: personName(m.gesendetVon ?? m.erstelltVon),
+  person: nutzerName(m.gesendetVon ?? m.erstelltVon),
   anhaenge: m._count.anhaenge,
 });
 export type MailZeile = ReturnType<typeof zeile>;
@@ -72,19 +81,16 @@ export async function holeMail(akteur: Akteur, id: string) {
   await verlangeMail(akteur, id, "lesen");
   const m = await db.ausgehendeMail.findUnique({
     where: { id },
-    include: { ...BEZUG, erstelltVon: PERSON, gesendetVon: PERSON, anhaenge: { orderBy: { reihenfolge: "asc" }, select: { id: true, name: true, groesse: true, mimeTyp: true, dokumentId: true, schadenFotoId: true } } },
+    include: { ...BEZUG, erstelltVon: PERSON, gesendetVon: PERSON, anhaenge: { orderBy: { reihenfolge: "asc" }, select: { id: true, name: true, groesse: true, mimeTyp: true, dokumentId: true, schadenFotoId: true, interessentSchreibenId: true, dokument: { select: { abrechnung: { select: { id: true, jahr: true, art: true, status: true } } } } } } },
   });
   if (!m) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
-  const bekannt: BekannteAdresse[] = [];
-  for (const x of m.mietverhaeltnis?.mieter ?? []) if (x.email) bekannt.push({ adresse: x.email, name: `${x.name} (Mieter)` });
-  if (m.schaden?.kontaktId) {
-    const k = await db.kontakt.findFirst({ where: undBereich({ id: m.schaden.kontaktId }, kontaktBedingung(await ladeSicht(akteur))), select: { name: true, firma: true, email: true } });
-    if (k?.email) bekannt.push({ adresse: k.email, name: `${kontaktAnzeigeName(k)} (beauftragter Handwerker)` });
-  }
-  if (m.email?.vonAdresse) bekannt.push({ adresse: m.email.vonAdresse, name: `${absenderAnzeige(m.email.von)} (Absender der E-Mail)` });
-  if (m.art === "TEST") bekannt.push({ adresse: akteur.nutzer.email, name: "Sie" });
+  const bekannt = await bekannteAdressen(akteur, m);
   const dokumente = m.anhaenge.flatMap((a) => (a.dokumentId ? [a.dokumentId] : []));
-  const frueher = m.status === "ENTWURF" && m.art === "SCHREIBEN" ? [...(await versandVermerke(akteur, dokumente)).values()].flat().filter((v) => v.zustand !== "FEHLGESCHLAGEN") : [];
+  const schreiben = m.anhaenge.flatMap((a) => (a.interessentSchreibenId ? [a.interessentSchreibenId] : []));
+  const vermerke = m.status === "ENTWURF" && NUR_MIT_ANHANG.includes(m.art) ? [await versandVermerke(akteur, dokumente), await schreibenVermerke(akteur, schreiben)] : [];
+  const frueher = vermerke.flatMap((x) => [...x.values()].flat()).filter((v) => v.zustand !== "FEHLGESCHLAGEN");
+  /** Nebenkostenabrechnung im Anhang: Ihren Status ändert der Versand nicht, die Seite verweist darauf. */
+  const abrechnung = m.art === "SCHREIBEN" ? (m.anhaenge.map((a) => a.dokument?.abrechnung).find((a) => a?.art === "NEBENKOSTEN") ?? null) : null;
   const darf = (recht: OrtRecht) =>
     verlangeMail(akteur, id, recht).then(
       () => true,
@@ -97,7 +103,7 @@ export async function holeMail(akteur: Akteur, id: string) {
   const rechte = { schreiben: darfSchreiben(akteur) && (await darf("aendern")), loeschen: istEingeschraenkt(akteur) ? darfSchreiben(akteur) && (await darf("zusatz")) : darfVerwalten(akteur) };
   // Nur am Entwurf und nur für die lesende Person: wählbare Wege und der gewählte, wenn sie ihn nutzen kann.
   const wahl = m.status === "ENTWURF" && rechte.schreiben && m.art !== "TEST" ? await ladeWegwahl(akteur, await ortDerMail(m)) : null;
-  return { ...m, wahl, gewaehlt: wahl?.wege.find((w) => w.id === m.versandwegId) ?? null, rechte, zustand: mailZustand(m), bezug: bezugVon(m), person: personName(m.gesendetVon ?? m.erstelltVon), bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
+  return { ...m, wahl, gewaehlt: wahl?.wege.find((w) => w.id === m.versandwegId) ?? null, rechte, zustand: mailZustand(m), bezug: bezugVon(m), person: nutzerName(m.gesendetVon ?? m.erstelltVon), abrechnung, bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
 }
 export type MailAnsicht = Awaited<ReturnType<typeof holeMail>>;
 
@@ -111,20 +117,25 @@ export async function holeZitatQuelle(akteur: Akteur, id: string): Promise<{ von
 }
 
 /** Versandvermerke je Dokument, neueste zuerst; gesammelt in einer Abfrage. Nur aus E-Mails, die die Person sehen darf. */
-export async function versandVermerke(akteur: Akteur, dokumentIds: readonly string[]): Promise<Map<string, MailVermerk[]>> {
+export const versandVermerke = (akteur: Akteur, dokumentIds: readonly string[]) => vermerkeZu(akteur, "dokumentId", dokumentIds);
+
+/** Dasselbe je Mietangebot bzw. Vertragsentwurf eines Interessenten (Paket „pdfversand“). */
+export const schreibenVermerke = (akteur: Akteur, schreibenIds: readonly string[]) => vermerkeZu(akteur, "interessentSchreibenId", schreibenIds);
+
+async function vermerkeZu(akteur: Akteur, quelle: "dokumentId" | "interessentSchreibenId", quellenIds: readonly string[]): Promise<Map<string, MailVermerk[]>> {
   verlangeWeb(akteur);
   verlangeLesen(akteur);
   const ergebnis = new Map<string, MailVermerk[]>();
-  if (dokumentIds.length === 0) return ergebnis;
-  const ids = [...new Set(dokumentIds)];
+  if (quellenIds.length === 0) return ergebnis;
+  const ids = [...new Set(quellenIds)];
   const mails = await db.ausgehendeMail.findMany({
-    where: await sichtbareMails(akteur, { status: { not: "ENTWURF" }, anhaenge: { some: { dokumentId: { in: ids } } } }),
-    select: { id: true, status: true, an: true, abgelehnt: true, weg: true, wegBezeichnung: true, absender: true, versuchAm: true, gesendetAm: true, gesendetVon: PERSON, anhaenge: { where: { dokumentId: { in: ids } }, select: { dokumentId: true } } },
+    where: await sichtbareMails(akteur, { status: { not: "ENTWURF" }, anhaenge: { some: { [quelle]: { in: ids } } } }),
+    select: { id: true, status: true, an: true, abgelehnt: true, weg: true, wegBezeichnung: true, absender: true, versuchAm: true, gesendetAm: true, gesendetVon: PERSON, anhaenge: { where: { [quelle]: { in: ids } }, select: { dokumentId: true, interessentSchreibenId: true } } },
     orderBy: [{ versuchAm: "desc" }, { id: "asc" }],
   });
   for (const m of mails) {
-    const v: MailVermerk = { mailId: m.id, zustand: mailZustand(m), am: formatiereZeitpunkt((m.gesendetAm ?? m.versuchAm)!), tag: ORTSTAG.format((m.gesendetAm ?? m.versuchAm)!), an: m.an.filter((a) => !m.abgelehnt.includes(a)), weg: m.weg, bezeichnung: m.wegBezeichnung, absender: m.absender, von: personName(m.gesendetVon) };
-    for (const a of m.anhaenge) ergebnis.set(a.dokumentId!, [...(ergebnis.get(a.dokumentId!) ?? []), v]);
+    const v: MailVermerk = { mailId: m.id, zustand: mailZustand(m), am: formatiereZeitpunkt((m.gesendetAm ?? m.versuchAm)!), tag: ORTSTAG.format((m.gesendetAm ?? m.versuchAm)!), an: m.an.filter((a) => !m.abgelehnt.includes(a)), weg: m.weg, bezeichnung: m.wegBezeichnung, absender: m.absender, von: nutzerName(m.gesendetVon) };
+    for (const a of m.anhaenge) ergebnis.set(a[quelle]!, [...(ergebnis.get(a[quelle]!) ?? []), v]);
   }
   return ergebnis;
 }
@@ -148,14 +159,27 @@ export async function mailbareSchreiben(akteur: Akteur, dokumentIds: readonly st
  * Kann die Person zu diesem Bezug senden? Für Knöpfe: `schreibbar` = Bearbeiter in der Web-Oberfläche; ohne nutzbaren Versandweg nennt
  * `grund`, was fehlt, und `einrichten` die Seite dafür (nur, wer ihn selbst anlegen darf).
  */
-export async function holeMailBereit(akteur: Akteur, bezug: { mietverhaeltnisId?: string | null; schadenId?: string | null; emailId?: string | null }) {
+export async function holeMailBereit(akteur: Akteur, bezug: Partial<MailBezug>) {
   verlangeWeb(akteur);
   verlangeLesen(akteur);
   if (!darfSchreiben(akteur)) return { schreibbar: false, grund: null, einrichten: null };
-  const { grund, einrichten } = await ladeWegwahl(akteur, await ortDerMail({ mietverhaeltnisId: null, schadenId: null, emailId: null, ...bezug }));
+  const { grund, einrichten } = await ladeWegwahl(akteur, await ortDerMail({ ...OHNE_BEZUG, ...bezug }));
   return { schreibbar: true, grund, einrichten };
 }
 export type MailBereit = Awaited<ReturnType<typeof holeMailBereit>>;
+
+export const MELDUNG_OHNE_ORT = "Das Dokument gehört noch zu keinem Objekt und keiner Einheit. Bitte es zuerst zuordnen („Bearbeiten“ › „Gehört zu“): Danach richtet sich, wer es senden darf und über welchen Versandweg.";
+
+/** Kann die Person dieses Dokument per E-Mail senden (Paket „pdfversand“)? Für Knöpfe; null = kein Knopf (geschützt, ohne Recht, unbekannt). */
+export async function holeDokumentMailBereit(akteur: Akteur, dokumentId: string): Promise<MailBereit | null> {
+  verlangeWeb(akteur);
+  verlangeLesen(akteur);
+  if (!darfSchreiben(akteur)) return null;
+  const d = await db.dokument.findFirst({ where: undBereich({ id: dokumentId, geschuetzt: false }, dokumentBedingung(await ladeSicht(akteur), "aendern")), select: DOKUMENT_ORT });
+  if (!d) return null;
+  const bezug = bezugDesDokuments(d);
+  return bezug ? holeMailBereit(akteur, bezug) : { schreibbar: true, grund: MELDUNG_OHNE_ORT, einrichten: null };
+}
 
 /** Vermerke und Sende-Knöpfe für die Dokumente einer Seite; ihre Schreiben gehören alle zu einem Mietverhältnis. */
 export async function holeMailStand(akteur: Akteur, dokumentIds: readonly (string | null | undefined)[]) {

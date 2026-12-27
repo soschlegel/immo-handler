@@ -199,6 +199,10 @@ export async function bauePruefbestand(admin: Akteur) {
   const mailSchaden = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "AUFTRAG", schadenId: schaden.id } });
   const mailAntwort = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "ANTWORT", emailId: fremd.email.id } });
   const mailUnklar = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "SCHREIBEN", mietverhaeltnisId: mv2.id, status: "UNKLAR", versuchAm: new Date(), anhaenge: { create: { dokumentId: fremd.dokW2.id, name: "x.pdf", mimeTyp: "application/pdf", groesse: 1, reihenfolge: 0 } } } });
+  // Paket „pdfversand“
+  const mailInteressent = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "INTERESSENT", interessentId: interessent.id, anhaenge: { create: { interessentSchreibenId: interessentSchreiben.id, name: "x.pdf", mimeTyp: "application/pdf", groesse: 1, reihenfolge: 0 } } } });
+  const mailDokument = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "DOKUMENT", wohnungId: fremd.w2.id, status: "UNKLAR", versuchAm: new Date(), anhaenge: { create: { dokumentId: fremd.dokW2.id, name: "x.pdf", mimeTyp: "application/pdf", groesse: 1, reihenfolge: 0 } } } });
+  const mailObjekt = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "DOKUMENT", wohnobjektId: o2.id } });
   const mailTest = await db.ausgehendeMail.create({ data: { ...mailBasis, art: "TEST" } });
   // Versandweg des fremden Eigentümers, Standard an seinem Objekt und am Mischhaus
   const versandweg = await db.versandweg.create({ data: { eigentuemerId: F.id, bezeichnung: `SMTP ${MARKE}`, art: "SMTP", smtpHost: "smtp.fremd.example", smtpPort: 465, smtpSicherheit: "TLS", smtpAdresse: "fremd@fremd.test", smtpBenutzer: MARKE } });
@@ -225,6 +229,9 @@ export async function bauePruefbestand(admin: Akteur) {
     mailAntwort.id,
     mailUnklar.id,
     mailTest.id,
+    mailInteressent.id,
+    mailDokument.id,
+    mailObjekt.id,
     versandweg.id,
     interessent.id,
     neuvermietung.id,
@@ -248,7 +255,7 @@ export async function bauePruefbestand(admin: Akteur) {
   ]);
   return {
     eigen: { E, hvEigen, o1, w1, mv1, dok1, bu1, o3, w3a, hvMisch },
-    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, mail, mailSchaden, mailAntwort, mailUnklar, mailTest, versandweg, neuvermietung, interessentSchreiben, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
+    fremd: { ...fremd, ...kaution, ...erhoehung, ...vertrag, zs, foto, schaden, schadenFoto, mail, mailSchaden, mailAntwort, mailUnklar, mailTest, mailInteressent, mailDokument, mailObjekt, versandweg, neuvermietung, interessentSchreiben, interessent, interessentLink, offenerLink, nachweis, eingangId: eingangAdmin.angelegt[0], kand: kand.wohnobjekt, kandSz: kand.szenario, kandExpose, mietspiegel, exVorschlag, vmVorschlag, ...kauf3 },
     fremdeIds,
     erna: ernaAkteur(u.id),
     ernaId: u.id,

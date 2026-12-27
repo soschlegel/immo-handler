@@ -28,7 +28,7 @@ export default async function GesendetSeite({ searchParams }: PageProps<"/postfa
           <MailListe
             mails={gesendet.eintraege}
             ueberschrift={`Gesendete E-Mails (${gesendet.gesamt})`}
-            leer={{ titel: "Noch nichts gesendet", text: "E-Mails beginnen an einem Schreiben am Mietverhältnis, an einem Schaden mit Handwerker oder an einer eingegangenen E-Mail." }}
+            leer={{ titel: "Noch nichts gesendet", text: "E-Mails beginnen an einem Dokument, an einem Schreiben zum Mietverhältnis oder zu einem Interessenten, an einer Nebenkostenabrechnung, an einem Schaden mit Handwerker oder an einer eingegangenen E-Mail." }}
           />
           <Seitenwahl seite={gesendet.seite} seiten={gesendet.seiten} href={(n) => (n > 1 ? `/postfach/gesendet?seite=${n}` : "/postfach/gesendet")} zeitlich />
         </div>

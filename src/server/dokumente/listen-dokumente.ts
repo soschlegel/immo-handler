@@ -24,6 +24,5 @@ export function listenStand(dokumente: readonly ListenDokument[]): string {
 export async function ladeListenDokumente(akteur: Akteur, ort: Ort): Promise<ListenDokument[]> {
   const alle = await listeDokumente(akteur, ort, { mitSchreiben: ort.art === "mietverhaeltnis" });
   const dokumente = ort.art === "wohnung" ? alle.filter((d) => d.kategorie !== "FOTO") : alle;
-  const mitVersand = ort.art === "mietverhaeltnis" || ort.art === "abrechnung";
-  return alsListenDokumente(dokumente, mitVersand ? await versandVermerke(akteur, dokumente.map((d) => d.id)) : undefined);
+  return alsListenDokumente(dokumente, await versandVermerke(akteur, dokumente.map((d) => d.id)));
 }

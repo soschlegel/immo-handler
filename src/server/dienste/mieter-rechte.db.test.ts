@@ -35,6 +35,7 @@ import * as schaedenBezuege from "./schaeden-bezuege";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
 import * as mailEntwuerfe from "./mail-entwuerfe";
+import * as mailEntwuerfeDokumente from "./mail-entwuerfe-dokumente";
 import * as mailListen from "./mail-listen";
 import * as mailVersand from "./mail-versand";
 import * as kuendigungen from "./kuendigungen";
@@ -482,6 +483,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeMailBereit", (a) => mailListen.holeMailBereit(a, {})],
       ["entwirfSchreibenMail", (a) => mailEntwuerfe.entwirfSchreibenMail(a, exFoto.id)],
       ["entwirfAuftragMail", (a) => mailEntwuerfe.entwirfAuftragMail(a, schaden.id, { beschreibung: "x" })],
+      ["entwirfDokumentMail", (a) => mailEntwuerfeDokumente.entwirfDokumentMail(a, exFoto.id)],
+      ["entwirfInteressentMail", (a) => mailEntwuerfeDokumente.entwirfInteressentMail(a, "x", "x")],
+      ["schreibenVermerke", (a) => mailListen.schreibenVermerke(a, ["x"])],
+      ["holeDokumentMailBereit", (a) => mailListen.holeDokumentMailBereit(a, exFoto.id)],
       ["entwirfAntwortMail", (a) => mailEntwuerfe.entwirfAntwortMail(a, "x")],
       ["aendereMailEntwurf", (a) => mailEntwuerfe.aendereMailEntwurf(a, mail.id, 1, { an: "a@example.com", betreff: "x", text: "x" })],
       ["haengeMailDokumentAn", (a) => mailEntwuerfe.haengeMailDokumentAn(a, mail.id, 1, exFoto.id)],

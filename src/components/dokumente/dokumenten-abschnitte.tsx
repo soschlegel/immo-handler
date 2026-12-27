@@ -158,7 +158,7 @@ export function DokumentenAbschnitte({ dokumente, vorschau, stand, ort, schreibe
               <KopfZelle className={spalte("dokumente", "kategorie")}>Kategorie</KopfZelle>
               <KopfZelle className={spalte("dokumente", "ki")}>KI</KopfZelle>
               <KopfZelle rechts>
-                <span className="sr-only">Herunterladen</span>
+                <span className="sr-only">Senden und herunterladen</span>
               </KopfZelle>
             </tr>
           </TabellenKopf>

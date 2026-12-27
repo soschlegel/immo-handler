@@ -46,11 +46,12 @@ export const unterlagenDokumentWahl = (wohnobjektId: string): Wo => {
 
 /**
  * Anhang einer ausgehenden E-Mail (Paket „mailversand“): am Schreiben an die Mieter nur, was zu ihrem Mietverhältnis gehört; an einer Antwort
- * alles mit einem Ort. Ein Auftrag trägt nur Fotos des Schadens (null). Geschützte Dokumente nie.
+ * und an der E-Mail zu einem Dokument (Paket „pdfversand“) alles mit einem Ort. Ein Auftrag trägt nur Fotos des Schadens, eine E-Mail an
+ * einen Interessenten nur sein Schreiben (null). Geschützte Dokumente nie.
  */
 export function mailDokumentWahl(m: { art: string; mietverhaeltnisId: string | null }): Wo | null {
   if (m.art === "SCHREIBEN" && m.mietverhaeltnisId) return { geschuetzt: false, OR: [{ mietverhaeltnisId: m.mietverhaeltnisId }, { abrechnung: { mietverhaeltnisId: m.mietverhaeltnisId } }] };
-  return m.art === "ANTWORT" ? { AND: [{ geschuetzt: false }, MIT_ORT] } : null;
+  return m.art === "ANTWORT" || m.art === "DOKUMENT" ? { AND: [{ geschuetzt: false }, MIT_ORT] } : null;
 }
 
 /** Irgendein Ort (Anhänge ohne Zuordnung sind keine Belege). */

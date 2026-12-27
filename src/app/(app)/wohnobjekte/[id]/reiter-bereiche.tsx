@@ -15,6 +15,7 @@ import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { SICHTBAR } from "@/lib/kurzliste";
 import { listeDokumente } from "@/server/dienste/dokumente";
+import { versandVermerke } from "@/server/dienste/mail-listen";
 import { listeEmails } from "@/server/dienste/emails";
 import { EinheitenTabelle } from "./einheiten";
 import type { ObjektAngaben } from "./objekt";
@@ -39,9 +40,10 @@ export function Allgemeinzaehler(a: ObjektAngaben) {
 
 export async function Dokumente(a: ObjektAngaben) {
   const dokumente = await listeDokumente(a.akteur, ortVon(a));
+  const vermerke = await versandVermerke(a.akteur, dokumente.map((d) => d.id));
   return (
     <Abschnitt id="dokumente">
-      <DokumentenListe dokumente={dokumente} ort={ortVon(a)} titelOrt={{ name: a.objekt.name }} schreiben={a.rechte.schreiben} ueberschrift="Dokumente" />
+      <DokumentenListe dokumente={dokumente} ort={ortVon(a)} titelOrt={{ name: a.objekt.name }} schreiben={a.rechte.schreiben} ueberschrift="Dokumente" vermerke={vermerke} />
     </Abschnitt>
   );
 }

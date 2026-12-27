@@ -8,7 +8,8 @@
 // - Nachweise: geschützte Dokumente am Mietverhältnis mit Löschdatum, Vorgabe ein Jahr nach Mietbeginn; je Nachweis änderbar oder abwählbar.
 // - Das zuletzt erzeugte Mietangebot (Paket „neuvermietung“): gewöhnliches Dokument am Mietverhältnis als Beleg, was vorgelegt wurde; nicht für
 //   Mieter freigegeben, abwählbar. Ältere Mietangebote und der Vertragsentwurf werden gelöscht. Bewusst ohne den AuditLog-Eintrag „erzeugen“: Der
-//   machte es zu einem Schreiben, das die App per E-Mail anbietet (Entscheidung des Eigentümers: kein Mailversand).
+//   machte es zu einem Schreiben der App an die Mieter; senden lässt es sich wie jedes Dokument (Paket „pdfversand“).
+//   Die E-Mails an den Interessenten verschwinden mit seinen Kontaktdaten.
 // - Am Interessenten bleiben Name, Stand, Verlauf und der Verweis; abgewählte Nachweise dort bis zu ihrer Löschung (Vorgabe vier Wochen).
 // Geschützt heißt: nie für Mieter, keine Texterkennung, KI oder Suche, Inhalt nie über REST/MCP (dokumente.ts).
 //

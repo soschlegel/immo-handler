@@ -4,6 +4,7 @@
 // 1. Der Begleittext nennt nur, was anhängt – keine Beträge, Fristen, Rechtsfolgen oder Aussagen zur Wirksamkeit. Das steht im Schreiben.
 // 2. Auftrag: Beschreibung, Ort und Wunschtermin; Name und Telefon des Mieters nur mit ausdrücklichem Haken (`vorOrt`).
 
+import type { InteressentSchreibenArt } from "@/generated/prisma/client";
 import { formWahl, schreibForm, type FormVermieter } from "@/lib/schreiben/form";
 import type { Anschrift } from "@/lib/schreiben/empfaenger";
 import { namenListe } from "@/lib/schreiben/namen";
@@ -38,6 +39,23 @@ export function schreibenMail(e: { vorgang: string | null; anrede: string; einhe
     text: [e.anrede, `im Anhang finden Sie als PDF-Datei: ${name}.`, `Bei Fragen antworten Sie bitte auf diese E-Mail.`, gruss(e.vermieter)].join("\n\n"),
   };
 }
+
+const INTERESSENT_SCHREIBEN: Record<InteressentSchreibenArt, string> = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: "Entwurf des Mietvertrags" };
+
+/** Mietangebot bzw. Vertragsentwurf an einen Interessenten (Paket „pdfversand“). Der Entwurf heißt so, damit ihn niemand für den Vertrag hält. */
+export function interessentMail(e: { art: InteressentSchreibenArt; anrede: string; einheit: string; vermieter: readonly FormVermieter[] }): { betreff: string; text: string } {
+  const name = INTERESSENT_SCHREIBEN[e.art];
+  return {
+    betreff: `${name} – ${e.einheit}`,
+    text: [e.anrede, `im Anhang finden Sie als PDF-Datei: ${name}${e.art === "VERTRAGSENTWURF" ? " (nicht unterschrieben)" : ""}.`, "Bei Fragen antworten Sie bitte auf diese E-Mail.", gruss(e.vermieter)].join("\n\n"),
+  };
+}
+
+/** Beliebiges Dokument (Paket „pdfversand“): An wen es geht, weiß die App nicht, daher ohne Namen in der Anrede. */
+export const dokumentMail = (titel: string, vonName: string | null): { betreff: string; text: string } => ({
+  betreff: titel,
+  text: `Guten Tag,\n\nim Anhang finden Sie: ${titel}.\n\nMit freundlichen Grüßen${vonName ? `\n${vonName}` : ""}`,
+});
 
 export interface AuftragMail {
   angebot: boolean;

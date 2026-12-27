@@ -36,7 +36,7 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Kaufkandidat anlegen | `app/kaufkandidaten/neu/page.tsx` | Kaufkandidaten | 14 | `/kaufkandidaten/neu` | umgestellt |
 | Umsatz auf mehrere Einheiten aufteilen | `kontoabgleich/aufteilen-formular.tsx` | Kontoabgleich (Prüfliste) | 5 + 2 je Zeile | `/kontoabgleich/umsatz/[id]/aufteilen` | umgestellt |
 | Person einladen | `einstellungen/einladen-formular.tsx` | Einstellungen › Zugang | 3 + Eigentümer + Freigaben | `/einstellungen/zugang/einladen` | umgestellt |
-| E-Mail-Entwurf und Vorschau (Paket „mailversand“) | `mail/entwurf-formular.tsx`, `app/postfach/gesendet/[id]/page.tsx` | Schreiben am Mietverhältnis, Schaden, E-Mail, Liste „Gesendet“ | 3 + Anhänge, danach Vorschau | `/postfach/gesendet/[id]`, `…?schritt=vorschau` | neu |
+| E-Mail-Entwurf und Vorschau (Paket „mailversand“) | `mail/entwurf-formular.tsx`, `app/postfach/gesendet/[id]/page.tsx` | Schreiben am Mietverhältnis, Abrechnung, Interessent, jedes Dokument (Liste, Seite, Dateiansicht; Paket „pdfversand“), Schaden, E-Mail, Liste „Gesendet“ | 3 + Anhänge, danach Vorschau | `/postfach/gesendet/[id]`, `…?schritt=vorschau` | neu |
 
 ## Mittel: Detailfeld
 
@@ -159,6 +159,8 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Regel für Absender, E-Mail zuordnen | `app/postfach/regeln/page.tsx`, `app/postfach/[id]/page.tsx` | 1–3 |
 | Standard-Versandweg am Objekt (Paket „mailversand“) | `eigentuemer/objekt-versandweg-karte.tsx` | 1 |
 | Dokument anhängen, Anhang entfernen, Entwurf verwerfen, gesendete E-Mail löschen (Paket „mailversand“) | `app/postfach/gesendet/[id]/page.tsx` | 0–1 |
+| Grund, warum „Per E-Mail senden“ nicht geht (Paket „pdfversand“) | `mail/mail-symbol-knopf.tsx` | 0 |
+| „Als versendet markieren“ an der Nebenkostenabrechnung (geführter Weg; Angebot nach einem Versand per E-Mail) | `nebenkosten/versendet-dialog.tsx` | 0 |
 | Duplikate löschen | `emails/bereinigung-auswahl.tsx` | 0 |
 | Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |
 | Mietvertrag erstellen, kopieren, Erinnerung, „Vertrag erzeugen?“, für Mieter freigeben | `mietvertrag/mietvertraege-am-mv.tsx`, `app/mietvertraege/[id]/page.tsx`, `mietvertrag/mietvertrag-formular.tsx`, `mietvertrag/vertragsdokumente.tsx` | 0–1 |

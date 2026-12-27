@@ -20,11 +20,13 @@ export const MAX_JE_STUNDE = 20;
 /** Regel 5; länger als alle Zeitlimits des Versands zusammen. */
 export const HAENGT_NACH_MS = 5 * 60 * 1000;
 
-export type MailArt = "SCHREIBEN" | "AUFTRAG" | "ANTWORT" | "TEST";
+export type MailArt = "SCHREIBEN" | "AUFTRAG" | "ANTWORT" | "TEST" | "INTERESSENT" | "DOKUMENT";
+/** Arten, die nur mit Anhang hinausgehen: Ohne ihn hätte die E-Mail keinen Zweck. */
+export const NUR_MIT_ANHANG: readonly MailArt[] = ["SCHREIBEN", "INTERESSENT", "DOKUMENT"];
 export type MailStatus = "ENTWURF" | "WIRD_GESENDET" | "GESENDET" | "FEHLGESCHLAGEN" | "UNKLAR";
 export type MailWeg = "GMAIL" | "SMTP";
 
-export const MAIL_ART_TEXT: Record<MailArt, string> = { SCHREIBEN: "Schreiben an Mieter", AUFTRAG: "Auftrag an Handwerker", ANTWORT: "Antwort", TEST: "Testnachricht" };
+export const MAIL_ART_TEXT: Record<MailArt, string> = { SCHREIBEN: "Schreiben an Mieter", AUFTRAG: "Auftrag an Handwerker", ANTWORT: "Antwort", TEST: "Testnachricht", INTERESSENT: "Schreiben an Interessenten", DOKUMENT: "Dokument" };
 export const MAIL_STATUS_TEXT: Record<MailStatus, string> = {
   ENTWURF: "Entwurf",
   WIRD_GESENDET: "wird gesendet",

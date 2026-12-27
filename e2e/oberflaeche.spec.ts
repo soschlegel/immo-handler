@@ -3,13 +3,15 @@
 // TLS) und Wissen.
 
 import { randomUUID } from "node:crypto";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { testPdf } from "../src/server/dienste/test-pdf";
 import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument } from "./fixtures";
 import { lauf, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
 import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
+import { beginneVersand, type Post } from "./versand-hilfe";
 
 test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeugt das Exposé als PDF", async ({ page }) => {
   await alsAdmin(page);
@@ -969,6 +971,141 @@ test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben 
     // Der Server ist danach weg; ohne Versandwege beginnt der nächste Durchlauf wie dieser.
     await inDatenbank([['DELETE FROM "Versandweg" WHERE "eigentuemerId" = $1', [eigentuemer]]]);
     await smtp.schliessen();
+  }
+});
+
+/** Dokument über den Dialog der Einheit hochladen, damit eine echte Datei in der Ablage liegt. */
+async function ladePdfHoch(page: Page, post: Post, titel: string) {
+  await page.goto(`/wohnungen/${post.ids.wohnung}?reiter=dokumente`);
+  await page.getByRole("region", { name: "Dokumente" }).getByRole("button", { name: "Hochladen" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await feld(dialog, "Titel").fill(titel);
+  await feld(dialog, "Datei").setInputFiles({ name: `${titel}.pdf`, mimeType: "application/pdf", buffer: testPdf(titel) });
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("Dokumente per E-Mail: aus der Liste, Adressen übernehmen, zweites Dokument anhängen, Vermerk; aus der Dateiansicht am Handy; Nachweise ohne Knopf", async ({ page }) => {
+  const post = await beginneVersand("D");
+  const entwurf = page.getByRole("form", { name: "E-Mail-Entwurf" });
+  const vorschau = page.getByTestId("mail-vorschau");
+  const [eins, zwei] = [`Hausordnung ${lauf}`, `Energieausweis ${lauf}`];
+  try {
+    await alsAdmin(page);
+    await ladePdfHoch(page, post, eins);
+    await ladePdfHoch(page, post, zwei);
+    await page.getByRole("button", { name: `${eins} per E-Mail senden` }).click();
+    await expect(page).toHaveURL(/\/postfach\/gesendet\/[^/?]+$/);
+    await expect(feld(entwurf, "An")).toHaveValue("");
+    await expect(feld(entwurf, "Betreff")).toHaveValue(eins);
+    const wahl = entwurf.getByRole("group", { name: "Hinterlegte Adressen" });
+    await expect(wahl.getByRole("button")).toHaveCount(3);
+    await wahl.getByRole("button", { name: /^HV .*Hausverwaltung/ }).click();
+    await wahl.getByRole("button", { name: /^Mia / }).click();
+    await wahl.getByRole("button", { name: /^Mia / }).click(); // nicht doppelt
+    await expect(feld(entwurf, "An")).toHaveValue(`${post.adressen.hv}, ${post.adressen.mia}`);
+    await entwurf.getByRole("button", { name: "Entwurf speichern" }).click();
+    await expect(page.getByText("Entwurf gespeichert")).toBeVisible();
+
+    await page.getByRole("button", { name: "Dokument anhängen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Dokument anhängen" });
+    await waehleDokument(feld(dialog, "Dokument"), zwei);
+    await dialog.getByRole("button", { name: "Anhängen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("list", { name: "Anhänge" }).getByRole("listitem")).toHaveCount(2);
+    await entwurf.getByRole("button", { name: "Weiter zur Vorschau" }).click();
+    await expect(vorschau).toContainText("(Hausverwaltung)");
+    expect(post.mails()).toHaveLength(0);
+    await vorschau.getByRole("button", { name: "Jetzt senden" }).click();
+    await expect(page.getByTestId("mail-gesendet")).toContainText("Gesendet am");
+    expect(post.mails().map((m) => [m.an, m.anhaenge.length])).toEqual([[[post.adressen.hv, post.adressen.mia], 2]]);
+
+    // Vermerk an beiden Dokumenten in der Liste der Einheit
+    await page.goto(`/wohnungen/${post.ids.wohnung}?reiter=dokumente`);
+    await expect(page.locator("[data-versandvermerk]")).toHaveCount(2);
+
+    // Dateiansicht am Handy: Knopf im Kopf, nichts läuft über den Rand
+    const id = (await page.getByRole("link", { name: eins, exact: true }).getAttribute("href"))!.split("/").pop();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.goto(`/datei/dokument/${id}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.getByRole("button", { name: "Per E-Mail senden" }).click();
+    await expect(page.getByText("Ein angehängtes Dokument ging schon einmal hinaus")).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // Ein geschütztes Dokument bietet das Senden nirgends an
+    const nachweis = randomUUID();
+    await inDatenbank([['INSERT INTO "Dokument" (id, titel, kategorie, dateiname, "mimeTyp", groesse, sha256, "mietverhaeltnisId", geschuetzt, "geaendertAm") SELECT $1, $2, \'SONSTIGES\', \'n.pdf\', "mimeTyp", groesse, sha256, $3, true, now() FROM "Dokument" WHERE id = $4', [nachweis, `Nachweis ${lauf}`, post.ids.mv, id]]]);
+    for (const pfad of [`/dokumente/${nachweis}`, `/datei/dokument/${nachweis}`]) {
+      await page.goto(pfad);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("button", { name: /E-Mail/ })).toHaveCount(0);
+    }
+  } finally {
+    await post.beenden();
+  }
+});
+
+test("Dokumente per E-Mail: Nebenkostenabrechnung an beide Mieter, Status bleibt und wird danach angeboten; Mietangebot an den Interessenten mit Vermerk", async ({ page }) => {
+  const post = await beginneVersand("N");
+  const entwurf = page.getByRole("form", { name: "E-Mail-Entwurf" });
+  const vorschau = page.getByTestId("mail-vorschau");
+  const vorlage = `Vorlage ${lauf}`;
+  const ids = { abrechnung: randomUUID(), dokument: randomUUID(), neuvermietung: randomUUID(), interessent: randomUUID(), schreiben: randomUUID() };
+  try {
+    await alsAdmin(page);
+    await ladePdfHoch(page, post, vorlage);
+    await inDatenbank([
+      ['INSERT INTO "Abrechnung" (id, art, jahr, "zeitraumVon", "zeitraumBis", "wohnungId", "mietverhaeltnisId", "umlagefaehigCent", "vorauszahlungenCent", "ergebnisCent", "geaendertAm") VALUES ($1, \'NEBENKOSTEN\', 2024, \'2024-01-01\', \'2024-12-31\', $2, $3, 120000, 100000, 20000, now())', [ids.abrechnung, post.ids.wohnung, post.ids.mv]],
+    ]);
+    // Ohne PDF erklärt der Knopf, wo es entsteht
+    await page.goto(`/abrechnungen/${ids.abrechnung}`);
+    await page.getByRole("button", { name: "Per E-Mail senden – gesperrt" }).click();
+    await expect(page.getByRole("dialog", { name: "Noch kein Schreiben als PDF" }).getByRole("link", { name: "Schreiben erzeugen" })).toHaveAttribute("href", `/abrechnungen/${ids.abrechnung}/nebenkosten?schritt=ergebnis`);
+
+    // Schreiben, wie es „Schreiben erzeugen (PDF)“ ablegt
+    await inDatenbank([
+      ['INSERT INTO "Dokument" (id, titel, kategorie, dateiname, "mimeTyp", groesse, sha256, "abrechnungId", "abrechnungsRolle", "geaendertAm") SELECT $1, $2, \'ABRECHNUNG\', \'Betriebskostenabrechnung_2024.pdf\', "mimeTyp", groesse, sha256, $3, \'ANSCHREIBEN\', now() FROM "Dokument" WHERE titel = $4', [ids.dokument, `Betriebskostenabrechnung 2024 ${lauf}`, ids.abrechnung, vorlage]],
+      ['INSERT INTO "AuditLog" (id, kanal, aktion, "objektArt", "objektId", details) VALUES ($1, \'WEB\', \'exportieren\', \'Abrechnung\', $2, $3)', [randomUUID(), ids.abrechnung, JSON.stringify({ dokumentId: ids.dokument })]],
+    ]);
+    await page.goto(`/abrechnungen/${ids.abrechnung}`);
+    await expect(page.getByRole("button", { name: "Als versendet markieren" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Per E-Mail senden", exact: true }).click();
+    await expect(feld(entwurf, "Betreff")).toHaveValue(`Nebenkostenabrechnung – ${post.einheit}`);
+    expect((await feld(entwurf, "An").inputValue()).split(", ").sort()).toEqual([post.adressen.max, post.adressen.mia]);
+    await entwurf.getByRole("button", { name: "Weiter zur Vorschau" }).click();
+    await vorschau.getByRole("button", { name: "Jetzt senden" }).click();
+    await expect(page.getByTestId("mail-gesendet")).toContainText("Die Abrechnung 2024 gilt damit noch nicht als versendet");
+    expect(post.mails().at(-1)!.anhaenge).toHaveLength(1);
+    await page.getByRole("link", { name: "Zur Abrechnung" }).click();
+    await expect(page.getByText(/Das Schreiben ging am .* per E-Mail hinaus\. Die Abrechnung steht noch auf „Entwurf“/)).toBeVisible();
+    await page.getByRole("button", { name: "Als versendet markieren" }).click();
+    await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
+    await expect(page.getByText("Versendet am", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Als versendet markieren" })).toHaveCount(0);
+
+    // Mietangebot an den Interessenten
+    const adresse = `ines-${lauf}@example.com`.toLowerCase();
+    await inDatenbank([
+      ['INSERT INTO "Neuvermietung" (id, "wohnungId", "begonnenAm", "kaltmieteCent", "geaendertAm") VALUES ($1, $2, now(), 70000, now())', [ids.neuvermietung, post.ids.wohnung]],
+      ['INSERT INTO "Interessent" (id, "wohnungId", "neuvermietungId", stand, "standSeit", "geaendertAm") VALUES ($1, $2, $3, \'WILL_ANMIETEN\', now(), now())', [ids.interessent, post.ids.wohnung, ids.neuvermietung]],
+      ['INSERT INTO "InteressentPerson" (id, "interessentId", reihenfolge, vorname, name, anrede, email) VALUES ($1, $2, 0, \'Ines\', $3, \'FRAU\', $4)', [randomUUID(), ids.interessent, `Neu${lauf}`, adresse]],
+      ['INSERT INTO "InteressentSchreiben" (id, "interessentId", art, dateiname, groesse, sha256) SELECT $1, $2, \'MIETANGEBOT\', \'Mietangebot.pdf\', groesse, sha256 FROM "Dokument" WHERE titel = $3', [ids.schreiben, ids.interessent, vorlage]],
+    ]);
+    await page.goto(`/interessenten/${ids.interessent}`);
+    const schreiben = page.locator('[data-schreiben="MIETANGEBOT"]');
+    await schreiben.getByRole("button", { name: "Per E-Mail senden" }).click();
+    await expect(feld(entwurf, "An")).toHaveValue(adresse);
+    await expect(feld(entwurf, "Text")).toHaveValue(new RegExp(`Sehr geehrte Frau Neu${lauf},`));
+    await entwurf.getByRole("button", { name: "Weiter zur Vorschau" }).click();
+    await vorschau.getByRole("button", { name: "Jetzt senden" }).click();
+    await expect(page.getByTestId("mail-gesendet")).toContainText("Gesendet am");
+    expect(post.mails().at(-1)).toMatchObject({ an: [adresse] });
+    await page.goto(`/interessenten/${ids.interessent}`);
+    await expect(schreiben.locator("[data-versandvermerk]")).toContainText(`an ${adresse}`);
+  } finally {
+    await post.beenden();
   }
 });
 

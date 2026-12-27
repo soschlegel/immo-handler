@@ -1,5 +1,6 @@
 // Hilfe-Abschnitt „Neuvermietung“ (Paket „neuvermietung“; Liste und Reihenfolge: ./index.ts).
 
+import { Verweis } from "@/components/ui/verweis";
 import type { HilfeAbschnitt } from "./typ";
 
 export const Neuvermietung: HilfeAbschnitt = {
@@ -67,7 +68,7 @@ export const Neuvermietung: HilfeAbschnitt = {
       </p>
       <ol className="list-decimal space-y-1 pl-5">
         <li>
-          <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben. Beides gibt es ab dem Stand „will anmieten“. Das
+          <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben oder mit <strong>Per E-Mail senden</strong> verschicken. Beides gibt es ab dem Stand „will anmieten“. Das
           Mietangebot ist eine Seite mit Miete, Bruttokaltmiete, Heizkosten, Kaution und Angaben zur Wohnung; was nicht eingetragen ist, fehlt darin. Der
           Vertragsentwurf ist auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht.
         </li>
@@ -75,7 +76,8 @@ export const Neuvermietung: HilfeAbschnitt = {
         <li>Sie übernehmen die Person als Mieter und schließen den Vertrag.</li>
       </ol>
       <p>
-        Beide PDFs geben Sie selbst weiter. Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm. Beim
+        Beide PDFs geben Sie selbst weiter; von allein verschickt die App nichts (Hilfe:{" "}
+        <Verweis imText href="#mail-versand">E-Mails senden</Verweis>). Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm. Beim
         Übernehmen als Mieter wird das letzte Mietangebot ein Dokument am Mietverhältnis, wenn Sie es in der Prüfmaske nicht abwählen; ältere und der
         Vertragsentwurf werden gelöscht. Ob eine Stelle zustimmt oder die Miete für angemessen hält, sagt die App nicht. Keine Rechtsberatung.
       </p>
