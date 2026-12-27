@@ -5,6 +5,9 @@ import { PrismaClient } from "@/generated/prisma/client";
 function erzeugeClient() {
   return new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? "" }),
+    // Transaktionen dürfen 20 statt der üblichen 5 Sekunden dauern: Auf einem ausgelasteten Rechner (NAS, parallele Prüfläufe) lief
+    // etwa das Ablegen eines erzeugten PDFs samt Dokument ins Zeitlimit und endete mit „Das hat nicht geklappt“.
+    transactionOptions: { timeout: 20_000 },
   });
 }
 
