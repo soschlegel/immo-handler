@@ -77,14 +77,20 @@ export async function setzeLoeschfrist(akteur: Akteur, id: string, baseVersion: 
   });
 }
 
-/** Datei eines Nachweises für die Verwaltung (nur Web-Sitzung ab EDITOR); jeder Abruf steht im AuditLog. */
-export async function ladeNachweis(akteur: Akteur, interessentId: string, unterlageId: string) {
+/** Prüfung vor jedem Abruf eines Nachweises (nur Web-Sitzung ab EDITOR). Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function nachweisAngaben(akteur: Akteur, interessentId: string, unterlageId: string) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   const u = await db.interessentUnterlage.findFirst({ where: { id: unterlageId, interessentId }, select: { id: true, sha256: true, mimeTyp: true, dateiname: true, art: true, interessent: { select: { wohnungId: true } } } });
   if (!u) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: u.interessent.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   if (!(await darfPruefung(akteur, u.interessent.wohnungId)) || !(await dateiVorhanden(u.sha256))) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
+  return { sha256: u.sha256, mimeTyp: u.mimeTyp, dateiname: u.dateiname, art: u.art };
+}
+
+/** Datei eines Nachweises; jeder Abruf steht im AuditLog. */
+export async function ladeNachweis(akteur: Akteur, interessentId: string, unterlageId: string) {
+  const u = await nachweisAngaben(akteur, interessentId, unterlageId);
   await auditEintrag(db, akteur, "nachweis-ansehen", "Interessent", interessentId, { art: u.art });
   return { inhalt: await leseAbgelegteDatei(u.sha256), mimeTyp: u.mimeTyp, dateiname: u.dateiname };
 }

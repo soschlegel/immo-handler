@@ -236,12 +236,18 @@ async function lese(sha: string, mimeTyp: string, dateiname: string) {
   return { inhalt: await leseAbgelegteDatei(sha), mimeTyp, dateiname };
 }
 
-/** Foto eines Protokolls (Verwaltung, ab VIEWER). Das Foto muss zum Protokoll gehören. */
-export async function ladeUebergabeFoto(akteur: Akteur, protokollId: string, fotoId: string) {
+/** Prüfung vor jedem Abruf (Verwaltung, ab VIEWER): Das Foto muss zum Protokoll gehören. Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function uebergabeFotoAngaben(akteur: Akteur, protokollId: string, fotoId: string) {
   verlangeLesen(akteur);
   await verlangeProtokollOrt(akteur, protokollId, "lesen");
   const f = await db.protokollFoto.findFirst({ where: { id: fotoId, protokollId }, select: { sha256: true, mimeTyp: true, dateiname: true } });
   if (!f) throw new NichtGefundenFehler(FOTO_UNBEKANNT);
+  return f;
+}
+
+/** Datei eines Protokollfotos. */
+export async function ladeUebergabeFoto(akteur: Akteur, protokollId: string, fotoId: string) {
+  const f = await uebergabeFotoAngaben(akteur, protokollId, fotoId);
   return lese(f.sha256, f.mimeTyp, f.dateiname);
 }
 

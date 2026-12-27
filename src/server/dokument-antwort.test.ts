@@ -11,7 +11,7 @@ describe("dateiAntwort", () => {
     expect(a.headers.get("Content-Disposition")).toMatch(/^inline; filename="Vertrag.pdf"/);
     expect(a.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(a.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(a.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+    expect(a.headers.get("Content-Security-Policy")).toBe("frame-ancestors 'self'");
     expect(new Uint8Array(await a.arrayBuffer())).toEqual(inhalt);
   });
 

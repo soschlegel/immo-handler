@@ -4,6 +4,7 @@ import { Download, ExternalLink, FileImage, FileText, MapPin, Smartphone } from 
 import { ergebnisText, STATUS } from "@/components/abrechnungen/felder";
 import { groesseText, KATEGORIE_BEZEICHNUNG } from "@/components/dokumente/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
@@ -81,15 +82,14 @@ export function MeineDokumente({ dokumente }: { dokumente: MeinDokument[] }) {
               <Zelle className="hidden text-gedaempft tabular-nums sm:table-cell">{formatiereDatum(d.datum) || "–"}</Zelle>
               <Zelle rechts className="w-px whitespace-nowrap">
                 {ansehen && (
-                  <a
+                  <DateiVerweis
+                    art="schlicht"
                     href={dateiPfad(d.id)}
-                    target="_blank"
-                    rel="noopener"
                     aria-label={`${d.titel} ansehen`}
                     className="inline-flex rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
                   >
                     <ExternalLink className="size-4" aria-hidden />
-                  </a>
+                  </DateiVerweis>
                 )}
                 <a
                   href={`${dateiPfad(d.id)}?download=1`}

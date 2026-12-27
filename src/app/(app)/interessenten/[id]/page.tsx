@@ -14,6 +14,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -243,7 +244,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                     <li key={u.id} className="flex items-center gap-3 px-5 py-3 text-sm">
                       <FileText className="size-4 shrink-0 text-gedaempft" aria-hidden />
                       <span className="min-w-0 flex-1">
-                        <Verweis href={`/api/interessenten/${i.id}/nachweise/${u.id}`} target="_blank" rel="noopener noreferrer">{UNTERLAGE_TEXT[u.art]}</Verweis>
+                        <DateiVerweis href={`/api/interessenten/${i.id}/nachweise/${u.id}`}>{UNTERLAGE_TEXT[u.art]}</DateiVerweis>
                         <span className="block text-xs text-gedaempft">
                           {u.mimeTyp === "application/pdf" ? "PDF" : "Foto"}, {formatiereZeitpunkt(u.erstelltAm)} Uhr
                         </span>

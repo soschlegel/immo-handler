@@ -6,6 +6,7 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { FormularLink } from "@/components/formular/formular-link";
 import { formularName, formularSeite } from "@/lib/formular/adresse";
 import { Datenliste } from "@/components/ui/datenliste";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
@@ -192,7 +193,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
                 {x.erzeugte.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-x-3">
                     <Verweis href={`/dokumente/${d.id}`}>{d.titel}</Verweis>
-                    <Verweis href={`/api/dokumente/${d.id}/datei`} target="_blank">öffnen</Verweis>
+                    <DateiVerweis href={`/api/dokumente/${d.id}/datei`}>öffnen</DateiVerweis>
                   </li>
                 ))}
               </ul>

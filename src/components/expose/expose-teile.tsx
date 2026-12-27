@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { entferneExposeDateiFormAktion, erzeugeExposeAktion, ordneExposeAktion } from "@/app/(app)/wohnungen/expose-aktionen";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Button } from "@/components/ui/button";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Meldung } from "@/components/ui/meldung";
 import { DateiKnopf, useHochladen } from "./galerie";
 
@@ -59,18 +60,17 @@ export function Grundrisse({
           {grundrisse.map((g) => (
             <li key={g.id} className="flex min-w-0 flex-col gap-2 rounded-lg border border-rand p-2">
               {g.mimeTyp.startsWith("image/") ? (
-                <a href={`/api/dokumente/${g.id}/datei`} target="_blank" rel="noopener" className="block">
+                <DateiVerweis art="schlicht" href={`/api/dokumente/${g.id}/datei`} className="block">
                   <img src={`/api/dokumente/${g.id}/datei`} alt={g.titel} loading="lazy" className="max-h-72 w-full rounded-md bg-white object-contain" />
-                </a>
+                </DateiVerweis>
               ) : (
-                <a
+                <DateiVerweis
+                  art="schlicht"
                   href={`/api/dokumente/${g.id}/datei`}
-                  target="_blank"
-                  rel="noopener"
                   className="flex h-28 items-center justify-center gap-2 rounded-md bg-flaeche-2 text-sm font-medium text-akzent hover:underline"
                 >
                   <FileText className="size-5" aria-hidden /> PDF öffnen
-                </a>
+                </DateiVerweis>
               )}
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate text-sm" title={g.titel}>

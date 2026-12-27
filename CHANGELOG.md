@@ -2,11 +2,27 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (durchlauf)
+## 0.2.105 – 27.12.2026
 
 ### Technisch
 
 - Betrifft nur die Entwicklung: Der Browser-Durchlauf besteht aus sechs unabhängigen Gruppen (`e2e/<gruppe>.spec.ts`), die gleichzeitig laufen, lokal und im Workflow, jede mit eigener Datenbank und eigenem Entwicklungsserver. Einzelne Schritte: `npm run test:browser -- --schritt "<Teil des Titels>"`.
+- Tests ohne Datenbank haben 20 statt 5 Sekunden Zeit; PDF-Tests liefen unter Last ins Limit.
+## 0.2.104 – 27.12.2026
+
+### Behoben
+
+- **Aus geöffneten Dateien führt immer ein Weg zurück:** In der installierten App und am Handy öffnen Vertragsentwurf, Mietangebot, Nachweise, Verträge, Protokolle, Fotos und andere Dateien jetzt in einer eigenen Ansicht mit „Zurück“, Dateiname und „Herunterladen“. Vorher füllte die Datei das Fenster, und die App ließ sich nur noch schließen. Gilt auch im Mieterbereich. Am Rechner öffnet sich wie bisher ein neuer Tab.
+
+### Neu
+
+- **Dateiansicht:** Bilder lassen sich durch Antippen vergrößern. PDFs erscheinen am Rechner in der Seite; am Handy, wo Browser sie nicht zuverlässig innerhalb einer Seite zeigen, stehen dafür drei Knöpfe: „Anzeigen“ öffnet das PDF im ganzen Fenster, und die Zurück-Geste führt wieder in die Ansicht; „Teilen“ gibt es an ein anderes Programm (nur, wenn der Browser das kann, höchstens 50 MB); „Herunterladen“ speichert es.
+
+### Technisch
+
+- Adressen `/datei/<Art>/<Ids>` und `/mein/datei/<Art>/<Ids>` mit fester Tabelle der Datei-Arten (`src/lib/datei-ansicht.ts`); Links auf Dateien nur noch über `DateiVerweis`.
+- Kopfzeilen: PDF-Antworten erlauben das Einbetten durch die App selbst (`frame-ancestors 'self'` statt `'none'`); fremde Seiten bleiben ausgesperrt. Die Seiten-Richtlinie nennt `frame-src 'self'` ausdrücklich, das galt schon über `default-src`.
+- Das Protokoll geschützter Dokumente, Nachweise und Schreiben zählt wie bisher einen Eintrag je Abruf der Datei; die Ansicht selbst erzeugt keinen.
 
 ## 0.2.103 – 27.12.2026
 

@@ -16,7 +16,7 @@ import { holeInteressent, legeInteressentAn, sageUebrigenAb, setzeInteressentSta
 import { erzeugeInteressentLink, erzeugeOffenenLink, holeOffenenLink, linkVorgaben } from "./interessenten-links";
 import { listeEinladungslinks } from "./interessenten-linkliste";
 import { loescheInteressent } from "./interessenten-loeschen";
-import { erzeugeMietangebot, erzeugeVertragsentwurf, ladeInteressentSchreiben, MELDUNG_KEINE_MIETE, MELDUNG_ZU_FRUEH } from "./interessenten-schreiben";
+import { erzeugeMietangebot, erzeugeVertragsentwurf, interessentSchreibenAngaben, ladeInteressentSchreiben, MELDUNG_KEINE_MIETE, MELDUNG_ZU_FRUEH } from "./interessenten-schreiben";
 import { interessentenBestand, LINK_EINGABE, neuerInteressent, version } from "./interessenten-test-hilfe";
 import { uebernahmeVorgaben, uebernimmAlsMieter } from "./interessenten-uebernahme";
 import { oeffneLink, speichereAngaben } from "./interessentenportal";
@@ -221,7 +221,11 @@ describe.skipIf(!hatTestDatenbank)("Neuvermietung (Datenbank)", () => {
     await expect(erzeugeMietangebot(ed, id, { gueltigBis: "2020-01-01" })).rejects.toBeInstanceOf(EingabeFehler);
     const a = await erzeugeMietangebot(ed, id, { gueltigBis: "2099-01-18" });
     const b = await erzeugeVertragsentwurf(ed, id);
+    const abrufe = () => db.auditLog.count({ where: { aktion: "schreiben-ansehen", objektId: id } });
+    expect((await interessentSchreibenAngaben(ed, id, a.id)).mimeTyp).toBe("application/pdf");
+    expect(await abrufe()).toBe(0);
     const angebot = await lesePdf((await ladeInteressentSchreiben(ed, id, a.id)).inhalt);
+    expect(await abrufe()).toBe(1);
     expect(angebot.seiten).toHaveLength(1);
     for (const t of ["Mietangebot", "Vera Vermieter", "Mara Muster", "Seeweg 1, 12345 Berlin", "72,5 m²", "720,00 €", "800,00 €", "01.02.2099", "18.01.2099", "unverbindlich"]) expect(normal(angebot.text)).toContain(t);
     expect(angebot.text).not.toMatch(/Baujahr|Energieträger|Haushaltsstrom|undefined|null/);

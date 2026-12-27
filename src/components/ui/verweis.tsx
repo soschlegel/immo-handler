@@ -4,6 +4,7 @@
 // - `Verweis`: Textlink in Akzentfarbe mit kleinem Pfeil dahinter; mitten im Satz mit `imText` ohne Pfeil. Telefon, E-Mail, neues Fenster
 //   und Download bekommen ihr Symbol von selbst.
 // - `ZeilenLink`: Zeile, Karte oder Kachel, die als Ganzes zu einer Seite führt, mit Pfeil am rechten Rand und Randmarke links.
+// - Dateien der App (`/api/…`) nie direkt in einem neuen Fenster: dafür `DateiVerweis` (./datei-verweis.tsx).
 //
 // Was etwas tut (Bearbeiten, Löschen, Herunterladen als Knopf), ist ein Knopf: `Button` bzw. `buttonKlassen`.
 
@@ -12,11 +13,11 @@ import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-type LinkProps = Omit<ComponentPropsWithoutRef<"a">, "href" | "children"> & { href: string; children: ReactNode; scroll?: boolean };
+type LinkProps = Omit<ComponentPropsWithoutRef<"a">, "href" | "children"> & { href: string; children: ReactNode; scroll?: boolean; /** nur Seiten der App */ prefetch?: boolean };
 
 /** Seiten der App lädt der Router; Dateien, Anker, Telefon, E-Mail und fremde Adressen sind gewöhnliche Links. */
-function Ziel({ href, scroll, ...rest }: LinkProps) {
-  if (href.startsWith("/") && !href.startsWith("/api/")) return <Link href={href} scroll={scroll} {...rest} />;
+function Ziel({ href, scroll, prefetch, ...rest }: LinkProps) {
+  if (href.startsWith("/") && !href.startsWith("/api/")) return <Link href={href} scroll={scroll} prefetch={prefetch} {...rest} />;
   return <a href={href} {...rest} />;
 }
 

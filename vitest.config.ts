@@ -29,6 +29,8 @@ export default defineConfig({
           exclude: ["**/node_modules/**", DATENBANK_TESTS],
           // Ohne Datenbank: Ein falsch benannter Datenbank-Test wird hier übersprungen und fällt in der Prüfkette auf.
           env: { DATABASE_URL: "", DATABASE_URL_TEST: "" },
+          // PDF-Tests (Mietvertrag, Schreiben, Umbruch) und andere rechenintensive Tests liefen unter Last in die üblichen 5 s.
+          testTimeout: 20_000,
         },
       },
       {

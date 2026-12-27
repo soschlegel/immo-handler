@@ -152,12 +152,18 @@ async function holeSchreiben(akteur: Akteur, interessentId: string, schreibenId:
   return s;
 }
 
-/** PDF zum Ansehen oder Herunterladen; jeder Abruf steht im AuditLog. */
-export async function ladeInteressentSchreiben(akteur: Akteur, interessentId: string, schreibenId: string) {
+/** Name und Typ eines Schreibens für die Dateiansicht (Paket „dateiansicht“): dieselbe Prüfung wie beim Abruf, aber ohne Inhalt und ohne Eintrag im AuditLog. */
+export async function interessentSchreibenAngaben(akteur: Akteur, interessentId: string, schreibenId: string) {
   const s = await holeSchreiben(akteur, interessentId, schreibenId);
   if (!(await dateiVorhanden(s.sha256))) throw new NichtGefundenFehler(UNBEKANNT_SCHREIBEN);
+  return { sha256: s.sha256, mimeTyp: "application/pdf", dateiname: s.dateiname, art: s.art };
+}
+
+/** PDF zum Ansehen oder Herunterladen; jeder Abruf steht im AuditLog. */
+export async function ladeInteressentSchreiben(akteur: Akteur, interessentId: string, schreibenId: string) {
+  const s = await interessentSchreibenAngaben(akteur, interessentId, schreibenId);
   await auditEintrag(db, akteur, "schreiben-ansehen", "Interessent", interessentId, { art: s.art });
-  return { inhalt: await leseAbgelegteDatei(s.sha256), mimeTyp: "application/pdf", dateiname: s.dateiname };
+  return { inhalt: await leseAbgelegteDatei(s.sha256), mimeTyp: s.mimeTyp, dateiname: s.dateiname };
 }
 
 export async function loescheInteressentSchreiben(akteur: Akteur, interessentId: string, schreibenId: string): Promise<void> {

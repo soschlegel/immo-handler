@@ -1,6 +1,6 @@
 // Antwort mit der Datei eines Dokuments: gleiche Kopfzeilen für die Web-Route und die REST-API.
 // PDF und Bilder dürfen im Browser angezeigt werden, alles andere nur als Download. Eigene Content-Security-Policy
-// je Datei (src/lib/kopfzeilen.ts): Bilder und Downloads in einer Sandbox, PDF nur ohne Einbetten.
+// je Datei (src/lib/kopfzeilen.ts): Bilder und Downloads in einer Sandbox, PDF nur von der App selbst einbettbar.
 
 import { dateiRichtlinie } from "@/lib/kopfzeilen";
 import { darfInlineAnzeigen } from "@/server/speicher";

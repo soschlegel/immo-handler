@@ -17,7 +17,7 @@ import { listeAdressbuch } from "./adressbuch";
 import { aendereInteressent, holeInteressent, listeInteressenten, sageUebrigenAb, setzeInteressentStand } from "./interessenten";
 import { interessentenBestand, linkFuer, LINK_EINGABE, neuerInteressent, version } from "./interessenten-test-hilfe";
 import { erzeugeInteressentLink, linkVorgaben, MELDUNG_VERMIETER_FEHLT } from "./interessenten-links";
-import { ladeNachweis, loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "./interessenten-loeschen";
+import { ladeNachweis, nachweisAngaben, loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "./interessenten-loeschen";
 import { uebernahmeVorgaben, uebernimmAlsMieter } from "./interessenten-uebernahme";
 import { uebernimmVorschlaege } from "./interessenten-vorschlaege";
 import { ladeNachweisHoch, speichereAngaben } from "./interessentenportal";
@@ -143,6 +143,10 @@ describe.skipIf(!hatTestDatenbank)("Interessenten in der Verwaltung (Datenbank)"
       await expect(ladeNachweis(a, id, x.unterlagen[0].id)).rejects.toBeInstanceOf(VerbotenFehler);
     }
     await expect(setzeInteressentStand(key, id, await version(id), { stand: "VERTRAG" })).rejects.toBeInstanceOf(VerbotenFehler);
+    // Dateiansicht: Name und Typ zu lesen ist kein Abruf (kein Eintrag), braucht aber dieselben Rechte.
+    expect(await nachweisAngaben(ed, id, x.unterlagen[0].id)).toMatchObject({ mimeTyp: "application/pdf", dateiname: "Einkommensnachweis-1.pdf" });
+    await expect(nachweisAngaben(key, id, x.unterlagen[0].id)).rejects.toBeInstanceOf(VerbotenFehler);
+    expect(await db.auditLog.count({ where: { aktion: "nachweis-ansehen", objektId: id } })).toBe(0);
     const d = await ladeNachweis(ed, id, x.unterlagen[0].id);
     expect([d.mimeTyp, d.dateiname]).toEqual(["application/pdf", "Einkommensnachweis-1.pdf"]);
     expect(await db.auditLog.count({ where: { aktion: "nachweis-ansehen", objektId: id } })).toBe(1);

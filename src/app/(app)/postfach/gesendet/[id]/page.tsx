@@ -10,6 +10,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
+import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -40,7 +41,7 @@ function Anhaenge({ m, bearbeiten }: { m: MailAnsicht; bearbeiten: boolean }) {
             <li key={a.id} className="flex items-center gap-3 px-3 py-2">
               <Icon className="size-4 shrink-0 text-gedaempft" aria-hidden />
               <span className="min-w-0 flex-1 break-words">
-                {datei ? <Verweis imText href={datei} target="_blank">{a.name}</Verweis> : <>{a.name} <span className="text-gedaempft">(gelöscht)</span></>}
+                {datei ? <DateiVerweis imText href={datei}>{a.name}</DateiVerweis> : <>{a.name} <span className="text-gedaempft">(gelöscht)</span></>}
                 <span className="block text-xs text-gedaempft">{groesseText(a.groesse)}</span>
               </span>
               {bearbeiten && (

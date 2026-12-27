@@ -15,7 +15,7 @@ export function schreibeInhalt(s, { version, stand }) {
     "Die Immobilienverwaltung ist eine selbst betriebene Web-App für private Vermieter. Sie bündelt alles rund um die eigenen Wohnungen an einem Ort: Häuser und Wohnungen, Mieter und Mietverhältnisse, Abrechnungen, Dokumente, die E-Mails der Hausverwaltung, Finanzen und Fristen.",
   );
   s.absatz(
-    "Sie läuft im Browser, lässt sich wie eine App auf dem Handy installieren und hat eine Schnittstelle für KI-Assistenten, die Unterlagen hochladen, lesen und einsortieren können. Alle Bilder in diesem Dokument zeigen erfundene Beispieldaten.",
+    "Sie läuft im Browser, lässt sich wie eine App auf dem Handy installieren und hat eine Schnittstelle für KI-Assistenten, die Unterlagen hochladen, lesen und einsortieren können. Dateien öffnen sich dort in einer eigenen Ansicht mit „Zurück“ und „Herunterladen“. Alle Bilder in diesem Dokument zeigen erfundene Beispieldaten.",
   );
   s.bild("start", 430);
   s.unterschrift("Die Übersicht: Bestand, offene Abrechnungen, neueste E-Mails, fällige Aufgaben und Verträge mit Kündigungstermin.");
