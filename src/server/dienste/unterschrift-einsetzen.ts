@@ -51,9 +51,11 @@ export function unterschriftEinsetzer(akteur: Akteur, wunsch: { einsetzen: boole
       return {
         bild: new Uint8Array(await leseAbgelegteDatei(u.sha256)),
         vermerk: { unterschriftsbild: true, unterschriftVonEigentuemerId: eigentuemerId },
-        async halteFest(tx, dokumentId) {
-          await tx.dokument.update({ where: { id: dokumentId }, data: { mitUnterschriftsbild: true } });
-          await auditEintrag(tx, akteur, "einsetzen", "Unterschriftsbild", eigentuemerId, { schreiben: artText(art), dokumentId });
+        async halteFest(tx, ziel) {
+          const data = { mitUnterschriftsbild: true };
+          if ("dokumentId" in ziel) await tx.dokument.update({ where: { id: ziel.dokumentId }, data });
+          else await tx.interessentSchreiben.update({ where: { id: ziel.interessentSchreibenId }, data });
+          await auditEintrag(tx, akteur, "einsetzen", "Unterschriftsbild", eigentuemerId, { schreiben: artText(art), ...ziel });
         },
       };
     },

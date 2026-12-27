@@ -40,6 +40,7 @@ const LISTEN_FELDER = {
   notiz: true,
   erstelltAm: true,
   geschuetzt: true,
+  mitUnterschriftsbild: true,
   loeschenAb: true,
 } as const;
 

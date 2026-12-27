@@ -12,6 +12,7 @@ import { aendereInteressent, legeInteressentAn, sageUebrigenAb, setzeInteressent
 import { entsperreLink, erzeugeInteressentLink, erzeugeOffenenLink, neueLinkPin, widerrufeLink } from "@/server/dienste/interessenten-links";
 import { loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "@/server/dienste/interessenten-loeschen";
 import { erzeugeMietangebot, erzeugeVertragsentwurf, loescheInteressentSchreiben } from "@/server/dienste/interessenten-schreiben";
+import { einsetzerAusFormular } from "@/server/dienste/unterschrift-einsetzen";
 import { uebernimmAlsMieter } from "@/server/dienste/interessenten-uebernahme";
 import { markiereGeprueft, uebernimmVorschlaege } from "@/server/dienste/interessenten-vorschlaege";
 
@@ -96,7 +97,7 @@ export async function loescheInteressentAktion(_: AktionsErgebnis, daten: FormDa
 }
 
 export async function erzeugeMietangebotAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeMietangebot(akteur, text(daten, "id"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((akteur) => erzeugeMietangebot(akteur, text(daten, "id"), formularDaten(daten), einsetzerAusFormular(akteur, daten))));
 }
 
 export async function erzeugeVertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

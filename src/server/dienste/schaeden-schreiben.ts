@@ -131,7 +131,7 @@ export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, einga
     await tx.dokument.update({ where: { id: dok.id }, data: { schadenId: id, schadenRolle: "SCHREIBEN" } });
     await tx.schaden.update({ where: { id }, data: { bewegtAm: new Date() } });
     await auditEintrag(tx, akteur, "exportieren", "Schaden", id, { dokumentId: dok.id, schreiben: "auftrag", vorlage: AUFTRAG_VORLAGE.version, mieterGenannt: vorOrt !== null, fotos: fotos.length, ...unterschrift?.vermerk });
-    await unterschrift?.halteFest(tx, dok.id);
+    await unterschrift?.halteFest(tx, { dokumentId: dok.id });
     return { dokumentId: dok.id };
   });
 }

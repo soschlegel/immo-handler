@@ -110,7 +110,7 @@ export async function holeInteressent(akteur: Akteur, id: string) {
   if (await darfPruefung(akteur, x.wohnungId)) {
     const { amtZahlt, schreiben } = await db.interessent.findUniqueOrThrow({
       where: { id },
-      select: { amtZahlt: true, schreiben: { select: { id: true, art: true, gueltigBis: true, erstelltAm: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] } },
+      select: { amtZahlt: true, schreiben: { select: { id: true, art: true, gueltigBis: true, erstelltAm: true, mitUnterschriftsbild: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] } },
     });
     const angegeben = eingaben.some((l) => l.angaben?.phase === "ANMIETUNG" && l.angaben.daten.oeffentlicheStelle === true);
     const stamm = await ladeStammdaten(db, id);

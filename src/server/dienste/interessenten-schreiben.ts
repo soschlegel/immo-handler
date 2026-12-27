@@ -26,6 +26,7 @@ import { verantwortliche, vermieterVollstaendig } from "@/server/interessenten/v
 import { ladeAngebot } from "@/server/neuvermietung/angebot";
 import { mietangebotPdf } from "@/server/pdf/mietangebot";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
+import type { EingesetzteUnterschrift, UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
 import { pruefe } from "./gemeinsam";
 import { MELDUNG_NEUVERMIETUNG_ZU, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
@@ -75,7 +76,7 @@ async function ladeGrundlage(akteur: Akteur, id: string) {
   return { ...x, angebot: { ...angebot, kaltmieteCent: angebot.kaltmieteCent }, stromGeregelt: leseBedingungen(x.neuvermietung.vertragsbedingungen)?.strom.aktiv ?? false };
 }
 
-async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: InteressentSchreibenArt, pdf: Buffer, dateiname: string, gueltigBis: Date | null): Promise<{ id: string }> {
+async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: InteressentSchreibenArt, pdf: Buffer, dateiname: string, gueltigBis: Date | null, unterschrift?: EingesetzteUnterschrift): Promise<{ id: string }> {
   const hash = sha256(pdf);
   try {
     return await db.$transaction(async (tx) => {
@@ -85,7 +86,8 @@ async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: Inter
       await sperreDatei(tx, hash);
       await legeDateiAb(pdf);
       const s = await tx.interessentSchreiben.create({ data: { interessentId, art, dateiname: bereinigeDateiname(dateiname.replace(/[\\/:*?<>|]/g, "-")), groesse: pdf.length, sha256: hash, gueltigBis }, select: { id: true } });
-      await auditEintrag(tx, akteur, "schreiben-erzeugen", "Interessent", interessentId, { art, schreibenId: s.id });
+      await auditEintrag(tx, akteur, "schreiben-erzeugen", "Interessent", interessentId, { art, schreibenId: s.id, ...unterschrift?.vermerk });
+      await unterschrift?.halteFest(tx, { interessentSchreibenId: s.id });
       return s;
     });
   } catch (fehler) {
@@ -95,7 +97,7 @@ async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: Inter
 }
 
 /** Erzeugt das „Mietangebot zur Vorlage“; `gueltigBis` ist freigestellt. */
-export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: unknown): Promise<{ id: string }> {
+export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: unknown, einsetzer?: UnterschriftEinsetzer): Promise<{ id: string }> {
   const g = await ladeGrundlage(akteur, id);
   const { gueltigBis } = pruefe(angebotSchema, eingabe);
   const datum = heute();
@@ -105,6 +107,7 @@ export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: un
   const w = g.wohnung;
   const stellplatz = w.art === "STELLPLATZ";
   const ausweise = [w.energieausweis, w.wohnobjekt.energieausweis].filter((e) => e?.liegtVor);
+  const unterschrift = await einsetzer?.lade("MIETANGEBOT", v.vermieter);
   const pdf = await mietangebotPdf({
     vermieter: verantwortliche(v),
     mietsache: { art: einheitText(w.art), bezeichnung: w.bezeichnung, ...mietsacheAnschrift(w, w.wohnobjekt) },
@@ -119,8 +122,8 @@ export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: un
     kinder: g.kinder,
     datum,
     gueltigBis,
-  });
-  return legeSchreibenAb(akteur, id, "MIETANGEBOT", pdf, `Mietangebot ${w.bezeichnung} ${datumZuEingabe(datum)}.pdf`, gueltigBis);
+  }, { unterschrift: unterschrift?.bild });
+  return legeSchreibenAb(akteur, id, "MIETANGEBOT", pdf, `Mietangebot ${w.bezeichnung} ${datumZuEingabe(datum)}.pdf`, gueltigBis, unterschrift);
 }
 
 /**

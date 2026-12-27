@@ -6,6 +6,7 @@ import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
+import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { cn } from "@/lib/cn";
 import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, plusTage } from "@/lib/datum";
@@ -13,6 +14,7 @@ import { amtSchritte } from "@/lib/interessenten/amt";
 import type { InteressentStand } from "@/lib/interessenten/arten";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import { MIETANGEBOT_TAGE } from "@/lib/schreiben/mietangebot";
+import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { InteressentAnsicht } from "@/server/dienste/interessenten";
 
 const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: "Vertragsentwurf (nicht unterschrieben)" } as const;
@@ -49,6 +51,7 @@ export function SchreibenKarte({
   bedingungenHref,
   haushaltsstromCent,
   stromGeregelt,
+  unterschrift,
 }: {
   id: string;
   stand: InteressentStand;
@@ -63,7 +66,10 @@ export function SchreibenKarte({
   /** Haushaltsstrom im Angebot: fehlt im Vertragsentwurf, wenn ihn die Vertragsbedingungen nicht regeln */
   haushaltsstromCent: number | null;
   stromGeregelt: boolean;
+  /** nur fürs Mietangebot; der Vertragsentwurf ist nie unterschrieben */
+  unterschrift: UnterschriftWahl | null;
 }) {
+  const u = unterschriftTeile(unterschrift, "MIETANGEBOT");
   const { amt, schreiben, unterlagen } = pruefung;
   const erlaubt = phaseErlaubt("ANMIETUNG", stand);
   if (!erlaubt && schreiben.length === 0) return null;
@@ -89,9 +95,9 @@ export function SchreibenKarte({
               titel="Mietangebot erzeugen"
               beschreibung="Eine Seite mit Miete, Heizkosten, Kaution und Angaben zur Wohnung, mit Unterschriftszeile für Sie. Unverbindlich; die App verschickt nichts."
               aktion={erzeugeMietangebotAktion}
-              felder={[{ name: "gueltigBis", beschriftung: "Bedingungen gelten bis", typ: "datum", breit: true, hinweis: "leer = ohne Frist" }]}
-              werte={{ gueltigBis: datumZuEingabe(plusTage(heute, MIETANGEBOT_TAGE)) }}
-              versteckt={{ id }}
+              felder={[{ name: "gueltigBis", beschriftung: "Bedingungen gelten bis", typ: "datum", breit: true, hinweis: "leer = ohne Frist" }, ...u.felder]}
+              werte={{ gueltigBis: datumZuEingabe(plusTage(heute, MIETANGEBOT_TAGE)), ...u.werte }}
+              versteckt={{ id, ...u.versteckt }}
               absenden="PDF erzeugen"
               vorspann={<MehrImWissen href="/wissen/jobcenter-vor-dem-vertrag" />}
             />
@@ -121,7 +127,7 @@ export function SchreibenKarte({
                 <span className="min-w-0 flex-1">
                   <DateiVerweis href={`/api/interessenten/${id}/schreiben/${x.id}`}>{ART_TEXT[x.art]}</DateiVerweis>
                   <span className="block text-xs text-gedaempft">
-                    erzeugt {formatiereZeitpunkt(x.erstelltAm)} Uhr{x.gueltigBis ? `, gilt bis ${formatiereDatum(x.gueltigBis)}` : ""}
+                    erzeugt {formatiereZeitpunkt(x.erstelltAm)} Uhr{x.gueltigBis ? `, gilt bis ${formatiereDatum(x.gueltigBis)}` : ""}{x.mitUnterschriftsbild && ", mit Unterschriftsbild"}
                   </span>
                 </span>
                 <LoeschenDialog aktion={loescheSchreibenAktion} was={x.art === "MIETANGEBOT" ? "Mietangebot" : "Vertragsentwurf"} knopf={`${ART_TEXT[x.art]} löschen`} nurIcon versteckt={{ id, schreibenId: x.id }} />

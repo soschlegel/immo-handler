@@ -52,7 +52,7 @@ async function ladeStand(client: Tx | typeof db, id: string, stand: InteressentS
   });
   const mietangebot = await client.interessentSchreiben.findFirst({
     where: { interessentId: id, art: "MIETANGEBOT" },
-    select: { id: true, dateiname: true, groesse: true, sha256: true, gueltigBis: true, erstelltAm: true },
+    select: { id: true, dateiname: true, groesse: true, sha256: true, gueltigBis: true, erstelltAm: true, mitUnterschriftsbild: true },
     orderBy: [{ erstelltAm: "desc" }, { id: "desc" }],
   });
   return { eingaben, unterlagen, mietangebot, kennzeichen: [kennzeichen(0, eingaben), ...unterlagen.map((u) => u.id), ...(mietangebot ? [mietangebot.id] : [])].join("|") };
@@ -170,7 +170,9 @@ export async function uebernimmAlsMieter(akteur: Akteur, id: string, baseVersion
           const neu = pruefeNeuesDokument({ titel: `Mietangebot vom ${formatiereDatum(tag)}`, kategorie: "KORRESPONDENZ", datum: datumZuEingabe(tag), mietverhaeltnisId: mv.id });
           // Dieselbe Datei: Das Dokument verweist auf sie, bevor `leereInteressent` den alten Verweis löscht.
           await sperreDatei(tx, a.sha256);
-          await erzeugeDokument(tx, akteur, neu, { hash: a.sha256, dateiname: a.dateiname, mimeTyp: "application/pdf", groesse: a.groesse }, { herkunft: `Interessent:${id}` });
+          const dok = await erzeugeDokument(tx, akteur, neu, { hash: a.sha256, dateiname: a.dateiname, mimeTyp: "application/pdf", groesse: a.groesse }, { herkunft: `Interessent:${id}` });
+          // Paket „unterschrift“: Der Vermerk zieht mit um, sonst gälten die Sperren für Keys und KI nicht mehr.
+          if (a.mitUnterschriftsbild) await tx.dokument.update({ where: { id: dok.id }, data: { mitUnterschriftsbild: true } });
         }
         const rest = jetzt.unterlagen.length - uebernommen.length;
         await wechsleStandInTx(tx, akteur, x, "VERTRAG", { daten: { mietverhaeltnisId: mv.id, pruefdatenLoeschenAb: rest ? pruefdatenFrist(heute(), z.pruefdatenWochen ?? PRUEFDATEN_WOCHEN_VORGABE) : null } });

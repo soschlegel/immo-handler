@@ -5,7 +5,7 @@ import { bildErlaubt, einzigerEigentuemer, SCHREIBEN_ARTEN, UNTERSCHRIFT_ARTEN }
 
 describe("Unterschriftsbild je Schreibenart", () => {
   it("nie bei Schriftform und im Zweifel; Vertrag, Kündigung und Wohnungsgeberbestätigung sind ausgeschlossen", () => {
-    for (const art of ["MIETVERTRAG", "VERTRAGSENTWURF", "AUFHEBUNGSVERTRAG", "KUENDIGUNG", "WOHNUNGSGEBERBESTAETIGUNG", "MIETANGEBOT", "UEBERGABEPROTOKOLL"]) {
+    for (const art of ["MIETVERTRAG", "VERTRAGSENTWURF", "AUFHEBUNGSVERTRAG", "KUENDIGUNG", "WOHNUNGSGEBERBESTAETIGUNG", "UEBERGABEPROTOKOLL"]) {
       expect(bildErlaubt(art), art).toBe(false);
       expect(SCHREIBEN_ARTEN).not.toContain(art);
     }

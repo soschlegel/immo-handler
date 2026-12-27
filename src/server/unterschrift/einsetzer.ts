@@ -10,8 +10,8 @@ export interface EingesetzteUnterschrift {
   bild: Uint8Array;
   /** für den Eintrag „exportieren“ des Schreibens im AuditLog */
   vermerk: { unterschriftsbild: true; unterschriftVonEigentuemerId: string };
-  /** Vermerk am Dokument und Eintrag beim Unterschriftsbild, in der Transaktion des Schreibens */
-  halteFest(tx: Tx, dokumentId: string): Promise<void>;
+  /** Vermerk am Schreiben und Eintrag beim Unterschriftsbild, in der Transaktion des Schreibens */
+  halteFest(tx: Tx, ziel: { dokumentId: string } | { interessentSchreibenId: string }): Promise<void>;
 }
 
 export interface UnterschriftEinsetzer {

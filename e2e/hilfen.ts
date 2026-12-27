@@ -206,9 +206,9 @@ export async function blattFoto(name: string, mitBlatt = true) {
   return { name, mimeType: "image/jpeg", buffer: await jpeg.toBuffer() };
 }
 
-/** Zahl der Bilder im PDF des Dokuments auf der offenen Dokumentseite */
-export async function bilderImPdf(page: Page): Promise<number> {
-  const antwort = await page.request.get(`/api${new URL(page.url()).pathname}/datei`);
+/** Zahl der Bilder im PDF unter `href`, ohne Angabe im Dokument der offenen Dokumentseite */
+export async function bilderImPdf(page: Page, href = `/api${new URL(page.url()).pathname}/datei`): Promise<number> {
+  const antwort = await page.request.get(href);
   const seiten = (await PDFDocument.load(await antwort.body())).getPages();
   return seiten.reduce((n, s) => n + (s.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.keys().length ?? 0), 0);
 }

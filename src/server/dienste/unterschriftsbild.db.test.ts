@@ -7,27 +7,35 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import sharp from "sharp";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as mcp from "@/app/api/mcp/route";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as unter from "@/app/api/v1/[art]/[id]/[unterpfad]/route";
 import * as liste from "@/app/api/v1/[art]/route";
 import { datumZuEingabe, heute, plusTage } from "@/lib/datum";
+import { MELDUNG_KI_UNTERSCHRIFT } from "@/lib/ki-grundlage";
 import { testUnterschrift } from "@/lib/unterschrift/test-hilfe";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { kiAuswertung } from "@/server/jobs/arten/dokumente";
+import { setzeKiAufruf } from "@/server/ki/aufruf";
 import { riesenPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern, neuerKey } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { ladeDokumentDatei } from "./dokumente";
 import { setzeEigentumsanteile } from "./eigentum";
 import { loescheEigentuemer } from "./eigentuemer";
+import { sendeDokumentAnKi } from "./dokument-ki";
+import { erzeugeMietangebot, erzeugeVertragsentwurf, ladeInteressentSchreiben } from "./interessenten-schreiben";
+import { interessentenBestand, neuerInteressent, version as interessentVersion } from "./interessenten-test-hilfe";
+import { uebernahmeVorgaben, uebernimmAlsMieter } from "./interessenten-uebernahme";
 import { rechneKautionAb } from "./kaution-abrechnung";
 import { erstelleMahnschreiben } from "./mahnwesen";
 import { erzeugeHandwerkerauftrag, erzeugeTerminankuendigung } from "./schaeden-schreiben";
+import { beginneNeuvermietung } from "./neuvermietungen";
 import { bauePruefbestand, ernaAkteur, type Pruefbestand } from "./sicht-test-hilfe";
-import { hatTestDatenbank } from "./test-hilfe";
+import { hatTestDatenbank, mieterEingabe } from "./test-hilfe";
 import { einsetzerAusFormular, einsetzerAusWerten, holeUnterschriftWahl, unterschriftEinsetzer } from "./unterschrift-einsetzen";
 import { holeUnterschriftsbild, loescheUnterschriftsbild, setzeUnterschriftVorgaben, speichereUnterschriftsbild, zeigeUnterschriftVorschau } from "./unterschriftsbild";
 import { erzeugeAuszugsbestaetigung, erzeugeWohnungsgeberbestaetigung } from "./wohnungsgeber";
@@ -59,6 +67,8 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
     else process.env.DATA_DIR = vorher;
     await rm(ablage, { recursive: true, force: true });
   });
+
+  afterEach(() => setzeKiAufruf(null));
 
   const hinterlege = async (a: Akteur, id: string, version: number, datei: Uint8Array, ohneHintergrund = true) => {
     const v = await zeigeUnterschriftVorschau(a, id, { datei, ohneHintergrund });
@@ -269,6 +279,71 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
       expect(t).not.toContain(hash);
       expect(t).not.toMatch(/unterschriftsbild|data:image/i);
     }
+  });
+
+  it("Mietangebot mit Bild: Vermerk am Schreiben, zieht beim Übernehmen ans Dokument um; Vertragsentwurf nie; Key nie", async () => {
+    const a = n.admin.sitzung;
+    const { objekt, w1 } = await interessentenBestand(a);
+    const e = await db.eigentuemer.create({ data: { name: "Siegrid Signatur", anschrift: "Federweg 1, 12345 Berlin" } });
+    await setzeEigentumsanteile(a, { wohnobjektId: objekt.id }, "", [{ eigentuemerId: e.id, anteil: "100" }]);
+    await hinterlege(a, e.id, 0, await foto());
+    await setzeUnterschriftVorgaben(a, e.id, 1, { vorgaben: [{ wert: "MIETANGEBOT" }] });
+    expect(await holeUnterschriftWahl(a, { wohnungId: w1.id })).toMatchObject({ vorgaben: ["MIETANGEBOT"] });
+    await beginneNeuvermietung(a, w1.id, { kaltmiete: "600", kalteNebenkosten: "120", heizkosten: "80", kaution: "1.800", freiAb: "2099-02-01" });
+    const id = await neuerInteressent(a, w1.id, "AUSGEWAEHLT");
+    const einsetzer = unterschriftEinsetzer(a, { einsetzen: true, eigentuemerId: e.id });
+
+    const ohne = await erzeugeMietangebot(a, id, {});
+    expect(await bilderIm((await ladeInteressentSchreiben(a, id, ohne.id)).inhalt)).toBe(0);
+    await db.interessentSchreiben.update({ where: { id: ohne.id }, data: { erstelltAm: new Date("2026-01-01") } });
+    const mit = await erzeugeMietangebot(a, id, {}, einsetzer);
+    expect(await bilderIm((await ladeInteressentSchreiben(a, id, mit.id)).inhalt)).toBeGreaterThan(0);
+    const entwurf = await erzeugeVertragsentwurf(a, id, { unterschriftsbild: "ja", unterschriftVon: e.id });
+    expect(await bilderIm((await ladeInteressentSchreiben(a, id, entwurf.id)).inhalt)).toBe(0);
+    expect(Object.fromEntries((await db.interessentSchreiben.findMany()).map((s) => [s.id, s.mitUnterschriftsbild]))).toEqual({ [ohne.id]: false, [mit.id]: true, [entwurf.id]: false });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { aktion: "einsetzen" } });
+    expect(audit).toMatchObject({ objektArt: "Unterschriftsbild", objektId: e.id, details: { schreiben: "Mietangebot zur Vorlage", interessentSchreibenId: mit.id } });
+    expect(JSON.stringify(audit.details)).not.toContain("Muster");
+
+    // Key: weder erzeugen noch abrufen
+    const key: Akteur = { art: "key", nutzer: a.nutzer, scope: "WRITE", keyPraefix: "immo_test" };
+    expect(await fehlerVon(erzeugeMietangebot(key, id, { unterschriftsbild: "ja" }, einsetzer))).toBeInstanceOf(VerbotenFehler);
+    expect(await fehlerVon(ladeInteressentSchreiben(key, id, mit.id))).toBeInstanceOf(VerbotenFehler);
+
+    // Übernehmen: Das Dokument behält den Vermerk und damit die Sperren
+    const { gezeigt } = await uebernahmeVorgaben(a, id);
+    const { mietverhaeltnisId } = await uebernimmAlsMieter(a, id, await interessentVersion(id), { beginn: "2099-02-01", kaltmiete: "600", mieter: mieterEingabe, mietangebot: "UEBERNEHMEN", gezeigt });
+    const dok = await db.dokument.findFirstOrThrow({ where: { mietverhaeltnisId, titel: { startsWith: "Mietangebot" } } });
+    expect(dok.mitUnterschriftsbild).toBe(true);
+    expect(await fehlerVon(ladeDokumentDatei(key, dok.id))).toBeInstanceOf(VerbotenFehler);
+    setzeKiAufruf(async () => ({}));
+    expect(String(await fehlerVon(sendeDokumentAnKi(a, dok.id)))).toContain(MELDUNG_KI_UNTERSCHRIFT);
+  });
+
+  it("KI: Ein Schreiben mit Bild geht nie hinaus – nicht aus der Oberfläche, nicht über REST, nicht aus einem wartenden Auftrag", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const a = n.admin.sitzung;
+    await hinterlege(a, b.eigen.E.id, 0, await foto());
+    const mit = (await erstelleMahnschreiben(a, b.eigen.mv1.id, { art: "ERINNERUNG" }, mitBild(a, b))).dokumentId;
+    const ohne = (await erstelleMahnschreiben(a, b.eigen.mv1.id, { art: "ERINNERUNG" })).dokumentId;
+    let gesendet = 0;
+    setzeKiAufruf(async () => {
+      gesendet++;
+      return {};
+    });
+    expect(String(await fehlerVon(sendeDokumentAnKi(a, mit)))).toContain(MELDUNG_KI_UNTERSCHRIFT);
+    const { key } = await neuerKey(n.admin, "WRITE");
+    const ki = (id: string) => unter.POST(new Request(`${BASIS}/dokumente/${id}/ki-auswertung`, { method: "POST", headers: { authorization: `Bearer ${key}` } }), ctx({ art: "dokumente", id, unterpfad: "ki-auswertung" }));
+    const abgelehnt = await ki(mit);
+    expect(abgelehnt.status).toBeGreaterThanOrEqual(400);
+    expect(await abgelehnt.text()).toContain(MELDUNG_KI_UNTERSCHRIFT);
+    expect((await ki(ohne)).status).toBeLessThan(300); // ohne Bild wie bisher
+    // Worker: auch ein Auftrag, der schon wartet, sendet nichts
+    const job = (objekt: string) => ({ nutzlast: { objekt } }) as unknown as Parameters<typeof kiAuswertung.ausfuehren>[0];
+    expect(String(await fehlerVon(Promise.resolve(kiAuswertung.ausfuehren(job(mit)))))).toContain(MELDUNG_KI_UNTERSCHRIFT);
+    expect(gesendet).toBe(0);
+    await fehlerVon(Promise.resolve(kiAuswertung.ausfuehren(job(ohne))));
+    expect(gesendet).toBe(1);
   });
 
   it("Eigentümer löschen räumt Bild und Datei mit auf", async () => {

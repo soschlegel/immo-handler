@@ -33,6 +33,7 @@ const MIT_BILD = eintraege({
   KUENDIGUNGSBESTAETIGUNG: { text: "Bestätigung einer Kündigung des Mieters", form: "keine", norm: "keine Formvorschrift; § 568 Abs. 1 BGB gilt der Kündigung selbst, nicht der Bestätigung ihres Eingangs" },
   AUSZUGSBESTAETIGUNG: { text: "Bestätigung des Auszugs", form: "keine", norm: "freiwillig; § 19 BMG verlangt eine Bestätigung nur für den Einzug" },
   TERMINANKUENDIGUNG: { text: "Terminankündigung an den Mieter", form: "keine", norm: "keine Formvorschrift für die Ankündigung einer Reparatur" },
+  MIETANGEBOT: { text: "Mietangebot zur Vorlage", form: "keine", norm: "keine Formvorschrift gefunden; das Angebot ist ausdrücklich unverbindlich, der Mietvertrag selbst bleibt ausgeschlossen (§ 550 BGB)" },
   HANDWERKERAUFTRAG: { text: "Auftrag oder Anfrage an einen Handwerker", form: "keine", norm: "§ 631 BGB: Werkvertrag ohne Formvorschrift" },
 });
 
@@ -43,7 +44,6 @@ const OHNE_BILD = eintraege({
   AUFHEBUNGSVERTRAG: { text: "Aufhebungsvertrag", form: "zweifel", norm: "keine ausdrückliche Vorschrift; beide Seiten unterschreiben eigenhändig, zum Nachweis und weil § 568 Abs. 1 BGB für die Kündigung Schriftform verlangt" },
   KUENDIGUNG: { text: "Kündigung", form: "schriftform", norm: "§ 568 Abs. 1 BGB: „bedarf der schriftlichen Form“ (die App erzeugt keine)" },
   WOHNUNGSGEBERBESTAETIGUNG: { text: "Wohnungsgeberbestätigung", form: "schriftform", norm: "§ 19 Abs. 1 S. 2 BMG: Einzug „schriftlich oder gegenüber der Meldebehörde … elektronisch“ zu bestätigen" },
-  MIETANGEBOT: { text: "Mietangebot zur Vorlage", form: "zweifel", norm: "keine Formvorschrift gefunden, aber Vorstufe des Mietvertrags (§ 550 BGB) mit Unterschriftsfeld für eine öffentliche Stelle" },
   UEBERGABEPROTOKOLL: { text: "Übergabeprotokoll", form: "zweifel", norm: "keine Formvorschrift; Beweisurkunde, die beide Seiten vor Ort selbst unterschreiben" },
 });
 

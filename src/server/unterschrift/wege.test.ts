@@ -44,6 +44,7 @@ describe("Unterschriftsbild nur aus der Web-Oberfläche", { timeout: 60_000 }, (
   it("den Einsetzer bauen nur Server Actions, und nur von Schreiben, die das Bild tragen dürfen", () => {
     expect(nutzt(/\b(einsetzerAusFormular|einsetzerAusWerten|unterschriftEinsetzer)\(/)).toEqual([
       "src/app/(app)/abrechnungen/nebenkosten-aktionen.ts",
+      "src/app/(app)/interessenten/aktionen.ts",
       "src/app/(app)/mietverhaeltnisse/kaution-aktionen.ts",
       "src/app/(app)/mietverhaeltnisse/kuendigung-aktionen.ts",
       "src/app/(app)/mietverhaeltnisse/mieterhoehung-aktionen.ts",
@@ -51,8 +52,8 @@ describe("Unterschriftsbild nur aus der Web-Oberfläche", { timeout: 60_000 }, (
       "src/app/(app)/schaeden/aktionen.ts",
       "src/server/dienste/unterschrift-einsetzen.ts",
     ]);
-    // Verträge, Mietangebot, Wohnungsgeberbestätigung und Protokoll kennen den Einsetzer nicht.
-    for (const datei of ["mietvertraege", "aufhebungsvertraege", "interessenten-schreiben", "uebergabe-pdf", "uebergabe-abschluss"]) {
+    // Verträge, Wohnungsgeberbestätigung und Protokoll kennen den Einsetzer nicht.
+    for (const datei of ["mietvertraege", "aufhebungsvertraege", "uebergabe-pdf", "uebergabe-abschluss"]) {
       expect(readFileSync(`src/server/dienste/${datei}.ts`, "utf8"), datei).not.toMatch(/einsetzer/i);
     }
   });

@@ -35,7 +35,7 @@ export async function mitSchreibenAmMv<T>(
       const dok = await erzeugeDokument(tx, akteur, neu, { hash, dateiname: a.dateiname, mimeTyp: "application/pdf", groesse: pdf.length }, { herkunft: a.objektArt });
       const r = await arbeit(tx, dok.id);
       await auditEintrag(tx, akteur, "exportieren", a.objektArt, r.objektId, { dokumentId: dok.id, vorlage: a.vorlage, groesse: pdf.length, ...a.unterschrift?.vermerk });
-      await a.unterschrift?.halteFest(tx, dok.id);
+      await a.unterschrift?.halteFest(tx, { dokumentId: dok.id });
       return { ...r.wert, dokumentId: dok.id };
     });
   } catch (fehler) {

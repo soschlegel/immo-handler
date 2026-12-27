@@ -3,6 +3,9 @@
 -- AlterTable
 ALTER TABLE "Dokument" ADD COLUMN     "mitUnterschriftsbild" BOOLEAN NOT NULL DEFAULT false;
 
+-- AlterTable
+ALTER TABLE "InteressentSchreiben" ADD COLUMN     "mitUnterschriftsbild" BOOLEAN NOT NULL DEFAULT false;
+
 -- CreateTable
 CREATE TABLE "Unterschriftsbild" (
     "eigentuemerId" TEXT NOT NULL,

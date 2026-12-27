@@ -49,7 +49,7 @@ interface Verweis {
 
 /** Alle Verweise auf Dateien (je Zeile und Spalte). */
 async function ladeVerweise(): Promise<Verweis[]> {
-  const [dokumente, eingang, fotos, schadenFotos, unterlagen, protokolle, unterschriftsbilder] = await Promise.all([
+  const [dokumente, eingang, fotos, schadenFotos, unterlagen, protokolle, unterschriftsbilder, schreiben] = await Promise.all([
     db.dokument.findMany({ select: { id: true, sha256: true } }),
     db.eingangsDatei.findMany({ select: { id: true, sha256: true } }),
     db.protokollFoto.findMany({ select: { id: true, sha256: true } }),
@@ -60,6 +60,7 @@ async function ladeVerweise(): Promise<Verweis[]> {
       select: { id: true, unterschriftVermieterSha: true, unterschriftMieterSha: true },
     }),
     db.unterschriftsbild.findMany({ select: { eigentuemerId: true, sha256: true } }),
+    db.interessentSchreiben.findMany({ select: { id: true, sha256: true } }),
   ]);
   return [
     ...dokumente.map((d) => ({ art: "Dokument", id: d.id, hash: d.sha256 })),
@@ -72,6 +73,7 @@ async function ladeVerweise(): Promise<Verweis[]> {
         .filter((h): h is string => h !== null)
         .map((hash) => ({ art: "Uebergabeprotokoll", id: p.id, hash })),
     ),
+    ...schreiben.map((d) => ({ art: "InteressentSchreiben", id: d.id, hash: d.sha256 })),
     ...unterschriftsbilder.map((u) => ({ art: "Unterschriftsbild", id: u.eigentuemerId, hash: u.sha256 })),
   ];
 }

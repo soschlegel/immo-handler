@@ -53,7 +53,7 @@ export async function lese(job: AbgeholterJob, auftragFuer: (v: { wohnobjektId: 
   if (!dok) throw new EndgueltigerFehler("Das Dokument gibt es nicht mehr.");
   const endpunkt = await endpunktFuerAuswertung();
   const { text, textQuelle } = endpunkt.art === "ANTHROPIC" ? { text: dok.text, textQuelle: dok.textQuelle } : await textFuer(dok);
-  const plan = planeKiSenden({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, textQuelle, ocrStatus: dok.ocrStatus }, endpunkt);
+  const plan = planeKiSenden({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, textQuelle, ocrStatus: dok.ocrStatus, mitUnterschriftsbild: dok.mitUnterschriftsbild }, endpunkt);
   if (!plan.ok) throw new EndgueltigerFehler(plan.meldung);
   const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp, text, textQuelle }, endpunkt, await auftragFuer(v));
   const daten = umsetzen(roh);

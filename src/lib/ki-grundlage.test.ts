@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kiSendenSatz, planeKiSenden, type KiDokument } from "./ki-grundlage";
+import { kiSendenSatz, MELDUNG_KI_UNTERSCHRIFT, planeKiSenden, type KiDokument } from "./ki-grundlage";
 
 const ohneDateien = { art: "OPENAI_KOMPATIBEL", kannDateien: false } as const;
 const mitDateien = { art: "OPENAI_KOMPATIBEL", kannDateien: true } as const;
@@ -11,11 +11,22 @@ const dok = (d: Partial<KiDokument>): KiDokument => ({
   text: null,
   textQuelle: null,
   ocrStatus: "KEINE",
+  mitUnterschriftsbild: false,
   ...d,
 });
 const erkannt = { text: "Rechnung 123,45 €", textQuelle: "TEXTERKENNUNG", ocrStatus: "FERTIG" } as const;
 
 describe("Was an die KI geht", () => {
+  it("ein Schreiben mit Unterschriftsbild nie, weder als Datei noch als Text", () => {
+    for (const e of [ohneDateien, mitDateien, claude]) {
+      for (const d of [{ mimeTyp: "application/pdf", text: "Mahnung", textQuelle: "AUSZUG" }, { mimeTyp: "text/plain" }, erkannt] as const) {
+        const plan = planeKiSenden(dok({ ...d, mitUnterschriftsbild: true }), e);
+        expect(plan).toEqual({ ok: false, grund: "unterschrift", meldung: MELDUNG_KI_UNTERSCHRIFT });
+        expect(kiSendenSatz(plan, "Testanbieter")).toBe("Gesendet wird nichts.");
+      }
+    }
+  });
+
   it("Bild: mit Dateien die Datei, ohne Dateien der erkannte Text", () => {
     expect(planeKiSenden(dok(erkannt), mitDateien)).toEqual({ ok: true, grundlage: "DATEI" });
     expect(planeKiSenden(dok(erkannt), claude)).toEqual({ ok: true, grundlage: "DATEI" });

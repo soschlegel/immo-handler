@@ -3249,6 +3249,8 @@ model InteressentSchreiben {
   sha256        String
   /// nur Mietangebot
   gueltigBis    DateTime?               @db.Date
+  /// Paket „unterschrift“: Mietangebot mit Unterschriftsbild erzeugt; geht beim Übernehmen als Mieter ans Dokument über
+  mitUnterschriftsbild Boolean          @default(false)
   erstelltAm    DateTime                @default(now())
 
   interessent Interessent @relation(fields: [interessentId], references: [id], onDelete: Cascade)

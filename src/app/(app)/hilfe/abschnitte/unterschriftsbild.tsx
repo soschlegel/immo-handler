@@ -39,7 +39,7 @@ export const Unterschriftsbild: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Einsetzen:</strong> Beim Erzeugen eines Schreibens erscheint der Haken <strong>Unterschriftsbild einsetzen</strong>. Das Bild
-        steht dann im PDF zwischen Gruß und Namen. Unter <strong>Vorgaben ändern</strong> legen Sie fest, bei welchen Schreiben der Haken
+        steht dann im PDF zwischen Gruß und Namen, im Mietangebot auf der Unterschriftszeile. Unter <strong>Vorgaben ändern</strong> legen Sie fest, bei welchen Schreiben der Haken
         schon gesetzt ist; ohne Vorgabe ist er aus, und ändern lässt er sich immer. Das Dokument vermerkt, dass ein Bild eingesetzt wurde.
       </p>
       <p>
@@ -50,7 +50,7 @@ export const Unterschriftsbild: HilfeAbschnitt = {
       <p>
         <strong>Wer darf das?</strong> Sehen, hinterlegen, ersetzen, löschen und einsetzen dürfen das Bild nur Administratoren und Personen,
         deren Zugang mit dem Eigentümer verknüpft ist, und nur in der Web-Oberfläche. API-Keys, Assistenten und Hintergrundabläufe kommen
-        nicht an das Bild und erzeugen kein Schreiben damit; auch die Datei eines Schreibens mit Bild gibt es für sie nicht. Jede Änderung und
+        nicht an das Bild und erzeugen kein Schreiben damit; auch die Datei eines Schreibens mit Bild gibt es für sie nicht. An eine KI geht ein solches Schreiben nie, auch nicht auf Klick. Jede Änderung und
         jedes Einsetzen steht im Protokoll. Löschen Sie das Bild, bleiben schon erzeugte Schreiben, wie sie sind.
       </p>
       <p>

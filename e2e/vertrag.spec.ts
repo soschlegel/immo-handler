@@ -917,9 +917,9 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
 });
 
 // Paket „unterschrift“: Bild am Eigentümer mit Vorschau hinterlegen, Haken vorbelegen, Schreiben mit und ohne Bild; bei der
-// Wohnungsgeberbestätigung (Schriftform) fehlt der Haken.
+// Wohnungsgeberbestätigung (Schriftform) und beim Vertragsentwurf fehlt der Haken, beim Mietangebot gibt es ihn.
 test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben setzen; bei Schriftform fehlt der Haken", async ({ page }) => {
-  const [eigentuemer, objekt, einheit, mv] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const [eigentuemer, objekt, einheit, mv, neuvermietung, interessent] = Array.from({ length: 6 }, () => randomUUID());
   const name = `Siegrid Signatur ${lauf}`;
   const vorTagen = (tage: number) => new Date(Date.now() - tage * 86_400_000).toISOString().slice(0, 10);
   await alsAdmin(page);
@@ -931,6 +931,9 @@ test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben set
     ['INSERT INTO "Mietverhaeltnis" (id, "wohnungId", beginn, ende, "kaltmieteCent", "geaendertAm") VALUES ($1, $2, $3, $4, 50000, now())', [mv, einheit, vorTagen(700), vorTagen(10)]],
     ['INSERT INTO "Mietstufe" (id, "mietverhaeltnisId", "gueltigAb", "kaltmieteCent", "geaendertAm") VALUES ($1, $2, $3, 50000, now())', [randomUUID(), mv, vorTagen(700)]],
     ['INSERT INTO "Mieter" (id, "mietverhaeltnisId", name, "geaendertAm") VALUES ($1, $2, $3, now())', [randomUUID(), mv, `Tom Tinte${lauf}`]],
+    ['INSERT INTO "Neuvermietung" (id, "wohnungId", "begonnenAm", "kaltmieteCent", "geaendertAm") VALUES ($1, $2, $3, 60000, now())', [neuvermietung, einheit, vorTagen(5)]],
+    ['INSERT INTO "Interessent" (id, "wohnungId", "neuvermietungId", stand, "standSeit", "geaendertAm") VALUES ($1, $2, $3, $4, $5, now())', [interessent, einheit, neuvermietung, "WILL_ANMIETEN", vorTagen(1)]],
+    ['INSERT INTO "InteressentPerson" (id, "interessentId", reihenfolge, vorname, name) VALUES ($1, $2, 0, $3, $4)', [randomUUID(), interessent, "Ina", `Interesse${lauf}`]],
   ]);
   const auszug = page.getByRole("dialog", { name: "Bestätigung des Auszugs erzeugen" });
   const haken = auszug.getByRole("checkbox", { name: `Unterschriftsbild von ${name} einsetzen` });
@@ -976,6 +979,7 @@ test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben set
   await auszug.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await oeffneDokument();
   await expect(page.getByText("mit Unterschriftsbild erzeugt, nicht eigenhändig unterschrieben")).toBeVisible();
+  await expect(page.getByText("Gesendet wird nichts.")).toBeVisible(); // nie an eine KI
   expect(await bilderImPdf(page)).toBeGreaterThan(0);
 
   // Vorgabe: vorbelegt, aber änderbar
@@ -997,4 +1001,20 @@ test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben set
   const wgb = formular(page, "Wohnungsgeberbestätigung erzeugen");
   await expect(wgb.getByRole("checkbox", { name: /festhalten/ })).toBeVisible();
   await expect(wgb.getByRole("checkbox", { name: /Unterschriftsbild/ })).toHaveCount(0);
+
+  // Mietangebot: mit Haken; Vertragsentwurf: ohne
+  await page.goto(`/interessenten/${interessent}`);
+  const schreiben = page.getByTestId("schreiben-karte");
+  await schreiben.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
+  const entwurf = page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" });
+  await expect(entwurf.getByRole("button", { name: "PDF erzeugen", exact: true })).toBeVisible();
+  await expect(entwurf.getByRole("checkbox")).toHaveCount(0);
+  await entwurf.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  await schreiben.getByRole("button", { name: "Mietangebot erzeugen" }).click();
+  const angebot = page.getByRole("dialog", { name: "Mietangebot erzeugen" });
+  await angebot.getByRole("checkbox", { name: `Unterschriftsbild von ${name} einsetzen` }).check();
+  await angebot.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(angebot).toBeHidden();
+  await expect(schreiben).toContainText("mit Unterschriftsbild");
+  expect(await bilderImPdf(page, (await schreiben.getByRole("link", { name: /^Mietangebot/ }).getAttribute("href"))!)).toBeGreaterThan(0);
 });

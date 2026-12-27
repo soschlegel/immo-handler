@@ -26,6 +26,7 @@ import { interessentName, istBeendet, istOhneVertrag, personName, type LoeschGru
 import { MIETER_ANREDE_TEXT } from "@/lib/schreiben/anrede";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { oder404 } from "@/server/aktion";
 import { holeInteressent, zaehleUebrige, type InteressentAnsicht } from "@/server/dienste/interessenten";
 import { linkVorgaben } from "@/server/dienste/interessenten-links";
@@ -124,7 +125,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   const rechte = await rechteAmOrt(akteur, { wohnungId: i.wohnungId });
   const web = rechte.schreiben && akteur.art === "sitzung";
   const heute = heuteBerechnen();
-  const [vorgaben, uebrige] = await Promise.all([web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0]);
+  const [vorgaben, uebrige, unterschrift] = await Promise.all([web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0, web ? holeUnterschriftWahl(akteur, { wohnungId: i.wohnungId }) : null]);
   const p = i.pruefung;
   const ortName = `${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`;
   const versteckt = { id: i.id, baseVersion: String(i.version) };
@@ -218,6 +219,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 bedingungenHref={vorgaben.neuvermietungId ? `/neuvermietungen/${vorgaben.neuvermietungId}/bedingungen` : null}
                 haushaltsstromCent={vorgaben.haushaltsstromCent || null}
                 stromGeregelt={vorgaben.stromGeregelt}
+                unterschrift={unterschrift}
               />
             </div>
           )}

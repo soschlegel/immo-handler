@@ -613,11 +613,12 @@ Vorgaben des Eigentümers (26.12.2026): Nichts geht ohne Klick eines Menschen hi
 Vorgaben des Eigentümers (27.12.2026): je Eigentümer ein Bild der Unterschrift, einsetzbar nur per Haken eines Menschen und nur in Schreiben ohne gesetzliche Schriftform; nie im Miet- und Aufhebungsvertrag.
 
 - **Zuordnung:** `src/lib/unterschrift/arten.ts` ist die einzige Stelle: jede Schreibenart mit Form (keine, Textform, Schriftform, Zweifel) und Fundstelle. Bild nur bei „keine“ und „Textform“; im Zweifel nicht.
-- **Datenmodell:** eigene Tabelle `Unterschriftsbild` (Schlüssel = Eigentümer, Cascade) mit Datei-Hash, Maßen und Vorgaben, damit keine Abfrage am Eigentümer das Bild mitlädt. `Dokument.mitUnterschriftsbild` vermerkt das Einsetzen.
+- **Datenmodell:** eigene Tabelle `Unterschriftsbild` (Schlüssel = Eigentümer, Cascade) mit Datei-Hash, Maßen und Vorgaben, damit keine Abfrage am Eigentümer das Bild mitlädt. `mitUnterschriftsbild` an `Dokument` und `InteressentSchreiben` vermerkt das Einsetzen; beim Übernehmen als Mieter geht der Vermerk des Mietangebots ans Dokument über.
 - **Bild:** PNG oder JPEG bis 10 MB und 50 Megapixel, neu als PNG kodiert (ohne Metadaten). Freistellen und Beschneiden als reine Funktion (`src/lib/unterschrift/freistellen.ts`). Die Vorschau rechnet dasselbe; gespeichert wird nur, was sie gezeigt hat (Prüfwert). Keine eigene Adresse: Das Bild steht eingebettet in der Karte.
 - **Einsetzen:** Die Dienste der Schreiben nehmen einen optionalen Einsetzer (`src/server/unterschrift/einsetzer.ts`), den nur Server Actions bauen (`src/server/dienste/unterschrift-einsetzen.ts`). REST, MCP und Worker laden diesen Code nicht (Wächter `src/server/unterschrift/wege.test.ts`).
 - **Wessen Bild:** nur bei genau einem Vermieter, der ein zugeordneter Eigentümer ist. Der Dialog schickt mit, wen er genannt hat; hat der Vermieter gewechselt, entsteht kein Schreiben.
 - **Rechte:** sehen, pflegen und einsetzen ADMIN und mit dem Eigentümer verknüpfte Personen (`verlangeFuerEigentuemer`), nur Web-Sitzung. Die Datei eines Schreibens mit Bild gibt es nicht mit einem Key, weil das Bild darin steckt.
+- **KI:** Ein Schreiben mit Bild geht nie an eine KI, weder als Datei noch als Text; das entscheidet `planeKiSenden` für alle Wege.
 
 ## 9. API-Keys, REST, MCP
 

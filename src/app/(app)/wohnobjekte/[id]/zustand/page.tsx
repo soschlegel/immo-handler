@@ -48,7 +48,7 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
     kiAnzeige(),
   ]);
   const faehigkeit = endpunktFaehigkeit(ki.wirksam);
-  const gesperrt = (d: { mimeTyp: string; kategorie: string; textQuelle: "AUSZUG" | "TEXTERKENNUNG" | null; ocrStatus: Parameters<typeof planeKiSenden>[0]["ocrStatus"] }) => {
+  const gesperrt = (d: { mimeTyp: string; kategorie: string; textQuelle: "AUSZUG" | "TEXTERKENNUNG" | null; ocrStatus: Parameters<typeof planeKiSenden>[0]["ocrStatus"]; mitUnterschriftsbild: boolean }) => {
     if (!ki.verfuegbar) return "Keine KI eingerichtet (Einstellungen › Automatik › KI).";
     const plan = planeKiSenden({ ...d, text: d.textQuelle ? "vorhanden" : null }, faehigkeit);
     return plan.ok ? null : plan.meldung;

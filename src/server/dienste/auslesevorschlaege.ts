@@ -220,6 +220,7 @@ async function starteKi(akteur: Akteur, dokumentId: string, art: "EXPOSE" | "VER
       text: true,
       textQuelle: true,
       ocrStatus: true,
+      mitUnterschriftsbild: true,
       wohnobjektId: true,
       wohnungId: true,
       wohnung: { select: { wohnobjektId: true } },

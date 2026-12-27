@@ -9,6 +9,7 @@
 //   Text würde es eher verwirren. PDFs mit Textebene gehen an OpenAI-kompatible Endpunkte wie bisher als Text.
 // - Kann er es nicht (OpenAI-kompatibel/lokal ohne Dateien), geht bei Bildern und gescannten PDFs der erkannte Text.
 // - TIFF nimmt kein KI-Endpunkt als Datei an: dort geht immer der erkannte Text.
+// - Ein Schreiben mit Unterschriftsbild geht nie an eine KI, auch nicht als Text (Paket „unterschrift“): eine Regel für alle Wege.
 // - Ist noch kein Text da, aber die Texterkennung möglich oder unterwegs, heißt es „abwarten“ bzw. „starten“.
 
 import { texterkennungMoeglich, type TextQuelle, type TexterkennungStatus } from "./texterkennung";
@@ -25,6 +26,8 @@ export interface KiDokument {
   text: string | null;
   textQuelle: TextQuelle | null;
   ocrStatus: TexterkennungStatus;
+  /** Paket „unterschrift“: enthält das Unterschriftsbild eines Eigentümers und geht deshalb nie an eine KI */
+  mitUnterschriftsbild: boolean;
 }
 
 /** Was der wirksame Endpunkt kann (ohne Adresse und Key). */
@@ -35,11 +38,12 @@ export interface KiEndpunktFaehigkeit {
 
 export type KiPlan =
   | { ok: true; grundlage: KiGrundlage }
-  | { ok: false; grund: "typ" | "warten" | "starten" | "gescheitert" | "nicht-verfuegbar" | "kein-text"; meldung: string };
+  | { ok: false; grund: "unterschrift" | "typ" | "warten" | "starten" | "gescheitert" | "nicht-verfuegbar" | "kein-text"; meldung: string };
 
 const DATEI_TYPEN = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const KI_TYPEN = [...DATEI_TYPEN, "image/tiff", "text/plain"];
 
+export const MELDUNG_KI_UNTERSCHRIFT = "Dieses Schreiben enthält das Unterschriftsbild eines Eigentümers und geht deshalb nie an eine KI.";
 export const MELDUNG_TYP = "Dieser Dateityp kann nicht ausgewertet werden.";
 
 function hatText(d: KiDokument): boolean {
@@ -85,6 +89,7 @@ function ohneText(d: KiDokument, dateiHinweis: string): KiPlan {
  * das PDF als „Text“, nicht als abgelehnt.
  */
 export function planeKiSenden(d: KiDokument, e: KiEndpunktFaehigkeit): KiPlan {
+  if (d.mitUnterschriftsbild) return { ok: false, grund: "unterschrift", meldung: MELDUNG_KI_UNTERSCHRIFT };
   const kannDateien = e.art === "ANTHROPIC" || e.kannDateien;
   if (!KI_TYPEN.includes(d.mimeTyp)) return { ok: false, grund: "typ", meldung: MELDUNG_TYP };
   if (d.mimeTyp === "text/plain") return { ok: true, grundlage: "TEXT" };
@@ -112,6 +117,7 @@ export function planeKiSenden(d: KiDokument, e: KiEndpunktFaehigkeit): KiPlan {
 /** Satz vor dem Senden: was genau an den Auswerter geht. */
 export function kiSendenSatz(plan: KiPlan, auswerter: string | null): string {
   const an = auswerter ? ` an ${auswerter}` : "";
+  if (!plan.ok && plan.grund === "unterschrift") return "Gesendet wird nichts.";
   if (!plan.ok) return `Gesendet wird nur dieses Dokument${an}; das Ergebnis ist ein Vorschlag.`;
   switch (plan.grundlage) {
     case "DATEI":

@@ -27,7 +27,7 @@ function objektId(job: AbgeholterJob): string {
 export async function ladeDokument(id: string) {
   const dok = await db.dokument.findUnique({
     where: { id },
-    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true, ocrStatus: true, geschuetzt: true },
+    select: { id: true, sha256: true, mimeTyp: true, text: true, kategorie: true, textQuelle: true, ocrStatus: true, geschuetzt: true, mitUnterschriftsbild: true },
   });
   if (!dok) return null;
   if (dok.geschuetzt) throw new EndgueltigerFehler("Dieses Dokument ist geschützt und wird nicht ausgewertet.");
@@ -179,7 +179,7 @@ export const kiAuswertung: JobArt = {
     const endpunkt = await endpunktFuerAuswertung();
     const { text, textQuelle } = endpunkt.art === "ANTHROPIC" ? { text: dok.text, textQuelle: dok.textQuelle } : await textFuer(dok);
     // Was gesendet wird (Datei, Text oder per Texterkennung gelesener Text); die Grundlage steht am Ergebnis.
-    const plan = planeKiSenden({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, textQuelle, ocrStatus: dok.ocrStatus }, endpunkt);
+    const plan = planeKiSenden({ mimeTyp: dok.mimeTyp, kategorie: dok.kategorie, text, textQuelle, ocrStatus: dok.ocrStatus, mitUnterschriftsbild: dok.mitUnterschriftsbild }, endpunkt);
     if (!plan.ok) throw new EndgueltigerFehler(plan.meldung);
     const roh = await kiAufruf()({ inhalt: dok.inhalt, mimeTyp: dok.mimeTyp, text, textQuelle }, endpunkt);
     // Nachsichtig (Paket „pflege3“): Überlanges gekürzt, Ungültiges weggelassen, beides in den Hinweisen vermerkt.

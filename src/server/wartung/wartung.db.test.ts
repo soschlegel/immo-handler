@@ -66,6 +66,12 @@ describe.skipIf(!hatTestDatenbank)("Wartung (Datenbank)", () => {
       return pfad;
     };
     const waise = await lege("verwaist", 2 * TAG);
+    // Schreiben an Interessenten und Unterschriftsbilder zählen als Verweis
+    await lege("Mietangebot", 2 * TAG);
+    await lege("Unterschrift", 2 * TAG);
+    const w = await db.wohnung.create({ data: { wohnobjektId: o.id, bezeichnung: "WE 1" } });
+    await db.interessent.create({ data: { wohnungId: w.id, standSeit: new Date("2026-01-01"), schreiben: { create: { art: "MIETANGEBOT", dateiname: "a.pdf", groesse: 1, sha256: sha256(Buffer.from("Mietangebot")) } } } });
+    await db.eigentuemer.create({ data: { name: "Otto Ohneort", anschrift: "Weg 3", unterschriftsbild: { create: { sha256: sha256(Buffer.from("Unterschrift")), breite: 1, hoehe: 1 } } } });
     await lege("ganz neu", 60_000);
     const tmpAlt = await lege("tmp alt", 2 * 60 * 60 * 1000, ".abc.tmp");
     const tmpNeu = await lege("tmp neu", 60_000, ".def.tmp");

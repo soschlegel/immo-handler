@@ -154,7 +154,7 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
         { herkunft: `Nebenkostenabrechnung:${abrechnungId}` },
       );
       await auditEintrag(tx, akteur, "exportieren", "Abrechnung", abrechnungId, { dokumentId: dok.id, vorlage: SCHREIBEN_VORLAGE.version, groesse: pdf.length, faelligAm: datumZuEingabe(faelligAm), ...(anlage ? { anlageId: anlage.id } : {}), ...unterschrift?.vermerk });
-      await unterschrift?.halteFest(tx, dok.id);
+      await unterschrift?.halteFest(tx, { dokumentId: dok.id });
       return { dokumentId: dok.id, groesse: pdf.length };
     });
   } catch (fehler) {

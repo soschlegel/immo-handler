@@ -37,7 +37,7 @@ async function starte(akteur: Akteur, dokumentId: string, art: "SANIERUNG" | "WE
   if (!ki.verfuegbar) throw new KiNichtEingerichtetFehler();
   const dok = await db.dokument.findUnique({
     where: { id: dokumentId },
-    select: { kategorie: true, mimeTyp: true, text: true, textQuelle: true, ocrStatus: true, wohnobjektId: true, wohnung: { select: { wohnobjektId: true } } },
+    select: { kategorie: true, mimeTyp: true, text: true, textQuelle: true, ocrStatus: true, mitUnterschriftsbild: true, wohnobjektId: true, wohnung: { select: { wohnobjektId: true } } },
   });
   if (!dok) throw new NichtGefundenFehler("Dieses Dokument gibt es nicht.");
   const wohnobjektId = dok.wohnobjektId ?? dok.wohnung?.wohnobjektId ?? null;

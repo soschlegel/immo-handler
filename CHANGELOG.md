@@ -7,13 +7,14 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Neu
 
 - **Unterschriftsbild je Eigentümer:** Auf der Seite eines Eigentümers lässt sich ein Bild seiner Unterschrift hinterlegen (PNG oder JPEG, mit Vorschau). Die App macht das Papier durchsichtig und schneidet den Rand ab (abschaltbar); Ort und Gerät der Aufnahme werden nicht gespeichert.
-- **Haken beim Erzeugen eines Schreibens:** „Unterschriftsbild einsetzen“ setzt das Bild zwischen Gruß und Namen. Es gibt ihn bei Zahlungserinnerung, Mahnung, Nebenkostenabrechnung, Kautionsabrechnung, Mieterhöhungsverlangen, Indexanpassung, Bestätigung einer Kündigung, Bestätigung des Auszugs, Terminankündigung und Handwerkerauftrag – nur, wenn das Schreiben genau einen Vermieter hat und für ihn ein Bild hinterlegt ist. Je Schreiben lässt sich am Eigentümer festlegen, ob der Haken vorbelegt ist (Standard: aus).
-- **Nie bei Schriftform und im Zweifel:** Mietvertrag, Aufhebungsvertrag, Wohnungsgeberbestätigung, Mietangebot und Übergabeprotokoll bekommen kein Bild. Das Bild ersetzt keine eigenhändige Unterschrift.
-- Sehen, pflegen und einsetzen dürfen das Bild nur Administratoren und mit dem Eigentümer verknüpfte Personen in der Web-Oberfläche. API-Keys, Assistenten und Hintergrundabläufe erzeugen nie ein Schreiben mit Bild und kommen nicht an das Bild; auch die Datei eines solchen Schreibens gibt es für sie nicht (`GET /api/v1/dokumente/{id}/datei` → 403). Jede Änderung und jedes Einsetzen steht im Protokoll, und das Dokument vermerkt das Bild.
+- **Haken beim Erzeugen eines Schreibens:** „Unterschriftsbild einsetzen“ setzt das Bild zwischen Gruß und Namen. Es gibt ihn bei Zahlungserinnerung, Mahnung, Nebenkostenabrechnung, Kautionsabrechnung, Mieterhöhungsverlangen, Indexanpassung, Bestätigung einer Kündigung, Bestätigung des Auszugs, Terminankündigung, Mietangebot zur Vorlage und Handwerkerauftrag – nur, wenn das Schreiben genau einen Vermieter hat und für ihn ein Bild hinterlegt ist. Je Schreiben lässt sich am Eigentümer festlegen, ob der Haken vorbelegt ist (Standard: aus).
+- **Nie bei Schriftform und im Zweifel:** Mietvertrag, Aufhebungsvertrag, Vertragsentwurf, Wohnungsgeberbestätigung und Übergabeprotokoll bekommen kein Bild. Das Bild ersetzt keine eigenhändige Unterschrift.
+- Sehen, pflegen und einsetzen dürfen das Bild nur Administratoren und mit dem Eigentümer verknüpfte Personen in der Web-Oberfläche. API-Keys, Assistenten und Hintergrundabläufe erzeugen nie ein Schreiben mit Bild und kommen nicht an das Bild; auch die Datei eines solchen Schreibens gibt es für sie nicht (`GET /api/v1/dokumente/{id}/datei` → 403). An eine KI geht ein Schreiben mit Bild nie, auch nicht aus der Oberfläche. Jede Änderung und jedes Einsetzen steht im Protokoll, und das Dokument vermerkt das Bild.
 
 ### Technisch
 
-- Migration `unterschrift` (nur ergänzend): Tabelle `Unterschriftsbild`, Spalte `Dokument.mitUnterschriftsbild`.
+- Migration `unterschrift` (nur ergänzend): Tabelle `Unterschriftsbild`, Spalten `Dokument.mitUnterschriftsbild` und `InteressentSchreiben.mitUnterschriftsbild`.
+- Täglicher Abgleich der Ablage: Mietangebote und Vertragsentwürfe an Interessenten zählen nicht mehr als „ohne Verweis“.
 - Datenschutzerklärung: Unterschriftsbild ergänzt (Fassung 30).
 
 ## 0.2.105 – 27.12.2026
