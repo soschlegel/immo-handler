@@ -9,6 +9,8 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - Betrifft nur die Entwicklung: Der Browser-Durchlauf besteht aus sechs unabhängigen Gruppen (`e2e/<gruppe>.spec.ts`), die gleichzeitig laufen, lokal und im Workflow, jede mit eigener Datenbank und eigenem Entwicklungsserver. Einzelne Schritte: `npm run test:browser -- --schritt "<Teil des Titels>"`.
 - Tests ohne Datenbank haben 20 statt 5 Sekunden Zeit; PDF-Tests liefen unter Last ins Limit.
 - Datenbank-Transaktionen dürfen 20 statt 5 Sekunden dauern. Auf einem ausgelasteten Rechner konnte zum Beispiel „Schreiben erzeugen“ mit „Das hat nicht geklappt“ enden, weil das Ablegen des PDFs zu lange brauchte.
+- Lint: Berichte und Mitschnitte des Browser-Durchlaufs werden nicht mehr mitgeprüft (nach einem roten Lauf schlug sonst der Lint an fremdem JavaScript an).
+
 ## 0.2.104 – 27.12.2026
 
 ### Behoben
