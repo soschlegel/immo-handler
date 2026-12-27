@@ -15,7 +15,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Typprüfung | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`; nur ohne Datenbank: `--project logik`). Läuft parallel; Datenbank-Tests heißen `*.db.test.ts` und bekommen je Arbeiter eine Kopie `<name>_w<n>_test` der Datenbank aus `DATABASE_URL_TEST` (Name auf `_test`, migriert, keine offene Verbindung; Benutzer mit `CREATEDB`). Anlegen und Löschen automatisch (`src/server/testdatenbank/`); ohne `DATABASE_URL_TEST` übersprungen |
-| Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; startet `npm run dev` gegen `DATABASE_URL` mit Namen auf `_dev`, legt Testdaten an; einmalig `npx playwright install chromium`) |
+| Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; alle Gruppen gleichzeitig, je Gruppe eigene Datenbank `<stamm>_lauf_<gruppe>_dev` und eigener Entwicklungsserver; einzeln `-- <gruppe>` oder `-- --schritt "<Teil des Titels>"`; Datenbank-Benutzer mit `CREATEDB`; einmalig `npx playwright install chromium`) |
 | Test-Mieter (Entwicklung) | `node node_modules/tsx/dist/cli.mjs scripts/test-mieter.ts <email> <passwort>` (legt Mieter mit Zugang an oder setzt das Passwort zurück; nur mit der Schranke der Test-Anmeldung) |
 | Build | `npm run build` (Worker fürs Image gebündelt: `npm run build:worker` → `dist/worker.mjs`) |
 | Beispieldaten | `npm run beispieldaten` (nur in eine Datenbank auf `_dev`; mehrfach aufrufbar, legt nichts doppelt an; Mieterin `erika.mustermann@example.com` / `Erika wohnt gern im Lindenhof`) |
@@ -48,7 +48,7 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - Test-Anmeldung (ohne OAuth) gibt es nur, wenn `NODE_ENV` nicht `production` ist **und** der Datenbankname auf `_dev`, `_test` oder `_e2e` endet.
 - Version: `package.json` je Paket in der Patch-Stelle erhöhen; Eintrag in `CHANGELOG.md` und, wenn für Anwender sichtbar, in der Hilfe (`src/app/(app)/hilfe`).
 - Hilfe-Texte liegen je Abschnitt in einer eigenen Datei unter `src/app/(app)/hilfe/abschnitte/`; ein Paket fügt eine Datei hinzu und eine Zeile in der Liste. Jeder Abschnitt hat `id`, `gruppe` und `kurz`; die `id` wird nie umbenannt, weil die App auf den Anker verlinkt (`/hilfe#<id>`).
-- Oberflächenänderungen: vor dem Commit `npm run test:browser`; ein neuer Hauptweg bekommt einen Schritt in `e2e/durchlauf.spec.ts`.
+- Oberflächenänderungen: vor dem Commit `npm run test:browser`; ein neuer Hauptweg bekommt einen Schritt in der passenden Gruppe `e2e/<gruppe>.spec.ts`; er läuft allein grün (`--schritt`). Baut er auf einem anderen auf, stehen beide in einer Kette (`test.describe`, seriell).
 - Neue Funktionen für Anwender auch in `scripts/funktionsdoku/inhalt.mjs` nachtragen (Funktionsdoku, `npm run doku`).
 - Neue Unterseiten der Einstellungen in `EINSTELLUNGS_BEREICHE` (`src/lib/einstellungen/bereiche.ts`) eintragen, mit `nurVerwalten`; jede Seite prüft die Rechte zusätzlich selbst.
 - Ursachen von Google-Fehlern nur über das Feld `ursache` der Fehlerklassen (`src/server/gmail/http.ts`) unterscheiden, nie über Meldungstexte; angezeigt werden nur feste Texte.
@@ -166,7 +166,7 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Große Uploads am Proxy vorbei:** Routen, die mehr als 26 MB annehmen, stehen nicht im `matcher` von `src/proxy.ts` und setzen die Sicherheits-Kopfzeilen selbst; Herkunft, Sitzung, Rechte und Größe prüft die Route.
 - **Neues Formular bekommt eine Stufe:** Popup, Detailfeld oder eigene Seite entscheidet `formularStufe` (`src/lib/formular/stufe.ts`) nach dem größten Zustand; ab sechs Feldern braucht das Formular eine Adresse, Formulare mit Foto-Feld sind mindestens „mittel“. Jedes Formular steht in `docs/dialoge.md` (der Test verlangt die Datei).
 - **Navigation nur über den Wächter:** `router.push` aus Code auf Seiten mit Formularen nur über `useWaechter().frage`, damit ungespeicherte Eingaben nicht still verloren gehen.
-- **Browser-Durchlauf nur auf freiem Port:** Den Durchlauf erst starten, wenn auf dem eigenen Port kein Server läuft; sonst nutzt er still dessen Datenbank.
+- **Ports des Browser-Durchlaufs:** Er nutzt die Ports ab `PORT`+1 (`DURCHLAUF_PORT`) und bricht bei belegtem Port ab; der eigene Entwicklungsserver darf auf `PORT` weiterlaufen.
 - **Ort nur über die Ortsauswahl:** Objekt oder Einheit wählt man über `Ortsauswahl` (`src/components/ui/ortsauswahl.tsx`) mit Einträgen aus `ortsOptionen` (`src/lib/orts-optionen.ts`), nie über ein natives Auswahlmenü; die Überschrift des Blatts wird je Verwendung ausgeschrieben.
 - **Neue Listen mit Karten:** Tabellen bekommen `karten` (unter der Mindestbreite Kartenliste), `ZeilenAktionen` für mehrere Aktionen und einen Eintrag in `src/lib/tabellen-spalten.ts` (welche Spalten bei welcher Breite); bei 390 px scrollt nichts waagerecht.
 - **„Weiterer Eintrag“ nur über `weiterer.ts`:** Was nach „… und weiterer Eintrag“ stehen bleibt, steht mit Begründung in `src/lib/formular/weiterer.ts`; nie Betrag, Beleg, Mietverhältnis oder Freitext.
@@ -251,6 +251,14 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Reiter nur über `detailReiter`:** Reiter auf Detailseiten nur über `src/lib/detail-reiter.ts`, je Seite eine Tabelle, keine eigene Weiterleitung. Auf Abschnitte des Mietverhältnisses nur über `mvReiterHref` und `mvAbschnittHref` verlinken; ein neues Formular dort bekommt einen Eintrag in `MV_FORMULARE`.
 - **Offene Punkte an einer Stelle:** Neue offene Punkte der Übersicht am Mietverhältnis nur in `src/lib/mietverhaeltnis/offene-punkte.ts`; die Zustände kommen aus den vorhandenen Fachregeln.
 - **Browser-Schritte am Mietverhältnis:** Reiter über `mvReiter` oder `?reiter=` öffnen; Bereiche über `getByRole("region")` suchen, nicht über `section` mit `has`, weil die Abschnitte geschachtelt sind.
+- **Prüfen und Ausrollen bündeln:** Fertige Pakete werden zusammengeführt, EINMAL voll geprüft (alle Tests, Build, Worker, ganzer Browser-Durchlauf, Audit) und mit einem Push ausgerollt; jedes behält Version und CHANGELOG-Block. Sub-Agenten prüfen im schnellen Modus (`pruefen.mjs --seit aufbau`) und mit ihrer Gruppe oder ihrem Schritt des Browser-Durchlaufs; den vollen Lauf fährt der Hauptagent je Bündel. Wird er rot, das verursachende Paket herauslösen.
+- **Grunddaten des Browser-Durchlaufs:** Gemeinsame Voraussetzungen kommen in `e2e/grunddaten.ts` (über die Dienste), nicht aus Schritten anderer Gruppen.
+- **Nach Neuladen auf die Hydrierung warten:** Lädt ein Formular im Browser-Durchlauf die Seite neu, danach `warteAufHydrierung` aufrufen (Muster `legeInDenEingang`).
+- **Datumsabhängige Erwartungen berechnen:** Erwartete Werte, die vom heutigen Datum abhängen (z. B. das Abrechnungsjahr), werden im Test berechnet, nie fest eingetragen.
+- **Dateien nur über `DateiVerweis`:** Links auf Datei-Routen der App nur über `src/components/ui/datei-verweis.tsx`, nie `target="_blank"` direkt auf `/api/…`; Downloads (`?download=1`) bleiben gewöhnliche Links. Eine neue Datei-Route bekommt einen Eintrag in `DATEI_ARTEN` (`src/lib/datei-ansicht.ts`) und eine Dienstfunktion `…Angaben`, durch die auch der Abruf geht; die Ansicht nimmt nie eine Adresse entgegen.
+- **Ein Abruf je Ansicht:** Seiten rufen geschützte Dateien nie zusätzlich für Name, Typ oder Vorschau ab, sonst stimmt das Protokoll nicht. „Anzeigen“ führt aus der Dateiansicht immer als gewöhnlicher Link im selben Fenster zur Datei-Route, nie über `target="_blank"`, `window.open` oder `location.replace`.
+- **Pflichtangaben neben den Stichtagen:** Fehlende gesetzliche Pflichtangaben der Abrechnung stehen in `src/lib/nebenkosten/pflichtangaben.ts`, nicht in der Stichtags-Tabelle; Ids der Gründe nie umbenennen.
+- **Hinweise mit Kennung:** Jeder neue Hinweis an der Nebenkostenabrechnung bekommt eine feste `kennung` und die betroffenen `postenIds` und wird in `docs/api.md` eingetragen.
 
 ## Sparsam mit Kontext arbeiten
 
