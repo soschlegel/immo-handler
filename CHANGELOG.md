@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (nachweis)
+## 0.2.109 – 28.12.2026
 
 ### Neu
 
