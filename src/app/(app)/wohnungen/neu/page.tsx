@@ -1,8 +1,8 @@
 import { objektReiterHref } from "@/lib/objekt-reiter";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FormularSeite } from "@/components/formular/formular-seite";
 import { einheitFelder } from "@/components/stammdaten/felder";
+import { EinheitFormularSeite } from "@/components/stammdaten/schluessel-felder";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -22,7 +22,7 @@ export default async function EinheitNeuSeite({ searchParams }: PageProps<"/wohn
   const objekt = await oder404(holeWohnobjekt(akteur, objektId));
   if (!(await rechteAmOrt(akteur, { wohnobjektId: objekt.id })).schreiben) notFound();
   return (
-    <FormularSeite
+    <EinheitFormularSeite
       titel="Einheit anlegen"
       beschreibung={`im Wohnobjekt ${objekt.name} – Wohnung, Haus oder Stellplatz`}
       pfad={[

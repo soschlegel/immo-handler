@@ -22,7 +22,7 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Selbstständiges Haus anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 11 | `/wohnobjekte/neu?art=haus` | umgestellt |
 | Wohnobjekt bearbeiten | `app/wohnobjekte/[id]/bearbeiten/page.tsx` | Wohnobjekt | 11 | `/wohnobjekte/[id]/bearbeiten` | umgestellt |
 | Einheit anlegen | `app/wohnungen/neu/page.tsx` | Wohnobjekt | 11 | `/wohnungen/neu?wohnobjekt=…` | umgestellt |
-| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx` | Einheit (Überblick) | 11 | `/wohnungen/[id]/bearbeiten` | umgestellt |
+| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx`, Schlüssel in `stammdaten/schluessel-felder.tsx` | Einheit (Überblick) | 11 + 2 je Schlüsselart | `/wohnungen/[id]/bearbeiten` | umgestellt |
 | Abrechnung anlegen | `abrechnungen/abrechnung-formular.tsx` | Abrechnungen, Einheit (Geld) | 16 + 4 CO2 + 6 je Posten | `/abrechnungen/neu`, `…?wohnung=…` | umgestellt |
 | Abrechnung bearbeiten | `abrechnungen/abrechnung-formular.tsx` | Abrechnung | 14 + 4 CO2 + 6 je Posten | `/abrechnungen/[id]/bearbeiten` | umgestellt |
 | KI-Vorschlag übernehmen | `abrechnungen/ki-uebernehmen-formular.tsx` | Abrechnung | Vorschau als Tabelle + 2 Haken | `/abrechnungen/[id]/vorschlag/[dokumentId]` | umgestellt |

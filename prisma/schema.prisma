@@ -442,6 +442,8 @@ model Wohnung {
   /// verwendet über `mietsacheAnschrift` (src/lib/schreiben/empfaenger.ts)
   anschriftStrasse          String?
   anschriftZusatz           String?
+  /// Paket „schluessel“: [{ art, anzahl }], Regeln in src/lib/schluessel.ts
+  schluessel                Json      @default("[]")
   version            Int       @default(1)
   erstelltAm         DateTime  @default(now())
   geaendertAm        DateTime  @updatedAt

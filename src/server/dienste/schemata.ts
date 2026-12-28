@@ -13,6 +13,7 @@ import { leseIban } from "@/lib/iban";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
 import { MIETER_ANREDEN } from "@/lib/schreiben/anrede";
+import { pruefeSchluessel } from "@/lib/schluessel";
 import { endeVorBeginn } from "@/lib/zeitraum";
 
 // ---------------------------------------------------------------------------
@@ -322,6 +323,18 @@ export function kappungsgrenzeFelder() {
   return { kappungsgrenzeQuelle: optText(300).optional(), kappungsgrenzeBis: datumOpt().optional() };
 }
 
+/** Paket „schluessel“: Liste aus Art und Anzahl (Prüfung: src/lib/schluessel.ts); fehlt = bleibt, leer oder null = keine Schlüssel */
+const schluesselListe = () =>
+  z
+    .unknown()
+    .transform((wert, ctx) => {
+      if (wert === undefined) return undefined;
+      const { liste, fehler } = pruefeSchluessel(wert);
+      for (const f of fehler) ctx.addIssue({ code: "custom", path: f.pfad, message: f.text });
+      return fehler.length > 0 ? z.NEVER : liste;
+    })
+    .optional();
+
 export const wohnungSchema = z.object({
   art: z.enum(EINHEIT_ARTEN, { error: "Bitte Wohnung, Haus oder Stellplatz wählen." }).optional(),
   bezeichnung: pflichtText("Bitte eine Bezeichnung angeben, z. B. „WE 3“.", 100),
@@ -339,6 +352,7 @@ export const wohnungSchema = z.object({
   /** Paket „schreiben2“: Straße und Hausnummer, wenn sie von der des Wohnobjekts abweicht, und Zusatz („App. 3“); fehlt = bleibt */
   anschriftStrasse: optText(200).optional(),
   anschriftZusatz: optText(100).optional(),
+  schluessel: schluesselListe(),
   ...vergleichsmieteFelder(),
 });
 

@@ -27,7 +27,7 @@ export function SchrittSchluessel({
   const setze = (i: number, teil: Partial<SchluesselZeile>) => setSchluessel((alt) => alt.map((s, j) => (j === i ? { ...s, ...teil } : s)));
   return (
     <div>
-      <SchrittTitel titel="Schlüssel" text="Anzahl je Schlüsselart. Arten mit 0 erscheinen nicht im Protokoll." />
+      <SchrittTitel titel="Schlüssel" text="Anzahl je Schlüsselart. Sind an der Wohnung Schlüssel gepflegt, stehen sie als Vorschlag da: bitte nachzählen. Arten mit 0 erscheinen nicht im Protokoll." />
       <ul className="flex flex-col gap-3">
         {schluessel.map((s, i) => {
           const fehler = feldFehler[`schluessel.${i}.art`] ?? feldFehler[`schluessel.${i}.anzahl`];

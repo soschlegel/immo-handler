@@ -13,6 +13,7 @@ import {
   type Schluessel,
   type Zaehlerangabe,
 } from "@/lib/uebergabe";
+import { MAX_SCHLUESSEL_ANZAHL, MAX_SCHLUESSEL_ART } from "@/lib/schluessel";
 import { leseStand, MELDUNG_STAND } from "@/lib/zaehler";
 import { datumOpt, datumPflicht, optText, pflichtText } from "./schemata";
 
@@ -36,12 +37,12 @@ const raumSchema = z.object({
 });
 
 const schluesselSchema = z.object({
-  art: pflichtText("Bitte die Art des Schlüssels angeben.", 80),
+  art: pflichtText("Bitte die Art des Schlüssels angeben.", MAX_SCHLUESSEL_ART),
   anzahl: z.coerce
     .number({ error: "Bitte eine Anzahl angeben." })
     .int("Bitte eine ganze Zahl angeben.")
     .min(0, "Bitte eine Anzahl ab 0 angeben.")
-    .max(99, "Höchstens 99."),
+    .max(MAX_SCHLUESSEL_ANZAHL, `Höchstens ${MAX_SCHLUESSEL_ANZAHL}.`),
   notiz: optText(200),
 });
 

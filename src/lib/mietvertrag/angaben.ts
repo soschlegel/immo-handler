@@ -9,6 +9,7 @@ import { z } from "zod";
 import { leseDatum } from "@/lib/datum";
 import { leseEuro } from "@/lib/geld";
 import { leseIban } from "@/lib/iban";
+import { MAX_SCHLUESSEL } from "@/lib/schluessel";
 
 export const ANGABEN_VERSION = 1;
 
@@ -111,7 +112,7 @@ export const angabenSchema = z.object({
       raeumeText: text(500),
       schluessel: z
         .array(z.object({ art: text(100), anzahl: text(5) }))
-        .max(20, "Höchstens 20 Schlüsselarten.")
+        .max(MAX_SCHLUESSEL, `Höchstens ${MAX_SCHLUESSEL} Schlüsselarten.`)
         .default([]),
     })
     .prefault({}),

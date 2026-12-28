@@ -9,6 +9,7 @@ import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietve
 import { ausLetztemVertrag, leseBedingungen, mitBedingungen, nurBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { sonstigeVorschlag } from "@/lib/mietvertrag/umlage";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
+import { alsVertragsschluessel, leseSchluesselliste } from "@/lib/schluessel";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { gruppeVorschlag } from "@/lib/neuvermietung/nebenkosten-ermittlung";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -71,9 +72,12 @@ export async function holeVertragsbedingungen(akteur: Akteur, id: string) {
     ? null
     : await db.mietvertragsentwurf.findFirst({ where: { status: "ERZEUGT", mietverhaeltnis: { wohnungId: n.wohnungId } }, select: { angaben: true, erzeugtAm: true }, orderBy: [{ erzeugtAm: "desc" }, { id: "asc" }] });
   let angaben = mitBedingungen(vorbelegt, gespeichert, { stromCent: n.haushaltsstromCent });
+  const derEinheit = alsVertragsschluessel(leseSchluesselliste(n.wohnung.schluessel));
   if (letzter) {
     angaben = ausLetztemVertrag(vorbelegt, leseAngaben(letzter.angaben), n.haushaltsstromCent);
     if (n.wohnung.wohnobjekt.umlageVorgabe !== null) angaben.betriebskosten = { ...angaben.betriebskosten, schluessel: vorbelegt.betriebskosten.schluessel, jeKostenart: vorbelegt.betriebskosten.jeKostenart };
+    // Paket „schluessel“: Der gepflegte Stand der Einheit ist jünger als der alte Vertrag.
+    if (derEinheit.length > 0) angaben.mietsache.schluessel = derEinheit;
   }
   const ermittlung = await holeNebenkostenErmittlung(akteur, id);
   return {
@@ -83,6 +87,8 @@ export async function holeVertragsbedingungen(akteur: Akteur, id: string) {
     wohnung: { id: n.wohnung.id, bezeichnung: n.wohnung.bezeichnung, wohnobjekt: { id: n.wohnung.wohnobjekt.id, name: n.wohnung.wohnobjekt.name } },
     angaben,
     gespeichert: gespeichert !== null,
+    /** an der Einheit gepflegt; leer = nichts gepflegt */
+    schluesselDerEinheit: derEinheit,
     /** woher die Vorgaben beim ersten Öffnen stammen; null = Standard der Vorlage */
     letzterVertragVom: letzter?.erzeugtAm ?? null,
     umlageVorgabe: n.wohnung.wohnobjekt.umlageVorgabe !== null,

@@ -36,6 +36,7 @@ export function BedingungenFormular({
   konten,
   sonstige,
   haushaltsstromCent,
+  schluesselDerEinheit,
 }: {
   id: string;
   version: number;
@@ -50,6 +51,7 @@ export function BedingungenFormular({
   sonstige: FormularKontext["sonstige"];
   /** Haushaltsstrom im Angebot */
   haushaltsstromCent: number | null;
+  schluesselDerEinheit: FormularKontext["schluesselDerEinheit"];
 }) {
   const waechter = useWaechter();
   const [a, setA] = useState(start);
@@ -77,7 +79,7 @@ export function BedingungenFormular({
     [hinweise, serverFehler],
   );
   const heizungImAngebot = a.betriebskosten.heizBetrag.trim() ? "GETRENNT" : "IN_BETRIEBSKOSTEN";
-  const kontext: FormularKontext = useMemo(() => ({ a, setze, meldungen, gesperrt: laeuft || !bearbeiten, konten, bedingungen: true, heizungImAngebot, sonstige }), [a, setze, meldungen, laeuft, bearbeiten, konten, heizungImAngebot, sonstige]);
+  const kontext: FormularKontext = useMemo(() => ({ a, setze, meldungen, gesperrt: laeuft || !bearbeiten, konten, bedingungen: true, heizungImAngebot, sonstige, schluesselDerEinheit }), [a, setze, meldungen, laeuft, bearbeiten, konten, heizungImAngebot, sonstige, schluesselDerEinheit]);
 
   useEffect(() => {
     waechter.melde(geaendert, "Vertragsbedingungen");

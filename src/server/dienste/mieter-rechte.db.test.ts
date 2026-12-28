@@ -146,6 +146,7 @@ import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
+import * as schluesselVorschlag from "./schluessel-vorschlag";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 import * as kaution from "./kaution";
@@ -284,6 +285,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeWohnungenMitMietern", (a) => wohnungen.listeWohnungenMitMietern(a)],
       ["holeWohnung", (a) => wohnungen.holeWohnung(a, b.wohnungA.id)],
       ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, b.objekt.id, { bezeichnung: "X" })],
+      ["holeSchluesselVorschlag", (a) => schluesselVorschlag.holeSchluesselVorschlag(a, b.wohnungA.id)],
       ["aendereWohnung", (a) => wohnungen.aendereWohnung(a, b.wohnungA.id, 1, { bezeichnung: "X" })],
       ["loescheWohnung", (a) => wohnungen.loescheWohnung(a, b.wohnungA.id)],
       ["legeHausAn", (a) => wohnobjekte.legeHausAn(a, { name: "X", strasse: "X", plz: "12345", ort: "X" })],

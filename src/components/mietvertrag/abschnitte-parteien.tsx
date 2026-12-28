@@ -5,6 +5,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RAEUME, RAUM_TEXT } from "@/lib/mietvertrag/angaben";
+import { MAX_SCHLUESSEL } from "@/lib/schluessel";
 import { Abschnitt, Abweichung, Feld, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
 
 /** Knopf zum Entfernen einer Zeile einer Liste. */
@@ -118,7 +119,9 @@ function MietsacheAngaben() {
 }
 
 function RaeumeUndSchluessel() {
-  const { a, setze, gesperrt } = useFormular();
+  const { a, setze, gesperrt, schluesselDerEinheit = [] } = useFormular();
+  // Paket „schluessel“: anbieten, solange hier noch keine Anzahl steht; nie still überschreiben.
+  const anbieten = schluesselDerEinheit.length > 0 && a.mietsache.schluessel.every((s) => !s.anzahl.trim());
   const raeume = a.mietsache.raeume;
   return (
     <>
@@ -153,6 +156,14 @@ function RaeumeUndSchluessel() {
       {a.mietsache.art === "HAUS" && <HausAngaben />}
 
       <Zwischentitel>Schlüssel</Zwischentitel>
+      {anbieten && (
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-rand bg-flaeche-2/40 p-3 text-sm sm:col-span-2" data-testid="schluessel-der-wohnung">
+          <p>An der Wohnung gepflegt: {schluesselDerEinheit.map((s) => `${s.art}: ${s.anzahl}`).join(", ")}</p>
+          <Button variante="sekundaer" groesse="klein" onClick={() => setze("mietsache.schluessel", schluesselDerEinheit)} disabled={gesperrt}>
+            Schlüssel der Wohnung übernehmen
+          </Button>
+        </div>
+      )}
       {a.mietsache.schluessel.map((_, i) => (
         <div key={i} className="grid grid-cols-[1fr_6rem_auto] items-start gap-3 sm:col-span-2">
           <Feld pfad={`mietsache.schluessel.${i}.art`} beschriftung="Schlüssel" />
@@ -168,7 +179,7 @@ function RaeumeUndSchluessel() {
       <div className="sm:col-span-2 empty:hidden">
         <Abweichung pfad="mietsache.schluessel" />
       </div>
-      {a.mietsache.schluessel.length < 20 && (
+      {a.mietsache.schluessel.length < MAX_SCHLUESSEL && (
         <Hinzufuegen text="Schlüssel hinzufügen" onClick={() => setze("mietsache.schluessel", [...a.mietsache.schluessel, { art: "", anzahl: "" }])} />
       )}
       <p className="text-xs text-gedaempft sm:col-span-2">Die Mietsache dient nur Wohnzwecken; das steht fest im Vertrag.</p>

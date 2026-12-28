@@ -42,7 +42,8 @@ export const Neuvermietung: HilfeAbschnitt = {
         <strong>Vertragsentwurf</strong> für einen Interessenten und der spätere <strong>Mietvertrag</strong> sind daraus vorbelegt; Miete, Nebenkosten und
         Kaution kommen weiter aus dem Angebot. Offenes darf offen bleiben: Es steht als „noch offen“ im Entwurf und unter „Was noch fehlt“. Beim ersten
         Öffnen stehen Räume, Schlüssel, Betriebskosten und Kleinreparaturen des letzten von der App erzeugten Vertrags der Einheit da, sonst die
-        Standardwerte. Es gilt erst, was Sie speichern; ohne Bedingungen entsteht der Entwurf mit den Standardwerten. Sonstige Betriebskosten schlägt die
+        Standardwerte. Sind an der Einheit Schlüssel gepflegt, gehen diese vor; fehlen sie in schon gespeicherten Bedingungen, übernehmen Sie sie dort
+        mit <strong>Schlüssel der Wohnung übernehmen</strong>. Es gilt erst, was Sie speichern; ohne Bedingungen entsteht der Entwurf mit den Standardwerten. Sonstige Betriebskosten schlägt die
         App aus der letzten versendeten Nebenkostenabrechnung vor, ohne Beträge und ohne Haushaltsstrom.
       </p>
       <p>

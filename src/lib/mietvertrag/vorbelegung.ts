@@ -3,6 +3,7 @@
 import { datumZuEingabe } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
+import { alsVertragsschluessel, type Schluesselangabe } from "@/lib/schluessel";
 import { leereAngaben, type Angaben, type Umlage } from "./angaben";
 
 export interface VermieterPartei {
@@ -34,6 +35,8 @@ export interface VorbelegungsModell {
     grundstuecksflaecheQm?: string | null;
     wegNummer: string | null;
     miteigentumsanteil: string | null;
+    /** an der Einheit gepflegte Schlüssel (Paket „schluessel“); leer = übliche Arten ohne Anzahl */
+    schluessel?: Schluesselangabe[];
   };
   mietverhaeltnis: {
     /** null nur im Entwurf vor der Übernahme (Einzug noch offen) */
@@ -94,7 +97,9 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     wohnflaeche: dezimal(m.wohnung.wohnflaecheQm),
     zimmer: dezimal(m.wohnung.zimmer),
     raeume: ["KUECHE", "BAD"],
-    schluessel: haus
+    schluessel: m.wohnung.schluessel?.length
+      ? alsVertragsschluessel(m.wohnung.schluessel)
+      : haus
       ? [
           { art: "Haustür", anzahl: "" },
           { art: "Briefkasten", anzahl: "" },

@@ -1,6 +1,8 @@
 // Übergabeprotokoll (Paket „Zähler und Übergabeprotokoll“): Arten, Zustände, Vorschläge für Räume und Schlüssel,
 // Voraussetzungen zum Abschließen. Reine Funktionen.
 
+import { MAX_SCHLUESSEL, type Schluesselangabe } from "./schluessel";
+
 export const UEBERGABE_ARTEN = ["EINZUG", "AUSZUG"] as const;
 export type UebergabeArt = (typeof UEBERGABE_ARTEN)[number];
 
@@ -17,7 +19,7 @@ export const ZUSTAND_BEZEICHNUNG: Record<RaumZustand, string> = {
 
 /** Grenzen je Protokoll. */
 export const MAX_RAEUME = 30;
-export const MAX_SCHLUESSEL = 20;
+export { MAX_SCHLUESSEL };
 export const MAX_FOTOS = 40;
 export const MAX_FOTO_GROESSE = 25 * 1024 * 1024;
 /** Unterschrift als PNG aus dem Zeichenfeld; mehr ist für ein Bild dieser Größe nicht nötig. */
@@ -61,19 +63,25 @@ export function raumVorschlag(zimmer: number | null | undefined, art?: string): 
 /** Übliche Schlüsselarten, Anzahl zunächst 0 (wird erfasst; Einträge mit 0 entfallen beim Speichern). */
 export const SCHLUESSEL_ARTEN = ["Haustür", "Wohnungstür", "Briefkasten", "Keller", "Garage / Stellplatz"] as const;
 
-export function schluesselVorschlag(): Schluessel[] {
+/**
+ * Schlüssel eines neuen Protokolls (Paket „schluessel“): die an der Einheit gepflegten, sonst die üblichen Arten mit 0. `nurArten`: Anzahl 0
+ * auch bei gepflegten – für Einträge ohne Menschen vor Ort (Key), damit keine ungezählte Zahl im Protokoll steht.
+ */
+export function schluesselVorschlag(derEinheit: readonly Schluesselangabe[] = [], nurArten = false): Schluessel[] {
+  if (derEinheit.length > 0) return derEinheit.map(({ art, anzahl }) => ({ art, anzahl: nurArten ? 0 : anzahl, notiz: null }));
   return SCHLUESSEL_ARTEN.map((art) => ({ art, anzahl: 0, notiz: null }));
 }
 
 /**
  * Schlüssel für die Aufnahme (Paket „navigation“): die üblichen Arten in fester Reihenfolge, mit gespeicherter Anzahl
  * und Notiz, dahinter eigene Arten. Gespeichert werden nur Arten mit Anzahl > 0; ohne diese Ergänzung wären die
- * Vorgaben nach dem Neuladen verschwunden. Höchstens `MAX_SCHLUESSEL` Zeilen; gespeicherte gehen vor.
+ * Vorgaben nach dem Neuladen verschwunden. Höchstens `MAX_SCHLUESSEL` Zeilen; gespeicherte gehen vor. „Haustürschlüssel“ gilt als „Haustür“ und
+ * behält seinen Namen; jede gespeicherte Zeile erscheint genau einmal.
  */
 export function schluesselMitVorgabe<T extends Schluessel>(gespeichert: readonly T[]): Schluessel[] {
-  const schluessel = (art: string) => art.trim().toLocaleLowerCase("de");
-  const vorgabe = SCHLUESSEL_ARTEN.map((art) => gespeichert.find((g) => schluessel(g.art) === schluessel(art)) ?? { art, anzahl: 0, notiz: null });
-  const eigene = gespeichert.filter((g) => !SCHLUESSEL_ARTEN.some((art) => schluessel(art) === schluessel(g.art)));
+  const schluessel = (art: string) => art.trim().toLocaleLowerCase("de").replace(/[\s-]*schlüssel$/, "");
+  const vorgabe: Schluessel[] = SCHLUESSEL_ARTEN.map((art) => gespeichert.find((g) => schluessel(g.art) === schluessel(art)) ?? { art, anzahl: 0, notiz: null });
+  const eigene = gespeichert.filter((g) => !vorgabe.includes(g));
   const alle: Schluessel[] = [...vorgabe, ...eigene];
   while (alle.length > MAX_SCHLUESSEL) {
     const leer = alle.findLastIndex((z) => z.anzahl === 0 && !gespeichert.includes(z as T));

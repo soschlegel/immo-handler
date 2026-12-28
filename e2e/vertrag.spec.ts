@@ -918,6 +918,77 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
 
 // Paket „unterschrift“: Bild am Eigentümer mit Vorschau hinterlegen, Haken vorbelegen, Schreiben mit und ohne Bild; bei der
 // Wohnungsgeberbestätigung (Schriftform) und beim Vertragsentwurf fehlt der Haken, beim Mietangebot gibt es ihn.
+test("Schlüssel an der Einheit pflegen; Vertragsbedingungen und Übergabeprotokoll schlagen sie vor", async ({ page }) => {
+  await alsAdmin(page);
+  const einheit = `Schlüssel ${lauf}`;
+  const objektId = await page.goto(wohnungPfad).then(() => page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().getAttribute("href"));
+  await page.goto(`${objektId}?reiter=einheiten`);
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: einheit, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
+  const pfad = new URL(page.url()).pathname;
+
+  // am Handy: Zeilen hinzufügen, Fehler an der Zeile, entfernen, speichern
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(`a[href^="${pfad}/bearbeiten"]`).click();
+  const formularEinheit = formular(page, "Wohnung bearbeiten");
+  const hinzufuegen = formularEinheit.getByRole("button", { name: "Schlüssel hinzufügen" });
+  for (const [i, art, anzahl] of [[1, "Haustürschlüssel", "2"], [2, "Kellerschlüssel", "0"], [3, "Tor", "1"]] as const) {
+    await hinzufuegen.click();
+    await formularEinheit.getByLabel(`Schlüssel ${i}`, { exact: true }).fill(art);
+    await formularEinheit.getByLabel("Anzahl", { exact: true }).nth(i - 1).fill(anzahl);
+  }
+  await formularEinheit.getByRole("button", { name: "Schlüssel 3 entfernen" }).click();
+  await formularEinheit.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(formularEinheit.getByText("Bitte eine Anzahl von 1 bis 99 angeben.")).toBeVisible();
+  await formularEinheit.getByLabel("Anzahl", { exact: true }).nth(1).fill("1");
+  await formularEinheit.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${pfad}(\\?|$)`));
+  await expect(page.getByText("Haustürschlüssel: 2, Kellerschlüssel: 1")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Vertragsbedingungen: Vorschlag; nach dem Leeren bietet der Knopf ihn wieder an
+  await page.goto(`${pfad}?reiter=mietverhaeltnisse`);
+  await page.getByRole("button", { name: "Neuvermietung beginnen" }).click();
+  await dialogAbschicken(page, "Neuvermietung beginnen", { "Kaltmiete im Monat": "700" }, "Beginnen");
+  await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
+  await page.getByTestId("bedingungen-karte").getByRole("link", { name: "Festlegen" }).click();
+  const mietsache = page.locator("#mietsache");
+  await expect(mietsache.getByLabel("Schlüssel", { exact: true }).first()).toHaveValue("Haustürschlüssel");
+  await expect(mietsache.getByLabel("Anzahl", { exact: true }).first()).toHaveValue("2");
+  await expect(page.getByTestId("schluessel-der-wohnung")).toHaveCount(0);
+  await mietsache.getByRole("button", { name: "Schlüssel 2 entfernen" }).click();
+  await mietsache.getByRole("button", { name: "Schlüssel 1 entfernen" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText(/^Gespeichert um /)).toBeVisible();
+  await page.getByRole("button", { name: "Schlüssel der Wohnung übernehmen" }).click();
+  await expect(mietsache.getByLabel("Anzahl", { exact: true })).toHaveCount(2);
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Alles gespeichert")).toBeVisible();
+
+  // Übergabeprotokoll: Arten und Anzahl vorbelegt, „Haustür“ steht nicht doppelt da
+  await page.goto(`${pfad}?reiter=mietverhaeltnisse`);
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mv = formular(page, "Mietverhältnis anlegen");
+  await feld(mv, "Beginn").fill("2026-01-01");
+  await feld(mv, "Kaltmiete (€ im Monat)").fill("700");
+  await feld(mv, "Name").fill(`Schlüsselmieter ${lauf}`);
+  await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mv).toBeHidden();
+  await page.getByRole("link", { name: `Schlüsselmieter ${lauf}` }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `Schlüsselmieter ${lauf}` })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}?reiter=vertrag`);
+  await page.getByRole("button", { name: "Protokoll aufnehmen" }).first().click();
+  await page.getByRole("dialog", { name: "Übergabeprotokoll Einzug" }).getByRole("button", { name: "Aufnahme beginnen" }).click();
+  await expect(page).toHaveURL(/\/uebergaben\/[^/?]+/);
+  await page.goto(`${new URL(page.url()).pathname}?schritt=schluessel`);
+  await expect(page.getByLabel("Anzahl Haustürschlüssel")).toHaveText("2");
+  await expect(page.getByLabel("Anzahl Kellerschlüssel")).toHaveText("1");
+  await expect(page.getByLabel("Anzahl Wohnungstür")).toHaveText("0");
+  await expect(page.getByLabel("Anzahl Haustür", { exact: true })).toHaveCount(0);
+});
+
 test("Amt zahlt die Miete: Vermieter lädt den Bescheid selbst hoch, Schritt 2 erledigt, entfernen; die Person lädt ihn über einen schon erzeugten Link hoch, auch im Browser des Vermieters", async ({ page, browser, baseURL }) => {
   await alsAdmin(page);
   const nachname = `Amtmann${lauf}`;

@@ -16,6 +16,7 @@
 // 4. Der tatsächliche Mietbeginn eines Mietverhältnisses geht vor (`beginnFest`).
 // 5. Aus dem letzten Vertrag der Einheit (`ausLetztemVertrag`) kommt nur, was an der Einheit hängt. Zustand und Schönheitsreparaturen, Mietzeit,
 //    Mietpreisbremse, Mieterhöhung, Konto, Anlagen und Sondervereinbarungen gehören zum alten Vertrag und beginnen neu.
+//    Sind an der Einheit Schlüssel gepflegt, gehen sie denen des letzten Vertrags vor (der Dienst setzt sie danach).
 
 import { leereAngaben, leseAngaben, type Angaben } from "./angaben";
 import { schalteStrom } from "./strom";

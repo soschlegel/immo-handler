@@ -29,6 +29,12 @@ export const BestandErfassen: HilfeAbschnitt = {
           <strong>Überblick</strong> (bei Kaufkandidaten und mit Kaufrechnung im Reiter <strong>Kauf</strong>).
         </li>
         <li>
+          Welche <strong>Schlüssel</strong> es zur Einheit gibt (Art und Anzahl), tragen Sie mit <strong>Bearbeiten</strong> an ihren Stammdaten
+          ein. Neue Vertragsbedingungen, Mietverträge und Übergabeprotokolle beginnen damit und bleiben dort änderbar. Ist noch nichts
+          eingetragen, bietet das Formular die Schlüssel aus dem letzten abgeschlossenen Übergabeprotokoll oder dem letzten von der App erzeugten
+          Mietvertrag an.
+        </li>
+        <li>
           Im Reiter <strong>Vermietung</strong> der Einheit (bei leerer Einheit auch im Überblick mit <strong>Jetzt vermieten</strong>) jedes Mietverhältnis mit Beginn, Miete
           und mindestens einem Mieter anlegen, auch frühere; selbst genutzte Zeiten mit{" "}
           <strong>Selbstnutzung eintragen</strong>. Zeiträume dürfen sich nicht überschneiden; ein leeres Ende heißt

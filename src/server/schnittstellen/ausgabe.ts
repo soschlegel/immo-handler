@@ -2,6 +2,7 @@
 // Beträge in Cent, Dezimalzahlen als Zahl. Reine Funktionen; nimmt die Ergebnisse der Dienste.
 
 import { heute } from "@/lib/datum";
+import { leseSchluesselliste } from "@/lib/schluessel";
 import { kopf, tag } from "./gemeinsam";
 import type { KontoKurz } from "@/server/mietkonto/laden";
 
@@ -249,6 +250,8 @@ interface WohnungRoh {
   /** Paket „schreiben2“ */
   anschriftStrasse?: string | null;
   anschriftZusatz?: string | null;
+  /** Paket „schluessel“ */
+  schluessel?: unknown;
 }
 
 export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
@@ -270,6 +273,7 @@ export function wohnungAus(w: WohnungRoh & VergleichsmieteRoh) {
     notiz: w.notiz,
     anschriftStrasse: w.anschriftStrasse ?? null,
     anschriftZusatz: w.anschriftZusatz ?? null,
+    schluessel: leseSchluesselliste(w.schluessel),
     ...vergleichsmieteAus(w),
     ...(w.ohneAbschreibung !== undefined ? { ohneAbschreibung: w.ohneAbschreibung, ohneAbschreibungGrund: w.ohneAbschreibungGrund ?? null } : {}),
     ...(w.wohnobjekt ? { wohnobjekt: { id: w.wohnobjekt.id, name: w.wohnobjekt.name } } : {}),

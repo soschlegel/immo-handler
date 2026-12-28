@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { formatiereIban } from "@/lib/iban";
 import { leseUmlage } from "@/lib/mietvertrag/umlage";
 import { vorbelegung, type VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
+import { leseSchluesselliste } from "@/lib/schluessel";
 import { geltendeBank } from "@/lib/schreiben/bankverbindung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { RegelFehler } from "@/server/access/fehler";
@@ -29,6 +30,7 @@ export const WOHNUNG_AUSWAHL = {
   miteigentumsanteil: true,
   anschriftStrasse: true,
   anschriftZusatz: true,
+  schluessel: true,
   wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, umlageVorgabe: true } },
 } as const satisfies Prisma.WohnungSelect;
 export type VertragsWohnung = Prisma.WohnungGetPayload<{ select: typeof WOHNUNG_AUSWAHL }>;
@@ -107,6 +109,7 @@ export async function bestandsAngaben(
       grundstuecksflaecheQm: w.grundstuecksflaecheQm?.toString() ?? null,
       wegNummer: w.wegNummer,
       miteigentumsanteil: w.miteigentumsanteil,
+      schluessel: leseSchluesselliste(w.schluessel),
     },
     mietverhaeltnis: miete,
     mieter,

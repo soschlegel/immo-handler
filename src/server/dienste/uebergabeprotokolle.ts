@@ -7,6 +7,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { heute } from "@/lib/datum";
+import { leseSchluesselliste } from "@/lib/schluessel";
 import { raumVorschlag, raumZuordnung, schluesselVorschlag, type Zaehlerangabe } from "@/lib/uebergabe";
 import { brauchtNotiz, MELDUNG_NIEDRIGER } from "@/lib/zaehler";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
@@ -174,8 +175,8 @@ export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) 
 export type ProtokollRoh = Awaited<ReturnType<typeof ladeProtokoll>>;
 
 /**
- * Legt einen Entwurf an: Datum heute (oder angegeben); ohne Angaben Räume aus der Zimmerzahl der Wohnung und übliche
- * Schlüsselarten. Optional gleich mit Inhalten wie beim Ändern (anwesende, bemerkungen, raeume, schluessel,
+ * Legt einen Entwurf an: Datum heute (oder angegeben); ohne Angaben Räume aus der Zimmerzahl der Wohnung und deren
+ * Schlüssel (sonst übliche Arten; per Key ohne Anzahl). Optional gleich mit Inhalten wie beim Ändern (anwesende, bemerkungen, raeume, schluessel,
  * zaehlerangaben, keineZaehler) – so trägt ein Assistent ein Papierprotokoll in einem Aufruf ein. Ab EDITOR, auch per Key.
  */
 export async function legeUebergabeprotokollAn(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown) {
@@ -186,14 +187,14 @@ export async function legeUebergabeprotokollAn(akteur: Akteur, mietverhaeltnisId
   return db.$transaction(async (tx) => {
     const mv = await tx.mietverhaeltnis.findUnique({
       where: { id: mietverhaeltnisId },
-      select: { wohnungId: true, wohnung: { select: { zimmer: true, art: true } } },
+      select: { wohnungId: true, wohnung: { select: { zimmer: true, art: true, schluessel: true } } },
     });
     if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
     const datum = daten.datum ?? heute();
     const raeume = inhalt.raeume
       ? inhalt.raeume.map(({ name, zustand, beschreibung }) => ({ name, zustand, beschreibung }))
       : raumVorschlag(mv.wohnung.zimmer ? Number(mv.wohnung.zimmer) : null, mv.wohnung.art);
-    const schluessel = inhalt.schluessel ? inhalt.schluessel.filter((s) => s.anzahl > 0) : schluesselVorschlag();
+    const schluessel = inhalt.schluessel ? inhalt.schluessel.filter((s) => s.anzahl > 0) : schluesselVorschlag(leseSchluesselliste(mv.wohnung.schluessel), akteur.art === "key");
     const angaben =
       inhalt.zaehlerangaben && !inhalt.keineZaehler ? await pruefeZaehlerangaben(tx, mv.wohnungId, datum, inhalt.zaehlerangaben) : [];
     const p = await tx.uebergabeprotokoll.create({

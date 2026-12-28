@@ -36,6 +36,7 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
               {b.letzterVertragVom
                 ? `Vorbelegt aus dem letzten Mietvertrag der Einheit vom ${formatiereZeitpunkt(b.letzterVertragVom).slice(0, 10)}, ohne Zustand, Mietzeit, Mieterhöhung und Sondervereinbarungen.`
                 : "Vorbelegt mit den Standardwerten der Vorlage."}{" "}
+              {b.schluesselDerEinheit.length > 0 && "Die Schlüssel stehen so da, wie sie an der Wohnung gepflegt sind. "}
               Es gilt erst, was Sie speichern.
             </>
           )}
@@ -46,7 +47,7 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
         </p>
         {b.kontoVerborgen && !b.angaben.zahlung.iban && <Meldung ton="hinweis">Für diese Einheit ist ein Konto für die Miete hinterlegt, das Sie nicht sehen dürfen. Bitte einen Administrator, die Entwürfe zu erzeugen, wenn es darin stehen soll.</Meldung>}
       </div>
-      <BedingungenFormular id={b.id} version={b.version} angaben={b.angaben} gespeichert={b.gespeichert} bearbeiten={b.offen} heute={datumZuEingabe(heute())} konten={b.konten} sonstige={b.sonstige} haushaltsstromCent={b.haushaltsstromCent} />
+      <BedingungenFormular id={b.id} version={b.version} angaben={b.angaben} gespeichert={b.gespeichert} bearbeiten={b.offen} heute={datumZuEingabe(heute())} konten={b.konten} sonstige={b.sonstige} haushaltsstromCent={b.haushaltsstromCent} schluesselDerEinheit={b.schluesselDerEinheit} />
     </>
   );
 }

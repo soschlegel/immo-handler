@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (schluessel)
+
+### Neu
+
+- Schlüssel einer Einheit (Art und Anzahl) pflegen Sie jetzt an der Wohnung selbst: **Bearbeiten** an den Stammdaten, Abschnitt „Schlüssel“. Ist noch nichts eingetragen, bietet das Formular die Schlüssel aus dem letzten abgeschlossenen Übergabeprotokoll oder dem letzten Mietvertrag der App an.
+- Neue Vertragsbedingungen, Mietverträge und Übergabeprotokolle beginnen mit diesen Schlüsseln und bleiben änderbar. In gespeicherten Vertragsbedingungen ohne Anzahl steht der Knopf **Schlüssel der Wohnung übernehmen**.
+- REST und MCP: Feld `schluessel` an `wohnungen` lesen und schreiben (`get_wohnung`, `create_wohnung`, `update_wohnung`).
+
+### Geändert
+
+- Übergabeprotokoll: „Haustürschlüssel“ gilt als die übliche Art „Haustür“ und steht nicht doppelt da.
+
+### Behoben
+
+- Übergabeprotokoll: Stand eine übliche Schlüsselart zweimal im Entwurf, fehlte die zweite Zeile nach dem Neuladen.
+
+### Intern
+
+- Migration `schluessel`: neue Spalte `Wohnung.schluessel` (JSON, Vorgabe leere Liste). Vorhandene Daten bleiben unverändert.
+
 ## 0.2.110 – 28.12.2026
 
 ### Geändert

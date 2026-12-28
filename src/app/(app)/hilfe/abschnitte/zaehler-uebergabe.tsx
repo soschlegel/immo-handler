@@ -26,7 +26,7 @@ export const ZaehlerUebergabe: HilfeAbschnitt = {
       <p>
         Bei Ein- und Auszug nehmen Sie am Mietverhältnis im Reiter <strong>Vertrag</strong> unter <strong>Übergaben</strong> ein Protokoll auf – gedacht
         fürs Handy vor Ort: Angaben, Zählerstände (der letzte Stand steht als Hinweis daneben, fehlende Zähler legen Sie
-        direkt an), Schlüssel, Räume mit Zustand, Mängeln und Fotos aus der Kamera, Zusammenfassung, zum Schluss
+        direkt an), Schlüssel (sind sie an der Einheit gepflegt, stehen Art und Anzahl als Vorschlag da – bitte nachzählen), Räume mit Zustand, Mängeln und Fotos aus der Kamera, Zusammenfassung, zum Schluss
         unterschreiben Vermieter und Mieter mit dem Finger auf dem Bildschirm. Jeder Schritt wird beim Weitergehen sofort
         gespeichert; einen angefangenen Entwurf setzen Sie später fort oder verwerfen ihn. Ändert sich nach dem
         Unterschreiben noch etwas, werden beide Unterschriften zurückgesetzt. <strong>Am Übergabeort ist eine

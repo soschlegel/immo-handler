@@ -65,7 +65,7 @@ const PROTOKOLL_FELDER: Felder = {
     .array(SCHLUESSEL, { error: "Bitte eine Liste von Schlüsseln angeben." })
     .max(20)
     .optional()
-    .describe("Ersetzt die ganze Schlüsselliste."),
+    .describe("Ersetzt die ganze Schlüsselliste. Fehlt sie beim Anlegen: die Arten der Wohnung (sonst die üblichen) mit Anzahl 0 zum Ausfüllen."),
   zaehlerangaben: z
     .array(ZAEHLERANGABE, { error: "Bitte eine Liste von Zählerständen angeben." })
     .max(100)

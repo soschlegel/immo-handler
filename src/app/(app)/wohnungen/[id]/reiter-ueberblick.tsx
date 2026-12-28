@@ -15,6 +15,7 @@ import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
+import { leseSchluesselliste, schluesselText } from "@/lib/schluessel";
 import { aktuelles } from "@/lib/zeitraum";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { listeDokumenteGefiltert } from "@/server/dienste/dokumente";
@@ -67,6 +68,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
                 : []),
               ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer }] : []),
               ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil }] : []),
+              { titel: "Schlüssel", wert: schluesselText(leseSchluesselliste(w.schluessel)), breit: true },
               { titel: "Notiz", wert: w.notiz, aufklappbar: true },
             ]}
           />

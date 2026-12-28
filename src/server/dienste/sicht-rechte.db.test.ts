@@ -150,6 +150,7 @@ import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
 import * as wohnobjekte from "./wohnobjekte";
 import * as wohnungen from "./wohnungen";
+import * as schluesselVorschlag from "./schluessel-vorschlag";
 import * as zaehler from "./zaehler";
 import * as zaehlerstaende from "./zaehlerstaende";
 import * as kaution from "./kaution";
@@ -270,6 +271,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeWohnung (fremde Einheit im Mischhaus)", (a) => wohnungen.holeWohnung(a, f.w3b.id)],
     ["legeWohnungAn", (a) => wohnungen.legeWohnungAn(a, f.o2.id, { bezeichnung: "X" })],
     ["legeWohnungAn (Hülle)", (a) => wohnungen.legeWohnungAn(a, b.eigen.o3.id, { bezeichnung: "X" })],
+    ["holeSchluesselVorschlag", (a) => schluesselVorschlag.holeSchluesselVorschlag(a, f.w2.id)],
     ["aendereWohnung", (a) => wohnungen.aendereWohnung(a, f.w2.id, 1, { bezeichnung: "X" })],
     ["loescheWohnung", (a) => wohnungen.loescheWohnung(a, f.w2.id)],
     ["holeSelbstnutzung", (a) => selbstnutzungen.holeSelbstnutzung(a, f.sn.id)],

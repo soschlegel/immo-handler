@@ -135,6 +135,16 @@ export const WOHNUNG_FELDER = {
   notiz: text(),
   anschriftStrasse: text().describe("Straße und Hausnummer der Einheit für Schreiben, wenn sie von der des Wohnobjekts abweicht."),
   anschriftZusatz: text().describe("Zusatz zur Anschrift der Einheit, z. B. „App. 3“; steht in Schreiben hinter der Straße."),
+  schluessel: z
+    .array(z.object({ art: z.string({ error: "Bitte die Art als Text angeben." }), anzahl: z.number({ error: MELDUNG_GANZ }).int(MELDUNG_GANZ) }), {
+      error: "Bitte eine Liste von Schlüsseln angeben.",
+    })
+    .nullable()
+    .optional()
+    .describe(
+      "Schlüssel der Einheit: Liste mit art (z. B. „Haustür“, höchstens 80 Zeichen, jede Art einmal) und anzahl (1–99), höchstens 20 Arten. " +
+        "Ersetzt die ganze Liste; fehlt = bleibt, null oder [] = keine. Vorschlag für neue Vertragsbedingungen und Übergabeprotokolle.",
+    ),
   ...vergleichsmieteFelder(),
 };
 

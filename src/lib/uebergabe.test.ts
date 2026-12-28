@@ -102,6 +102,20 @@ describe("Aufnahme am Handy (Paket „navigation“)", () => {
     expect(schluesselMitVorgabe([])).toEqual(schluesselVorschlag());
   });
 
+  it("beginnt mit den Schlüsseln der Einheit; „Haustürschlüssel“ ersetzt „Haustür“, keine gespeicherte Zeile geht verloren", () => {
+    const s = schluesselVorschlag([{ art: "Haustürschlüssel", anzahl: 2 }]);
+    expect(s).toEqual([{ art: "Haustürschlüssel", anzahl: 2, notiz: null }]);
+    expect(schluesselVorschlag([{ art: "Tor", anzahl: 2 }], true)).toEqual([{ art: "Tor", anzahl: 0, notiz: null }]);
+    expect(schluesselMitVorgabe([...s, { art: "Haustür", anzahl: 1, notiz: null }]).map((x) => [x.art, x.anzahl])).toEqual([
+      ["Haustürschlüssel", 2],
+      ["Wohnungstür", 0],
+      ["Briefkasten", 0],
+      ["Keller", 0],
+      ["Garage / Stellplatz", 0],
+      ["Haustür", 1],
+    ]);
+  });
+
   it("bleibt bei vielen eigenen Arten in der Höchstzahl und behält alle gespeicherten", () => {
     const eigene = Array.from({ length: MAX_SCHLUESSEL - 1 }, (_, i) => ({ art: `Tür ${i}`, anzahl: 1, notiz: null }));
     const s = schluesselMitVorgabe(eigene);
