@@ -15,6 +15,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 ### Intern
 
+- Test zu den Hinweisen nach entzogener Zuordnung scheiterte montags an der Wochenübersicht; die Erwartung wird jetzt aus der Liste berechnet.
 - Migration `nachweis`: `InteressentUnterlage.linkId` darf leer sein (von der Verwaltung hochgeladen). Vorhandene Daten bleiben unverändert.
 - Datenschutztexte Fassung 31.
 

@@ -82,7 +82,10 @@ describe.skipIf(!hatTestDatenbank)("Paket „nachzug“: Hinweise nach neuer Zuo
     expect(await merker(u.id)).not.toBeNull();
     // die Glocke zählt nur gespeicherte Hinweise: nach dem Bestimmen (Layout) ist der Hinweis zurückgezogen
     expect(await bestimme(paula())).toBe(true);
-    expect(await zaehleMeineErinnerungen(paula())).toBe(0);
+    // montags kommt die Wochenübersicht dazu: nicht gegen 0 prüfen, sondern gegen die Liste, in der die Aufgabe fehlt
+    const rest = await listeMeineErinnerungen(paula());
+    expect(rest.some((h) => h.anlass === "aufgabe")).toBe(false);
+    expect(await zaehleMeineErinnerungen(paula())).toBe(rest.filter((h) => !h.gelesen).length);
     expect(await db.erinnerung.count({ where: { nutzerId: u.id, anlass: "aufgabe", erledigtAm: null } })).toBe(0);
   });
 
