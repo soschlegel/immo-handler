@@ -42,7 +42,7 @@ function tabelle(satz: PdfSatz, t: Tabelle, einzug: number) {
 export async function mietvertragAlsPdf(v: Vertrag, o: PdfOptionen): Promise<Buffer> {
   const muster = o.muster ?? MIETVERTRAG;
   const kopf = o.mietsache ? `${v.titel} – ${o.mietsache}` : v.titel;
-  const vertragsRahmen = { fusszeile: `Mustervorlage ${v.vorlage.version}, Stand ${v.vorlage.stand}`, nummeriert: true };
+  const vertragsRahmen = { fusszeile: `Fassung ${v.vorlage.version}, Stand ${v.vorlage.stand}`, nummeriert: true };
   if (o.entwurf) {
     const entwurf = new PdfSatz({ titel: `${ENTWURF_KENNZEICHEN}: ${kopf}`, thema: muster.thema, stichwoerter: `${muster.name}, Entwurf, Vorlage ${v.vorlage.version}`, kopfzeile: `${ENTWURF_KENNZEICHEN} · ${kopf}`, ...vertragsRahmen, wasserzeichen: "ENTWURF", erstelltAm: o.erstelltAm });
     setzeInhalt(entwurf, v, true);

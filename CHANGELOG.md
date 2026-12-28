@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.110 – 28.12.2026
+
+### Geändert
+
+- Mietvertrag: Der Vermerk am Ende der Vorschau und in der Fußzeile des PDFs heißt jetzt „Fassung 1.5, Stand …“ statt „Mustervorlage …“.
+
 ## 0.2.109 – 28.12.2026
 
 ### Neu

@@ -141,7 +141,7 @@ export function VertragsVorschau({ vertrag }: { vertrag: Vertrag }) {
         </div>
       </section>
       <p className="mt-6 text-xs text-gedaempft">
-        Mustervorlage {v.vorlage.version}, Stand {v.vorlage.stand}
+        Fassung {v.vorlage.version}, Stand {v.vorlage.stand}
       </p>
     </article>
   );
