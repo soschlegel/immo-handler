@@ -268,6 +268,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **E-Mails an Interessenten verschwinden mit ihnen:** Wer Kontaktdaten eines Interessenten löscht, ruft `loescheInteressentMails` auf.
 - **Versand-Dateien in den Wächter:** Neue Dateien rund um Entwürfe und Versand gehören in das Muster `GESPERRT` von `src/server/mail/mail-wege.test.ts`.
 - **Enum-Werte in CHECKs als Text:** Nutzt ein CHECK einen Enum-Wert, den dieselbe Migration anlegt, als `"spalte"::text = '…'` vergleichen.
+- **Nachweise nur über `legeUnterlageAn`:** Nachweise von Interessenten nur über `src/server/interessenten/ablage.ts` ablegen; `linkId` leer heißt „von der Verwaltung hochgeladen“.
+- **„Amt zahlt“ nur über `zahltAmt`:** Ob eine öffentliche Stelle zahlen soll, nie allein aus dem Schalter am Link oder aus `amtZahlt` lesen, sondern über `zahltAmt` (`src/server/interessenten/laden.ts`).
+- **Optionaler Verweis, Löschwege prüfen:** Wird ein Verweis mit `onDelete: Cascade` optional, alle Löschwege prüfen, die sich auf das Mitlöschen verlassen.
 
 ## Sparsam mit Kontext arbeiten
 
