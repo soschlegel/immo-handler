@@ -37,6 +37,8 @@ export async function leereInteressent(tx: Tx, id: string, nachweiseBleiben: boo
   const schreiben = await tx.interessentSchreiben.findMany({ where: { interessentId: id }, select: { sha256: true } });
   await loescheInteressentMails(tx, id);
   await tx.interessentSchreiben.deleteMany({ where: { interessentId: id } });
+  // Nachweise aus Links verschwinden mit dem Link, die der Verwaltung (Paket „nachweis“) haben keinen.
+  if (!nachweiseBleiben) await tx.interessentUnterlage.deleteMany({ where: { interessentId: id } });
   await tx.interessentLink.deleteMany({ where: { interessentId: id, ...(nachweiseBleiben ? { unterlagen: { none: {} } } : {}) } });
   if (nachweiseBleiben) await tx.interessentLink.updateMany({ where: { interessentId: id }, data: { angaben: Prisma.DbNull, angabenAm: null, einstellungen: {}, pinHash: null } });
   await tx.interessentPerson.updateMany({ where: { interessentId: id }, data: { anrede: null, geburtsdatum: null, anschrift: null, telefon: null, email: null } });

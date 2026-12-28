@@ -10,19 +10,19 @@
 //   hat schon das Token aus 256 Bit Zufall; ein geratenes oder unbekanntes Token bleibt „ungültig“.
 // - Falsche PINs zählen am Link unter Zeilensperre, bevor gerechnet wird: Auch gleichzeitig gibt es nie mehr als `MAX_PIN_VERSUCHE` Versuche.
 // - Gelesen wird mit fester Feldauswahl: Vermieter, freigegebene Angaben zur Einheit, die eigenen Eingaben DIESES Links. Nie andere
-//   Interessenten, Notizen, Stand, Stammdaten oder andere Phasen. Der offene Link zeigt nie frühere Absendungen.
+//   Interessenten, Notizen, Stand, Stammdaten oder andere Phasen; ob eine öffentliche Stelle zahlen soll, zeigt sich nur an den Nachweisen, die er annimmt. Der offene Link zeigt nie frühere Absendungen.
 // - Reihenfolge: Absender (im Speicher), Token, Speicherungen des Links, dann erst Schema und teure Arbeit; in der Transaktion unter der
 //   Sperre des Links gelten Gültigkeit und Begrenzung noch einmal.
 // - Eingaben sind Vorschläge: Stammdaten ändert nur die Verwaltung. Nur beim offenen Link entsteht ein neuer Interessent „Anfrage“.
 // - Nachweise liegen in `InteressentUnterlage`, nicht unter Dokumente: keine Texterkennung, keine KI, keine Suche, kein REST/MCP.
 //
-// Nutzt sharp (über interessenten/unterlagen.ts): nicht aus Dateien importieren, die der Worker lädt.
+// Nutzt sharp (über interessenten/ablage.ts): nicht aus Dateien importieren, die der Worker lädt.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { heute, TAG_MS } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { leseAngaben, type Angaben } from "@/lib/interessenten/angaben";
-import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_PIN_VERSUCHE, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, MAX_UNTERLAGEN, PIN_STELLEN, UNTERLAGE_ARTEN, type InteressentPhase, type UnterlageArt } from "@/lib/interessenten/arten";
+import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_PIN_VERSUCHE, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, PIN_STELLEN, UNTERLAGE_ARTEN, type InteressentPhase, type InteressentStand, type UnterlageArt } from "@/lib/interessenten/arten";
 import { leseEinstellungen, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import { einheitText } from "@/lib/nutzung";
@@ -33,15 +33,15 @@ import { pruefePasswort } from "@/server/anmeldung/passwort";
 import { oeffentlicherEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { legeUnterlageAn } from "@/server/interessenten/ablage";
+import { zahltAmt } from "@/server/interessenten/laden";
 import { erstelleFreigabe, freigabeGilt, type Freigabe } from "@/server/interessenten/pin";
 import { hashLinkToken, siehtAusWieLinkToken } from "@/server/interessenten/token";
-import { bereiteUnterlageAuf, pruefeUnterlageAuswahl, unterlageName } from "@/server/interessenten/unterlagen";
 import { sperreNeuvermietung } from "@/server/neuvermietung/angebot";
 import { gezaehlteLinks } from "@/server/interessenten/zaehlung";
 import { verantwortliche, vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
-import { legeDateiAb } from "@/server/speicher";
-import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
+import { raeumeDateiAuf } from "./dokument-ablage";
 import { pruefe } from "./gemeinsam";
 import { anmietungSchema, besichtigungSchema, entscheidungSchema } from "./interessenten-schemata";
 
@@ -85,6 +85,8 @@ interface GueltigerLink {
   interessentId: string | null;
   neuvermietungId: string | null;
   phase: InteressentPhase;
+  /** Stand des Interessenten; null beim offenen Link */
+  stand: InteressentStand | null;
   einstellungen: LinkEinstellungen;
   laeuftAbAm: Date;
   angaben: Prisma.JsonValue;
@@ -105,7 +107,7 @@ async function ladeGueltigen(client: Tx | typeof db, token: unknown): Promise<Gu
   if (!l) return null;
   if (l.widerrufenAm !== null || l.laeuftAbAm.getTime() <= Date.now()) return null;
   if (l.interessentId ? !l.interessent || !phaseErlaubt(l.phase, l.interessent.stand) : l.phase !== "BESICHTIGUNG") return null;
-  return { ...l, einstellungen: leseEinstellungen(l.einstellungen) };
+  return { ...l, stand: l.interessent?.stand ?? null, einstellungen: leseEinstellungen(l.einstellungen) };
 }
 
 /** Links mit PIN: nur mit gültiger Freigabe weiter; gesperrt geht vor. Links ohne PIN brauchen keine. */
@@ -115,10 +117,15 @@ function verlangeFreigabe(l: GueltigerLink, freigabe: unknown): void {
   if (!freigabeGilt(freigabe, l.id, l.pinFassung)) throw new PinNoetigFehler();
 }
 
-/** Welche Nachweise der Link annimmt (Art. 5 Abs. 1 Buchst. c DSGVO: zahlt eine öffentliche Stelle, nur deren Nachweis). */
-function erlaubteUnterlagen(l: Pick<GueltigerLink, "phase" | "einstellungen">): UnterlageArt[] {
-  if (l.phase !== "ENTSCHEIDUNG") return [];
-  return l.einstellungen.oeffentlicheStelle ? ["KOSTENUEBERNAHME"] : ["EINKOMMEN", "BONITAET"];
+/**
+ * Welche Nachweise der Link annimmt. Zahlt eine öffentliche Stelle vollständig und direkt (Schalter am Link), nur deren Nachweis (Art. 5 Abs. 1
+ * Buchst. c DSGVO). Steht nur am Interessenten, dass eine Stelle zahlen soll, kommt ihr Nachweis dazu: Ob sie alles übernimmt, ist dann noch
+ * offen. Das gilt beim Öffnen, also auch für Links, die es schon gab (Paket „nachweis“). Pflicht ist keiner.
+ */
+async function erlaubteUnterlagen(l: Pick<GueltigerLink, "phase" | "einstellungen" | "interessentId" | "stand">): Promise<UnterlageArt[]> {
+  if (l.phase !== "ENTSCHEIDUNG" || !l.interessentId || !l.stand) return [];
+  if (l.einstellungen.oeffentlicheStelle) return ["KOSTENUEBERNAHME"];
+  return (await zahltAmt(db, l.interessentId, l.stand)) ? ["KOSTENUEBERNAHME", "EINKOMMEN", "BONITAET"] : ["EINKOMMEN", "BONITAET"];
 }
 
 /** Freigegebene Angaben zur Einheit, je Zeile ein Text. */
@@ -175,7 +182,7 @@ export async function oeffneLink(token: unknown, absender: string, freigabe: unk
     gueltigBis: l.laeuftAbAm,
     angaben: offen ? null : leseAngaben(l.phase, l.angaben),
     angabenAm: offen ? null : l.angabenAm,
-    unterlagenArten: erlaubteUnterlagen(l),
+    unterlagenArten: await erlaubteUnterlagen(l),
     unterlagen,
   };
 }
@@ -306,35 +313,18 @@ export async function speichereAngaben(token: unknown, absender: string, eingabe
 /** Nimmt einen Nachweis an (nur Link nach der Entscheidung). */
 export async function ladeNachweisHoch(token: unknown, absender: string, art: unknown, quellen: readonly DateiQuelle[], freigabe: unknown = null): Promise<void> {
   const vorher = await vorab(token, absender, freigabe);
-  if (!vorher.interessentId || !(UNTERLAGE_ARTEN as readonly unknown[]).includes(art) || !erlaubteUnterlagen(vorher).includes(art as UnterlageArt)) {
+  if (!vorher.interessentId || !(UNTERLAGE_ARTEN as readonly unknown[]).includes(art) || !(await erlaubteUnterlagen(vorher)).includes(art as UnterlageArt)) {
     throw new EingabeFehler({ datei: "Diese Unterlage wird über diesen Link nicht angenommen." }, "Diese Unterlage wird über diesen Link nicht angenommen.");
   }
   const gewaehlt = art as UnterlageArt;
-  const quelle = pruefeUnterlageAuswahl(quellen);
-  const pruefeAnzahl = async (client: Tx | typeof db) => {
-    if ((await client.interessentUnterlage.count({ where: { linkId: vorher.id } })) >= MAX_UNTERLAGEN) throw new RegelFehler(`Es sind schon ${MAX_UNTERLAGEN} Dateien hochgeladen. Bitte zuerst eine entfernen.`, "datei");
-  };
-  await pruefeAnzahl(db);
-  const fertig = await bereiteUnterlageAuf(quelle);
-  try {
-    await db.$transaction(
-      async (tx) => {
-        const l = await inTx(tx, token, freigabe, vorher);
-        await pruefeAnzahl(tx);
-        const interessentId = l.interessentId!;
-        await sperreDatei(tx, fertig.hash);
-        await legeDateiAb(fertig.inhalt);
-        const nr = (await tx.interessentUnterlage.count({ where: { interessentId, art: gewaehlt } })) + 1;
-        await tx.interessentUnterlage.create({ data: { interessentId, linkId: l.id, art: gewaehlt, dateiname: unterlageName(gewaehlt, nr, fertig.mimeTyp), mimeTyp: fertig.mimeTyp, groesse: fertig.inhalt.length, sha256: fertig.hash } });
-        await tx.interessent.update({ where: { id: interessentId }, data: { angabenNeuAm: new Date() } });
-        await oeffentlicherEintrag(tx, "nachweis-eingegangen", "Interessent", interessentId, { art: gewaehlt, linkId: l.id });
-      },
-      { timeout: 20_000 },
-    );
-  } catch (fehler) {
-    await raeumeDateiAuf(fertig.hash);
-    throw fehler;
-  }
+  const interessentId = vorher.interessentId;
+  await legeUnterlageAn({ interessentId, linkId: vorher.id, art: gewaehlt }, quellen, {
+    pruefe: (tx) => inTx(tx, token, freigabe, vorher),
+    danach: async (tx) => {
+      await tx.interessent.update({ where: { id: interessentId }, data: { angabenNeuAm: new Date() } });
+      await oeffentlicherEintrag(tx, "nachweis-eingegangen", "Interessent", interessentId, { art: gewaehlt, linkId: vorher.id });
+    },
+  });
 }
 
 /** Entfernt einen über DIESEN Link hochgeladenen Nachweis samt Datei. */

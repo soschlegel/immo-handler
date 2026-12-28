@@ -45,7 +45,7 @@ export const HINWEIS_UNTERLAGEN = {
   BONITAET: "Bitte nur eine Auskunft, die ausdrücklich für die Anmietung einer Wohnung gedacht ist – nicht die umfassende Auskunft, die Sie über alle zu Ihnen gespeicherten Daten verlangen können.",
   // Kein Bestandteil des Musterfragebogens und keine Frage, nur ein Hinweis zum Weg: Die Stelle entscheidet erst, wenn sie die Wohnung kennt
   // (src/lib/schreiben/mietangebot.ts). Die Orientierungshilfe verlangt weiter nur den Nachweis der Stelle selbst.
-  KOSTENUEBERNAHME: "Bescheid, Bestätigung oder Zusicherung der öffentlichen Stelle, dass sie die Miete übernimmt und direkt zahlt. Dafür legen Sie dort das Mietangebot vor, das Sie vom Vermieter bekommen. Haben Sie noch keines, fragen Sie ihn danach. Was dafür nicht nötig ist, dürfen Sie schwärzen.",
+  KOSTENUEBERNAHME: "Bescheid, Bestätigung oder Zusicherung der öffentlichen Stelle, dass sie die Miete übernimmt und direkt zahlt. Dafür legen Sie dort das Mietangebot vor, das Sie vom Vermieter bekommen. Haben Sie noch keines, fragen Sie ihn danach. Zahlt die Stelle die Miete vollständig und direkt, genügt dieser Nachweis: Einkommen und Bonität brauchen Sie dann nicht nachzuweisen. Was dafür nicht nötig ist, dürfen Sie schwärzen.",
 } as const;
 
 export const NICHT_SCHICKEN = "Bitte laden Sie keine Ausweiskopie, keine Bescheinigung Ihres bisherigen Vermieters über Mietschulden und keine umfassende Auskunft einer Auskunftei hoch.";

@@ -166,5 +166,8 @@ it("Ablauf mit öffentlicher Stelle: Schritte erledigen sich aus den Daten; das 
   const erledigt = (o: Parameters<typeof amtSchritte>[0]) => amtSchritte(o).map((s) => s.erledigt);
   expect(erledigt({ schreibenVorhanden: false, kostenuebernahmeVorhanden: false, stand: "WILL_ANMIETEN" })).toEqual([false, false, false]);
   expect(erledigt({ schreibenVorhanden: true, kostenuebernahmeVorhanden: true, stand: "AUSGEWAEHLT" })).toEqual([true, true, false]);
+  // Schritt 2 nennt beide Wege: Link und eigener Upload
+  const bescheid = amtSchritte({ schreibenVorhanden: true, kostenuebernahmeVorhanden: false, stand: "WILL_ANMIETEN" }).find((s) => s.id === "bescheid")!;
+  expect(bescheid.text).toMatch(/über den Link „Nachweise und Vertragsdaten“.*Sie laden ihn hier selbst hoch/);
   expect(HINWEIS_UNTERLAGEN.KOSTENUEBERNAHME).toContain("Mietangebot");
 });

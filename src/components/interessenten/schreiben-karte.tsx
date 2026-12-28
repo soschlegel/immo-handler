@@ -1,5 +1,6 @@
 import { CircleCheck, FileText } from "lucide-react";
-import { erzeugeMietangebotAktion, erzeugeVertragsentwurfAktion, loescheSchreibenAktion } from "@/app/(app)/interessenten/aktionen";
+import type { ReactNode } from "react";
+import { erzeugeMietangebotAktion, erzeugeVertragsentwurfAktion, ladeBescheidHochAktion, loescheSchreibenAktion } from "@/app/(app)/interessenten/aktionen";
 import { entwirfInteressentMailAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
@@ -15,7 +16,7 @@ import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, plusTage } from "@/lib/datum";
 import { amtSchritte } from "@/lib/interessenten/amt";
 import type { InteressentStand } from "@/lib/interessenten/arten";
-import { phaseErlaubt } from "@/lib/interessenten/regeln";
+import { istBeendet, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { MIETANGEBOT_TAGE } from "@/lib/schreiben/mietangebot";
 import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { MailVermerk } from "@/lib/mail/vermerk";
@@ -24,8 +25,23 @@ import type { MailBereit } from "@/server/dienste/mail-listen";
 
 const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: "Vertragsentwurf (nicht unterschrieben)" } as const;
 
-/** Schrittfolge, wenn eine öffentliche Stelle die Miete übernimmt */
-function Schrittfolge({ schritte }: { schritte: ReturnType<typeof amtSchritte> }) {
+/** Der Vermieter hat den Bescheid selbst, auf Papier oder per E-Mail (Paket „nachweis“). */
+function BescheidHochladen({ id }: { id: string }) {
+  return (
+    <FormularDialog
+      knopf="Bescheid hochladen"
+      titel="Bescheid hochladen"
+      beschreibung="Kostenübernahme oder Zusicherung der öffentlichen Stelle, wenn Sie sie selbst haben. Ein PDF oder Foto bis 10 MB; mehrere Fotos werden ein PDF."
+      aktion={ladeBescheidHochAktion}
+      felder={[{ name: "datei", beschriftung: "Datei", typ: "datei", fotosAlsPdf: true, accept: "application/pdf,image/jpeg,image/png,image/webp", pflicht: true, breit: true, hinweis: "Liegt danach unter „Nachweise“, nicht unter Dokumente: keine Texterkennung, keine KI. Wird mit dem Interessenten gelöscht." }]}
+      versteckt={{ id }}
+      absenden="Hochladen"
+    />
+  );
+}
+
+/** Schrittfolge, wenn eine öffentliche Stelle die Miete übernimmt; `bescheid` steht am Schritt mit dem Bescheid. */
+function Schrittfolge({ schritte, bescheid }: { schritte: ReturnType<typeof amtSchritte>; bescheid: ReactNode }) {
   return (
     <ol className="flex flex-col gap-3" data-testid="amt-schritte">
       {schritte.map((x, i) => (
@@ -33,18 +49,19 @@ function Schrittfolge({ schritte }: { schritte: ReturnType<typeof amtSchritte> }
           <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", x.erledigt ? "border-erfolg text-erfolg" : "border-rand text-gedaempft")}>
             {x.erledigt ? <CircleCheck className="size-4" aria-hidden /> : i + 1}
           </span>
-          <span className="min-w-0">
+          <div className="min-w-0">
             <span className="font-medium">{x.titel}</span>
             {x.erledigt && <span className="text-erfolg"> – erledigt</span>}
             <span className="block text-gedaempft">{x.text}</span>
-          </span>
+            {x.id === "bescheid" && bescheid && <div className="mt-2">{bescheid}</div>}
+          </div>
         </li>
       ))}
     </ol>
   );
 }
 
-/** Mietangebot und Vertragsentwurf erzeugen (ab „will anmieten“); zahlt eine öffentliche Stelle, mit Schrittfolge. */
+/** Mietangebot und Vertragsentwurf erzeugen (ab „will anmieten“); zahlt eine öffentliche Stelle, mit Schrittfolge und solange offen immer zu sehen. */
 export function SchreibenKarte({
   id,
   stand,
@@ -82,7 +99,8 @@ export function SchreibenKarte({
   const u = unterschriftTeile(unterschrift, "MIETANGEBOT");
   const { amt, schreiben, unterlagen } = pruefung;
   const erlaubt = phaseErlaubt("ANMIETUNG", stand);
-  if (!erlaubt && schreiben.length === 0) return null;
+  const offenMitAmt = amt.zahlt && !istBeendet(stand);
+  if (!erlaubt && !offenMitAmt && schreiben.length === 0) return null;
   return (
     <Karte data-testid="schreiben-karte">
       <KarteKopf
@@ -90,7 +108,7 @@ export function SchreibenKarte({
         beschreibung={amt.zahlt ? "Eine öffentliche Stelle soll die Miete zahlen. Sie braucht die Daten der Wohnung, bevor es einen Vertrag gibt." : "Zum Mitgeben, bevor es einen Vertrag gibt, zum Beispiel für das Jobcenter oder Sozialamt."}
       />
       <KarteInhalt className="flex flex-col gap-4">
-        {amt.zahlt && <Schrittfolge schritte={amtSchritte({ schreibenVorhanden: schreiben.length > 0, kostenuebernahmeVorhanden: unterlagen.some((u) => u.art === "KOSTENUEBERNAHME"), stand })} />}
+        {amt.zahlt && <Schrittfolge schritte={amtSchritte({ schreibenVorhanden: schreiben.length > 0, kostenuebernahmeVorhanden: unterlagen.some((u) => u.art === "KOSTENUEBERNAHME"), stand })} bescheid={offenMitAmt && <BescheidHochladen id={id} />} />}
         {erlaubt && angebotHref && (mieteFehlt || aufteilungFehlt) && (
           <Meldung ton="hinweis">
             {mieteFehlt ? "Im Angebot fehlt die Kaltmiete. Ohne sie lässt sich nichts erzeugen." : "Im Angebot ist offen, ob in den Nebenkosten Heizkosten stecken. Öffentliche Stellen prüfen Unterkunft und Heizung getrennt."}{" "}

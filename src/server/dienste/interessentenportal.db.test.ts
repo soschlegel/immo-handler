@@ -281,6 +281,28 @@ describe.skipIf(!hatTestDatenbank)("Öffentlicher Weg der Interessenten (Datenba
     expect(await db.interessentUnterlage.count()).toBe(1);
   });
 
+  it("soll laut Interessent oder Selbstauskunft eine öffentliche Stelle zahlen, kommt deren Nachweis dazu – auch bei einem Link, den es schon gab", async () => {
+    const ed = n.editor.sitzung;
+    const { w1, w2 } = await interessentenBestand(n.admin.sitzung);
+    const id = await neuerInteressent(ed, w1.id, "AUSGEWAEHLT");
+    const t = await linkFuer(ed, id, "ENTSCHEIDUNG");
+    expect((await oeffneLink(t, IP))!.unterlagenArten).toEqual(["EINKOMMEN", "BONITAET"]);
+    await db.interessent.update({ where: { id }, data: { amtZahlt: true } });
+    expect((await oeffneLink(t, IP))!.unterlagenArten).toEqual(["KOSTENUEBERNAHME", "EINKOMMEN", "BONITAET"]);
+    await ladeNachweisHoch(t, IP, "KOSTENUEBERNAHME", [quelle(testPdf("Bescheid"))]);
+    await ladeNachweisHoch(t, IP, "EINKOMMEN", [quelle(testPdf("Lohn"))]);
+    expect(await db.interessentUnterlage.count({ where: { interessentId: id, linkId: { not: null } } })).toBe(2);
+    // Pflicht ist keiner: Die Angaben lassen sich ohne Nachweis speichern
+    const zwei = await neuerInteressent(ed, w2.id, "AUSGEWAEHLT");
+    const b = await linkFuer(ed, zwei, "ANMIETUNG");
+    const c = await linkFuer(ed, zwei, "ENTSCHEIDUNG");
+    await speichereAngaben(b, IP, { ...B, oeffentlicheStelle: "ja" });
+    expect((await oeffneLink(b, IP))!.unterlagenArten).toEqual([]);
+    expect((await oeffneLink(c, IP))!.unterlagenArten).toEqual(["KOSTENUEBERNAHME", "EINKOMMEN", "BONITAET"]);
+    await speichereAngaben(c, IP, C);
+    expect(await db.interessentUnterlage.count({ where: { interessentId: zwei } })).toBe(0);
+  });
+
   it("weder Token noch Eingaben stehen im AuditLog; in der Datenbank steht nur der Hash", async () => {
     const ed = n.editor.sitzung;
     const { w1 } = await interessentenBestand(n.admin.sitzung);

@@ -72,9 +72,18 @@ export const Neuvermietung: HilfeAbschnitt = {
           Mietangebot ist eine Seite mit Miete, Bruttokaltmiete, Heizkosten, Kaution und Angaben zur Wohnung; was nicht eingetragen ist, fehlt darin. Der
           Vertragsentwurf ist auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht.
         </li>
-        <li>Die Person bekommt den Bescheid und lädt ihn über den Link „Nachweise und Vertragsdaten“ hoch.</li>
+        <li>
+          Der Bescheid über die Kostenübernahme kommt. Dafür gibt es zwei Wege: Die Person lädt ihn über den Link „Nachweise und Vertragsdaten“ hoch (ab
+          Stand „ausgewählt“), oder Sie laden ihn mit <strong>Bescheid hochladen</strong> selbst hoch, wenn Sie ihn auf Papier oder per E-Mail haben. Das
+          geht ohne Link und bei jedem offenen Stand; mehrere Fotos werden ein PDF. Er steht dann unter „Nachweise“ und lässt sich dort wieder entfernen.
+        </li>
         <li>Sie übernehmen die Person als Mieter und schließen den Vertrag.</li>
       </ol>
+      <p>
+        Der Link nimmt den Nachweis der Kostenübernahme immer an, sobald eine öffentliche Stelle zahlen soll, auch wenn Sie ihn vorher erzeugt haben.
+        Ist am Link angekreuzt, dass die Stelle vollständig und direkt zahlt, fragt er nur danach; sonst kann die Person auch Einkommens- und
+        Bonitätsnachweis hochladen.
+      </p>
       <p>
         Beide PDFs geben Sie selbst weiter; von allein verschickt die App nichts (Hilfe:{" "}
         <Verweis imText href="#mail-versand">E-Mails senden</Verweis>). Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm. Beim

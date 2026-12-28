@@ -26,6 +26,7 @@ import * as interessenten from "./interessenten";
 import * as interessentenLinks from "./interessenten-links";
 import * as interessentenLinkliste from "./interessenten-linkliste";
 import * as interessentenLoeschen from "./interessenten-loeschen";
+import * as interessentenNachweise from "./interessenten-nachweise";
 import * as interessentenUebernahme from "./interessenten-uebernahme";
 import * as interessentenVorschlaege from "./interessenten-vorschlaege";
 import * as mieterBank from "./mieter-bank";
@@ -684,6 +685,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["setzeLoeschfrist", (a) => interessentenLoeschen.setzeLoeschfrist(a, interessent.id, 1, { loeschenAb: "2099-01-01" })],
       ["ladeNachweis", (a) => interessentenLoeschen.ladeNachweis(a, interessent.id, nachweis.id)],
       ["nachweisAngaben", (a) => interessentenLoeschen.nachweisAngaben(a, interessent.id, nachweis.id)],
+      ["ladeKostenuebernahmeHoch", (a) => interessentenNachweise.ladeKostenuebernahmeHoch(a, interessent.id, [])],
+      ["entferneInteressentNachweis", (a) => interessentenNachweise.entferneInteressentNachweis(a, interessent.id, nachweis.id)],
       // Paket „neuvermietung“
       ["listeNeuvermietungen", (a) => neuvermietungen.listeNeuvermietungen(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
       ["holeNeuvermietung", (a) => neuvermietungen.holeNeuvermietung(a, neuvermietung.id)],

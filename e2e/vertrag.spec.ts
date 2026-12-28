@@ -918,6 +918,73 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
 
 // Paket „unterschrift“: Bild am Eigentümer mit Vorschau hinterlegen, Haken vorbelegen, Schreiben mit und ohne Bild; bei der
 // Wohnungsgeberbestätigung (Schriftform) und beim Vertragsentwurf fehlt der Haken, beim Mietangebot gibt es ihn.
+test("Amt zahlt die Miete: Vermieter lädt den Bescheid selbst hoch, Schritt 2 erledigt, entfernen; die Person lädt ihn über einen schon erzeugten Link hoch, auch im Browser des Vermieters", async ({ page, browser, baseURL }) => {
+  await alsAdmin(page);
+  const nachname = `Amtmann${lauf}`;
+  const objekt = await page.goto(wohnungPfad).then(() => page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().getAttribute("href"));
+  await page.goto(`${objekt}?reiter=einheiten`);
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: `Amt ${lauf}` }, "Anlegen")).toBeHidden();
+  const einheit = (await page.getByRole("link", { name: `Amt ${lauf}`, exact: true }).getAttribute("href"))!.split(/[/?]/)[2];
+  await page.goto(`/interessenten/neu?wohnung=${einheit}`);
+  await feld(formular(page, "Interessent anlegen"), "Stand").selectOption("AUSGEWAEHLT");
+  await dialogAbschicken(page, "Interessent anlegen", { Vorname: "Ada", Name: nachname, Telefon: "030 222" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Ada ${nachname}`);
+  const interessent = page.url();
+  const id = new URL(interessent).pathname.split("/")[2];
+
+  // Link erzeugt, bevor „öffentliche Stelle“ eingetragen ist
+  const phase = page.locator('[data-phase="ENTSCHEIDUNG"]');
+  await phase.getByRole("button", { name: "Link erzeugen", exact: true }).click();
+  const linkDialog = page.getByRole("dialog", { name: /^Link erzeugen/ });
+  await expect(linkDialog.getByLabel("Eine öffentliche Stelle zahlt die Miete vollständig und direkt")).not.toBeChecked();
+  await linkDialog.getByRole("button", { name: "Link erzeugen", exact: true }).click();
+  const weitergeben = page.getByRole("dialog", { name: "Link zum Weitergeben" });
+  const link = new URL(await weitergeben.getByLabel("Einladungslink", { exact: true }).inputValue()).pathname;
+  await weitergeben.getByRole("button", { name: "Schließen" }).click();
+  await expect(phase.getByText("Link gültig")).toBeVisible();
+  await page.goto(`/interessenten/${id}/bearbeiten`);
+  await page.getByLabel(/^Eine öffentliche Stelle soll die Miete zahlen/).check();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page).toHaveURL(interessent);
+
+  // Vermieter lädt den Bescheid selbst hoch
+  const schritt = page.getByTestId("amt-schritte").getByRole("listitem").filter({ hasText: "Kostenübernahme oder Zusicherung erhalten" });
+  await expect(schritt).not.toContainText("erledigt");
+  await schritt.getByRole("button", { name: "Bescheid hochladen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Bescheid hochladen" });
+  await dialog.locator('input[type="file"][name="datei"]').setInputFiles({ name: "bescheid.pdf", mimeType: "application/pdf", buffer: testPdf(`Bescheid ${lauf}`) });
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(schritt).toContainText("erledigt");
+  const nachweise = page.getByTestId("nachweise-karte");
+  await expect(nachweise).toContainText("Nachweis der Kostenübernahme");
+  await expect(nachweise).toContainText("von der Verwaltung hochgeladen");
+  await nachweise.getByRole("button", { name: "Nachweis der Kostenübernahme entfernen" }).click();
+  await page.getByRole("dialog", { name: "Nachweis entfernen?" }).getByRole("button", { name: "Entfernen", exact: true }).click();
+  await expect(nachweise).toHaveCount(0);
+  await expect(schritt).not.toContainText("erledigt");
+
+  // Die Person lädt ihn über den schon erzeugten Link hoch, ohne Sitzung am Handy; danach der Vermieter im eigenen Browser
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 } });
+  const meldungen: string[] = [];
+  await beobachte(ctx, meldungen);
+  const gast = await ctx.newPage();
+  for (const [seite, anzahl] of [[gast, 1], [page, 2]] as const) {
+    await seite.goto(link);
+    await expect(seite.getByRole("button", { name: "Einkommensnachweis hochladen" })).toBeVisible();
+    const form = seite.locator("form").filter({ has: seite.getByRole("button", { name: "Nachweis der Kostenübernahme hochladen" }) });
+    await form.locator('input[type="file"]').setInputFiles({ name: "zusage.pdf", mimeType: "application/pdf", buffer: testPdf(`Zusage ${anzahl} ${lauf}`) });
+    await form.getByRole("button", { name: "Nachweis der Kostenübernahme hochladen" }).click();
+    await expect(seite.getByRole("list", { name: "Hochgeladene Nachweise" }).getByRole("listitem")).toHaveCount(anzahl);
+  }
+  await ctx.close();
+  expect(meldungen, "CSP-Verstöße oder Konsolenfehler").toEqual([]);
+  await page.goto(interessent);
+  await expect(nachweise.getByText("über den Link")).toHaveCount(2);
+  await expect(schritt).toContainText("erledigt");
+});
+
 test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben setzen; bei Schriftform fehlt der Haken", async ({ page }) => {
   const [eigentuemer, objekt, einheit, mv, neuvermietung, interessent] = Array.from({ length: 6 }, () => randomUUID());
   const name = `Siegrid Signatur ${lauf}`;

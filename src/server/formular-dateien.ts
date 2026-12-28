@@ -6,6 +6,9 @@ export function quelleAus(datei: File): DateiQuelle {
   return { name: datei.name ?? "", groesse: datei.size, lese: async () => new Uint8Array(await datei.arrayBuffer()) };
 }
 
+/** Eine schon gelesene Datei (z. B. aus `alsEineDatei`) als Quelle. */
+export const quelleAusInhalt = (d: { name: string; inhalt: Uint8Array }): DateiQuelle => ({ name: d.name, groesse: d.inhalt.length, lese: async () => d.inhalt });
+
 /** Alle Dateien des Felds in der Reihenfolge des Formulars. */
 export function dateienAus(daten: FormData, feld: string): DateiQuelle[] {
   return daten.getAll(feld).flatMap((w) => (w instanceof File ? [quelleAus(w)] : []));

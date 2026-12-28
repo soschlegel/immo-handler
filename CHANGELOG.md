@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nachweis)
+
+### Neu
+
+- Zahlt eine öffentliche Stelle die Miete, laden Sie den Bescheid am Interessenten mit **Bescheid hochladen** selbst hoch – ohne Link und bei jedem offenen Stand. Er steht unter „Nachweise“, ist geschützt wie ein Nachweis aus dem Link und verschwindet mit dem Interessenten. Nur in der Web-Oberfläche, nicht über REST und MCP.
+- Nachweise am Interessenten lassen sich einzeln entfernen; dabei steht, ob sie über den Link kamen oder von der Verwaltung.
+
+### Behoben
+
+- Der Link „Nachweise und Vertragsdaten“ nahm den Nachweis der Kostenübernahme nur an, wenn am Link „zahlt vollständig und direkt“ angekreuzt war. Jetzt genügt, dass am Interessenten oder in der Selbstauskunft steht, dass eine öffentliche Stelle zahlen soll. Das gilt auch für schon erzeugte Links.
+
+### Intern
+
+- Migration `nachweis`: `InteressentUnterlage.linkId` darf leer sein (von der Verwaltung hochgeladen). Vorhandene Daten bleiben unverändert.
+- Datenschutztexte Fassung 31.
+
 ## 0.2.108 – 27.12.2026
 
 ### Behoben

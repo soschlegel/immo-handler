@@ -91,7 +91,7 @@ export function linkFelder(phase: InteressentPhase, v: LinkVorgabenText, persoen
           { name: "tiereErlaubt", beschriftung: "Haustiere sind ohnehin erlaubt", typ: "schalter", breit: true, hinweis: "Dann wird nicht nach Tieren gefragt." },
         ] satisfies FeldDefinition[])
       : []),
-    ...(phase === "ENTSCHEIDUNG" ? ([{ name: "oeffentlicheStelle", beschriftung: "Eine öffentliche Stelle zahlt die Miete vollständig und direkt", typ: "schalter", breit: true, hinweis: "Dann wird nur der Nachweis der Kostenübernahme erbeten, kein Einkommens- und kein Bonitätsnachweis." }] satisfies FeldDefinition[]) : []),
+    ...(phase === "ENTSCHEIDUNG" ? ([{ name: "oeffentlicheStelle", beschriftung: "Eine öffentliche Stelle zahlt die Miete vollständig und direkt", typ: "schalter", breit: true, hinweis: "Dann wird nur der Nachweis der Kostenübernahme erbeten, kein Einkommens- und kein Bonitätsnachweis. Ohne Haken nimmt der Link alle drei an, sobald am Interessenten steht, dass eine öffentliche Stelle zahlen soll." }] satisfies FeldDefinition[]) : []),
     { name: "anschrift", beschriftung: "Anschrift der Einheit zeigen", typ: "schalter", breit: true, hinweis: "Sonst steht nur der Ort da." },
     ...(v.zimmer ? ([{ name: "zimmer", beschriftung: "Zimmerzahl zeigen", typ: "schalter" }] satisfies FeldDefinition[]) : []),
     ...(v.flaeche ? ([{ name: "flaeche", beschriftung: "Wohnfläche zeigen", typ: "schalter" }] satisfies FeldDefinition[]) : []),

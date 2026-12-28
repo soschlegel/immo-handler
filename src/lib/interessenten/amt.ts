@@ -10,6 +10,8 @@ export const AMT_HINWEIS =
   "Es gibt noch kein Mietangebot und keinen Vertragsentwurf für diese Person. Die Stelle entscheidet in der Regel erst, wenn sie die Daten der Wohnung kennt. Erzeugen Sie zuerst ein Mietangebot und geben Sie es der Person mit.";
 
 export interface AmtSchritt {
+  /** Schritt mit eigener Aktion auf der Seite */
+  id: "schreiben" | "bescheid" | "uebernehmen";
   titel: string;
   text: string;
   erledigt: boolean;
@@ -17,12 +19,13 @@ export interface AmtSchritt {
 
 export function amtSchritte(o: { schreibenVorhanden: boolean; kostenuebernahmeVorhanden: boolean; stand: InteressentStand }): AmtSchritt[] {
   return [
-    { titel: "Mietangebot oder Vertragsentwurf mitgeben", text: "Damit beantragt die Person die Übernahme der Miete. Unterschrieben wird noch nichts.", erledigt: o.schreibenVorhanden },
+    { id: "schreiben", titel: "Mietangebot oder Vertragsentwurf mitgeben", text: "Damit beantragt die Person die Übernahme der Miete. Unterschrieben wird noch nichts.", erledigt: o.schreibenVorhanden },
     {
+      id: "bescheid",
       titel: "Kostenübernahme oder Zusicherung erhalten",
-      text: "Über den Link „Nachweise und Vertragsdaten“ (Stand „ausgewählt“) lädt die Person den Bescheid hoch.",
+      text: "Die Person lädt den Bescheid über den Link „Nachweise und Vertragsdaten“ hoch (ab Stand „ausgewählt“), oder Sie laden ihn hier selbst hoch.",
       erledigt: o.kostenuebernahmeVorhanden || o.stand === "VERTRAG",
     },
-    { titel: "Als Mieter übernehmen", text: "Erst danach entsteht der Mietvertrag zum Unterschreiben.", erledigt: o.stand === "VERTRAG" },
+    { id: "uebernehmen", titel: "Als Mieter übernehmen", text: "Erst danach entsteht der Mietvertrag zum Unterschreiben.", erledigt: o.stand === "VERTRAG" },
   ];
 }

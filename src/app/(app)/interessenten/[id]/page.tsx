@@ -31,7 +31,7 @@ import { oder404 } from "@/server/aktion";
 import { holeMailBereit, schreibenVermerke } from "@/server/dienste/mail-listen";
 import { holeInteressent, zaehleUebrige, type InteressentAnsicht } from "@/server/dienste/interessenten";
 import { linkVorgaben } from "@/server/dienste/interessenten-links";
-import { loescheInteressentAktion, loeschePruefdatenAktion, sageUebrigenAbAktion, setzeLoeschfristAktion, setzeStandAktion } from "../aktionen";
+import { entferneNachweisAktion, loescheInteressentAktion, loeschePruefdatenAktion, sageUebrigenAbAktion, setzeLoeschfristAktion, setzeStandAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Interessent" };
 
@@ -253,9 +253,18 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                       <span className="min-w-0 flex-1">
                         <DateiVerweis href={`/api/interessenten/${i.id}/nachweise/${u.id}`}>{UNTERLAGE_TEXT[u.art]}</DateiVerweis>
                         <span className="block text-xs text-gedaempft">
-                          {u.mimeTyp === "application/pdf" ? "PDF" : "Foto"}, {formatiereZeitpunkt(u.erstelltAm)} Uhr
+                          {u.mimeTyp === "application/pdf" ? "PDF" : "Foto"}, {formatiereZeitpunkt(u.erstelltAm)} Uhr, {u.vonVerwaltung ? "von der Verwaltung hochgeladen" : "über den Link"}
                         </span>
                       </span>
+                      <LoeschenDialog
+                        aktion={entferneNachweisAktion}
+                        art="entfernen"
+                        was="Nachweis"
+                        knopf={`${UNTERLAGE_TEXT[u.art]} entfernen`}
+                        nurIcon
+                        versteckt={{ id: i.id, nachweisId: u.id }}
+                        text={`Die Datei wird gelöscht${u.vonVerwaltung ? "" : ", auch in der Ansicht der Person"}. Das lässt sich nicht rückgängig machen.`}
+                      />
                     </li>
                   ))}
                 </ul>

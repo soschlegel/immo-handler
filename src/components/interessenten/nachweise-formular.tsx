@@ -76,7 +76,7 @@ function Hochladen({ art, aktion, voll }: { art: UnterlageArt; aktion: Aktion; v
       <Formularfeld id={`nachweis-${art}`} beschriftung={UNTERLAGE_TEXT[art]} hinweis={HINWEIS_UNTERLAGEN[art]} fehler={zustand.status === "fehler" ? zustand.meldung : undefined}>
         <input type="file" name="datei" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={voll} className={cn(FELD_KLASSEN, "h-auto min-w-0 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-flaeche-2 file:px-3 file:py-1 file:text-sm file:font-medium file:text-text")} />
       </Formularfeld>
-      <div>
+      <div className="[&>button]:h-auto [&>button]:min-h-10 [&>button]:py-1.5">
         <Button type="submit" variante="sekundaer" groesse="normal" disabled={arbeitet || voll}>
           {arbeitet ? "Wird hochgeladen …" : `${UNTERLAGE_TEXT[art]} hochladen`}
         </Button>

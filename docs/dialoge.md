@@ -133,6 +133,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Schaden: Buchung bzw. Dokument verknüpfen, Herkunft einer Einnahme („Woher?“), Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Neuvermietung: als vermietet abschließen (1 Feld), ohne Vermietung beenden, Übrigen absagen (Paket „neuvermietung“) | `app/neuvermietungen/[id]/page.tsx` | Neuvermietung | 0–1 | – | neu |
 | Mietangebot erzeugen (1 Feld), Vertragsentwurf erzeugen, löschen (Paket „neuvermietung“) | `interessenten/schreiben-karte.tsx` | Interessent | 0–1 | – | neu |
+| Bescheid der Kostenübernahme hochladen (1 Feld), Nachweis entfernen (Paket „nachweis“) | `interessenten/schreiben-karte.tsx`, `app/interessenten/[id]/page.tsx` | Interessent | 0–1 | – | neu |
 | Interessent: Link widerrufen, Frist zum Löschen ändern, Prüfangaben oder Interessent löschen, Übrigen absagen (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/links-karte.tsx`, `interessenten/interessenten-am-ort.tsx`, `app/interessenten/[id]/page.tsx` | 0–1 |
 | Einladungslink: Widerrufen, Entsperren, Neue PIN (danach Popup mit der PIN); Übersicht „Offene Links“ (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/link-dialog.tsx`, `interessenten/linkliste.tsx` | 0 |
 | Wohnungsgeberbestätigung: Ausstellung festhalten; Bankverbindung des Mieters | `wohnungsgeber/wohnungsgeber-karte.tsx`, `wohnungsgeber/mieter-bank-karte.tsx` | 3, 2 |

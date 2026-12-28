@@ -1,5 +1,5 @@
 // Mietinteressenten einer Einheit (Paket „interessenten“): lesen, anlegen, Stammdaten, Stand mit Verlauf. Regeln:
-// src/lib/interessenten/. Eingaben übernehmen: interessenten-vorschlaege.ts, Links: interessenten-links.ts, Löschen: interessenten-loeschen.ts, „Als Mieter
+// src/lib/interessenten/. Eingaben übernehmen: interessenten-vorschlaege.ts, Links: interessenten-links.ts, Löschen: interessenten-loeschen.ts, Nachweise der Verwaltung: interessenten-nachweise.ts, „Als Mieter
 // übernehmen“: interessenten-uebernahme.ts, öffentlicher Weg: interessentenportal.ts.
 //
 // Rechte: lesen ab VIEWER an Einheiten im Bereich, ändern ab EDITOR. Eingaben der Links, Bankverbindung, Geburtsdaten und die Liste der
@@ -20,7 +20,7 @@ import { anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } fro
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { sichereNeuvermietungInTx } from "@/server/neuvermietung/angebot";
-import { alsStand, geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
+import { alsStand, amtAngegeben, geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
 import { eigeneFelder, speicherePersonen } from "@/server/interessenten/speichern";
 import { legeAufgabeAnInTx } from "./aufgaben";
 import { aufgabeSchema } from "./aufgaben-schemata";
@@ -101,7 +101,7 @@ export async function holeInteressent(akteur: Akteur, id: string) {
   const [verlaufRoh, links, unterlagen, aufgaben] = await Promise.all([
     db.interessentVerlauf.findMany({ where: { interessentId: id }, select: { id: true, vonStand: true, nachStand: true, notiz: true, nutzerId: true, ueberKey: true, erstelltAm: true }, orderBy: [{ erstelltAm: "desc" }, { id: "desc" }] }),
     ladeLinks(db, id, x.stand),
-    db.interessentUnterlage.findMany({ where: { interessentId: id }, select: { id: true, art: true, mimeTyp: true, groesse: true, erstelltAm: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] }),
+    db.interessentUnterlage.findMany({ where: { interessentId: id }, select: { id: true, art: true, mimeTyp: true, groesse: true, erstelltAm: true, linkId: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] }),
     db.aufgabe.findMany({ where: { interessentId: id }, select: { id: true, titel: true, status: true, faelligAm: true }, orderBy: [{ faelligAm: "asc" }, { id: "asc" }] }),
   ]);
   const namen = new Map((await db.user.findMany({ where: { id: { in: verlaufRoh.flatMap((v) => (v.nutzerId ? [v.nutzerId] : [])) } }, select: { id: true, name: true, email: true } })).map((n) => [n.id, n.name || n.email]));
@@ -112,13 +112,14 @@ export async function holeInteressent(akteur: Akteur, id: string) {
       where: { id },
       select: { amtZahlt: true, schreiben: { select: { id: true, art: true, gueltigBis: true, erstelltAm: true, mitUnterschriftsbild: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] } },
     });
-    const angegeben = eingaben.some((l) => l.angaben?.phase === "ANMIETUNG" && l.angaben.daten.oeffentlicheStelle === true);
+    const angegeben = amtAngegeben(eingaben);
     const stamm = await ladeStammdaten(db, id);
     pruefung = {
       stamm,
       links,
       eingaben,
-      unterlagen,
+      /** `vonVerwaltung`: hier hochgeladen, nicht über den Link (interessenten-nachweise.ts) */
+      unterlagen: unterlagen.map(({ linkId, ...u }) => ({ ...u, vonVerwaltung: linkId === null })),
       /** Mietangebot und Vertragsentwurf (interessenten-schreiben.ts) */
       schreiben,
       /** Eine öffentliche Stelle zahlt die Miete: von der Verwaltung gesetzt oder in der Selbstauskunft angegeben */

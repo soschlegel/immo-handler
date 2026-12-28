@@ -12,9 +12,12 @@ import { aendereInteressent, legeInteressentAn, sageUebrigenAb, setzeInteressent
 import { entsperreLink, erzeugeInteressentLink, erzeugeOffenenLink, neueLinkPin, widerrufeLink } from "@/server/dienste/interessenten-links";
 import { loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "@/server/dienste/interessenten-loeschen";
 import { erzeugeMietangebot, erzeugeVertragsentwurf, loescheInteressentSchreiben } from "@/server/dienste/interessenten-schreiben";
+import { entferneInteressentNachweis, ladeKostenuebernahmeHoch } from "@/server/dienste/interessenten-nachweise";
 import { einsetzerAusFormular } from "@/server/dienste/unterschrift-einsetzen";
+import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { uebernimmAlsMieter } from "@/server/dienste/interessenten-uebernahme";
 import { markiereGeprueft, uebernimmVorschlaege } from "@/server/dienste/interessenten-vorschlaege";
+import { dateienAus, quelleAusInhalt } from "@/server/formular-dateien";
 
 /** Ergebnis des Erzeugens: Der Link (Pfad mit Token) und seine PIN stehen nur in dieser einen Antwort. */
 export type LinkErgebnis = AktionsErgebnis | { status: "link"; pfad: string; laeuftAbAm: number; pin: string | null };
@@ -106,6 +109,21 @@ export async function erzeugeVertragsentwurfAktion(_: AktionsErgebnis, daten: Fo
 
 export async function loescheSchreibenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => loescheInteressentSchreiben(akteur, text(daten, "id"), text(daten, "schreibenId"))));
+}
+
+/** Bescheid der Kostenübernahme (Paket „nachweis“): ein PDF, ein Foto oder mehrere Fotos, die zu einem PDF werden. */
+export async function ladeBescheidHochAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(
+    await fuehreAus(async (akteur) => {
+      const quellen = dateienAus(daten, "datei");
+      const eine = quellen.length > 1 ? await alsEineDatei(akteur, quellen, { titel: "Kostenübernahme" }) : null;
+      await ladeKostenuebernahmeHoch(akteur, text(daten, "id"), eine ? [quelleAusInhalt(eine)] : quellen);
+    }),
+  );
+}
+
+export async function entferneNachweisAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => entferneInteressentNachweis(akteur, text(daten, "id"), text(daten, "nachweisId"))));
 }
 
 export async function uebernimmAlsMieterAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

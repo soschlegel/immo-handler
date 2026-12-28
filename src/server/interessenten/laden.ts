@@ -32,6 +32,15 @@ export function geltendeEingaben(links: InteressentLinkAnsicht[]) {
   return [...je.values()].sort((a, b) => a.angabenAm!.getTime() - b.angabenAm!.getTime());
 }
 
+/** Hat die Person in der Selbstauskunft angegeben, dass eine öffentliche Stelle die Miete zahlt? */
+export const amtAngegeben = (eingaben: InteressentLinkAnsicht[]) => eingaben.some((l) => l.angaben?.phase === "ANMIETUNG" && l.angaben.daten.oeffentlicheStelle === true);
+
+/** Soll eine öffentliche Stelle die Miete zahlen? Von der Verwaltung gesetzt oder in der Selbstauskunft angegeben. */
+export async function zahltAmt(client: Tx | typeof db, id: string, stand: InteressentStand): Promise<boolean> {
+  const { amtZahlt } = await client.interessent.findUniqueOrThrow({ where: { id }, select: { amtZahlt: true } });
+  return amtZahlt || amtAngegeben(geltendeEingaben(await ladeLinks(client, id, stand)));
+}
+
 const PERSON = { id: true, anrede: true, vorname: true, name: true, geburtsdatum: true, anschrift: true, telefon: true, email: true } as const;
 const EIGENE = { erwachsene: true, kinder: true, iban: true, kontoinhaber: true, notfallName: true, notfallTelefon: true, notfallBeziehung: true } as const;
 

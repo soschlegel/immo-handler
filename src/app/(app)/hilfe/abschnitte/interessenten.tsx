@@ -82,7 +82,7 @@ export const Interessenten: HilfeAbschnitt = {
       <p>
         <strong>Eingaben übernehmen.</strong> Was über einen Link kommt, ist ein Vorschlag: Bisheriger und neuer Wert stehen nebeneinander, Sie
         übernehmen einzelne Felder oder alle. Antworten zur Prüfung (Einkommen, Insolvenz und Ähnliches) und Nachweise bleiben davon getrennt. Nachweise liegen vor dem Vertrag nicht unter „Dokumente“: Es laufen weder Texterkennung noch KI, und jeder Abruf steht im
-        Protokoll. Sehen können Eingaben und Nachweise nur Bearbeiter der Einheit.
+        Protokoll. Sehen können Eingaben und Nachweise nur Bearbeiter der Einheit. Einen Nachweis, den Sie nicht brauchen, entfernen Sie dort mit seiner Datei.
       </p>
       <p>
         <strong>Als Mieter übernehmen</strong> erscheint beim Stand „ausgewählt“. Eine Prüfmaske zeigt Mieter, Miete aus dem Angebot, Bankverbindung,

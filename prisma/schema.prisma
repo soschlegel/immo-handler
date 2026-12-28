@@ -3420,7 +3420,8 @@ model InteressentEingang {
 model InteressentUnterlage {
   id            String                  @id @default(cuid())
   interessentId String
-  linkId        String
+  /// Einladungslink, über den die Person hochgeladen hat; leer = von der Verwaltung hochgeladen (Paket „nachweis“)
+  linkId        String?
   art           InteressentUnterlageArt
   /// von der App vergeben, nicht der Name des Absenders
   dateiname     String
@@ -3430,7 +3431,7 @@ model InteressentUnterlage {
   erstelltAm    DateTime                @default(now())
 
   interessent Interessent     @relation(fields: [interessentId], references: [id], onDelete: Cascade)
-  link        InteressentLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  link        InteressentLink? @relation(fields: [linkId], references: [id], onDelete: Cascade)
 
   @@index([interessentId])
   @@index([linkId])
