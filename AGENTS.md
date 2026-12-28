@@ -271,6 +271,8 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Nachweise nur über `legeUnterlageAn`:** Nachweise von Interessenten nur über `src/server/interessenten/ablage.ts` ablegen; `linkId` leer heißt „von der Verwaltung hochgeladen“.
 - **„Amt zahlt“ nur über `zahltAmt`:** Ob eine öffentliche Stelle zahlen soll, nie allein aus dem Schalter am Link oder aus `amtZahlt` lesen, sondern über `zahltAmt` (`src/server/interessenten/laden.ts`).
 - **Optionaler Verweis, Löschwege prüfen:** Wird ein Verweis mit `onDelete: Cascade` optional, alle Löschwege prüfen, die sich auf das Mitlöschen verlassen.
+- **Schlüssel nur über `schluessel.ts`:** Form, Grenzen und Lesen von Schlüssellisten der Einheit nur über `src/lib/schluessel.ts`.
+- **Per Key keine Zählwerte:** Was ein Mensch vor Ort zählt (z. B. übergebene Schlüssel), belegt die App bei Einträgen per API-Key nie mit einer Zahl vor.
 
 ## Sparsam mit Kontext arbeiten
 
