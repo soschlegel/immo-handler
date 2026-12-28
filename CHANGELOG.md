@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## 0.2.112 – 29.12.2026
+
+### Behoben
+
+- Zeitraum eines Mietverhältnisses oder einer Selbstnutzung: Liegt der Beginn in der Zukunft, steht „ab 01.01.2027“ statt „seit 01.01.2027“.
+
 ## 0.2.111 – 28.12.2026
 
 ### Neu

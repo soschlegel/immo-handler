@@ -4,7 +4,7 @@ import { ZeilenLink } from "@/components/ui/verweis";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Klapptext } from "@/components/ui/klapptext";
 import { cn } from "@/lib/cn";
-import { formatiereDatum } from "@/lib/datum";
+import { formatiereDatum, heute } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { istAktuell, zeitstrahl } from "@/lib/zeitraum";
 
@@ -26,8 +26,9 @@ export interface SelbstEintrag {
 
 type Element = (Eintrag & { typ: "miete" }) | (SelbstEintrag & { typ: "selbst" });
 
+/** Ohne Ende: „seit“ für Begonnenes, „ab“ für einen Beginn in der Zukunft. */
 export function zeitraumText(beginn: Date, ende: Date | null): string {
-  return ende ? `${formatiereDatum(beginn)} – ${formatiereDatum(ende)}` : `seit ${formatiereDatum(beginn)}`;
+  return ende ? `${formatiereDatum(beginn)} – ${formatiereDatum(ende)}` : `${beginn.getTime() > heute().getTime() ? "ab" : "seit"} ${formatiereDatum(beginn)}`;
 }
 
 /**
