@@ -89,7 +89,7 @@ export default async function HauskostenSeite({ params, searchParams }: PageProp
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Wohnobjekte", href: "/wohnobjekte" }, { text: objekt.name, href: `/wohnobjekte/${id}` }, { text: "Hauskosten" }]} />}
         titel="Hauskosten"
-        beschreibung="Kosten des ganzen Hauses je Jahr; daraus entstehen die Nebenkostenabrechnungen aller Mieter. Heizkosten eines Hauses verteilt die App nicht selbst (Messdienst)."
+        erklaerung="Kosten des ganzen Hauses je Jahr; daraus entstehen die Nebenkostenabrechnungen aller Mieter. Heizkosten eines Hauses verteilt die App nicht selbst (Messdienst)."
         aktionen={anlegen}
       />
       {objekt.weg && <Meldung ton="hinweis" className="mb-4">Dieses Wohnobjekt hat eine WEG; dort ist die Hausgeldabrechnung je Einheit die Grundlage.</Meldung>}

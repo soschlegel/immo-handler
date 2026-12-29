@@ -25,7 +25,7 @@ export default async function BedingungenSeite({ params, searchParams }: PagePro
     <>
       <Seitenkopf
         titel="Vertragsbedingungen"
-        beschreibung="Was schon vor der Übernahme feststeht. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, Mieter und Personen bei Einzug vom Interessenten."
+        erklaerung="Was schon vor der Übernahme feststeht. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, Mieter und Personen bei Einzug vom Interessenten."
       />
       <div className="mb-6 flex flex-col gap-3">
         <Meldung ton="hinweis">

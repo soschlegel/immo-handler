@@ -22,7 +22,7 @@ export function Reiterleiste({ eingang }: { eingang: number | null }) {
       key={leiste.punkt.id}
       name={`Bereich ${leiste.punkt.titel}`}
       testId="reiterleiste"
-      className="-mt-2 mb-5 lg:-mt-4"
+      className="-mt-1 mb-3 sm:-mt-2 sm:mb-5 lg:-mt-4"
       aktiv={leiste.aktiv}
       segmente={leiste.reiter.map((r) => ({
         id: r.id,

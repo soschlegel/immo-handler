@@ -12,6 +12,8 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { leseDatum } from "@/lib/datum";
 import { leseOrt } from "@/lib/dokument-ort";
+import { formatiereDatum } from "@/lib/datum";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
 import { istEingeschraenkt } from "@/server/access/sicht";
@@ -48,6 +50,16 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
   const optionen = ortOptionen(orte);
   const gefiltert = Boolean(nicht || ort || absender || von || bis || q);
 
+  const marken = filterMarken("/postfach", { ...Object.fromEntries(["nicht", "ort", "absender", "von", "bis", "q"].map((n) => [n, wert(s, n)])), kandidaten: kandidaten ? "1" : "" }, [
+    q !== "" && { name: "q", text: `Suche: ${q}` },
+    absender !== "" && { name: "absender", text: `Absender: ${absender}` },
+    ort !== null && { name: "ort", text: filterText("Ort", optionen, ortWert) },
+    von !== null && { name: "von", text: `von ${formatiereDatum(von)}` },
+    bis !== null && { name: "bis", text: `bis ${formatiereDatum(bis)}` },
+    nicht && { name: "nicht", text: "nur ohne Ort" },
+    kandidaten && { name: "kandidaten", text: "auch Kaufkandidaten" },
+  ]);
+
   const link = (neueSeite: number) => {
     const p = new URLSearchParams();
     for (const n of ["nicht", "ort", "absender", "von", "bis", "q"]) if (wert(s, n)) p.set(n, wert(s, n));
@@ -61,7 +73,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
     <>
       <Seitenkopf
         titel="Postfach"
-        beschreibung="E-Mails hinterlegter Adressen aus Gmail: zuordnen, beantworten, Regeln, Anhänge."
+        erklaerung="E-Mails hinterlegter Adressen aus Gmail: zuordnen, beantworten, Regeln, Anhänge."
         aktionen={
           <>
             {darfVerwalten(akteur) && (
@@ -80,10 +92,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
           </>
         }
       />
-      <KandidatenUmschalter pfad="/postfach" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-
-      <Karte className="mb-6 p-4">
-      <FilterKlappe aktiv={[nicht, ort, absender, von, bis, q].filter(Boolean).length}>
+      <FilterKlappe marken={marken} vorweg={<KandidatenUmschalter pfad="/postfach" suche={s as Record<string, string | string[] | undefined>} className="self-start sm:-mt-2" />}>
         <form method="get" action="/postfach" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-6 @4xl:items-end">
           <KandidatenFeld aktiv={kandidaten} />
           <label className="flex flex-col gap-1.5 text-sm font-medium @4xl:col-span-2">
@@ -121,7 +130,6 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
           </div>
         </form>
       </FilterKlappe>
-      </Karte>
 
       <EmailListe
         emails={liste.eintraege}

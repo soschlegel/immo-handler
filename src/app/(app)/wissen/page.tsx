@@ -33,7 +33,7 @@ export default async function WissenSeite({ searchParams }: PageProps<"/wissen">
 
   return (
     <>
-      <Seitenkopf titel="Wissen" beschreibung="Fachliches fürs Vermieten in kurzen Artikeln mit Stand und Quellen, dazu Ihre eigenen Notizen. Zur Bedienung der App gibt es die Hilfe." />
+      <Seitenkopf titel="Wissen" erklaerung="Fachliches fürs Vermieten in kurzen Artikeln mit Stand und Quellen, dazu Ihre eigenen Notizen. Zur Bedienung der App gibt es die Hilfe." />
       <form method="get" action="/wissen" role="search" className="mb-6 flex max-w-2xl gap-2">
         <Eingabefeld type="search" name="q" defaultValue={q} placeholder="z. B. Karenzzeit, Kappungsgrenze, Kabel" aria-label="Wissen durchsuchen" maxLength={MAX_LAENGE} className="min-w-0 flex-1" />
         <button type="submit" className={buttonKlassen("primaer")}>

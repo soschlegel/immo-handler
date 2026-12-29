@@ -6,7 +6,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
-import { Karte } from "@/components/ui/karte";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { cn } from "@/lib/cn";
 import { ART_GRUPPEN, type ArtGruppe } from "@/lib/kontakte/adressbuch";
@@ -22,11 +22,20 @@ export interface AdressbuchFilterWerte {
 }
 
 export function AdressbuchFilterFormular({ werte, orte, gruppen }: { werte: AdressbuchFilterWerte; orte: OrtsOption[]; /** wählbare Gruppen */ gruppen: ArtGruppe[] }) {
-  const aktiv = [werte.suche, werte.gruppen.length, werte.ort, werte.fruehere, werte.kandidaten].filter(Boolean).length;
+  const marken = filterMarken(
+    "/kontakte",
+    { suche: werte.suche, art: werte.gruppen, ort: werte.ort, fruehere: werte.fruehere ? "1" : "", kandidaten: werte.kandidaten ? "1" : "" },
+    [
+      werte.suche !== "" && { name: "suche", text: `Suche: ${werte.suche}` },
+      ...werte.gruppen.map((g) => ({ name: "art", wert: g, text: ART_GRUPPEN.find((x) => x.id === g)?.titel ?? g })),
+      werte.ort !== "" && { name: "ort", text: filterText("Ort", orte, werte.ort) },
+      werte.fruehere && { name: "fruehere", text: "auch frühere Mieter" },
+      werte.kandidaten && { name: "kandidaten", text: "auch an Kaufkandidaten" },
+    ],
+  );
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
-    <Karte className="mb-4 p-4">
-      <FilterKlappe aktiv={aktiv}>
+      <FilterKlappe marken={marken}>
         <form method="get" action="/kontakte" aria-label="Adressbuch filtern" className="flex flex-col gap-4">
           <div className="grid gap-3 @2xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] @2xl:items-end">
             <label className={feld}>
@@ -47,7 +56,7 @@ export function AdressbuchFilterFormular({ werte, orte, gruppen }: { werte: Adre
               />
             </label>
             <div className="flex flex-wrap items-center justify-end gap-3">
-              {aktiv > 0 && (
+              {marken.length > 0 && (
                 <Link href="/kontakte" className={buttonKlassen("geist", "klein")}>
                   Filter zurücksetzen
                 </Link>
@@ -75,6 +84,5 @@ export function AdressbuchFilterFormular({ werte, orte, gruppen }: { werte: Adre
           </fieldset>
         </form>
       </FilterKlappe>
-    </Karte>
   );
 }

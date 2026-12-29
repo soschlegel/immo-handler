@@ -95,7 +95,7 @@ export function Dialog({ offen, onSchliessen, titel, beschreibung, children, akt
           type="button"
           onClick={onSchliessen}
           aria-label="Schließen"
-          className="-mt-1 -mr-1 rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+          className="dialog-kreuz -mt-1 -mr-1 rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
         >
           <X className="size-4" aria-hidden />
         </button>

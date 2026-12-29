@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (verdichten)
+
+### Neu
+
+- **Handy: eine Aktion oben, der Rest hinter „⋯“.** Im Kopf jeder Seite steht am Handy nur noch die Aktion, die gerade passt, sonst „Bearbeiten“. „Weitere Aktionen“ öffnet alles Übrige als Blatt von unten, „Löschen“ zuletzt und abgesetzt. Rückfragen und Rechte sind unverändert.
+- **Handy: ein Filterknopf.** „Filter (2 aktiv)“ öffnet alle Filter einer Liste, auch „Kaufkandidaten“, Eigentümer und Bestand/Kandidaten. Aktive Filter stehen als Marken darunter; ein Tipp entfernt sie. Adressen und Ergebnisse bleiben gleich.
+- **Leere Felder gesammelt:** Statt je einer Zeile mit „–“ steht „Noch nicht eingetragen: Lage, Zimmer“; an Wohnung, Wohnobjekt und Mietverhältnis führt jeder Name direkt zum Feld.
+
+### Geändert
+
+- **Handy: früher am Inhalt.** Titel und Aktion teilen sich eine Zeile, Erklärungen zur Seite stehen hinter dem „i“ neben dem Titel, kurze Werte zweispaltig. Knöpfe und Links sind mindestens 40 px hoch.
+- **Einstellungen am Handy:** Die neun Bereiche klappen als Liste auf, statt als breite Leiste zu überlaufen.
+- **Am Rechner:** „Löschen“ steht im Seitenkopf abgesetzt nur noch als Symbol. „Buchung anlegen“, „Darlehen anlegen“ und „Grundsteuer anlegen“ stehen oben neben dem Titel wie auf den anderen Listen. Bei den Abrechnungen steht der Schalter „Kaufkandidaten“ beim Status.
+
 ## 0.2.125 – 29.12.2026
 
 ### Neu

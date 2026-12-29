@@ -34,7 +34,7 @@ export default async function WasStehtAnSeite() {
     <>
       <Seitenkopf
         titel="Was steht an"
-        beschreibung="Fällige Aufgaben, Fristen und Rückstände in Ihren Objekten. „Als gelesen“ nimmt nur die Zahl an der Glocke weg. Erledigt ist ein Punkt, wenn sein Anlass weg ist; Aufgaben haken Sie hier ab."
+        erklaerung="Fällige Aufgaben, Fristen und Rückstände in Ihren Objekten. „Als gelesen“ nimmt nur die Zahl an der Glocke weg. Erledigt ist ein Punkt, wenn sein Anlass weg ist; Aufgaben haken Sie hier ab."
         aktionen={
           <>
             <ListenKnoepfe ungelesen={ungelesen} />

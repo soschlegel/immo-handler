@@ -277,7 +277,7 @@ function RahmenInhalt({
   }, [menueOffen]);
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div data-verwaltung className="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
         href="#inhalt"
         className="sr-only z-50 rounded-lg bg-flaeche px-3 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -300,7 +300,7 @@ function RahmenInhalt({
           aria-label="Menü öffnen"
           aria-expanded={menueOffen}
           aria-controls="mobiles-menue"
-          className="rounded-lg p-2 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+          className="flex size-11 items-center justify-center rounded-lg text-gedaempft hover:bg-flaeche-2 hover:text-text"
         >
           <Menu className="size-5" aria-hidden />
         </button>

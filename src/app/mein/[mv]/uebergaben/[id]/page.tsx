@@ -4,7 +4,7 @@ import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
 import { buttonKlassen } from "@/components/ui/button";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";

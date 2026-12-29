@@ -71,7 +71,7 @@ export default async function VergleichSeite({ searchParams }: PageProps<"/kaufk
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Kaufkandidaten", href: "/kaufkandidaten" }, { text: "Vergleich" }]} />}
         titel="Vergleich"
-        beschreibung={objekt ? "Alle Szenarien dieses Objekts nebeneinander." : "Die Hauptszenarien Ihrer Kaufkandidaten nebeneinander. Der beste Wert je Zeile ist mit ★ markiert."}
+        erklaerung={objekt ? "Alle Szenarien dieses Objekts nebeneinander." : "Die Hauptszenarien Ihrer Kaufkandidaten nebeneinander. Der beste Wert je Zeile ist mit ★ markiert."}
       />
       {liste.length === 0 ? (
         <LeererZustand icon={GitCompareArrows} titel="Nichts zu vergleichen" text="Legen Sie Kaufkandidaten oder Szenarien an; ihre Hauptszenarien erscheinen hier." />

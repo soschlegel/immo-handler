@@ -36,7 +36,7 @@ export default async function EigentuemerSeite() {
     <>
       <Seitenkopf
         titel="Eigentümer"
-        beschreibung="Wem die Objekte und Einheiten gehören – Vermieter in Mietverträgen, Exposé und im Mieterbereich."
+        erklaerung="Wem die Objekte und Einheiten gehören – Vermieter in Mietverträgen, Exposé und im Mieterbereich."
         aktionen={liste.length > 0 ? anlegen : null}
       />
       {liste.length === 0 ? (

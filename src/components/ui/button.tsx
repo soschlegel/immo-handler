@@ -5,7 +5,8 @@ export type ButtonVariante = "primaer" | "sekundaer" | "geist" | "gefahr";
 export type ButtonGroesse = "klein" | "normal" | "icon";
 
 const VARIANTEN: Record<ButtonVariante, string> = {
-  primaer: "bg-akzent text-akzent-text shadow-karte hover:bg-akzent-hover",
+  // `knopf-primaer` ist nur ein Kennzeichen: Der Seitenkopf erkennt daran die hervorgehobene Aktion (globals.css).
+  primaer: "knopf-primaer bg-akzent text-akzent-text shadow-karte hover:bg-akzent-hover",
   sekundaer: "border border-rand bg-flaeche text-text shadow-karte hover:bg-flaeche-2 hover:border-rand-stark",
   // Nur als Symbol ohne Rahmen; mit Text siehe `buttonKlassen`.
   geist: "text-gedaempft hover:bg-flaeche-2 hover:text-text",
@@ -13,9 +14,9 @@ const VARIANTEN: Record<ButtonVariante, string> = {
 };
 
 const GROESSEN: Record<ButtonGroesse, string> = {
-  klein: "h-8 px-3 text-sm gap-1.5",
+  klein: "knopf-klein h-8 px-3 text-sm gap-1.5",
   normal: "h-10 px-4 text-sm gap-2",
-  icon: "h-9 w-9 justify-center",
+  icon: "knopf-icon h-9 w-9 justify-center",
 };
 
 /** Paket „ansicht“: Eine Aktion mit Text ist nie nackter Text, auch die zurückhaltende Variante hat einen Rand. */

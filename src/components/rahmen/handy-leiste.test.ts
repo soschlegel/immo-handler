@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // (Regel in src/app/globals.css).
 
 /** Dateien, die unten kleben dürfen: Blätter (<dialog>) und Rückmeldungen liegen über der Leiste, dazu die Leiste selbst. */
-const DARUEBER = new Set(["components/ui/auswahl-fenster.tsx", "components/ui/rueckmeldung.tsx", "components/rahmen/handy-leiste.tsx"]);
+const DARUEBER = new Set(["components/ui/auswahl-fenster.tsx", "components/ui/aktions-menue.tsx", "components/ui/rueckmeldung.tsx", "components/rahmen/handy-leiste.tsx"]);
 
 const dateien = readdirSync("src", { recursive: true, encoding: "utf8" })
   .map((p) => p.replaceAll("\\", "/"))

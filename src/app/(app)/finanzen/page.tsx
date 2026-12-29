@@ -16,12 +16,15 @@ import { ladeUeberleitung } from "@/server/dienste/steuerberater";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 import { Meldung } from "@/components/ui/meldung";
 import { reiterAusSuche } from "@/components/ui/reiter-stil";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Seitenwahl } from "@/components/ui/seitenwahl";
 import { buchungsJahr } from "@/lib/buchungs-jahr";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { cn } from "@/lib/cn";
+import { filterMarken } from "@/lib/filter-marken";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
@@ -136,9 +139,76 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     return `/finanzen?${p.toString()}`;
   };
 
+  const anlegen = {
+    buchungen: optionen && (
+      <BuchungDialog
+        knopf="Buchung anlegen"
+        knopfVariante="primaer"
+        icon="plus"
+        titel="Buchung anlegen"
+        aktion={legeBuchungAnAktion}
+        optionen={optionen}
+        werte={{}}
+        absenden="Anlegen"
+      />
+    ),
+    darlehen: (
+      <FormularDialog
+        adresse="darlehen-neu"
+        knopf="Darlehen anlegen"
+        knopfVariante="primaer"
+        icon="plus"
+        titel="Darlehen anlegen"
+        aktion={legeDarlehenAnAktion}
+        felder={darlehenFelder(orte)}
+        absenden="Anlegen"
+      />
+    ),
+    grundsteuer: (
+      <FormularDialog
+        adresse="grundsteuer-neu" mindestens="mittel"
+        knopf="Grundsteuer anlegen"
+        knopfVariante="primaer"
+        icon="plus"
+        titel="Grundsteuer anlegen"
+        beschreibung="Jahresbetrag laut Bescheid, je Einheit und Jahr einmal."
+        aktion={legeGrundsteuerAnAktion}
+        felder={grundsteuerFelder(wohnungOptionen)}
+        werte={{ jahr: String(heute.getUTCFullYear()) }}
+        absenden="Anlegen"
+      />
+    ),
+    report: null,
+  }[reiter];
+
+  // Filter, die für alle Reiter gelten; am Handy hinter demselben Knopf wie die Filter der Liste (Paket „verdichten“).
+  const filterVorweg = (
+    <>
+      <KandidatenUmschalter pfad="/finanzen" suche={s as Record<string, string | string[] | undefined>} className={cn("self-start sm:-mt-2", reiter === "report" && "mb-4")} />
+      {eigentuemer.length > 0 && (
+        <form method="get" action="/finanzen" className={cn("flex flex-wrap items-end gap-3", reiter === "report" && "mb-4")} data-testid="finanzen-eigentuemer">
+          <input type="hidden" name="reiter" value={reiter} />
+          {wert(s, "rjahr") && <input type="hidden" name="rjahr" value={wert(s, "rjahr")} />}
+          <KandidatenFeld aktiv={kandidaten} />
+          <EigentuemerFeld eigentuemer={eigentuemer} wert={eigId} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
+          <button type="submit" className={buttonKlassen("sekundaer", "normal")}>
+            Anwenden
+          </button>
+          {eigFilter && (
+            <span className="text-sm text-gedaempft">Buchungen, Darlehen, Grundsteuer und Steuer-Report für {eigFilter.eigentuemer.name}</span>
+          )}
+        </form>
+      )}
+    </>
+  );
+  const vorwegMarken = filterMarken("/finanzen", { reiter, eigentuemer: eigId, kandidaten: kandidaten ? "1" : "" }, [
+    !!eigFilter && { name: "eigentuemer", text: `Eigentümer: ${eigFilter.eigentuemer.name}` },
+    kandidaten && { name: "kandidaten", text: "auch Kaufkandidaten" },
+  ]);
+
   const buchungenInhalt = buchungen && optionen && (
     <div>
-      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigId} kandidaten={kandidaten} standardJahr={standardJahr} />
+      <BuchungsFilter werte={filterWerte} jahre={jahre} orte={orte} basis="/finanzen" eigentuemer={eigFilter ? { id: eigId, name: eigFilter.eigentuemer.name } : null} kandidaten={kandidaten} standardJahr={standardJahr} vorweg={filterVorweg} />
       {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gedaempft">
@@ -146,18 +216,6 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
           {filterWerte.jahr && ` im Jahr ${filterWerte.jahr}`}
           {(Object.entries(filterWerte).some(([k, v]) => k !== "jahr" && v) || eigFilter) && " (gefiltert)"}
         </p>
-        {schreiben && (
-          <BuchungDialog
-            knopf="Buchung anlegen"
-            knopfVariante="primaer"
-            icon="plus"
-            titel="Buchung anlegen"
-            aktion={legeBuchungAnAktion}
-            optionen={optionen}
-            werte={{}}
-            absenden="Anlegen"
-          />
-        )}
       </div>
       <SummenLeiste summen={buchungen.summen} className="mb-4" />
       <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} mitOrt />
@@ -167,42 +225,12 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
 
   const darlehenInhalt = (
     <div>
-      {schreiben && (
-        <div className="mb-4 flex justify-end">
-          <FormularDialog
-            adresse="darlehen-neu"
-            knopf="Darlehen anlegen"
-            knopfVariante="primaer"
-            icon="plus"
-            titel="Darlehen anlegen"
-            aktion={legeDarlehenAnAktion}
-            felder={darlehenFelder(orte)}
-            absenden="Anlegen"
-          />
-        </div>
-      )}
       <DarlehenListe darlehen={darlehen} heute={heute} schreiben={schreiben} loeschen={loeschen} mitOrt />
     </div>
   );
 
   const grundsteuerInhalt = (
     <div className="tabellenbreite">
-      {schreiben && (
-        <div className="mb-4 flex justify-end">
-          <FormularDialog
-            adresse="grundsteuer-neu" mindestens="mittel"
-            knopf="Grundsteuer anlegen"
-            knopfVariante="primaer"
-            icon="plus"
-            titel="Grundsteuer anlegen"
-            beschreibung="Jahresbetrag laut Bescheid, je Einheit und Jahr einmal."
-            aktion={legeGrundsteuerAnAktion}
-            felder={grundsteuerFelder(wohnungOptionen)}
-            werte={{ jahr: String(heute.getUTCFullYear()) }}
-            absenden="Anlegen"
-          />
-        </div>
-      )}
       <GrundsteuerListe eintraege={grundsteuer} schreiben={schreiben} loeschen={loeschen} mitWohnung sperren={grundsteuerSperren} />
     </div>
   );
@@ -243,22 +271,8 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
 
   return (
     <>
-      <Seitenkopf titel={KOPF[reiter].titel} beschreibung={reiter === "report" && !sichtbar("steuerVermietung") ? "Beträge nach § 35a EStG je selbst genutzter Einheit." : KOPF[reiter].beschreibung} />
-      <KandidatenUmschalter pfad="/finanzen" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
-      {eigentuemer.length > 0 && (
-        <form method="get" action="/finanzen" className="mb-4 flex flex-wrap items-end gap-3" data-testid="finanzen-eigentuemer">
-          <input type="hidden" name="reiter" value={reiter} />
-          {wert(s, "rjahr") && <input type="hidden" name="rjahr" value={wert(s, "rjahr")} />}
-          <KandidatenFeld aktiv={kandidaten} />
-          <EigentuemerFeld eigentuemer={eigentuemer} wert={eigId} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
-          <button type="submit" className={buttonKlassen("sekundaer", "normal")}>
-            Anwenden
-          </button>
-          {eigFilter && (
-            <span className="text-sm text-gedaempft">Buchungen, Darlehen, Grundsteuer und Steuer-Report für {eigFilter.eigentuemer.name}</span>
-          )}
-        </form>
-      )}
+      <Seitenkopf titel={KOPF[reiter].titel} erklaerung={reiter === "report" && !sichtbar("steuerVermietung") ? "Beträge nach § 35a EStG je selbst genutzter Einheit." : KOPF[reiter].beschreibung} aktionen={schreiben && anlegen} />
+      {reiter === "report" ? filterVorweg : reiter !== "buchungen" && <FilterKlappe marken={vorwegMarken} vorweg={filterVorweg} />}
       {{ buchungen: buchungenInhalt, darlehen: darlehenInhalt, grundsteuer: grundsteuerInhalt, report: reportInhalt }[reiter]}
     </>
   );

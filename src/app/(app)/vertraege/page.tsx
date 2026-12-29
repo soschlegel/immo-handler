@@ -14,6 +14,7 @@ import { VertragDialog } from "@/components/vertraege/vertrag-dialog";
 import { VertragsListe } from "@/components/vertraege/vertrags-liste";
 import { formatiereEuro } from "@/lib/geld";
 import { VERTRAEGE_TITEL } from "@/lib/vertraege";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
@@ -51,6 +52,14 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
   const gefiltert = Object.values(werte).some(Boolean);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
 
+  const orte = [...optionen.orte, { wert: "ohne", text: "übergreifend (ohne Ort)" }];
+  const marken = filterMarken("/vertraege", { ...werte, kandidaten: kandidaten ? "1" : "" }, [
+    werte.kategorie !== "" && { name: "kategorie", text: filterText("Kategorie", KATEGORIE_OPTIONEN, werte.kategorie) },
+    werte.ort !== "" && { name: "ort", text: filterText("Ort", orte, werte.ort) },
+    werte.handeln !== "" && { name: "handeln", text: "Kündigungstermin in 90 Tagen" },
+    kandidaten && { name: "kandidaten", text: "auch Kaufkandidaten" },
+  ]);
+
   const seitenLink = (seite: number) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(werte)) if (v) p.set(k, v);
@@ -64,7 +73,7 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
     <>
       <Seitenkopf
         titel={VERTRAEGE_TITEL}
-        beschreibung="Versicherungen, Versorger, Wartung und mehr: Laufzeit, Kündigungsfrist und Jahreskosten. Mietverträge stehen am Mietverhältnis."
+        erklaerung="Versicherungen, Versorger, Wartung und mehr: Laufzeit, Kündigungsfrist und Jahreskosten. Mietverträge stehen am Mietverhältnis."
         aktionen={
           schreiben && (
             <VertragDialog
@@ -79,17 +88,15 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
           )
         }
       />
-      <KandidatenUmschalter pfad="/vertraege" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div>
-        <Karte className="mb-4 p-4">
-        <FilterKlappe aktiv={Object.values(werte).filter(Boolean).length}>
+        <FilterKlappe marken={marken} vorweg={<KandidatenUmschalter pfad="/vertraege" suche={s as Record<string, string | string[] | undefined>} className="self-start sm:-mt-2" />}>
           <form method="get" action="/vertraege" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] @4xl:items-end">
             <KandidatenFeld aktiv={kandidaten} />
             <label className={feld}>
               Kategorie
               <Auswahl name="kategorie" optionen={KATEGORIE_OPTIONEN} leer="alle" defaultValue={werte.kategorie} />
             </label>
-            <OrtsFeld beschriftung="Ort" name="ort" optionen={[...optionen.orte, { wert: "ohne", text: "übergreifend (ohne Ort)" }]} leer="Alle Objekte" sofort defaultValue={werte.ort} />
+            <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" sofort defaultValue={werte.ort} />
             <label className="flex items-center gap-2.5 text-sm font-medium sm:pb-2.5">
               <input type="checkbox" name="handeln" value="ja" defaultChecked={werte.handeln === "ja"} className="size-4 accent-akzent" />
               Nur mit Kündigungstermin in 90 Tagen
@@ -107,7 +114,6 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
             </div>
           </form>
         </FilterKlappe>
-        </Karte>
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
         <p className="mb-3 text-sm text-gedaempft">
           {liste.gesamt} {liste.gesamt === 1 ? "Vertrag" : "Verträge"}

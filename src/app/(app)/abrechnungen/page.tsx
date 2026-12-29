@@ -12,6 +12,8 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { cn } from "@/lib/cn";
 import { formularSeite } from "@/lib/formular/adresse";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { filterMarken, filterText } from "@/lib/filter-marken";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
 import { listeAbrechnungen } from "@/server/dienste/abrechnungen";
@@ -48,7 +50,7 @@ function Filter({
           href={href(o.wert)}
           aria-current={aktiv === o.wert ? "true" : undefined}
           className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+            "inline-flex items-center rounded-full border px-2.5 py-1 text-xs max-sm:min-h-10 max-sm:px-3 font-medium transition-colors",
             aktiv === o.wert
               ? "border-akzent bg-akzent-weich text-akzent-weich-text"
               : "border-rand text-gedaempft hover:border-rand-stark hover:text-text",
@@ -68,6 +70,7 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
   const akteur = await akteurFuerSeite();
   const [abrechnungen, fristen] = await Promise.all([listeAbrechnungen(akteur, { art, status }), nebenkostenFristen(akteur)]);
   const schreiben = darfSchreiben(akteur);
+  const kandidaten = auchKandidaten(sp);
   const filter = new URLSearchParams({ ...(art ? { art } : {}), ...(status ? { status } : {}) }).toString();
 
   let anlegen = null;
@@ -89,15 +92,24 @@ export default async function AbrechnungenSeite({ searchParams }: PageProps<"/ab
     <>
       <Seitenkopf
         titel="Abrechnungen"
-        beschreibung="Hausgeld von der Hausverwaltung und Nebenkosten an die Mieter, nach Jahr."
+        erklaerung="Hausgeld von der Hausverwaltung und Nebenkosten an die Mieter, nach Jahr."
         aktionen={anlegen}
       />
-      <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       {art !== "HAUSGELD" && sichtbarFuer(akteur)("nebenkosten") && <FristenKarte fristen={fristen} schreiben={schreiben} className="tabellenbreite mb-6" />}
       {/* Paket „navigation“: Die Art (Alle | Nebenkosten | Hausgeld) wählt die Reiterleiste über der Seite (`?art=`). */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
-        <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />
-      </div>
+      <FilterKlappe
+        className="sm:mb-6"
+        marken={filterMarken("/abrechnungen", { art, status, kandidaten: kandidaten ? "1" : "" }, [
+          status !== "" && { name: "status", text: filterText("Status", STATUS_OPTIONEN, status) },
+          kandidaten && { name: "kandidaten", text: "auch Kaufkandidaten" },
+        ])}
+        vorweg={
+          <>
+            <KandidatenUmschalter pfad="/abrechnungen" suche={sp as Record<string, string | string[] | undefined>} className="self-start" />
+            <Filter titel="Status" name="status" optionen={STATUS_OPTIONEN} aktiv={status} andere={art ? { art } : {}} />
+          </>
+        }
+      />
       {abrechnungen.length === 0 && gefiltert ? (
         <LeererZustand icon={Receipt} titel="Keine Abrechnung passt zum Filter" />
       ) : abrechnungen.length === 0 ? (

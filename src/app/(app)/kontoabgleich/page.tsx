@@ -60,7 +60,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
   const kopf = (
     <Seitenkopf
       titel="Kontoabgleich"
-      beschreibung="Kontoauszug als CSV-Datei der Bank einlesen: Die App bucht sichere Treffer sofort und legt den Rest zur Prüfung vor. Kein Zugriff auf das Bankkonto."
+      erklaerung="Kontoauszug als CSV-Datei der Bank einlesen: Die App bucht sichere Treffer sofort und legt den Rest zur Prüfung vor. Kein Zugriff auf das Bankkonto."
       aktionen={
         <Link href="/hilfe#kontoabgleich" className={buttonKlassen("geist", "klein")}>
           <LifeBuoy aria-hidden />

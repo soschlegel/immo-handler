@@ -108,7 +108,7 @@ export default async function EinrichtenSeite() {
     <>
       <Seitenkopf
         titel="Einrichten"
-        beschreibung={
+        erklaerung={
           <>
             Was noch fehlt, damit Abrechnungen, Mietkonto und Steuer-Report stimmen – mit Link direkt zur Stelle, an der
             Sie es nachtragen. Fristen und Termine stehen unter{" "}

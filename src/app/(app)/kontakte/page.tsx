@@ -70,7 +70,7 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
     <>
       <Seitenkopf
         titel="Adressbuch"
-        beschreibung="Kontakte, Eigentümer, Hausverwaltungen und Mieter in einer Liste. Der Name führt dorthin, wo die Angaben gepflegt werden."
+        erklaerung="Kontakte, Eigentümer, Hausverwaltungen und Mieter in einer Liste. Der Name führt dorthin, wo die Angaben gepflegt werden."
         aktionen={
           zielOptionen.length > 0 && (
             <KontaktAnlegen

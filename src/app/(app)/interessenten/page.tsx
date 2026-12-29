@@ -43,7 +43,7 @@ export default async function NeuvermietungenSeite({ searchParams }: PageProps<"
     <>
       <Seitenkopf
         titel="Interessenten"
-        beschreibung="Je Einheit ein Vorgang „Neuvermietung“ mit Angebot, Exposé, Besichtigungen, Interessenten und Links."
+        erklaerung="Je Einheit ein Vorgang „Neuvermietung“ mit Angebot, Exposé, Besichtigungen, Interessenten und Links."
       />
       <div>
         <NeuvermietungenFilterFormular werte={werte} orte={ortsOptionen(auswahl, { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "mit allen Einheiten" })} />

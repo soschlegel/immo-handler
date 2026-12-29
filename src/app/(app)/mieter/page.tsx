@@ -23,6 +23,7 @@ import {
   zaehleStatus,
   type MieterSpalte,
 } from "@/lib/mieter-liste";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { listeMietverhaeltnisse } from "@/server/dienste/mietverhaeltnisse";
 import { mietkontenKurz } from "@/server/dienste/mietkonto";
@@ -75,6 +76,13 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
   const sortHref = (spalte: MieterSpalte) =>
     listenHref("/mieter", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
   const gefiltert = params.status !== MIETER_STANDARD_STATUS || Boolean(params.objekt) || Boolean(params.name) || Boolean(filter) || params.konto !== "alle";
+  const marken = filterMarken("/mieter", { ...Object.fromEntries(Object.entries(werte).filter(([k, v]) => v !== standard[k as keyof typeof standard])), objektstatus: objektStatus === "bestand" ? "" : objektStatus }, [
+    params.status !== MIETER_STANDARD_STATUS && { name: "status", text: filterText("Status", statusOptionen, params.status) },
+    params.konto !== "alle" && { name: "konto", text: "mit Rückstand" },
+    params.objekt !== "" && { name: "objekt", text: filterText("Wohnobjekt", objekte.map((o) => ({ wert: o.id, text: o.name })), params.objekt) },
+    !!filter && { name: "eigentuemer", text: `Eigentümer: ${filter.eigentuemer.name}` },
+    params.name !== "" && { name: "name", text: `Name: ${params.name}` },
+  ]);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   const sortOptionen = SORTIER_OPTIONEN.some((o) => o.wert === sortText)
     ? SORTIER_OPTIONEN
@@ -84,7 +92,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
   if (alleRoh.length === 0 && objektStatus === "bestand") {
     return (
       <>
-        <Seitenkopf titel="Mieter" beschreibung="Alle Mietverhältnisse über alle Einheiten." />
+        <Seitenkopf titel="Mieter" erklaerung="Alle Mietverhältnisse über alle Einheiten." />
         <LeereListe
           lage={await ladeErsteSchritte(akteur)}
           voraussetzung="einheit"
@@ -105,7 +113,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
     <>
       <Seitenkopf
         titel="Mieter"
-        beschreibung="Wer wann in welcher Einheit gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Einheit an."
+        erklaerung="Wer wann in welcher Einheit gewohnt hat: eine Zeile je Mietverhältnis. Neue Mietverhältnisse legen Sie in der Einheit an."
       />
       {/* Paket „navigation“: kein Filter Bestand/Kandidaten/Verworfen bei Mietern; ältere Adressen mit `?objektstatus=` gelten weiter. */}
       {objektStatus !== "bestand" && (
@@ -115,8 +123,7 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
         </p>
       )}
       <div>
-        <Karte className="mb-4 p-4">
-        <FilterKlappe aktiv={[params.status !== MIETER_STANDARD_STATUS, params.objekt, params.name, filter, params.konto !== "alle"].filter(Boolean).length}>
+        <FilterKlappe marken={marken}>
           <form method="get" action="/mieter" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto] lg:items-end">
             {objektStatus !== "bestand" && <input type="hidden" name="objektstatus" value={objektStatus} />}
             <label className={feld}>
@@ -157,7 +164,6 @@ export default async function MieterSeite({ searchParams }: PageProps<"/mieter">
             </div>
           </form>
         </FilterKlappe>
-        </Karte>
         <p className="mb-3 text-sm text-gedaempft">
           <span className="font-medium text-text">
             {liste.length} {liste.length === 1 ? "Mietverhältnis" : "Mietverhältnisse"}

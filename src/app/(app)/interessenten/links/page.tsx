@@ -41,7 +41,7 @@ export default async function OffeneLinksSeite({ searchParams }: PageProps<"/int
   const gefiltert = Object.values(werte).some(Boolean);
   return (
     <>
-      <Seitenkopf titel="Offene Links" beschreibung="Alle Einladungslinks, über die Interessenten gerade Angaben machen können. Ein Link lässt sich nicht noch einmal anzeigen. Link verloren? Neuen erzeugen, der alte wird damit ungültig." />
+      <Seitenkopf titel="Offene Links" erklaerung="Alle Einladungslinks, über die Interessenten gerade Angaben machen können. Ein Link lässt sich nicht noch einmal anzeigen. Link verloren? Neuen erzeugen, der alte wird damit ungültig." />
       <div>
         <LinkFilterFormular werte={werte} neuvermietungen={neuvermietungen} orte={ortsOptionen(auswahl, { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "mit allen Einheiten" })} />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}

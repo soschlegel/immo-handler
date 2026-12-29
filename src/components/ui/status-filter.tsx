@@ -42,7 +42,7 @@ export function StatusFilterLeiste({
           href={link(f)}
           aria-current={f === aktiv ? "page" : undefined}
           className={cn(
-            "inline-flex min-h-9 items-center rounded-full px-3 text-sm ring-1 ring-inset ring-rand",
+            "inline-flex min-h-10 items-center sm:min-h-9 rounded-full px-3 text-sm ring-1 ring-inset ring-rand",
             f === aktiv ? "bg-akzent-weich font-medium text-akzent-weich-text ring-akzent/30" : "text-gedaempft hover:text-text",
           )}
         >

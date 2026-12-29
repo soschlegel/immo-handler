@@ -19,6 +19,7 @@ import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { istUeberfaellig } from "@/lib/aufgaben";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
+import { feldAnker } from "@/lib/formular/adresse";
 import { euroText, formatiereEuro } from "@/lib/geld";
 import { STATUS_TEXT } from "@/lib/kaution/regeln";
 import { mieterAdresse } from "@/lib/mieter-image";
@@ -169,7 +170,7 @@ async function MieterKarte({ akteur, mv, rechte }: MvAngaben) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{m.name}</p>
-                <div className="flex flex-col items-start">
+                <div className="verweis-stapel flex flex-col items-start">
                   {m.email && <Verweis href={`mailto:${m.email}`} className="mt-0.5 break-all">{m.email}</Verweis>}
                   {m.telefon && <Verweis href={`tel:${m.telefon.replace(/\s/g, "")}`} className="mt-0.5">{m.telefon}</Verweis>}
                 </div>
@@ -186,7 +187,8 @@ async function MieterKarte({ akteur, mv, rechte }: MvAngaben) {
   );
 }
 
-function Vertragsdaten({ mv, herkunft }: MvAngaben) {
+function Vertragsdaten({ mv, herkunft, rechte }: MvAngaben) {
+  const eintragen = (feld: string) => rechte.schreiben && `/mietverhaeltnisse/${mv.id}/bearbeiten#${feldAnker(feld)}`;
   const neu = { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt };
   return (
     <Karte>
@@ -197,11 +199,11 @@ function Vertragsdaten({ mv, herkunft }: MvAngaben) {
             { titel: "Zeitraum", wert: zeitraumText(mv.beginn, mv.ende), breit: true },
             ...(herkunft ? [{ titel: "Entstanden aus", wert: <HerkunftVerweise h={herkunft} />, breit: true }] : []),
             { titel: "Kaltmiete (heute)", wert: formatiereEuro(mv.kaltmieteCent) },
-            { titel: "Nebenkosten-Vorauszahlung (heute)", wert: formatiereEuro(mv.nebenkostenVorauszahlungCent) },
+            { titel: "Nebenkosten-Vorauszahlung (heute)", wert: formatiereEuro(mv.nebenkostenVorauszahlungCent), eintragen: eintragen("nebenkostenVorauszahlung") },
             { titel: "Warmmiete (heute)", wert: formatiereEuro(mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0)) },
-            { titel: "Kaution", wert: formatiereEuro(mv.kautionCent) },
+            { titel: "Kaution", wert: formatiereEuro(mv.kautionCent), eintragen: eintragen("kaution") },
             ...(mv.ende || neueAnschriftVorhanden(neu)
-              ? [{ titel: "Anschrift nach Auszug", wert: neueAnschriftVorhanden(neu) ? `${neu.strasse}, ${[neu.plz, neu.ort].filter(Boolean).join(" ")}` : "nicht eingetragen", breit: true }]
+              ? [{ titel: "Anschrift nach Auszug", wert: neueAnschriftVorhanden(neu) ? `${neu.strasse}, ${[neu.plz, neu.ort].filter(Boolean).join(" ")}` : null, breit: true, eintragen: eintragen("anschriftNachAuszugStrasse") }]
               : []),
             { titel: "Notiz", wert: mv.notiz, aufklappbar: true },
           ]}

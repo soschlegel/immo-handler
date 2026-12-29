@@ -123,7 +123,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
           </>
         }
       />
-      {schreiben && <KandidatenUmschalter pfad={`/postfach/${id}`} suche={suche} className="-mt-2 mb-4" />}
+      {schreiben && <KandidatenUmschalter pfad={`/postfach/${id}`} suche={suche} className="-mt-2 mb-4 max-sm:mb-1" />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Karte className="min-w-0">
@@ -195,7 +195,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                       <a
                         href={`/api/dokumente/${d.id}/datei?download=1`}
                         aria-label={`${d.titel} herunterladen`}
-                        className="inline-flex rounded-md p-1.5 text-gedaempft hover:bg-flaeche-2 hover:text-text"
+                        className="inline-flex rounded-md p-1.5 text-gedaempft max-sm:-my-1.5 max-sm:p-3 hover:bg-flaeche-2 hover:text-text"
                       >
                         <Download className="size-4" aria-hidden />
                       </a>

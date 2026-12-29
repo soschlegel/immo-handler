@@ -73,7 +73,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
     <>
       <Seitenkopf
         titel="Jahresmappe"
-        beschreibung="Belege nach Jahr je Einheit, Objekt oder gesamt: Buchungen, Rechnungen, Abrechnungen und Bescheide eines Jahres – für die Steuererklärung oder den Steuerberater."
+        erklaerung="Belege nach Jahr je Einheit, Objekt oder gesamt: Buchungen, Rechnungen, Abrechnungen und Bescheide eines Jahres – für die Steuererklärung oder den Steuerberater."
       />
       <SichtUmschalter sicht={wahl.sicht} link={sichtLink} />
       <form method="get" action="/belege" className={`mb-5 grid grid-cols-2 gap-3 sm:items-end ${eigentuemer.length > 0 ? "sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "sm:grid-cols-[8rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"}`}>

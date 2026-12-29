@@ -35,7 +35,7 @@ export default async function HausverwaltungenSeite() {
     <>
       <Seitenkopf
         titel="Hausverwaltungen"
-        beschreibung="Hausverwaltungen mit Ansprechpartnern und den Wohnobjekten, die sie betreuen."
+        erklaerung="Hausverwaltungen mit Ansprechpartnern und den Wohnobjekten, die sie betreuen."
         aktionen={liste.length > 0 ? anlegen : null}
       />
       {liste.length === 0 ? (

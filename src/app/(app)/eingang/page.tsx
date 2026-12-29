@@ -94,10 +94,10 @@ export default async function EingangSeite({ searchParams }: PageProps<"/eingang
     <>
       <Seitenkopf
         titel="Eingang"
-        beschreibung={`Geteilte und hochgeladene Dateien, die noch keinem Ort zugeordnet sind. Nur für Sie sichtbar; Einträge werden nach ${AUFBEWAHRUNG_TAGE} Tagen entfernt.`}
+        erklaerung={`Geteilte und hochgeladene Dateien, die noch keinem Ort zugeordnet sind. Nur für Sie sichtbar; Einträge werden nach ${AUFBEWAHRUNG_TAGE} Tagen entfernt.`}
         aktionen={<HochladenDialog />}
       />
-      <KandidatenUmschalter pfad="/eingang" suche={parameter as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
+      <KandidatenUmschalter pfad="/eingang" suche={parameter as Record<string, string | string[] | undefined>} className="-mt-2 mb-4 max-sm:mb-1" />
       {statusMeldung(parameter)}
       {fotos.length > 1 && (
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gedaempft">

@@ -9,6 +9,9 @@ import { useState } from "react";
 import { Button, buttonKlassen, type ButtonVariante } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 
+/** Art der Aktion für den Seitenkopf (src/lib/kopf-aktionen.ts) */
+const AKTION: Partial<Record<string, string>> = { Bearbeiten: "bearbeiten", Löschen: "loeschen" };
+
 export function GesperrtKnopf({
   knopf,
   nurIcon = false,
@@ -34,7 +37,7 @@ export function GesperrtKnopf({
   const [offen, setOffen] = useState(false);
   return (
     <>
-      <Button variante={variante} groesse={nurIcon ? "icon" : "klein"} aria-label={`${knopf} – gesperrt`} title={meldung} onClick={() => setOffen(true)} data-gesperrt data-menue={nurIcon ? "Löschen" : undefined}>
+      <Button variante={variante} groesse={nurIcon ? "icon" : "klein"} aria-label={`${knopf} – gesperrt`} title={meldung} onClick={() => setOffen(true)} data-gesperrt data-menue={nurIcon ? "Löschen" : knopf} data-aktion={AKTION[knopf]}>
         <Lock aria-hidden />
         {!nurIcon && knopf}
       </Button>

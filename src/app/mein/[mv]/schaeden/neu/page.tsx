@@ -3,7 +3,7 @@ import { MeldeFormular } from "@/components/schaeden/melde-formular";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { MELDUNG_NUR_ANSICHT } from "@/server/access/pruefen";
 import { oder404 } from "@/server/aktion";
