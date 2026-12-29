@@ -21,7 +21,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { kiAuswertung } from "@/server/jobs/arten/dokumente";
 import { setzeKiAufruf } from "@/server/ki/aufruf";
-import { lesePdf, riesenPng } from "@/server/pdf/test-hilfe";
+import { grossesFoto, lesePdf, riesenPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern, neuerKey } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { ladeDokumentDatei } from "./dokumente";
@@ -124,12 +124,20 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
     expect(JSON.stringify(audit)).not.toMatch(new RegExp(`${erste.sha256}|${zweite.sha256}|base64`));
   });
 
+  it("nimmt ein Foto über 10 MB an und verkleinert es (Paket „kleinkram“)", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const datei = await grossesFoto(6);
+    expect(datei.length).toBeGreaterThan(10 * 1024 * 1024);
+    const v = await zeigeUnterschriftVorschau(n.admin.sitzung, b.eigen.E.id, { datei, ohneHintergrund: false });
+    expect(v).toMatchObject({ breite: 600, hoehe: 900 });
+  });
+
   it("lehnt Ungeeignetes mit Meldung am Feld ab", async () => {
     const b = await bauePruefbestand(n.admin.sitzung);
     const zeige = (datei: Uint8Array | null) => fehlerVon(zeigeUnterschriftVorschau(n.admin.sitzung, b.eigen.E.id, { datei, ohneHintergrund: true }));
     const faelle: [Uint8Array | null, RegExp][] = [
       [null, /auswählen/],
-      [new Uint8Array(10 * 1024 * 1024 + 1), /10 MB/],
+      [new Uint8Array(25 * 1024 * 1024 + 1), /25 MB/],
       [new TextEncoder().encode("%PDF-1.4"), /PNG oder JPEG/],
       [riesenPng(), /50 Megapixel/],
       [await foto({ leer: true }), /keine Unterschrift/],

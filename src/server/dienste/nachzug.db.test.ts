@@ -2,12 +2,13 @@
 // Aufruf sofort da; ohne Merker kein Abgleich; Person ohne Anlässe nicht bei jedem Aufruf; entzogene Zuordnung
 // (Liste sofort über die Sicht beim Lesen, Glocke nach dem Bestimmen); Merker aus der Sitzungsabfrage.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { heute, plusTage } from "@/lib/datum";
 import { VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { sitzungsStandFuerToken } from "@/server/anmeldung/sitzungs-stand";
 import { db } from "@/server/db";
+import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { aktualisiereMeineErinnerungenVorgemerkt as bestimme, listeMeineErinnerungen, zaehleMeineErinnerungen } from "./erinnerungen";
 import { aendereRolle, ladeEin } from "./nutzer";
@@ -87,6 +88,41 @@ describe.skipIf(!hatTestDatenbank)("Paket „nachzug“: Hinweise nach neuer Zuo
     expect(rest.some((h) => h.anlass === "aufgabe")).toBe(false);
     expect(await zaehleMeineErinnerungen(paula())).toBe(rest.filter((h) => !h.gelesen).length);
     expect(await db.erinnerung.count({ where: { nutzerId: u.id, anlass: "aufgabe", erledigtAm: null } })).toBe(0);
+  });
+
+  it("Wochenübersicht: ohne Zuordnung keine; eine schon erzeugte zählt nichts Fremdes mehr und verschwindet (Paket „kleinkram“)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T08:00:00Z") }); // Montag, 9 Uhr in Berlin
+    try {
+      const { admin, o, u, paula } = await aufbau();
+      const zweites = await legeWohnobjektAn(admin, { name: "Bleibehaus", strasse: "Weg 2", plz: "12345", ort: "Berlin" });
+      await db.aufgabe.create({ data: { wohnobjektId: zweites.id, titel: "Hecke schneiden", faelligAm: heute() } });
+      const woche = async () => (await listeMeineErinnerungen(paula())).find((h) => h.anlass === "woche");
+      const gespeichert = () => db.erinnerung.findFirst({ where: { nutzerId: u.id, anlass: "woche" } });
+
+      await ordneZu(admin, [{ wohnobjektId: o.id, recht: "LESEN" }, { wohnobjektId: zweites.id, recht: "LESEN" }]);
+      await bestimme(paula());
+      expect((await woche())?.text).toBe("2 Hinweise bis Sonntag (mit Überfälligem)");
+
+      // ein Objekt entzogen: sofort nur noch das sichtbare, nach dem Abgleich auch gespeichert
+      await ordneZu(admin, [{ wohnobjektId: zweites.id, recht: "LESEN" }]);
+      expect((await woche())?.text).toBe("1 Hinweis bis Sonntag (mit Überfälligem)");
+      await bestimme(paula());
+      expect((await gespeichert())?.daten).toMatchObject({ anzahl: 1, faellig: 1 });
+
+      // alles entzogen: keine Übersicht mehr, auch die Glocke zählt sie nicht
+      await ordneZu(admin, []);
+      expect(await woche()).toBeUndefined();
+      await bestimme(paula());
+      expect((await gespeichert())?.erledigtAm).not.toBeNull();
+      expect(await zaehleMeineErinnerungen(paula())).toBe(0);
+
+      // am nächsten Montag entsteht für sie keine neue
+      vi.setSystemTime(new Date("2026-12-28T08:00:00Z"));
+      await fuehreErinnerungslaufAus({ nurNutzerId: u.id });
+      expect(await db.erinnerung.count({ where: { nutzerId: u.id, anlass: "woche" } })).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("Rollenwechsel setzt den Merker; der Merker aus der Sitzung erspart das Nachlesen, ein jüngerer Merker bleibt stehen", async () => {

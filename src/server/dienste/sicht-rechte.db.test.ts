@@ -72,6 +72,7 @@ import * as kaufkandidaten from "./kaufkandidaten";
 import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
 import * as kontakte from "./kontakte";
 import * as kontaktObjekte from "./kontakt-objekte";
+import * as kontaktZusammenfuehren from "./kontakt-zusammenfuehren";
 import * as kontaktVerlauf from "./kontakt-verlauf";
 import * as kontaktDubletten from "./kontakt-dubletten";
 import * as adressbuch from "./adressbuch";
@@ -341,6 +342,10 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["kontaktRechte", (a) => kontakte.kontaktRechte(a, f.kontaktMv.id)],
     ["legeKontaktAn (eigenes und fremdes Objekt)", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", wohnobjektIds: [b.eigen.o1.id, f.o2.id] })],
     ["legeKontaktAn (allgemein)", (a) => kontakte.legeKontaktAn(a, { rolle: "HAUSMEISTER", name: "X", ort: "allgemein" })],
+    ["verlangeKontaktLoeschen", (a) => kontakte.verlangeKontaktLoeschen(a, f.kontaktObjekt.id)],
+    ["kontakteZumZusammenfuehren", (a) => kontaktZusammenfuehren.kontakteZumZusammenfuehren(a, f.kontaktObjekt.id)],
+    ["holeKontaktZusammenfuehrung", (a) => kontaktZusammenfuehren.holeKontaktZusammenfuehrung(a, f.kontaktObjekt.id, f.kontaktMv.id)],
+    ["fuehreKontakteZusammen", (a) => kontaktZusammenfuehren.fuehreKontakteZusammen(a, f.kontaktObjekt.id, f.kontaktMv.id, { bleibt: 1, weg: 1 })],
     ["ordneKontaktZu (fremder Kontakt)", (a) => kontaktObjekte.ordneKontaktZu(a, f.kontaktObjekt.id, b.eigen.o1.id)],
     ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, f.kontaktObjekt.id, f.o2.id)],
     ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, f.kontaktObjekt.id, f.o2.id, { fuerMieter: "ja" })],

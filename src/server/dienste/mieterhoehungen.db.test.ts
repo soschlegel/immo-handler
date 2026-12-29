@@ -208,7 +208,7 @@ describe.skipIf(!hatTestDatenbank)("Mieterhöhung (Datenbank)", { timeout: 60_00
     expect((await holeMietanpassung(ed, mv.id)).index?.wertZehntel).toBe(1_000);
   });
 
-  it("Dämpfung: erst mit Datum in den Einstellungen und nur im Gebiet; über zwölf Monate nur mit Bestätigung", async () => {
+  it("Dämpfung: erst mit Datum in den Einstellungen und nur im Gebiet; über zwölf Monate je Jahr mit den Zwischenständen", async () => {
     const { ad, ed, mv, objekt } = await haus({ kappung15: true });
     await eigentuemer(["Vera Beispiel"], objekt.id);
     await setzeMietanpassung(ed, mv.id, 0, STAND);
@@ -224,8 +224,13 @@ describe.skipIf(!hatTestDatenbank)("Mieterhöhung (Datenbank)", { timeout: 60_00
     expect(glatt((await pdf(v.dokumentId, "indexerklaerung-gedaempft-ich.pdf")).text)).toContain("844,00 €");
 
     const lang = { ...NEU, indexMonat: "12.2026" };
-    expect(((await fehlerVon(erstelleIndexerklaerung(ed, mv.id, lang))) as EingabeFehler).feldFehler.ohneDaempfungBestaetigt).toBeTruthy();
-    expect((await erstelleIndexerklaerung(ed, mv.id, { ...lang, ohneDaempfungBestaetigt: "ja" })).neuCent).toBe(86_400);
+    expect(((await fehlerVon(erstelleIndexerklaerung(ed, mv.id, lang))) as EingabeFehler).feldFehler.indexZwischenwerte).toContain("November 2026");
+    expect((await pruefe({ indexMonat: "12.2026" })).hinweise.join(" ")).toContain("an jedem Jahrestag");
+    // 100,0 → 108,0 im vollen Jahr (5,5 %), danach unverändert
+    const je = await erstelleIndexerklaerung(ed, mv.id, { ...lang, indexZwischenwerte: [{ monat: "2026-11-01", wert: "108,0" }] });
+    expect(je.neuCent).toBe(84_400);
+    expect(glatt((await pdf(je.dokumentId, "indexerklaerung-je-jahr-ich.pdf")).text)).toContain("Je Jahr einzeln gerechnet");
+    expect((await db.mieterhoehung.findUniqueOrThrow({ where: { id: je.id } })).grundlage).toMatchObject({ zwischenwerte: [{ monat: "2026-11-01", wertZehntel: 1_080 }] });
     const o = await db.wohnobjekt.findUniqueOrThrow({ where: { id: objekt.id } });
     await setzeVergleichsmiete(ad, { wohnobjektId: o.id }, o.version, { kappungsgrenze15: "nein" });
     expect((await pruefe()).ergebnis).toMatchObject({ neuCent: 86_400, daempfung: "kein-gebiet" });

@@ -13,6 +13,7 @@ import {
   Search,
   SearchX,
   UserRound,
+  UserRoundSearch,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -45,6 +46,7 @@ const SYMBOLE: Record<string, LucideIcon> = {
   dokumente: FileText,
   emails: Mail,
   mieter: UserRound,
+  interessenten: UserRoundSearch,
   kontakte: Contact,
   wohnobjekte: Building2,
   wohnungen: DoorOpen,
@@ -98,7 +100,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
     <>
       <Seitenkopf
         titel="Suche"
-        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Kontakte, Objekte, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen."
+        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Interessenten, Kontakte, Objekte, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen."
       />
 
       <Karte className="mb-6 p-4">

@@ -22,7 +22,7 @@ import { STATUS_TEXT } from "@/lib/kaution/regeln";
 import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
 import { ERHOEHUNG_TEXT, offen, zustandText, zustandVon } from "@/lib/mieterhoehung/arten";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
-import { dringendesZuerst, offenePunkte, type OffenerPunkt, type PunktTon } from "@/lib/mietverhaeltnis/offene-punkte";
+import { doppelteAufgaben, dringendesZuerst, offenePunkte, type OffenerPunkt, type PunkteDaten, type PunktTon } from "@/lib/mietverhaeltnis/offene-punkte";
 import { naechsteFaelligkeit } from "@/lib/mietkonto/naechste-faelligkeit";
 import { DRINGLICHKEIT_TEXT, SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { anredeZeile } from "@/lib/schreiben/anrede";
@@ -43,7 +43,7 @@ import type { MvAngaben } from "./mietverhaeltnis";
 async function WasStehtAn({ akteur, mv, heute, mietkonto, kaution }: MvAngaben & { kaution: KautionAnsicht }) {
   const id = mv.id;
   const vorgaenge = { mietverhaeltnisId: id, status: "offen", proSeite: SICHTBAR_IN_KARTE } as const;
-  const [mahnungen, kuendigungen, fristen, erhoehungen, akte, wohnungsgeber, schaeden, aufgaben] = await Promise.all([
+  const [mahnungen, kuendigungen, fristen, erhoehungen, akte, wohnungsgeber, schaeden] = await Promise.all([
     listeMahnschreiben(akteur, id),
     listeKuendigungen(akteur, id),
     nebenkostenFristen(akteur, heute, id),
@@ -51,24 +51,22 @@ async function WasStehtAn({ akteur, mv, heute, mietkonto, kaution }: MvAngaben &
     ladeVertragsakte(akteur, id),
     holeWohnungsgeber(akteur, id),
     listeSchaeden(akteur, vorgaenge),
-    listeAufgaben(akteur, vorgaenge),
   ]);
+  const daten: PunkteDaten = {
+    id,
+    ende: mv.ende,
+    konto: mietkonto.konto,
+    mahnungen: mietkonto.konto ? mahnungen : [],
+    kuendigungen,
+    kaution,
+    frist: fristen[0] ?? null,
+    erhoehungen: erhoehungen.filter(offen).map((m) => ({ titel: `${ERHOEHUNG_TEXT[m.art]} vom ${formatiereDatum(m.datum)}`, zustand: zustandText(m, heute), dringend: ["frist-abgelaufen", "zu-uebernehmen"].includes(zustandVon(m, heute)) })),
+    vertrag: akte.erinnerung?.art ?? null,
+    wohnungsgeberFrist: wohnungsgeber.stand.art === "offen" ? wohnungsgeber.frist : null,
+  };
+  const aufgaben = await listeAufgaben(akteur, { ...vorgaenge, ohneAnlaesse: doppelteAufgaben(daten) });
   const zeilen: OffenerPunkt[] = [
-    ...offenePunkte(
-      {
-        id,
-        ende: mv.ende,
-        konto: mietkonto.konto,
-        mahnungen: mietkonto.konto ? mahnungen : [],
-        kuendigungen,
-        kaution,
-        frist: fristen[0] ?? null,
-        erhoehungen: erhoehungen.filter(offen).map((m) => ({ titel: `${ERHOEHUNG_TEXT[m.art]} vom ${formatiereDatum(m.datum)}`, zustand: zustandText(m, heute), dringend: ["frist-abgelaufen", "zu-uebernehmen"].includes(zustandVon(m, heute)) })),
-        vertrag: akte.erinnerung?.art ?? null,
-        wohnungsgeberFrist: wohnungsgeber.stand.art === "offen" ? wohnungsgeber.frist : null,
-      },
-      heute,
-    ),
+    ...offenePunkte(daten, heute),
     ...schaeden.eintraege.map((s) => ({
       schluessel: s.id,
       titel: s.titel,

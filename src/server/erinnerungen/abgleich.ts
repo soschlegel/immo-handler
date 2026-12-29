@@ -9,7 +9,7 @@
 //   Anlass wieder auf (Schaden wieder geöffnet), kommt sein zurückgezogener Hinweis zurück, statt für immer zu fehlen.
 // - Zurückziehen: aktiver Hinweis eines verwalteten Anlasses ohne Fund (erledigt, außer Sicht, Anlass abgeschaltet);
 //   bei Rückständen, deren Mietverhältnis geprüft wurde, zusätzlich „ausgeglichen“.
-// - Wochenübersicht (montags ab 7 Uhr, einmal je Woche): danach, aus den aktiven Hinweisen (`woche.ts`).
+// - Wochenübersicht (montags ab 7 Uhr, einmal je Woche): danach, aus den aktiven Hinweisen (`woche.ts`); eine aktive wird nachgeführt.
 // Alles für eine Person in einer Transaktion unter einer Sperre je Person (Lauf im Worker und „Jetzt prüfen“).
 // - Ohne Versand (`k.ohneVersand`: Seitenaufruf, „Jetzt prüfen“): Neues entsteht als zugestellt (`gesendetAm`), der
 //   Worker sendet dafür nichts nach. Dringender wird ein Hinweis nur als neuer Schlüssel (Nebenkosten-Stufe 90/30/7,

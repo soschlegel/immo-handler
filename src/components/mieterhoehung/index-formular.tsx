@@ -12,9 +12,9 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Textbereich } from "@/components/ui/textbereich";
 import { useUnterschrift } from "@/components/unterschrift/haken";
-import { formatiereDatum } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { HINWEIS_DAEMPFUNG, HINWEIS_ZU_LANG, indexFehler, indexRechenweg, indexStandText, indexZuFruehText, leseIndexwert, leseMonat, rechneIndexmiete } from "@/lib/mieterhoehung/indexmiete";
+import { HINWEIS_DAEMPFUNG, HINWEIS_ZWISCHENWERTE, indexFehler, indexRechenweg, indexStandText, indexZuFruehText, leseIndexwert, leseMonat, monatsText, rechneIndexmiete } from "@/lib/mieterhoehung/indexmiete";
 import { endeEinwand, gebietHinweis } from "@/lib/mieterhoehung/regeln";
 import { MIETERHOEHUNG_VORLAGE } from "@/lib/mieterhoehung/schreiben";
 import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
@@ -29,7 +29,8 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
   const [monat, setMonat] = useState("");
   const [wert, setWert] = useState("");
   const [basisjahr, setBasisjahr] = useState(String(werte.index.basisjahr));
-  const [bestaetigt, setBestaetigt] = useState(false);
+  /** Indexstände an den Jahrestagen, je Monat („JJJJ-MM-TT“) */
+  const [zwischen, setZwischen] = useState<Record<string, string>>({});
   const [zusatz, setZusatz] = useState("");
   const u = useUnterschrift(unterschrift, "INDEXERKLAERUNG");
 
@@ -38,10 +39,24 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
   const w = leseIndexwert(wert);
   const neu = m && w && /^\d{4}$/.test(basisjahr.trim()) ? { monat: m, wertZehntel: w, basisjahr: Number(basisjahr) } : null;
   const falsch = neu ? indexFehler(alt, neu) : null;
-  const r = neu && !falsch && d.zugangTag ? rechneIndexmiete({ stufen: stufenAus(werte), alt, neu, zugang: d.zugangTag, daempfung: daempfungAus(werte) }) : null;
+  const r =
+    neu && !falsch && d.zugangTag
+      ? rechneIndexmiete({
+          stufen: stufenAus(werte),
+          alt,
+          neu,
+          zugang: d.zugangTag,
+          daempfung: daempfungAus(werte),
+          zwischen: Object.entries(zwischen).flatMap(([monatIso, text]) => {
+            const [z, wertZehntel] = [leseMonat(monatIso), leseIndexwert(text)];
+            return z && wertZehntel ? [{ monat: z, wertZehntel }] : [];
+          }),
+        })
+      : null;
   const ende = r ? endeEinwand(laufzeitAus(werte).ende, r.wirksamAb) : null;
   const gebiet = d.zugangTag && werte.daempfungAb ? gebietHinweis(gebietAus(werte), d.zugangTag) : null;
-  const zuLang = r?.daempfung === "zu-lang";
+  const zwischenMonate = (r?.zwischenMonate ?? []).map((x) => ({ iso: datumZuEingabe(x), text: monatsText(x) }));
+  const zwischenFehlen = r?.daempfung === "zwischenwerte-fehlen";
 
   return (
     <FormularSeitenRahmen
@@ -56,7 +71,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
         onSubmit={(e) => {
           e.preventDefault();
           sende(
-            () => erstelleIndexerklaerungAktion(werte.mietverhaeltnisId, { datum: d.datum, zugang: d.zugang, indexMonat: monat, indexWert: wert, indexBasisjahr: basisjahr, ohneDaempfungBestaetigt: zuLang && bestaetigt ? "ja" : "nein", zusatz, ...u.werte }),
+            () => erstelleIndexerklaerungAktion(werte.mietverhaeltnisId, { datum: d.datum, zugang: d.zugang, indexMonat: monat, indexWert: wert, indexBasisjahr: basisjahr, indexZwischenwerte: zwischenMonate.map((x) => ({ monat: x.iso, wert: zwischen[x.iso] ?? "" })), zusatz, ...u.werte }),
             "Indexerklärung erzeugt",
           );
         }}
@@ -81,11 +96,27 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
               </Formularfeld>
               <DatumFelder d={d} fehler={fehler} />
             </div>
+            {zwischenMonate.length > 0 && (
+              <fieldset className="mt-4 flex flex-col gap-3" data-testid="index-zwischenwerte">
+                <legend className="font-medium">Indexstände an den Jahrestagen</legend>
+                <p className="text-gedaempft">{HINWEIS_ZWISCHENWERTE}</p>
+                <div className="felder-raster">
+                  {zwischenMonate.map((x) => (
+                    <Formularfeld key={x.iso} id={`ix-zw-${x.iso}`} beschriftung={x.text} pflicht fehler={zwischen[x.iso] && !leseIndexwert(zwischen[x.iso]) ? "Bitte einen Wert wie 121,5 angeben." : undefined}>
+                      <Eingabefeld id={`ix-zw-${x.iso}`} inputMode="decimal" value={zwischen[x.iso] ?? ""} placeholder="z. B. 121,5" onChange={(e) => setZwischen((v) => ({ ...v, [x.iso]: e.target.value }))} />
+                    </Formularfeld>
+                  ))}
+                </div>
+                {fehler?.felder.indexZwischenwerte && zwischenFehlen && <p className="text-xs font-medium text-fehler">{fehler.felder.indexZwischenwerte}</p>}
+              </fieldset>
+            )}
           </FormularAbschnitt>
 
           <div className="ergebnis-spalte">
             <FormularAbschnitt titel="Ergebnis und Rechenweg">
-              {!r ? (
+              {zwischenFehlen ? (
+                <p className="text-gedaempft">Mit den Indexständen an den Jahrestagen steht hier die neue Miete.</p>
+              ) : !r ? (
                 <p className="text-gedaempft">Nach Monat und Wert des neuen Indexstands steht hier die neue Miete.</p>
               ) : (
                 <>
@@ -102,16 +133,6 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
               )}
               <Meldung ton="hinweis">{HINWEIS_DAEMPFUNG}</Meldung>
               {gebiet && <Meldung ton="hinweis">{gebiet}</Meldung>}
-              {zuLang && (
-                <div className="flex flex-col gap-2">
-                  <Meldung ton="hinweis">{HINWEIS_ZU_LANG}</Meldung>
-                  <label className="flex items-start gap-2.5">
-                    <input type="checkbox" className="mt-0.5 size-4 accent-akzent" checked={bestaetigt} onChange={(e) => setBestaetigt(e.target.checked)} />
-                    <span>Mir ist bekannt, dass die App diesen Fall nicht abbildet; das Schreiben soll ohne Begrenzung rechnen</span>
-                  </label>
-                  {fehler?.felder.ohneDaempfungBestaetigt && !bestaetigt && <p className="text-xs font-medium text-fehler">{fehler.felder.ohneDaempfungBestaetigt}</p>}
-                </div>
-              )}
             </FormularAbschnitt>
           </div>
 
@@ -125,7 +146,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
             </p>
           </FormularAbschnitt>
         </div>
-        <FormularFuss abbrechen={seite.abbrechen} laeuft={laeuft} gesperrt={!r || r.zuFrueh || r.neuCent === r.bisherCent || ende !== null} text="PDF erzeugen" />
+        <FormularFuss abbrechen={seite.abbrechen} laeuft={laeuft} gesperrt={!r || zwischenFehlen || r.zuFrueh || r.neuCent === r.bisherCent || ende !== null} text="PDF erzeugen" />
       </form>
     </FormularSeitenRahmen>
   );

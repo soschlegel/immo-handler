@@ -1,10 +1,13 @@
+import { Merge } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { kontaktFelder, kontaktWerte } from "@/components/kontakte/felder";
 import { ObjekteKarte } from "@/components/kontakte/objekte-karte";
 import { VerlaufKarten } from "@/components/kontakte/verlauf-karten";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -65,6 +68,12 @@ export default async function KontaktSeite({ params, searchParams }: PageProps<"
                 werte={kontaktWerte(k)}
                 versteckt={{ id: k.id, baseVersion: String(k.version) }}
               />
+            )}
+            {rechte.aendern && akteur.art === "sitzung" && (
+              <Link href={`/kontakte/${k.id}/zusammenfuehren`} className={buttonKlassen("sekundaer", "klein")}>
+                <Merge aria-hidden />
+                Mit anderem Kontakt zusammenführen
+              </Link>
             )}
             {rechte.loeschen && (
               <LoeschenDialog

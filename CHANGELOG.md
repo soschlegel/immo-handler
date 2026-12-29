@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kleinkram)
+
+### Neu
+
+- **Zwei Kontakte zusammenführen:** Auf der Kontaktkarte führt **Mit anderem Kontakt zusammenführen** zu einer Vorschau: Sie zeigt, welcher Kontakt bleibt (mit **Tauschen** umkehrbar), welche leeren Angaben gefüllt werden, welche abweichenden entfallen und was umgehängt wird (Schäden, Aufgaben, E-Mails, Zuordnungen zu Objekten). Ein Klick führt zusammen und löscht den anderen. Nur in der Web-Oberfläche und nur, wer den einen ändern und den anderen löschen darf; keine automatische Suche nach Dubletten.
+- **Suche findet Interessenten:** Name, E-Mail und Telefon (auch ohne Leerzeichen) der Interessenten führen zu ihrer Seite, abgeschlossene nach den offenen. Wessen Angaben schon gelöscht sind, erscheint nicht. Gilt auch für REST und MCP (`quelle=interessenten`).
+
+### Geändert
+
+- **Große Fotos:** Den Bescheid an einem Interessenten und das Unterschriftsbild nimmt die App jetzt als Foto bis 25 MB an (bisher 10 MB) und verkleinert es. PDFs bleiben dort bei 10 MB, ebenso alles, was Interessenten über ihren Link hochladen.
+- **Indexmiete nach mehr als zwölf Monaten:** Die beschlossene, noch abgeschaltete Begrenzung über 3 % rechnet die App nun für jedes Jahr einzeln und für angefangene Jahre anteilig, wie es die Begründung des Gesetzentwurfs vorsieht. Das Formular fragt dafür die Indexstände an den Jahrestagen ab; bisher rechnete es in diesem Fall ohne Begrenzung und verlangte eine Bestätigung. Ohne die Begrenzung ändert sich an der Rechnung nichts.
+
+### Behoben
+
+- **„Was steht an“ am Mietverhältnis:** „Wohnungsgeberbestätigung ausstellen“ steht nur noch einmal da, als Frist mit Datum. Die Aufgabe dazu bleibt in der Aufgabenliste. Dasselbe gilt für „Kaution abrechnen“ und die Nebenkostenabrechnung zum Auszug.
+- **Wochenübersicht nach entzogener Zuordnung:** Eine schon erzeugte Wochenübersicht zählt nichts mehr mit, was die Person nicht mehr sehen darf, und verschwindet, wenn nichts übrig ist.
+
 ## 0.2.115 – 29.12.2026
 
 ### Neu

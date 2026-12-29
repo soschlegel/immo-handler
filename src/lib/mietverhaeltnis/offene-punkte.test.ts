@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offenePunkte, type PunkteDaten } from "./offene-punkte";
+import { doppelteAufgaben, offenePunkte, type PunkteDaten } from "./offene-punkte";
 
 const D = (s: string) => new Date(`${s}T00:00:00Z`);
 const heute = D("2026-12-20");
@@ -52,5 +52,12 @@ describe("Was steht an am Mietverhältnis", () => {
     const [p, ...rest] = offenePunkte({ ...ruhig, mahnungen: [m("2026-12-01", "2026-12-11"), m("2026-10-01", "2026-10-11")] }, heute);
     expect(rest).toEqual([]);
     expect(p).toMatchObject({ titel: "Zahlungserinnerung vom 01.12.2026", ton: "fehler", marke: "Frist abgelaufen" });
+  });
+
+  it("Aufgaben mit demselben Anlass wie eine Frist sind doppelt, ohne die Frist nicht", () => {
+    expect(doppelteAufgaben(ruhig)).toEqual([]);
+    expect(
+      doppelteAufgaben({ wohnungsgeberFrist: D("2026-12-15"), kaution: { rueckstand: null, nochAbzurechnen: true, verjaehrungBis: null }, frist: { jahr: 2025, frist: D("2026-12-31"), ampel: "gelb", abrechnungId: null } }),
+    ).toEqual([{ einzugSchritt: "WOHNUNGSGEBERBESTAETIGUNG" }, { auszugSchritt: "KAUTION" }, { auszugSchritt: "NEBENKOSTEN", faelligAm: D("2026-12-31") }]);
   });
 });

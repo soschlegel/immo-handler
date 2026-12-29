@@ -34,7 +34,7 @@ export const Unterschriftsbild: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Hinterlegen:</strong> auf der Seite des Eigentümers in der Karte <strong>Unterschriftsbild</strong>. Am besten mit dunklem
-        Stift auf weißes Papier unterschreiben und gerade von oben fotografieren (PNG oder JPEG, bis 10 MB). Die App macht das Papier
+        Stift auf weißes Papier unterschreiben und gerade von oben fotografieren (PNG oder JPEG, bis 25 MB). Die App macht das Papier
         durchsichtig und schneidet den leeren Rand ab; das lässt sich abschalten. Gespeichert wird genau das Bild aus der Vorschau, ohne
         Ort und Gerät der Aufnahme.
       </p>

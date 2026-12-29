@@ -16,6 +16,9 @@ import { finanzOrtFelder, leseFinanzOrt, type FinanzOrt } from "./finanz-ort";
 export const FAELLIG_WERTE = ["ueberfaellig", "bald"] as const;
 export type FaelligFilter = (typeof FAELLIG_WERTE)[number];
 
+/** Kennzeichen einer von der App angelegten Aufgabe; `faelligAm` engt auf genau diesen Termin ein. */
+export type AufgabenAnlass = ({ einzugSchritt: string } | { auszugSchritt: string }) & { faelligAm?: Date };
+
 export interface AufgabenFilter {
   /** „offen“ = OFFEN, IN_ARBEIT und WARTET */
   status?: AufgabenStatus | "offen";
@@ -26,6 +29,8 @@ export interface AufgabenFilter {
   mietverhaeltnisId?: string;
   /** „ueberfaellig“: fällig vor heute; „bald“: fällig heute bis heute + 7 Tage (beides nur nicht erledigte) */
   faellig?: FaelligFilter;
+  /** ohne Aufgaben zu diesen Anlässen, weil sie daneben schon als Frist stehen (nur Übersicht des Mietverhältnisses) */
+  ohneAnlaesse?: readonly AufgabenAnlass[];
   seite?: number;
   proSeite?: number;
   /** statt `seite`: ab diesem Eintrag (REST/MCP, Paket „pflege3“) */
@@ -41,7 +46,15 @@ export function aufgabenBedingung(f: AufgabenFilter, heute: Date): Prisma.Aufgab
   if (f.mietverhaeltnisId) und.push({ mietverhaeltnisId: f.mietverhaeltnisId });
   if (f.faellig === "ueberfaellig") und.push({ status: { not: "ERLEDIGT" }, faelligAm: { lt: heute } });
   if (f.faellig === "bald") und.push({ status: { not: "ERLEDIGT" }, faelligAm: { gte: heute, lte: plusTage(heute, BALD_FAELLIG_TAGE) } });
+  for (const a of f.ohneAnlaesse ?? []) und.push(nichtZuAnlass(a));
   return und.length ? { AND: und } : {};
+}
+
+/** Verneinung einzeln je Feld: `NOT` würde in SQL auch alle Aufgaben ohne Schritt bzw. ohne Fälligkeit ausschließen. */
+function nichtZuAnlass(a: AufgabenAnlass): Prisma.AufgabeWhereInput {
+  const schritt: Prisma.AufgabeWhereInput[] =
+    "einzugSchritt" in a ? [{ einzugSchritt: null }, { einzugSchritt: { not: a.einzugSchritt } }] : [{ auszugSchritt: null }, { auszugSchritt: { not: a.auszugSchritt } }];
+  return { OR: [...schritt, ...(a.faelligAm ? [{ faelligAm: null }, { faelligAm: { not: a.faelligAm } }] : [])] };
 }
 
 /**

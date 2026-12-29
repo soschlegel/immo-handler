@@ -96,8 +96,12 @@ export const indexerklaerungSchema = z.object({
   indexMonat: monatOpt().refine((w) => w !== null, "Bitte den neuen Indexmonat angeben."),
   indexWert: indexwertOpt().refine((w) => w !== null, "Bitte den neuen Indexwert angeben."),
   indexBasisjahr: basisjahrOpt().refine((w) => w !== null, "Bitte das Basisjahr angeben."),
-  /** Mehr als zwölf Monate Abstand trotz geltender Dämpfung: ausdrücklich ohne Dämpfung (Regel 7 in indexmiete.ts) */
-  ohneDaempfungBestaetigt: jaNeinOpt(),
+  /** Indexstände an den Jahrestagen, wenn die Dämpfung gilt und mehr als zwölf Monate dazwischenliegen (Regel 7 in indexmiete.ts) */
+  indexZwischenwerte: z
+    .array(z.object({ monat: monatOpt(), wert: indexwertOpt() }))
+    .max(100)
+    .default([])
+    .transform((l) => l.flatMap((x) => (x.monat && x.wert ? [{ monat: x.monat, wertZehntel: x.wert }] : []))),
   zusatz: optText(1000),
 });
 

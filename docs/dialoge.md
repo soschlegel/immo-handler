@@ -57,6 +57,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Miete ändern ab …, Stufe korrigieren | `mietkonto/mietstufen-karte.tsx` | Mietverhältnis | 5 (`mindestens`) | `mietstufe-neu`, `mietstufe:<id>` | umgestellt |
 | Kautionsbewegung erfassen | `kaution/kaution-bereich.tsx` | Mietverhältnis | 6 | `kautionsbewegung-neu` | umgestellt |
 | Kontakt anlegen (mit Rückfrage bei möglichen Dubletten), bearbeiten | `kontakte/kontakt-dialog.tsx`, `kontakte/kontakt-liste.tsx`, `app/kontakte/[id]/page.tsx` | Adressbuch, Kontaktkarte, Objekt, Mietverhältnis | 12 (Adressbuch 12 mit Ort) | `kontakt-neu`, `kontakt:<id>` | umgestellt |
+| Zwei Kontakte zusammenführen (Paket „kleinkram“) | `app/kontakte/[id]/zusammenfuehren/page.tsx`, `kontakte/zusammenfuehren-knopf.tsx` | Kontaktkarte | 1 + Vorschau, eigene Seite | `/kontakte/[id]/zusammenfuehren?mit=…` | neu |
 | Zähler anlegen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 7 | `zaehler-neu`, `zaehler:<id>` | umgestellt |
 | Zählerstand erfassen, bearbeiten | `zaehler/zaehler-am-ort.tsx` | Einheit, Objekt | 6 (`mindestens`) | `zaehlerstand-neu.<Zähler>`, `zaehlerstand:<id>` | umgestellt |
 | Energieausweis eintragen, bearbeiten | `expose/energieausweis-am-objekt.tsx`, `expose/expose-reiter.tsx` | Objekt, Einheit (Exposé) | 8 | `energieausweis-neu`, `energieausweis:<id>` | umgestellt |

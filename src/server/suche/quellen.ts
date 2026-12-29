@@ -11,6 +11,7 @@ import { einheitText } from "@/lib/nutzung";
 import { db } from "@/server/db";
 import type { Bereich, OrtVerweis, SuchSicht } from "./orte";
 import { eigentuemer } from "./quellen-eigentuemer";
+import { interessenten } from "./quellen-interessenten";
 import { aufgaben, vertraege } from "./quellen-vorgaenge";
 import { wissen } from "./quellen-wissen";
 import { auszug, DOKUMENT_VEKTOR, einfacheAbfrage, EMAIL_VEKTOR, inListe, tsquery } from "./volltext";
@@ -397,6 +398,7 @@ export const QUELLEN: readonly SuchQuelle[] = [
   dokumente,
   emails,
   mieter,
+  interessenten,
   kontakte,
   wohnobjekte,
   wohnungen,

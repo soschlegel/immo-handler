@@ -6,7 +6,10 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { datumZuEingabe, heute, plusTage } from "@/lib/datum";
 import { EingabeFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
+import { WGB_AUFGABE, WGB_SCHRITT } from "@/lib/wohnungsgeber/regeln";
 import { db } from "@/server/db";
+import { listeAufgaben } from "./aufgaben";
+import type { AufgabenAnlass } from "./aufgaben-filter";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
 import { lesePdf } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
@@ -55,6 +58,23 @@ describe.skipIf(!hatTestDatenbank)("Wohnungsgeberbestätigung (Datenbank)", () =
     expect(await holeWohnungsgeber(ed, mv.id)).toMatchObject({ weg: "ELEKTRONISCH", zuordnungsmerkmal: "AB-12 34" });
     // Aufgabe: eine, zwei Wochen nach Beginn
     expect(await db.aufgabe.findMany()).toMatchObject([{ mietverhaeltnisId: mv.id, faelligAm: plusTage(beginn, 14), einzugSchritt: "WOHNUNGSGEBERBESTAETIGUNG" }]);
+  });
+
+  it("Übersicht: Die Aufgabe steht nicht neben der Frist, bleibt aber in der Aufgabenliste (Paket „kleinkram“)", async () => {
+    const ed = n.editor.sitzung;
+    const { w1 } = await interessentenBestand(n.admin.sitzung);
+    const mv = await legeMietverhaeltnisAn(ed, w1.id, { ...MV, beginn: datumZuEingabe(beginn), wgbAufgabe: "ja" });
+    const faellig = plusTage(heute(), 60);
+    const lege = (titel: string, auszugSchritt: string | null, faelligAm: Date | null) => db.aufgabe.create({ data: { titel, wohnungId: w1.id, mietverhaeltnisId: mv.id, auszugSchritt, faelligAm } });
+    await lege("Eigene Aufgabe", null, null);
+    await lege("Kaution abrechnen", "KAUTION", null);
+    await lege("Nebenkosten dieses Jahr", "NEBENKOSTEN", faellig);
+    await lege("Nebenkosten anderes Jahr", "NEBENKOSTEN", plusTage(faellig, 365));
+    const f = { mietverhaeltnisId: mv.id, status: "offen" } as const;
+    const titel = async (ohneAnlaesse?: AufgabenAnlass[]) => (await listeAufgaben(ed, { ...f, ohneAnlaesse })).eintraege.map((a) => a.titel).sort();
+    expect(await titel()).toEqual(["Eigene Aufgabe", "Kaution abrechnen", "Nebenkosten anderes Jahr", "Nebenkosten dieses Jahr", WGB_AUFGABE.titel]);
+    expect(await titel([{ einzugSchritt: WGB_SCHRITT }])).toEqual(["Eigene Aufgabe", "Kaution abrechnen", "Nebenkosten anderes Jahr", "Nebenkosten dieses Jahr"]);
+    expect(await titel([{ einzugSchritt: WGB_SCHRITT }, { auszugSchritt: "KAUTION" }, { auszugSchritt: "NEBENKOSTEN", faelligAm: faellig }])).toEqual(["Eigene Aufgabe", "Nebenkosten anderes Jahr"]);
   });
 
   it("ohne Vermieterangaben, bei Stellplätzen und mit API-Key keine Bescheinigung; ohne Haken keine Aufgabe", async () => {

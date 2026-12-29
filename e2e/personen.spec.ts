@@ -839,3 +839,45 @@ test("Kontakt für alle Objekte und zusätzlich an einem Objekt: überall wählb
   await expect(objekte).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+// Paket „kleinkram“: zwei von Hand angelegte Kontakte vereinen – Vorschau, Tauschen, ein Klick; der andere ist danach weg.
+test("Zwei Kontakte zusammenführen: Vorschau mit übernommenen und entfallenden Angaben, Tauschen, danach nur noch einer", async ({ page }) => {
+  const [erster, zweiter] = [`Rita Rohr ${lauf}`, `R. Rohr ${lauf}`];
+  await alsAdmin(page);
+  const lege = async (name: string, felder: Record<string, string>) => {
+    await page.goto("/kontakte");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+    const neu = formular(page, "Kontakt anlegen");
+    await feld(neu, "Rolle").selectOption("HANDWERKER");
+    await feld(neu, "Name").fill(name);
+    for (const [f, w] of Object.entries(felder)) await feld(neu, f).fill(w);
+    await neu.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(neu).toBeHidden();
+    await page.goto(`/kontakte?ort=allgemein&suche=${encodeURIComponent(name)}`);
+    return (await page.getByTestId("adressbuch").getByRole("link", { name, exact: true }).getAttribute("href"))!;
+  };
+  const a = await lege(erster, { Telefon: "0341 700001" });
+  const b = await lege(zweiter, { Telefon: "0341 700002", Firma: `Rohr GmbH ${lauf}` });
+
+  await page.goto(a);
+  await page.getByRole("link", { name: "Mit anderem Kontakt zusammenführen" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kontakte zusammenführen");
+  await page.locator('select[name="mit"]').selectOption(b.split("/").pop()!);
+  await page.getByRole("button", { name: "Vorschau", exact: true }).click();
+  const vorschau = page.getByTestId("zusammenfuehren-vorschau");
+  await expect(vorschau).toContainText(`Es bleibt: ${erster}`);
+  await expect(vorschau.locator('[data-feld="firma"]')).toContainText("übernommen");
+  await expect(vorschau.locator('[data-feld="telefon"]')).toContainText("Entfällt: 0341 700002");
+  await vorschau.getByRole("link", { name: "Tauschen" }).click();
+  await expect(vorschau).toContainText(`Es bleibt: ${zweiter}`);
+  await vorschau.getByRole("link", { name: "Tauschen" }).click();
+  await expect(vorschau).toContainText(`Es bleibt: ${erster}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Zusammenführen", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${a}$`));
+  await expect(page.locator("main")).toContainText(`Rohr GmbH ${lauf}`);
+  expect((await page.request.get(b)).status()).toBe(404);
+});

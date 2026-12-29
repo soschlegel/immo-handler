@@ -16,6 +16,7 @@ import { db } from "@/server/db";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { tagVon } from "@/lib/mietvertrag/unterschrift";
 import { darfSchreiben } from "@/server/access/regeln";
+import { wochenHinweise, wochenZahlen, zaehleEingang } from "./woche";
 
 export interface GespeicherterHinweis {
   id: string;
@@ -127,6 +128,17 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
   const d = je(darlehen);
   const e = je(ausweise);
   const m = je(mvs);
+
+  // Paket „kleinkram“: Die Wochenübersicht zählt beim Anzeigen neu, und nur Hinweise, die die Person heute sieht. Gespeichert ist der
+  // Stand des letzten Abgleichs; dazwischen kann ihr eine Zuordnung entzogen worden sein.
+  const wochenZahlenVon = new Map<string, ReturnType<typeof wochenZahlen>>();
+  for (const h of hinweise.filter((x) => x.anlass === "woche")) {
+    const nutzerId = akteur.nutzer.id;
+    const zeile = await db.erinnerung.findUnique({ where: { id: h.id }, select: { erzeugtAm: true } });
+    const offen = await db.erinnerung.findMany({ where: wochenHinweise(nutzerId, h.datum), select: { id: true, anlass: true, bezugId: true, datum: true, daten: true } });
+    const sichtbar = await beschreibe(akteur, offen);
+    wochenZahlenVon.set(h.id, wochenZahlen(offen.filter((o) => sichtbar.has(o.id)), h.datum, await zaehleEingang(db, nutzerId, zeile?.erzeugtAm ?? h.datum)));
+  }
 
   const ergebnis = new Map<string, HinweisText>();
   for (const h of hinweise) {
@@ -261,9 +273,9 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         break;
       }
       case "woche": {
-        const f = zahl(h.daten, "faellig");
-        const r = zahl(h.daten, "rueckstaende");
-        const eg = zahl(h.daten, "eingang");
+        const z = wochenZahlenVon.get(h.id)!;
+        if (z.anzahl === 0) break;
+        const [f, r, eg] = [z.faellig, z.rueckstaende, z.eingang];
         const teile = [`${f} ${f === 1 ? "Hinweis" : "Hinweise"} bis Sonntag (mit Überfälligem)`];
         if (r) teile.push(`${r} ${r === 1 ? "Mietrückstand" : "Mietrückstände"}`);
         if (eg) teile.push(`${eg} ${eg === 1 ? "neue Datei" : "neue Dateien"} im Eingang`);

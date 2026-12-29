@@ -13,7 +13,8 @@ export const Suche: HilfeAbschnitt = {
     <>
       <p>
         Die Seite <strong>Suche</strong> findet Wörter in Dokumenten – auch im ausgelesenen Text von PDFs und
-        Textdateien und im erkannten Text von Scans –, in E-Mails (Betreff, Absender, Text), bei Mietern, Kontakten, Wohnobjekten, Einheiten,
+        Textdateien und im erkannten Text von Scans –, in E-Mails (Betreff, Absender, Text), bei Mietern, Interessenten
+        (Name, E-Mail, Telefon; abgeschlossene nach den offenen), Kontakten, Wohnobjekten, Einheiten,
         Hausverwaltungen, in Abrechnungen (Art, Jahr, Posten), in den Beschreibungen von Buchungen sowie in Aufgaben
         (Titel, Beschreibung, Kategorie; erledigte nach den offenen) und Verträgen (Name, Anbieter, Vertragsnummer,
         Notiz) sowie in den Artikeln und Notizen unter „Wissen“. Die Treffer

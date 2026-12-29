@@ -132,6 +132,13 @@ async function verlangeLoeschen(akteur: Akteur, id: string, wohnobjektIds: strin
   if (s.bereich && wohnobjektIds.some((w) => !s.bereich!.objekte.aendern.has(w))) throw new VerbotenFehler(MELDUNG_LOESCHEN_ALLE);
 }
 
+/** Recht, diesen Kontakt zu löschen (auch beim Zusammenführen): Recht zum Ändern an allen seinen Objekten, allgemeine nur ADMIN. */
+export async function verlangeKontaktLoeschen(akteur: Akteur, id: string, tx: Tx | typeof db = db): Promise<void> {
+  verlangeUnterangabeLoeschen(akteur);
+  const objekte = await tx.kontaktObjekt.findMany({ where: { kontaktId: id }, select: { wohnobjektId: true } });
+  await verlangeLoeschen(akteur, id, objekte.map((o) => o.wohnobjektId), tx);
+}
+
 /** Was die Person mit diesem Kontakt darf, für die Knöpfe der Kontaktkarte; `grund` erklärt, warum sie ihn nicht ändert. */
 export async function kontaktRechte(akteur: Akteur, id: string): Promise<{ aendern: boolean; loeschen: boolean; grund: string | null }> {
   await verlangeKontakt(akteur, id, "lesen");
