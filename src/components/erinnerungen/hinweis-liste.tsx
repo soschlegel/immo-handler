@@ -8,6 +8,7 @@ import { ErledigtKnopf, type ErledigbareAufgabe } from "@/components/aufgaben/er
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 import { ZeilenLink } from "@/components/ui/verweis";
+import { EntscheidungKnopf, type EntscheidungsVertrag } from "@/components/vertraege/entscheidung-knopf";
 import { cn } from "@/lib/cn";
 
 export interface HinweisZeile {
@@ -19,6 +20,8 @@ export interface HinweisZeile {
   gelesen: boolean;
   /** Aufgabe, die sich hier erledigen lässt (Paket „startseite“) */
   aufgabe: ErledigbareAufgabe | null;
+  /** Vertrag mit offenem Kündigungstermin (Paket „weiterlaufen“) */
+  vertrag: (EntscheidungsVertrag & { termin: string }) | null;
 }
 
 const SYMBOL: Record<string, LucideIcon> = {
@@ -69,7 +72,7 @@ function GelesenKnopf({ id }: { id: string }) {
   );
 }
 
-/** Hinweise einer Gruppe (so viele Spalten, wie in die Karte passen, zeilenweise zu lesen): Sprung zum Ziel (markiert als gelesen), „Als gelesen“ für ungelesene, „Erledigt“ für Aufgaben. */
+/** Hinweise einer Gruppe (so viele Spalten, wie in die Karte passen, zeilenweise zu lesen): Sprung zum Ziel (markiert als gelesen), „Als gelesen“ für ungelesene, „Erledigt“ für Aufgaben, „Diesmal nicht kündigen“ für Verträge. */
 export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
   return (
     <ul className="-mb-px grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--min-breit)),1fr))]">
@@ -80,7 +83,7 @@ export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
             <Icon className={cn("mt-0.5 size-4 shrink-0", h.gelesen ? "text-gedaempft" : "text-akzent")} aria-hidden />
             <div className="flex min-w-0 flex-1 flex-wrap items-start justify-end gap-x-3 gap-y-2">
             {/* „Als gelesen“ allein passt auch am Handy daneben, mit „Erledigt“ stehen beide darunter. */}
-            <div className={cn("min-w-0 grow", h.aufgabe ? "basis-56" : "basis-32")}>
+            <div className={cn("min-w-0 grow", h.aufgabe || h.vertrag ? "basis-56" : "basis-32")}>
               <ZeilenLink
                 href={h.ziel}
                 onClick={() => {
@@ -93,9 +96,10 @@ export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
               </ZeilenLink>
               {h.text && <p className="mt-0.5 text-xs text-gedaempft">{h.text}</p>}
             </div>
-              {(h.aufgabe || !h.gelesen) && (
-                <div className="flex items-start gap-2">
+              {(h.aufgabe || h.vertrag || !h.gelesen) && (
+                <div className="flex flex-wrap items-start justify-end gap-2">
                   {h.aufgabe && <ErledigtKnopf aufgabe={h.aufgabe} />}
+                  {h.vertrag && <EntscheidungKnopf vertrag={h.vertrag} art="diesmal" termin={h.vertrag.termin} />}
                   {!h.gelesen && <GelesenKnopf id={h.id} />}
                 </div>
               )}

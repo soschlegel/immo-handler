@@ -151,6 +151,7 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as vertragEntscheidung from "./vertrag-entscheidung";
 import * as unterschriftEinsetzen from "./unterschrift-einsetzen";
 import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
@@ -633,6 +634,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeVertrag", (a) => vertraege.holeVertrag(a, ve.id)],
       ["legeVertragAn", (a) => vertraege.legeVertragAn(a, { wohnungId: b.wohnungA.id, kategorie: "WARTUNG", name: "X" })],
       ["aendereVertrag", (a) => vertraege.aendereVertrag(a, ve.id, 1, { kategorie: "WARTUNG", name: "X" })],
+      ["setzeVertragsEntscheidung", (a) => vertragEntscheidung.setzeVertragsEntscheidung(a, ve.id, 1, { sollWeiterlaufen: "ja" })],
+      ["entscheidbareVertraege", (a) => vertragEntscheidung.entscheidbareVertraege(a, [ve.id])],
       ["loescheVertrag", (a) => vertraege.loescheVertrag(a, ve.id)],
       ["grundsteuerVorschlag", (a) => abrechnungGrundsteuer.grundsteuerVorschlag(a, nk.id)],
       ["uebernimmGrundsteuer", (a) => abrechnungGrundsteuer.uebernimmGrundsteuer(a, nk.id, 1)],

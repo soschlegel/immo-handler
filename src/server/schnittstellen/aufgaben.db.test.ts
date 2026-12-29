@@ -168,12 +168,26 @@ describe.skipIf(!hatTestDatenbank)("Aufgaben und Verträge über REST und MCP (D
 
     r = await aendere("vertraege", v.id as string, key, { base_version: 1, jahreskostenCent: 13_000 });
     expect((await json(r)).daten).toMatchObject({ jahreskostenCent: 13_000, name: "Therme", dokumentId: belegA.id, umlagefaehig: true, version: 2 });
+    // Paket „weiterlaufen“: beide Entscheidungen lesbar und setzbar, `handeln` folgt ihnen
+    const { id: wid } = (await json(await lege("vertraege", key, { kategorie: "TELEKOMMUNIKATION", name: "Internet", ende, kuendigungsfristMonate: 3, verlaengerungMonate: 12 }))).daten as { id: string };
+    const mitHandeln = async () => ((await json(await holeListe("vertraege", key, "?handeln=true"))).daten as { eintraege: { name: string }[] }).eintraege.map((x) => x.name).sort();
+    expect(await mitHandeln()).toEqual(["Internet", "Therme"]);
+    r = await aendere("vertraege", wid, key, { base_version: 1, nichtKuendigenTermin: tag(61) });
+    expect((await json(r)).felder).toHaveProperty("nichtKuendigenTermin");
+    r = await aendere("vertraege", wid, key, { base_version: 1, nichtKuendigenTermin: tag(60) });
+    expect((await json(r)).daten).toMatchObject({ nichtKuendigenTermin: tag(60), sollWeiterlaufen: false, kuendigungBis: tag(60), handeln: false });
+    expect(await mitHandeln()).toEqual(["Therme"]);
+    r = await aendere("vertraege", wid, key, { base_version: 2, nichtKuendigenTermin: null, sollWeiterlaufen: true });
+    expect((await json(r)).daten).toMatchObject({ nichtKuendigenTermin: null, sollWeiterlaufen: true, handeln: false });
+    r = await aendere("vertraege", wid, key, { base_version: 3, sollWeiterlaufen: null });
+    expect((await json(r)).daten).toMatchObject({ sollWeiterlaufen: false, handeln: true });
+
     r = await aendere("vertraege", v.id as string, key, { base_version: 2, dokumentId: belegB.id });
     expect((await json(r)).felder).toHaveProperty("dokumentId");
     r = await aendere("vertraege", v.id as string, key, { base_version: 2, wohnobjektId: objekt.id });
     expect((await json(r)).felder).toEqual({ wohnobjektId: "Unbekanntes Feld." });
     expect((await aendere("vertraege", v.id as string, key, { base_version: 1, name: "Y" })).status).toBe(409);
-    expect(await db.vertrag.count()).toBe(3);
+    expect(await db.vertrag.count()).toBe(4);
   });
 
   it("MCP: Werkzeuge beider Arten, Statuswechsel über update_aufgabe, Daten-Markierung; kein Löschen", async () => {

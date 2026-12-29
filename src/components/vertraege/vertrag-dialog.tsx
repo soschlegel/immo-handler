@@ -27,6 +27,7 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
   const basis = useId();
   const [ort, setOrt] = useState(ortFest ?? start.ort ?? "");
   const [umlage, setUmlage] = useState(start.umlagefaehig === "ja");
+  const [weiter, setWeiter] = useState(start.sollWeiterlaufen === "ja");
   const belege = belegWahl(optionen, ort);
   const feld = (name: string) => ({ id: `${basis}-${name}`, fehler: fehler[name] });
 
@@ -63,6 +64,16 @@ function VertragFelder({ optionen, ortFest, start, fehler }: Props) {
       <Formularfeld {...feld("verlaengerungMonate")} beschriftung="Verlängert sich um (Monate)" hinweis="leer = keine automatische Verlängerung">
         <Eingabefeld name="verlaengerungMonate" inputMode="numeric" autoComplete="off" defaultValue={start.verlaengerungMonate} />
       </Formularfeld>
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <input type="hidden" name="sollWeiterlaufen" value={weiter ? "ja" : "nein"} />
+        <label className="flex min-h-10 items-start gap-2.5 text-sm">
+          <input type="checkbox" checked={weiter} onChange={(e) => setWeiter(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-akzent" />
+          <span>
+            <span className="font-medium">Soll weiterlaufen</span>
+            <span className="mt-0.5 block text-xs text-gedaempft">keine Hinweise auf Kündigungstermine dieses Vertrags</span>
+          </span>
+        </label>
+      </div>
       <Formularfeld {...feld("jahreskosten")} beschriftung="Jahreskosten">
         <Eingabefeld name="jahreskosten" inputMode="decimal" autoComplete="off" placeholder="0,00" defaultValue={start.jahreskosten} />
       </Formularfeld>
@@ -108,7 +119,7 @@ export function VertragDialog({
   return (
     <FormularDialog
       adresse={formularName("vertrag", props.versteckt?.id)}
-      feldzahl={13}
+      feldzahl={14}
       {...props}
       felder={[]}
       werte={werte}

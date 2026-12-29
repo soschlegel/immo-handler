@@ -5,14 +5,15 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { heute as heuteBerechnen } from "@/lib/datum";
-import { istVertragsKategorie, vertragsStand, VERTRAGS_KATEGORIEN, type VertragsKategorie } from "@/lib/vertraege";
+import { istVertragsKategorie, terminFehler, vertragsStand, VERTRAGS_KATEGORIEN, type VertragsKategorie } from "@/lib/vertraege";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeUnterangabeLoeschen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { istEingeschraenkt, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { vertragSchema } from "./aufgaben-schemata";
+import { fuehreVertragsHinweisNachInTx } from "@/server/erinnerungen/vertrag-entscheidung";
+import { vertragSchema, type VertragDaten } from "./aufgaben-schemata";
 import { finanzOrtFelder, leseFinanzOrt, pruefeBeleg, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { seitenLage } from "./blatt";
@@ -32,7 +33,7 @@ export interface VertragsFilter {
   ort?: FinanzOrt;
   /** nur Verträge ohne Ort */
   uebergreifend?: boolean;
-  /** nur Verträge mit Kündigungstermin heute bis heute + 90 Tage */
+  /** nur Verträge mit Kündigungstermin heute bis heute + 90 Tage und ohne Entscheidung dagegen (`stand.handeln`) */
   handeln?: boolean;
   seite?: number;
   proSeite?: number;
@@ -100,11 +101,19 @@ export async function holeVertrag(akteur: Akteur, id: string) {
   return { ...v, stand: vertragsStand(v, heuteBerechnen()) };
 }
 
+/** „Diesmal nicht kündigen“ gilt nur für den geltenden Termin; ein schon gespeicherter Tag hält andere Änderungen nicht auf. */
+function pruefeTermin(daten: VertragDaten, gespeichert: Date | null = null): void {
+  if (daten.nichtKuendigenTermin?.getTime() === gespeichert?.getTime()) return;
+  const falsch = terminFehler(daten, daten.nichtKuendigenTermin, heuteBerechnen());
+  if (falsch) throw new EingabeFehler({ nichtKuendigenTermin: falsch });
+}
+
 /** `eingabe` enthält die Felder und höchstens einen Ort (`ort`, `wohnobjektId` oder `wohnungId`). */
 export async function legeVertragAn(akteur: Akteur, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const ort = leseVertragsOrt(eingabe);
   const daten = pruefe(vertragSchema, eingabe);
+  pruefeTermin(daten);
   if (ort) {
     await verlangeFinanzOrt(akteur, ort, "aendern");
   } else if (istEingeschraenkt(akteur)) {
@@ -125,14 +134,17 @@ export async function aendereVertrag(akteur: Akteur, id: string, baseVersion: un
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(vertragSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.vertrag.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, dokumentId: true } });
+    const alt = await tx.vertrag.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, dokumentId: true, ende: true, kuendigungsfristMonate: true, verlaengerungMonate: true, sollWeiterlaufen: true, nichtKuendigenTermin: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     await pruefeBeleg(tx, vertragsOrtVon(alt), daten.dokumentId, alt.dokumentId);
+    pruefeTermin(daten, alt.nichtKuendigenTermin);
     const { count } = await tx.vertrag.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.vertrag.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Vertrag", id, { felder: Object.keys(daten) });
-    return tx.vertrag.findUniqueOrThrow({ where: { id } });
+    const neu = await tx.vertrag.findUniqueOrThrow({ where: { id } });
+    await fuehreVertragsHinweisNachInTx(tx, id, alt, neu);
+    return neu;
   });
 }
 

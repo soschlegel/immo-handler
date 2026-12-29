@@ -30,6 +30,7 @@ import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { neuesteEmails } from "./emails";
 import { listeHinweiseMitBezug, type ErinnerungsAnzeige } from "./erinnerungen";
 import { zaehleKontoVorschlaege } from "./kontoabgleich-pruefliste";
+import { entscheidbareVertraege, type EntscheidbarerVertrag } from "./vertrag-entscheidung";
 
 /** Aufgabe, die sich an Ort und Stelle erledigen lässt; fehlt, wenn die Person dort nicht bearbeiten darf. */
 export interface ErledigbareAufgabe {
@@ -48,6 +49,8 @@ export interface NaechstesAnzeige {
   knopf: string;
   wann: ReturnType<typeof wann>;
   aufgabe: ErledigbareAufgabe | null;
+  /** Paket „weiterlaufen“: Vertrag, zu dem „Diesmal nicht kündigen“ geht */
+  vertrag: EntscheidbarerVertrag | null;
 }
 
 interface PunktMitDaten extends Punkt {
@@ -137,7 +140,7 @@ async function zeigeAn(akteur: Akteur, sicht: Sicht, zeilen: readonly NaechstesZ
   // Von gebündelten Aufgaben steht die dringendste mit „Erledigt“ da, die übrigen als Zahl; danach rückt die nächste nach.
   const einzeln = zeilen.flatMap((z) => (z.art === "einzeln" ? [z.punkt] : istAufgabe(z.punkte[0]) ? [z.punkte[0]] : []));
   const mieter = zeilen.flatMap((z) => (z.art === "buendel" && z.quelle === "rueckstand" ? z.punkte.slice(0, NAMEN).flatMap((p) => p.bezugId ?? []) : []));
-  const [texte, aufgaben, entwuerfe, namen] = await Promise.all([
+  const [texte, aufgaben, entwuerfe, namen, vertraege] = await Promise.all([
     beschreibe(
       akteur,
       einzeln.flatMap((p) => (p.fund && p.fund.anlass !== "aufgabe" ? [{ id: p.schluessel, anlass: p.fund.anlass, bezugId: p.bezugId, datum: p.fund.datum, daten: p.fund.daten }] : [])),
@@ -145,12 +148,13 @@ async function zeigeAn(akteur: Akteur, sicht: Sicht, zeilen: readonly NaechstesZ
     ladeAufgaben(akteur, sicht, einzeln.flatMap((p) => (p.fund?.anlass === "aufgabe" && p.bezugId ? [p.bezugId] : []))),
     ladeEntwuerfe(sicht, einzeln),
     ladeNamen(sicht, mieter),
+    entscheidbareVertraege(akteur, einzeln.flatMap((p) => (p.quelle === "vertrag" && p.bezugId ? [p.bezugId] : []))),
   ]);
   const aus: NaechstesAnzeige[] = [];
   for (const z of zeilen) {
     if (z.art === "buendel") {
       const erster = z.punkte[0];
-      const gemeinsam = { schluessel: `buendel:${erster.schluessel}`, quelle: z.quelle, wann: wann(erster, heute), ziel: QUELLEN_TEXT[z.quelle].liste ?? ZIEL_ALLE };
+      const gemeinsam = { schluessel: `buendel:${erster.schluessel}`, quelle: z.quelle, wann: wann(erster, heute), ziel: QUELLEN_TEXT[z.quelle].liste ?? ZIEL_ALLE, vertrag: null };
       const a = istAufgabe(erster) ? aufgaben.get(erster.bezugId!) : undefined;
       if (a) {
         aus.push({ ...gemeinsam, titel: a.titel, text: `${a.ort} · dazu ${buendelTitel(z.quelle, z.punkte.length - 1, true)}`, knopf: "Aufgaben öffnen", aufgabe: a.erledigen });
@@ -167,7 +171,7 @@ async function zeigeAn(akteur: Akteur, sicht: Sicht, zeilen: readonly NaechstesZ
       continue;
     }
     const p = z.punkt;
-    const gemeinsam = { schluessel: p.schluessel, quelle: p.quelle, knopf: QUELLEN_TEXT[p.quelle].knopf, wann: wann(p, heute), aufgabe: null };
+    const gemeinsam = { schluessel: p.schluessel, quelle: p.quelle, knopf: QUELLEN_TEXT[p.quelle].knopf, wann: wann(p, heute), aufgabe: null, vertrag: p.quelle === "vertrag" ? (vertraege.get(p.bezugId ?? "") ?? null) : null };
     if (p.quelle === "kontoumsaetze") aus.push({ ...gemeinsam, titel: umsaetzeTitel(p.anzahl!), text: "aus dem Kontoabgleich", ziel: "/kontoabgleich" });
     else if (p.quelle === "emails") aus.push({ ...gemeinsam, titel: emailsTitel(p.anzahl!), text: "noch keinem Objekt zugeordnet", ziel: "/postfach?nicht=1" });
     else if (p.fund?.anlass === "aufgabe") {
@@ -240,7 +244,7 @@ export async function ladeAlsNaechstes(akteur: Akteur, { ohne = () => false, ema
 
 export type AlsNaechstes = Awaited<ReturnType<typeof ladeAlsNaechstes>>;
 
-export type HinweisMitAufgabe = ErinnerungsAnzeige & { aufgabe: ErledigbareAufgabe | null };
+export type HinweisMitAufgabe = ErinnerungsAnzeige & { aufgabe: ErledigbareAufgabe | null; vertrag: EntscheidbarerVertrag | null };
 
 /** „Was steht an“: die gespeicherten Hinweise der Person (Aufgaben mit „Erledigt“) und darunter, was ohne Hinweis offen ist. */
 export async function ladeWasStehtAn(akteur: Akteur): Promise<{ hinweise: HinweisMitAufgabe[]; ausserdem: NaechstesAnzeige[] }> {
@@ -251,17 +255,27 @@ export async function ladeWasStehtAn(akteur: Akteur): Promise<{ hinweise: Hinwei
   const fristen = liste.flatMap((h): Fund[] =>
     h.bezugId && (h.anlass === "nebenkosten" || h.anlass === "kaution-abrechnen") ? [{ anlass: h.anlass, schluessel: h.id, bezugId: h.bezugId, datum: new Date(`${h.datum}T00:00:00Z`) }] : [],
   );
-  const [aufgaben, bald, sammel] = await Promise.all([
+  const [aufgaben, bald, sammel, vertraege] = await Promise.all([
     ladeAufgaben(akteur, sicht, liste.flatMap((h) => (h.anlass === "aufgabe" && h.bezugId ? [h.bezugId] : []))),
     baldigeAufgaben(sicht, heute),
     sammelpunkte(akteur),
+    entscheidbareVertraege(akteur, liste.flatMap((h) => (h.anlass === "vertrag" && h.bezugId ? [h.bezugId] : []))),
   ]);
   const schon = new Set(liste.map((h) => h.bezugId));
   const zusatz = (await ohneDoppelteAufgaben([...fristen, ...bald])).filter((f) => f.anlass === "aufgabe" && !schon.has(f.bezugId ?? null));
   const rang = await ladeAufgabenRang(zusatz);
   const punkte = ordne([...zusatz.map((f) => punktAus(f, rang, heute)), ...sammel], heute);
   return {
-    hinweise: liste.map(({ bezugId, ...h }) => ({ ...h, ziel: zumEintrag(h.ziel, h.anlass, bezugId), aufgabe: h.anlass === "aufgabe" && bezugId ? (aufgaben.get(bezugId)?.erledigen ?? null) : null })),
+    hinweise: liste.map(({ bezugId, ...h }) => {
+      const v = h.anlass === "vertrag" && bezugId ? vertraege.get(bezugId) : undefined;
+      return {
+        ...h,
+        ziel: zumEintrag(h.ziel, h.anlass, bezugId),
+        aufgabe: h.anlass === "aufgabe" && bezugId ? (aufgaben.get(bezugId)?.erledigen ?? null) : null,
+        // Nennt der Hinweis noch einen früheren Termin, führt ihn erst der nächste Abgleich nach.
+        vertrag: v?.termin === h.datum ? (v ?? null) : null,
+      };
+    }),
     ausserdem: await zeigeAn(akteur, sicht, punkte.map((punkt) => ({ art: "einzeln", punkt })), heute),
   };
 }

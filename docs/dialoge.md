@@ -48,7 +48,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Beleg hinzufügen | `finanzen/buchung-dialog.tsx` | `finanzen/buchungs-liste.tsx` | 12 | `beleg:<id>` | umgestellt |
 | Als Beleg buchen | `finanzen/buchung-dialog.tsx` | `app/eingang/page.tsx` | 12 + Zuschnitt | `beleg-buchen:<id>` | umgestellt |
 | Aufgabe anlegen, bearbeiten | `aufgaben/aufgabe-dialog.tsx` | `app/aufgaben/page.tsx`, `aufgaben/aufgaben-am-ort.tsx`, `aufgaben/aufgaben-liste.tsx`, `app/postfach/[id]/page.tsx` | 9 | `aufgabe-neu`, `aufgabe:<id>` | umgestellt |
-| Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-liste.tsx` | 13 | `vertrag-neu`, `vertrag:<id>` | umgestellt |
+| Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-liste.tsx` | 14 | `vertrag-neu`, `vertrag:<id>` | umgestellt |
 | Darlehen anlegen, bearbeiten | `finanzen/darlehen-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 12 | `darlehen-neu`, `darlehen:<id>` | umgestellt |
 | Grundsteuer anlegen, bearbeiten | `finanzen/grundsteuer-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 5 (`mindestens`) | `grundsteuer-neu`, `grundsteuer:<id>` | umgestellt |
 | Abschreibung anlegen, bearbeiten | `finanzen/abschreibung-liste.tsx` | Einheit, Objekt | 6 | `abschreibung-neu`, `abschreibung:<id>` | umgestellt |

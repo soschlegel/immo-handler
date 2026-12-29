@@ -36,13 +36,14 @@ export const vertraegeAnlass: AnlassDefinition = {
     // Verträge ohne Ort (übergreifend) nur für uneingeschränkte Personen (die Sicht schließt sie sonst aus).
     const liste = await db.vertrag.findMany({
       where: undBereich({ ende: { not: null }, OR: [BESTAND_OBJEKT_ODER_WOHNUNG, { wohnobjektId: null, wohnungId: null }] }, objektOderWohnungBedingung(sicht)),
-      select: { id: true, ende: true, kuendigungsfristMonate: true, verlaengerungMonate: true },
+      select: { id: true, ende: true, kuendigungsfristMonate: true, verlaengerungMonate: true, sollWeiterlaufen: true, nichtKuendigenTermin: true },
     });
+    // `handeln` berücksichtigt „Soll weiterlaufen“ und „Diesmal nicht kündigen“; aufgehoben kommt derselbe Hinweis zurück (`wiederbeleben`).
     const funde: Fund[] = [];
     for (const v of liste) {
-      const termin = vertragsStand(v, heute).kuendigungBis;
-      if (termin && imFenster(termin, heute, einstellungen.vertragVorlaufTage)) {
-        funde.push({ anlass: "vertrag", schluessel: `vertrag:${v.id}:${iso(termin)}`, bezugId: v.id, datum: termin });
+      const { kuendigungBis: termin, handeln } = vertragsStand(v, heute);
+      if (termin && handeln && imFenster(termin, heute, einstellungen.vertragVorlaufTage)) {
+        funde.push({ anlass: "vertrag", schluessel: `vertrag:${v.id}:${iso(termin)}`, bezugId: v.id, datum: termin, wiederbeleben: true });
       }
     }
     return { funde };

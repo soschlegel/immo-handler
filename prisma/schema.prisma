@@ -1651,6 +1651,10 @@ model Vertrag {
   verlaengerungMonate    Int?
   jahreskostenCent       Int?
   umlagefaehig           Boolean           @default(false)
+  /// Paket „weiterlaufen“: „Soll weiterlaufen“ – kein Hinweis auf Kündigungstermine (Regel: src/lib/vertraege.ts)
+  sollWeiterlaufen       Boolean           @default(false)
+  /// Kündigungstermin, für den „Diesmal nicht kündigen“ gilt; ein anderer Termin meldet sich wieder
+  nichtKuendigenTermin   DateTime?         @db.Date
   notiz                  String?
   /// Beleg (Dokument desselben Orts); wird das Dokument gelöscht, bleibt der Vertrag ohne Beleg
   dokumentId             String?

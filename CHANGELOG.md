@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (weiterlaufen)
+
+### Neu
+
+- **Versorger & Wartung: „Soll weiterlaufen“.** Verträge, die Sie nicht kündigen wollen, melden sich nicht mehr: keine Marke „Kündigung bis …“, kein Hinweis unter „Was steht an“ und „Als Nächstes“; am Vertrag steht „läuft weiter“. Einstellbar im Formular und an der Zeile (am Handy hinter „⋮“). Vorgabe ist aus.
+- **„Diesmal nicht kündigen“** an der Marke, unter „Als Nächstes“ und „Was steht an“: nimmt den Hinweis nur für diesen Kündigungstermin weg, zum nächsten kommt er wieder. Mit „Rückgängig machen“.
+- **REST und MCP:** Verträge haben `sollWeiterlaufen` und `nichtKuendigenTermin`; `handeln` berücksichtigt beide.
+
+### Geändert
+
+- **„Als Nächstes“:** Ein Kündigungstermin unter „Versorger & Wartung“ zählt wie ein gewöhnlicher Termin der nächsten 30 Tage, nicht mehr wie eine Frist mit Rechtsfolge.
+
 ## 0.2.127 – 29.12.2026
 
 ### Neu

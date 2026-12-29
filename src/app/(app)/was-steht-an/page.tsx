@@ -34,7 +34,7 @@ export default async function WasStehtAnSeite() {
     <>
       <Seitenkopf
         titel="Was steht an"
-        erklaerung="Fällige Aufgaben, Fristen und Rückstände in Ihren Objekten. „Als gelesen“ nimmt nur die Zahl an der Glocke weg. Erledigt ist ein Punkt, wenn sein Anlass weg ist; Aufgaben haken Sie hier ab."
+        erklaerung="Fällige Aufgaben, Fristen und Rückstände in Ihren Objekten. „Als gelesen“ nimmt nur die Zahl an der Glocke weg. Erledigt ist ein Punkt, wenn sein Anlass weg ist; Aufgaben haken Sie hier ab; bei Kündigungsterminen wählen Sie „Diesmal nicht kündigen“."
         aktionen={
           <>
             <ListenKnoepfe ungelesen={ungelesen} />
@@ -68,7 +68,7 @@ export default async function WasStehtAnSeite() {
               // höchstens so breit, wie die Hinweise der Gruppe Spalten füllen
               <Karte key={g} className="overflow-hidden" style={{ maxWidth: `${hinweise.length * 44}rem` }}>
                 <KarteKopf titel={`${GRUPPEN_TITEL[g].titel} (${hinweise.length})`} beschreibung={GRUPPEN_TITEL[g].beschreibung} />
-                <HinweisListe hinweise={hinweise.map(({ id, anlass, titel, text, ziel, gelesen, aufgabe }) => ({ id, anlass, titel, text, ziel, gelesen, aufgabe }))} />
+                <HinweisListe hinweise={hinweise.map(({ id, anlass, titel, text, ziel, gelesen, aufgabe, vertrag }) => ({ id, anlass, titel, text, ziel, gelesen, aufgabe, vertrag }))} />
               </Karte>
             );
           })}

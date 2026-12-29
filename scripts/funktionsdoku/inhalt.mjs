@@ -191,7 +191,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("7  Aufgaben, Versorger und Wartung");
     s.absatz(
-      "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Unter „Versorger & Wartung“ Versicherungen, Versorger und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
+      "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Unter „Versorger & Wartung“ Versicherungen, Versorger und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht – außer bei Verträgen, die weiterlaufen sollen, dauerhaft oder nur für diesen Termin.",
     );
     s.punkte([
       "Eigene Mieter-Adresse auf Wunsch: Mieter und Interessenten arbeiten getrennt von der Verwaltung unter einer eigenen Adresse. Der Vermieter kann den Bereich eines Mieters von der Verwaltung aus für 15 Minuten ansehen, nur zum Lesen.",

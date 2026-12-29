@@ -1,7 +1,13 @@
 // Verträge: Kategorien, Kündigungstermin, nächstes Ende bei automatischer Verlängerung und „handeln bis“
 // (Paket „Aufgaben und Verträge“). Stichtag ist der Berliner Kalendertag (`heute()` aus datum.ts). Reine Funktionen.
+//
+// Ob ein Kündigungstermin Handlungsbedarf ist, entscheidet nur `vertragsStand(…).handeln` (Paket „weiterlaufen“); Marke, Filter, Hinweise, Startseite,
+// REST und MCP fragen dort. Kein Handlungsbedarf trotz nahem Termin:
+// - dauerhaft: „Soll weiterlaufen“ (`sollWeiterlaufen`).
+// - je Termin: „Diesmal nicht kündigen“ (`nichtKuendigenTermin`), nur solange der gerechnete Kündigungstermin genau dieser Tag ist. Nach der Verlängerung
+//   oder einer geänderten Laufzeit gilt ein anderer Termin, und der Vertrag meldet sich wieder.
 
-import { plusTage } from "./datum";
+import { formatiereDatum, plusTage } from "./datum";
 
 export const VERTRAGS_KATEGORIEN = ["VERSICHERUNG", "VERWALTUNG", "VERSORGUNG", "WARTUNG", "TELEKOMMUNIKATION", "SONSTIGE"] as const;
 /**
@@ -60,15 +66,31 @@ export interface VertragsLaufzeit {
   verlaengerungMonate: number | null;
 }
 
+/** Pflichtfelder, damit keine Abfrage sie vergisst: Ein fehlendes Feld gälte still als „nicht entschieden“. */
+export interface VertragsEntscheidungen {
+  sollWeiterlaufen: boolean;
+  nichtKuendigenTermin: Date | null;
+}
+
 export interface VertragsStand {
   /** Ende, zu dem der Vertrag (noch) gekündigt werden kann; bei Verlängerung das nächste Ende. */
   naechstesEnde: Date | null;
   /** Spätester Kündigungstermin für `naechstesEnde` (nur mit Frist). */
   kuendigungBis: Date | null;
-  /** Kündigungstermin heute oder in den nächsten 90 Tagen. */
+  /** Kündigungstermin heute oder in den nächsten 90 Tagen und keine Entscheidung dagegen. */
   handeln: boolean;
+  /** Entscheidung gegen die Kündigung, die gerade gilt: „dauerhaft“ (soll weiterlaufen) oder „termin“ (nur zu `kuendigungBis`). */
+  entscheidung: "dauerhaft" | "termin" | null;
   /** Ohne Verlängerung und Ende vor heute. */
   beendet: boolean;
+}
+
+/** Fehlertext, wenn „Diesmal nicht kündigen“ nicht für den geltenden Kündigungstermin gewählt ist; null: in Ordnung (auch leer = aufheben). */
+export function terminFehler(v: VertragsLaufzeit, termin: Date | null | undefined, heute: Date): string | null {
+  if (!termin) return null;
+  const { kuendigungBis } = vertragsStand({ ...v, sollWeiterlaufen: false, nichtKuendigenTermin: null }, heute);
+  if (!kuendigungBis || kuendigungBis.getTime() < heute.getTime()) return "Zu diesem Vertrag gibt es keinen offenen Kündigungstermin.";
+  return kuendigungBis.getTime() === termin.getTime() ? null : `Das geht nur für den geltenden Kündigungstermin (${formatiereDatum(kuendigungBis)}).`;
 }
 
 /**
@@ -76,8 +98,8 @@ export interface VertragsStand {
  * dessen Kündigungstermin (ohne Frist: das Ende selbst) noch nicht verstrichen ist; jedes Ende wird vom
  * ursprünglichen Ende aus gerechnet, damit sich Monatsenden nicht verschieben.
  */
-export function vertragsStand(v: VertragsLaufzeit, heute: Date): VertragsStand {
-  if (!v.ende) return { naechstesEnde: null, kuendigungBis: null, handeln: false, beendet: false };
+export function vertragsStand(v: VertragsLaufzeit & VertragsEntscheidungen, heute: Date): VertragsStand {
+  if (!v.ende) return { naechstesEnde: null, kuendigungBis: null, handeln: false, entscheidung: v.sollWeiterlaufen ? "dauerhaft" : null, beendet: false };
   let ende = v.ende;
   if (v.verlaengerungMonate && v.verlaengerungMonate > 0) {
     const frist = (e: Date) => kuendigungsTermin(e, v.kuendigungsfristMonate) ?? e;
@@ -86,10 +108,9 @@ export function vertragsStand(v: VertragsLaufzeit, heute: Date): VertragsStand {
     }
   }
   const kuendigungBis = kuendigungsTermin(ende, v.kuendigungsfristMonate);
-  const handeln =
-    kuendigungBis !== null &&
-    kuendigungBis.getTime() >= heute.getTime() &&
-    kuendigungBis.getTime() <= plusTage(heute, HANDELN_TAGE).getTime();
+  const offen = kuendigungBis !== null && kuendigungBis.getTime() >= heute.getTime();
+  const entscheidung = v.sollWeiterlaufen ? "dauerhaft" : offen && v.nichtKuendigenTermin?.getTime() === kuendigungBis.getTime() ? "termin" : null;
+  const handeln = offen && entscheidung === null && kuendigungBis.getTime() <= plusTage(heute, HANDELN_TAGE).getTime();
   const beendet = !v.verlaengerungMonate && ende.getTime() < heute.getTime();
-  return { naechstesEnde: ende, kuendigungBis, handeln, beendet };
+  return { naechstesEnde: ende, kuendigungBis, handeln, entscheidung, beendet };
 }

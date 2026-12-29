@@ -156,6 +156,7 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as vertragEntscheidung from "./vertrag-entscheidung";
 import * as unterschriftEinsetzen from "./unterschrift-einsetzen";
 import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
@@ -574,6 +575,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeVertragAn", (a) => vertraege.legeVertragAn(a, { wohnobjektId: f.o2.id, kategorie: "WARTUNG", name: "X" })],
     ["legeVertragAn (übergreifend)", (a) => vertraege.legeVertragAn(a, { kategorie: "WARTUNG", name: "X" })],
     ["aendereVertrag", (a) => vertraege.aendereVertrag(a, f.ve.id, 1, { kategorie: "WARTUNG", name: "X" })],
+    ["setzeVertragsEntscheidung", (a) => vertragEntscheidung.setzeVertragsEntscheidung(a, f.ve.id, 1, { sollWeiterlaufen: "ja" })],
     ["loescheVertrag", (a) => vertraege.loescheVertrag(a, f.ve.id)],
     // Suche mit fremdem Ort
     ["suche (Ort fremdes Mietverhältnis)", (a) => suche.suche(a, { q: "Zacharias", ort: { art: "mietverhaeltnis", id: f.mv2.id } })],
@@ -990,6 +992,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["aufgabenAuswahl", (a) => aufgaben.aufgabenAuswahl(a)],
     ["aufgabenAuswahl (eigene Einheit in der Hülle)", (a) => aufgaben.aufgabenAuswahl(a, { art: "wohnung", id: e.w3a.id })],
     ["listeVertraege", (a) => vertraege.listeVertraege(a, {})],
+    ["entscheidbareVertraege (fremde: leer)", (a) => vertragEntscheidung.entscheidbareVertraege(a, [b.fremd.ve.id, b.fremd.veOhne.id]).then((m) => [...m.values()])],
     ["listeVertraege (übergreifend)", (a) => vertraege.listeVertraege(a, { uebergreifend: true })],
     // Die Antwort wiederholt die Anfrage; geprüft werden die Treffer.
     ["suche (Marke)", (a) => suche.suche(a, { q: MARKE }).then((r) => r.gruppen)],
