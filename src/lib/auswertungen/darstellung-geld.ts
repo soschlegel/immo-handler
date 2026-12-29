@@ -1,5 +1,6 @@
 // Darstellung der Themen „Überschuss und Rendite“ und „Ausgaben nach Kategorie“ (Paket „auswertungen“). Reine Funktionen.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formatiereDatum } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { euroText } from "@/lib/geld";
@@ -103,7 +104,7 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
           zeilen: [
             ...orte.map((o) => ({
               zellen: [o.titel, bpText(neuestes(o.jahre, "bruttorenditeBp", a).bruttorenditeBp), bpText(neuestes(o.jahre, "nettorenditeBp", a).nettorenditeBp), euroText(o.gesamt.einnahmenCent), euroText(o.gesamt.ausgabenCent), euroText(o.gesamt.ueberschussCent)],
-              href: o.art === "wohnung" ? `/wohnungen/${o.id}?reiter=finanzen` : undefined,
+              href: o.art === "wohnung" ? einheitReiterHref(o.id, "geld") : undefined,
             })),
             { zellen: ["Summe", bpText(brutto.bruttorenditeBp), bpText(netto.nettorenditeBp), euroText(d.gesamt.einnahmenCent), euroText(d.gesamt.ausgabenCent), euroText(d.gesamt.ueberschussCent)], fett: true },
           ],
