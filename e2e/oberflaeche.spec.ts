@@ -1264,9 +1264,12 @@ test("Leiste am Handy: Start, Wohnungen, Hinzufügen, Suche, Menü; weicht vor k
   await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=zaehler`));
   await expect(zahlung).toBeHidden();
 
-  await leiste.getByRole("button", { name: "Suche" }).click();
-  await expect(suche.getByRole("combobox")).toBeFocused();
-  expect((await suche.boundingBox())!.width).toBe(390);
+  // Nach „Zurück“ rendert die Seite noch; ein Seitenwechsel schließt die Suche. Deshalb öffnen, bis sie steht.
+  await expect(async () => {
+    if (!(await suche.isVisible())) await leiste.getByRole("button", { name: "Suche" }).click();
+    await expect(suche.getByRole("combobox")).toBeFocused({ timeout: 2000 });
+    expect((await suche.boundingBox())?.width).toBe(390);
+  }).toPass();
   await suche.getByRole("button", { name: "Suche schließen" }).click();
   await expect(suche).toBeHidden();
 
