@@ -1,16 +1,23 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { leseSitzungsToken } from "@/server/anmeldung/cookie";
+import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { leseAnsichtCookie, leseSitzungsToken } from "@/server/anmeldung/cookie";
 import { sitzungsStandFuerToken, type SitzungsStand } from "@/server/anmeldung/sitzungs-stand";
 import { auth } from "@/server/auth";
+import { ansichtAkteur } from "@/server/mieteransicht";
 import { NichtAngemeldetFehler, VerbotenFehler } from "./fehler";
 import { istMieter, type Akteur } from "./regeln";
 
 /**
  * Stand der Web-Sitzung dieser Anfrage. Auth.js prüft und verlängert die Sitzung (Verwalter); maßgeblich ist
- * danach `sitzungsStandFuerToken`: Rolle, Freischaltung, Mieter-Zugang und zweiter Faktor.
+ * danach `sitzungsStandFuerToken`: Rolle, Freischaltung, Mieter-Zugang und zweiter Faktor. Im Eingang der Mieter geht eine laufende
+ * Ansicht der Verwaltung vor (eigenes Cookie, src/server/mieteransicht.ts).
  */
 export const ladeSitzungsStand = cache(async (): Promise<SitzungsStand> => {
+  if (istEingangFuerMieter()) {
+    const akteur = await ansichtAkteur(await leseAnsichtCookie());
+    if (akteur) return { stand: "ok", akteur };
+  }
   const sitzung = await auth();
   if (!sitzung?.user?.id) return { stand: "keine" };
   const stand = await sitzungsStandFuerToken(await leseSitzungsToken());
@@ -61,8 +68,8 @@ export async function akteurFuerSeite(): Promise<Akteur> {
 }
 
 /** Für Seiten des Mieter-Bereichs /mein: Unangemeldete → /anmelden, alle anderen Rollen → /. */
-export async function mieterFuerSeite(): Promise<Akteur> {
+export async function mieterFuerSeite(): Promise<Extract<Akteur, { art: "sitzung" }>> {
   const akteur = await akteurOderUmleitung();
-  if (!istMieter(akteur)) redirect("/");
+  if (!istMieter(akteur) || akteur.art !== "sitzung") redirect("/");
   return akteur;
 }

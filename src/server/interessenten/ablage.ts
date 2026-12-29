@@ -41,7 +41,7 @@ export async function legeUnterlageAn(z: UnterlageZiel, quellen: readonly DateiQ
         await sperreDatei(tx, fertig.hash);
         await legeDateiAb(fertig.inhalt);
         const nr = (await tx.interessentUnterlage.count({ where: { interessentId: z.interessentId, art: z.art } })) + 1;
-        await tx.interessentUnterlage.create({ data: { ...z, dateiname: unterlageName(z.art, nr, fertig.mimeTyp), mimeTyp: fertig.mimeTyp, groesse: fertig.inhalt.length, sha256: fertig.hash } });
+        await tx.interessentUnterlage.create({ data: { ...z, dateiname: unterlageName(z.art, nr, fertig.mimeTyp), mimeTyp: fertig.mimeTyp, groesse: fertig.inhalt.length, sha256: fertig.hash }, select: { id: true } });
         await o.danach(tx);
       },
       { timeout: 20_000 },

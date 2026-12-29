@@ -95,6 +95,8 @@ import * as abrechnungFest from "./abrechnung-fest";
 import * as abrechnungVersand from "./abrechnung-versand";
 import * as mietkontoZuordnen from "./mietkonto-zuordnen";
 import * as mieterZugang from "./mieter-zugang";
+import * as mieteransicht from "./mieteransicht";
+import * as mieteradresse from "./mieteradresse";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
 import * as vertragsakte from "./vertragsakte";
@@ -465,6 +467,8 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["stosseGmailAbrufAn", (a) => gmailVerbindung.stosseGmailAbrufAn(a, "x")],
     // Mieter-Zugänge
     ["listeZugaenge", (a) => mieterZugang.listeZugaenge(a, f.mv2.id)],
+    ["erzeugeMieterAnsicht", (a) => mieteransicht.erzeugeMieterAnsicht(a, f.mieter2.id)],
+    ["holeMieterAdresse", (a) => mieteradresse.holeMieterAdresse(a)],
     ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, f.mieter2.id)],
     ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, f.mieter2.id)],
     ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, f.mieter2.id)],
@@ -1220,6 +1224,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "gmail-verbindung.ts:starteGmailVerbindung": "startet nur den OAuth-Ablauf (ohne Daten); Speichern prüft schliesseGmailVerbindungAb (oben abgelehnt ohne passendes Cookie)",
   "hausverwaltungen.ts:legeHausverwaltungAn": "Anlegen ohne Ort ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",
+  "mieter-zugang.ts:raeumeEinladungenAuf": "Aufräumen im Worker, kein Akteur (Test in mieteradresse.db.test.ts)",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
   "mieterportal.ts:sichtbaresDokument": "reine Filterfunktion des Mieterportals",

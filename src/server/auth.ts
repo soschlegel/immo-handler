@@ -3,7 +3,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istEingangFuerMieter, mieterwegeHier } from "@/lib/mieter-eingang";
 import type { Rolle } from "@/server/access/regeln";
 import { freischaltungFuer, rolleAbgleichen } from "@/server/anmeldung/abgleich";
 import { gitHubProfil, verifizierteAdresse } from "@/server/anmeldung/anbieter-profil";
@@ -68,7 +68,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
       // über gleiche E-Mail (Auth.js ruft signIn vor dem Anlegen bzw. Verknüpfen auf).
       const adresse = verifizierteAdresse(profile, user.email);
       const ergebnis = await freischaltungFuer(adresse ?? user.email, adresse !== null);
-      if (!ergebnis.erlaubt) return `/anmelden?fehler=${ergebnis.grund}`;
+      // Mit gesetzter Mieter-Adresse sagt die Verwaltung bei Mieter-Konten dasselbe wie bei unbekannten Adressen.
+      if (!ergebnis.erlaubt) return `/anmelden?fehler=${ergebnis.grund === "mieter-konto" && !mieterwegeHier() ? "nicht-freigeschaltet" : ergebnis.grund}`;
       user.email = ergebnis.email;
       await rolleAbgleichen(ergebnis);
       return true;

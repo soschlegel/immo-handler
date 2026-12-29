@@ -5,6 +5,7 @@
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
+import { mieterAdresse } from "@/lib/mieter-eingang";
 import { PHASEN, type InteressentPhase } from "@/lib/interessenten/arten";
 import { EingabeFehler } from "@/server/access/fehler";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
@@ -19,8 +20,8 @@ import { uebernimmAlsMieter } from "@/server/dienste/interessenten-uebernahme";
 import { markiereGeprueft, uebernimmVorschlaege } from "@/server/dienste/interessenten-vorschlaege";
 import { dateienAus, quelleAusInhalt } from "@/server/formular-dateien";
 
-/** Ergebnis des Erzeugens: Der Link (Pfad mit Token) und seine PIN stehen nur in dieser einen Antwort. */
-export type LinkErgebnis = AktionsErgebnis | { status: "link"; pfad: string; laeuftAbAm: number; pin: string | null };
+/** Ergebnis des Erzeugens: Der Link (Pfad mit Token) und seine PIN stehen nur in dieser einen Antwort. `basis`: Mieter-Adresse, null = diese Adresse. */
+export type LinkErgebnis = AktionsErgebnis | { status: "link"; basis: string | null; pfad: string; laeuftAbAm: number; pin: string | null };
 export type PinErgebnis = AktionsErgebnis | { status: "pin"; pin: string };
 
 /** Ankreuzfelder über alle Werte lesen: Das versteckte „nein“ steht vorweg. */
@@ -60,7 +61,7 @@ export async function erzeugeLinkAktion(_: LinkErgebnis, daten: FormData): Promi
     if (!(PHASEN as readonly string[]).includes(phase)) throw new EingabeFehler({ phase: "Diesen Zeitpunkt gibt es nicht." });
     return erzeugeInteressentLink(akteur, text(daten, "id"), phase as InteressentPhase, eingabe);
   });
-  return a.ok ? { status: "link", pfad: a.wert.pfad, laeuftAbAm: a.wert.laeuftAbAm.getTime(), pin: a.wert.pin } : a.ergebnis;
+  return a.ok ? { status: "link", basis: mieterAdresse(), pfad: a.wert.pfad, laeuftAbAm: a.wert.laeuftAbAm.getTime(), pin: a.wert.pin } : a.ergebnis;
 }
 
 export async function widerrufeLinkAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

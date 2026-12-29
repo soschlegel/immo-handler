@@ -11,7 +11,7 @@ const ERLAUBT = new Set(["components/ui/datei-verweis.tsx", "components/datei/ne
 /**
  * Links in ein neues Fenster, deren Ziel nicht als Text dasteht: hier stehen die geprüften Ausdrücke, alle keine Datei der App.
  */
-const GEPRUEFT = new Set(["q.adresse", "objekt.anzeigeUrl", "e.rundgangUrl", "t.href", "w.onlinedienst"]);
+const GEPRUEFT = new Set(["q.adresse", "objekt.anzeigeUrl", "e.rundgangUrl", "t.href", "w.onlinedienst", "zustand.url"]);
 
 const TAG = /<(?:Link|a|Verweis|ZeilenLink)\s(?:=>|[^>])*>/g;
 

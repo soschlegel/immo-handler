@@ -1,15 +1,22 @@
 // Mitteilungen am Gerät ohne Versand: Schalter, VAPID-Schlüssel der Installation und Verschlüsselung der Abonnements (Regeln im Kopf
 // von push.ts). Getrennt, damit der Eingang der Mieter Geräte anmelden kann, ohne den Versand zu laden.
+//
+// Abonnements aus dem Eingang der Mieter sind versiegelt (Paket „mieteradresse“, src/server/push/versiegelung.ts): Er kennt nur den
+// öffentlichen Schlüssel aus `MieterImageAngaben`. Das Schlüsselpaar entsteht hier beim ersten Bedarf (Systemzustand „push-siegel“, privater Teil
+// verschlüsselt). Alle anderen liegen wie bisher in secret-box.
 
 import { createHash } from "node:crypto";
 import { db, type Tx } from "@/server/db";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
+import { erzeugeSiegelSchluessel, istVersiegelt, oeffneSiegel, versiegle, type SiegelSchluessel } from "@/server/push/versiegelung";
 import { erzeugeVapidSchluessel, type VapidSchluessel } from "@/server/push/verschluesselung";
 
 const VAPID = "push-vapid";
+const SIEGEL = "push-siegel";
 const EINSTELLUNG = "erinnerungen";
 const ZWECK_VAPID = "push-vapid";
 const ZWECK_ABO = "push-abo";
+const ZWECK_SIEGEL = "push-siegel";
 
 async function leseSchalter(tx: Pick<Tx, "systemzustand">): Promise<{ pushAus: boolean; mieterPushAus: boolean }> {
   const z = await tx.systemzustand.findUnique({ where: { schluessel: EINSTELLUNG }, select: { daten: true } });
@@ -60,6 +67,25 @@ export async function vapidSchluessel(): Promise<VapidSchluessel> {
   });
 }
 
+/** Schlüsselpaar, mit dem der Eingang der Mieter Abonnements versiegelt; beim ersten Aufruf erzeugt. Nur Verwaltung und Worker. */
+export async function siegelSchluessel(): Promise<SiegelSchluessel> {
+  const lies = async (tx: Pick<typeof db, "systemzustand"> = db): Promise<SiegelSchluessel | null> => {
+    const z = await tx.systemzustand.findUnique({ where: { schluessel: SIEGEL }, select: { daten: true } });
+    const d = z?.daten as { oeffentlich?: string; privat?: string } | undefined;
+    return d?.oeffentlich && d.privat ? { oeffentlich: d.oeffentlich, privat: entschluesseln(d.privat, ZWECK_SIEGEL) } : null;
+  };
+  const vorhanden = await lies();
+  if (vorhanden) return vorhanden;
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('push-siegel'))`;
+    const inzwischen = await lies(tx);
+    if (inzwischen) return inzwischen;
+    const neu = erzeugeSiegelSchluessel();
+    await tx.systemzustand.create({ data: { schluessel: SIEGEL, daten: { oeffentlich: neu.oeffentlich, privat: verschluesseln(neu.privat, ZWECK_SIEGEL) } } });
+    return neu;
+  });
+}
+
 export function endpunktHash(endpunkt: string): string {
   return createHash("sha256").update(endpunkt).digest("hex");
 }
@@ -74,9 +100,15 @@ export function verschluesseleAbo(a: AboDaten): string {
   return verschluesseln(JSON.stringify(a), ZWECK_ABO);
 }
 
-export function leseAbo(box: string): AboDaten | null {
+/** Wie `verschluesseleAbo`, aber nur mit `siegelSchluessel` wieder lesbar. */
+export function versiegeleAbo(a: AboDaten, oeffentlich: string): string {
+  return versiegle(JSON.stringify(a), oeffentlich, ZWECK_ABO);
+}
+
+/** null, wenn es sich nicht öffnen lässt. */
+export async function leseAbo(box: string): Promise<AboDaten | null> {
   try {
-    return JSON.parse(entschluesseln(box, ZWECK_ABO)) as AboDaten;
+    return JSON.parse(istVersiegelt(box) ? oeffneSiegel(box, await siegelSchluessel(), ZWECK_ABO) : entschluesseln(box, ZWECK_ABO)) as AboDaten;
   } catch {
     return null;
   }

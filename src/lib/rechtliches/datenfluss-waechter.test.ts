@@ -18,7 +18,8 @@ const MUSTER: Record<string, RegExp> = {
 /** Bekannte Stellen: „art datei“ → Anzahl. Jede Zeile mit Grund. */
 const BEKANNT: Record<string, number> = {
   // Sitzungs-Cookie der Test- und Passwort-Anmeldung (wie Auth.js).
-  "cookie src/server/anmeldung/cookie.ts": 1,
+  // Paket „mieteradresse“ (Fassung 32): dazu das Cookie der Ansicht der Verwaltung im Eingang der Mieter (15 Minuten).
+  "cookie src/server/anmeldung/cookie.ts": 2,
   // `immo-gmail-oauth` (10 min) beim Verbinden mit Gmail, beim Rückruf gelöscht.
   "cookie src/app/api/gmail/verbinden/route.ts": 1,
   "cookie src/app/api/gmail/callback/route.ts": 1,

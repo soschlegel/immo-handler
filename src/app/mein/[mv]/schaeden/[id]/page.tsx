@@ -29,7 +29,7 @@ export default async function MeinSchadenSeite({ params, searchParams }: PagePro
   const termin = terminText(s);
   return (
     <>
-      {s.neuBis && <GesehenMerker mietverhaeltnisId={mv} id={s.id} bis={s.neuBis.toISOString()} aktion={merkeSchadenGesehenAktion} />}
+      {s.neuBis && !akteur.nurAnsicht && <GesehenMerker mietverhaeltnisId={mv} id={s.id} bis={s.neuBis.toISOString()} aktion={merkeSchadenGesehenAktion} />}
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Ihre Meldungen", href: `/mein/${mv}?reiter=schaeden` }, { text: "Meldung" }]} />}
         titel={
@@ -107,7 +107,7 @@ export default async function MeinSchadenSeite({ params, searchParams }: PagePro
               </KarteInhalt>
             </Karte>
           ) : (
-            <p className="text-sm text-gedaempft">{offen ? "Das Mietverhältnis läuft nicht mehr; Ergänzungen bitte direkt an Ihren Vermieter." : "Die Meldung ist abgeschlossen. Tritt der Schaden wieder auf, melden Sie ihn bitte neu."}</p>
+            <p className="text-sm text-gedaempft">{akteur.nurAnsicht && offen ? "Hier kann der Mieter Text und Fotos ergänzen, solange das Mietverhältnis läuft." : offen ? "Das Mietverhältnis läuft nicht mehr; Ergänzungen bitte direkt an Ihren Vermieter." : "Die Meldung ist abgeschlossen. Tritt der Schaden wieder auf, melden Sie ihn bitte neu."}</p>
           )}
         </div>
       </div>

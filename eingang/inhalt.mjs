@@ -27,6 +27,7 @@ export const ROUTEN = [
   "/angaben/[token]",
   "/anmelden",
   "/anmelden/zweiter-faktor",
+  "/ansicht/[token]",
   "/api/health",
   "/api/mein/dokumente/[id]/datei",
   "/api/mein/schaeden/[id]/fotos/[fotoId]",
@@ -69,6 +70,7 @@ export const GESPERRT = [
   { grund: "Unterschriftsbild", muster: /^src\/server\/(unterschrift\/|dienste\/unterschrift)/ },
   { grund: "Worker und Arten der Hintergrundarbeit", muster: /^src\/(worker\/|server\/jobs\/arten\/)/ },
   { grund: "Texterkennung", muster: /^src\/server\/(texterkennung\/|dienste\/texterkennung)/ },
+  { grund: "Einrichten des Eingangs durch die Verwaltung", muster: /^src\/server\/(mieter-rolle\/|mieter-image-angaben-nachfuehren|dienste\/mieteransicht)/ },
   { grund: "Tests und Testhilfen", muster: /\.test\.tsx?$|^src\/server\/testdatenbank\/|test-hilfe\.ts$|^src\/server\/beispieldaten\// },
 ];
 

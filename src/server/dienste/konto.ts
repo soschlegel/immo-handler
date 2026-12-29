@@ -4,6 +4,7 @@
 
 import { renderSVG } from "uqr";
 import { EingabeFehler, RegelFehler, VerbotenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
+import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { hashPasswort, pruefePasswort, pruefePasswortRegeln } from "@/server/anmeldung/passwort";
@@ -14,7 +15,7 @@ import {
   hashWiederherstellungsCode,
   otpauthAdresse,
 } from "@/server/anmeldung/totp";
-import { pruefeFaktor, TOTP_ZWECK } from "@/server/anmeldung/zweiter-faktor";
+import { faktorLesbar, pruefeFaktor, TOTP_ZWECK } from "@/server/anmeldung/zweiter-faktor";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import type { Begrenzung } from "@/server/begrenzung";
@@ -24,6 +25,7 @@ const MELDUNG_CODE = "Der Code stimmt nicht. Bitte den aktuellen Code aus der Ap
 
 function verlangeSitzung(akteur: Akteur) {
   if (akteur.art !== "sitzung") throw new VerbotenFehler("Das eigene Konto lässt sich nur in der Web-Oberfläche verwalten.");
+  verlangeEigeneAnmeldung(akteur);
   return akteur;
 }
 
@@ -33,6 +35,8 @@ export interface KontoStand {
   /** Laufende Einrichtung: Adresse, QR-Code (SVG) und Geheimnis zum Abtippen. */
   einrichtung: { adresse: string; qrSvg: string; geheimnis: string } | null;
   offeneCodes: number;
+  /** eingerichtet, aber mit dem Schlüssel eines anderen Eingangs gespeichert: Codes der App gelten hier nicht (`faktorLesbar`) */
+  totpFremd: boolean;
   passwort: boolean;
 }
 
@@ -63,6 +67,7 @@ export async function ladeKontoStand(akteur: Akteur): Promise<KontoStand> {
     totpAktivSeit: u.totpAktivSeit,
     einrichtung,
     offeneCodes: u._count.wiederherstellungsCodes,
+    totpFremd: Boolean(u.totpAktivSeit) && !faktorLesbar(u.totpGeheimnisVerschluesselt),
     passwort: a.nutzer.rolle === "MIETER" && Boolean(u.passwortHash),
   };
 }

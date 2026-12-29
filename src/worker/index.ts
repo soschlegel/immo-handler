@@ -39,8 +39,13 @@ const { fuehreAlleMietenNach } = await import("@/server/dienste/mietstufen");
 const { gleicheAlteKontakteAb } = await import("@/server/kontakte/zuordnung");
 const { planeErinnerungen } = await import("@/server/jobs/arten/erinnerungen");
 const { sendeMieterMitteilungen } = await import("@/server/erinnerungen/mieter-lauf");
+const { fuehreMieterImageAngabenNach } = await import("@/server/mieter-image-angaben-nachfuehren");
+const { raeumeEinladungenAuf } = await import("@/server/dienste/mieter-zugang");
+const { richteMieterRolleBeimStartEin } = await import("@/server/mieter-rolle/einrichten");
 
 registriereAlleJobArten();
+// Vor „bereit“: Der Eingang der Mieter startet im Stack erst danach (docker-compose.yml).
+await richteMieterRolleBeimStartEin();
 
 let laeuft = true;
 let wecken: (() => void) | null = null;
@@ -111,6 +116,14 @@ while (laeuft) {
       await planeErinnerungen();
     } catch (fehler) {
       console.error("Erinnerungen einplanen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Paket „mieteradresse“: was der Eingang der Mieter aus den Einstellungen wissen muss, und Links, die er nicht selbst prüfen kann.
+      await fuehreMieterImageAngabenNach();
+      const n = await raeumeEinladungenAuf();
+      if (n > 0) console.log(`Unzulässige Einladungslinks gelöscht (${n}).`);
+    } catch (fehler) {
+      console.error("Angaben für den Eingang der Mieter nachführen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
     try {
       // Paket „nacharbeit7“: Mieter, die es eingeschaltet haben, über Neues zu ihrer Schadensmeldung benachrichtigen.

@@ -37,6 +37,7 @@ describe("Eingang für Mieter: Inhalt", () => {
         "Abruf fremder Adressen und Push-Versand",
         "Bank und Kontoabgleich",
         "Dateiansicht der Verwaltung",
+        "Einrichten des Eingangs durch die Verwaltung",
         "E-Mail-Abruf",
         "E-Mail-Versand",
         "KI",
@@ -112,13 +113,14 @@ describe("Eingang für Mieter: Importe", { timeout: 60_000 }, () => {
     expect([...extern].filter((p) => /^(@anthropic-ai|@modelcontextprotocol|nodemailer|pdfkit|unpdf|node:child_process|node:https?)/.test(p))).toEqual([]);
   });
 
-  it("Server Actions kommen nur aus Anmeldung, Konto, Mieterbereich und Links für Interessenten", () => {
+  it("Server Actions kommen nur aus Anmeldung, Konto, Mieterbereich, Links für Interessenten und der Ansicht der Verwaltung", () => {
     expect(geladen.filter((p) => /\.tsx?$/.test(p) && /^\s*["']use server["']/m.test(readFileSync(p, "utf8"))).sort()).toEqual([
       "src/app/(auth)/abmelden.ts",
       "src/app/(auth)/anmelden/aktionen.ts",
       "src/app/(auth)/einladung/[token]/aktionen.ts",
       "src/app/(auth)/konto-aktionen.ts",
       "src/app/(oeffentlich)/angaben/[token]/aktionen.ts",
+      "src/app/(oeffentlich)/ansicht/[token]/aktionen.ts",
       "src/app/mein/[mv]/schaeden/aktionen.ts",
       "src/app/mein/konto/aktionen.ts",
     ]);

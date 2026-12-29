@@ -1,8 +1,9 @@
 // Meldet alle Job-Arten an. Neue Pakete ergänzen hier ihre Arten.
 
 import { registriereJobArt } from "../registry";
-import { JOB_EXPOSE_AUSLESEN, JOB_KI_AUSWERTUNG, JOB_SANIERUNG_VORSCHLAG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, JOB_VERGLEICHSMIETE, JOB_WEG_PRUEFUNG } from "../warteschlange";
+import { JOB_DATEI_AUFRAEUMEN, JOB_EXPOSE_AUSLESEN, JOB_KI_AUSWERTUNG, JOB_SANIERUNG_VORSCHLAG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, JOB_VERGLEICHSMIETE, JOB_WEG_PRUEFUNG } from "../warteschlange";
 import { exposeAuslesen, vergleichsmieteVorschlagen } from "./auslesen";
+import { dateiAufraeumen } from "./datei";
 import { kiAuswertung, textAuslesen } from "./dokumente";
 import { sanierungVorschlagen, wegPruefen } from "./sanierung";
 import { eingangAufraeumen, JOB_EINGANG_AUFRAEUMEN } from "./eingang";
@@ -23,4 +24,5 @@ export function registriereAlleJobArten(): void {
   registriereJobArt(JOB_WEG_PRUEFUNG, wegPruefen);
   registriereJobArt(JOB_WARTUNG, wartung);
   registriereJobArt(JOB_ERINNERUNGEN, erinnerungen);
+  registriereJobArt(JOB_DATEI_AUFRAEUMEN, dateiAufraeumen);
 }

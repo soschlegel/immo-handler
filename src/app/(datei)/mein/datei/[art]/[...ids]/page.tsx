@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { Abzeichen } from "@/components/ui/abzeichen";
 import { DateiAnsicht } from "@/components/datei/datei-ansicht";
 import { dateiAdressen } from "@/lib/datei-ansicht";
 import { mieterFuerSeite } from "@/server/access/akteur";
@@ -14,7 +15,7 @@ const lade = cache(async (art: string, pfad: string) => {
   const adressen = dateiAdressen("mieter", art, ids);
   const akteur = await mieterFuerSeite();
   if (!adressen) notFound();
-  return { adressen, ...(await ladeMeineDateiAngaben(akteur, art, ids)) };
+  return { adressen, aktion: akteur.nurAnsicht && <Abzeichen ton="warnung">Ansicht der Verwaltung</Abzeichen>, ...(await ladeMeineDateiAngaben(akteur, art, ids)) };
 });
 
 export async function generateMetadata({ params }: PageProps<"/mein/datei/[art]/[...ids]">): Promise<Metadata> {

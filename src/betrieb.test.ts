@@ -134,7 +134,7 @@ describe("Eingang für Mieter und Interessenten (zweites Image)", () => {
   it("Pflichtwerte des Startskripts stehen in der Betriebsdoku", () => {
     const doku = lies("docs/betrieb/eingang.md");
     const pflicht = [...startEingang.matchAll(/\|\| fehlt="\$fehlt ([A-Z_]+)"/g)].map((m) => m[1]);
-    expect(pflicht).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL", "ADMIN_EMAILS"]);
-    for (const name of [...pflicht, "DATA_DIR", "GEHEIMNIS_SCHLUESSEL"]) expect(doku, name).toContain(`\`${name}\``);
+    expect(pflicht).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL"]);
+    for (const name of [...pflicht, "DATA_DIR"]) expect(doku, name).toContain(`\`${name}\``);
   });
 });

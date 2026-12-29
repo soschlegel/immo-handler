@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
-import { absender, leseSitzungsToken, loescheSitzungsCookie, setzeSitzungsCookie } from "@/server/anmeldung/cookie";
+import { absender, leseAnsichtCookie, leseSitzungsToken, loescheAnsichtCookie, loescheSitzungsCookie, setzeSitzungsCookie } from "@/server/anmeldung/cookie";
 import { meldeMieterAn } from "@/server/anmeldung/passwort-anmeldung";
 import { erstelleTestSitzung, erstelleTestSitzungFuer, sitzungsCookieName } from "@/server/anmeldung/test-anmeldung";
 import { bestaetigeSitzung } from "@/server/anmeldung/zweiter-faktor";
@@ -52,6 +52,7 @@ export async function meldeMieterAnAktion(_: AktionsErgebnis, daten: FormData): 
   const e = await meldeMieterAn({ email: text(daten, "email"), passwort: text(daten, "passwort") }, await absender());
   if (!e.ok) return { status: "fehler", meldung: e.meldung };
   await setzeSitzungsCookie(e.sessionToken, e.expires);
+  if (await leseAnsichtCookie()) await loescheAnsichtCookie();
   redirect(e.zweiterFaktor ? "/anmelden/zweiter-faktor" : "/mein");
 }
 

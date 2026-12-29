@@ -18,7 +18,6 @@ fehlt=""
 [ -n "${DATABASE_URL:-}" ] || fehlt="$fehlt DATABASE_URL"
 [ -n "${AUTH_SECRET:-}" ] || fehlt="$fehlt AUTH_SECRET"
 [ -n "${AUTH_URL:-}" ] || fehlt="$fehlt AUTH_URL"
-[ -n "${ADMIN_EMAILS:-}" ] || fehlt="$fehlt ADMIN_EMAILS"
 if [ -n "$fehlt" ]; then
   err "Start abgebrochen: nicht gesetzt:$fehlt (docs/betrieb/eingang.md)."
   exit 1

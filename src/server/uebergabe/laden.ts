@@ -10,8 +10,8 @@ import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 
 export const UNBEKANNT_PROTOKOLL = "Dieses Übergabeprotokoll gibt es nicht.";
 
-/** Lädt ein Protokoll ohne Rechteprüfung (nur für Dienste, die selbst geprüft und gefiltert haben). */
-export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) {
+/** Lädt ein Protokoll ohne Rechteprüfung (nur für Dienste, die selbst geprüft und gefiltert haben). Mit `ohneZaehler` bleibt die Zählerliste der Wohnung leer und ungelesen. */
+export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput, o: { ohneZaehler?: boolean } = {}) {
   const p = await db.uebergabeprotokoll.findFirst({
     where,
     include: {
@@ -47,7 +47,7 @@ export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) 
         select: { id: true, titel: true },
       })
     : null;
-  const zaehler = await db.zaehler.findMany({
+  const zaehler = o.ohneZaehler ? [] : await db.zaehler.findMany({
     where: { wohnungId: p.mietverhaeltnis.wohnungId },
     include: { staende: { select: { datum: true, stand: true, quelle: true }, orderBy: [{ datum: "desc" }, { erstelltAm: "desc" }] } },
     orderBy: [{ art: "asc" }, { nummer: "asc" }],

@@ -167,6 +167,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |
 | Mietvertrag erstellen, kopieren, Erinnerung, „Vertrag erzeugen?“, für Mieter freigeben | `mietvertrag/mietvertraege-am-mv.tsx`, `app/mietvertraege/[id]/page.tsx`, `mietvertrag/mietvertrag-formular.tsx`, `mietvertrag/vertragsdokumente.tsx` | 0–1 |
 | Zugang des Mieters (Link, Passwort, Sperren) | `mieter-zugang/zugang-steuerung.tsx` | 0–1 |
+| Mieterbereich ansehen (danach Popup mit dem Link, Paket „mieteradresse“) | `mieter-zugang/ansicht-knopf.tsx` | 0 |
 | Rolle ändern, freischalten, aussperren | `einstellungen/personen.tsx` | 0–1 |
 | Gmail: Importzeitraum, trennen | `einstellungen/gmail-abschnitt.tsx` | 0–1 |
 | API-Key anlegen, widerrufen | `einstellungen/api-keys.tsx` | 0–3 |

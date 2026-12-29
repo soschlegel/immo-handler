@@ -206,6 +206,28 @@ export async function vermieterDerEinheit(client: Client, wohnungId: string): Pr
   return vermieterAus(eigentum.anteile, eigentum.anteile.length > 0 ? null : await betreiberAngaben(client));
 }
 
+const OHNE_BANK = { id: true, name: true, personenart: true, anschrift: true, vertretenDurch: true, email: true, telefon: true } as const;
+const KEINE_BANK = { iban: null, kontoinhaber: null, bank: null };
+
+/**
+ * Wie `vermieterDerEinheit`, aber ohne die Bankverbindung überhaupt zu laden: für Mieterbereich und Links für Interessenten. Die
+ * Datenbank-Rolle ihres Eingangs darf diese Spalten nicht lesen (src/server/mieter-rolle/rechte.ts).
+ */
+export async function vermieterOhneBank(client: Client, wohnungId: string): Promise<VermieterDerEinheit> {
+  const w = await client.wohnung.findUnique({ where: { id: wohnungId }, select: { wohnobjektId: true } });
+  const zeilen = w
+    ? await client.eigentumsanteil.findMany({
+        where: { OR: [{ wohnungId }, { wohnobjektId: w.wohnobjektId }] },
+        select: { eigentuemerId: true, wohnobjektId: true, wohnungId: true, anteilProzent: true, eigentuemer: { select: OHNE_BANK } },
+      })
+    : [];
+  const alle = zeilen.map((z) => ({ ...z, eigentuemer: { ...z.eigentuemer, ...KEINE_BANK } }));
+  const { anteile } = wirksameAnteile(ordne(alle.filter((z) => z.wohnungId === wohnungId)), ordne(alle.filter((z) => z.wohnungId === null)));
+  if (anteile.length > 0) return vermieterAus(anteile, null);
+  const betreiber = await client.vermieterangaben.findFirst({ where: { wohnobjektId: null }, select: OHNE_BANK });
+  return betreiber ? { quelle: "betreiber", vermieter: [{ ...betreiber, ...KEINE_BANK, id: "" }] } : { quelle: "keine", vermieter: [] };
+}
+
 /** Vermieter für Schreiben zu einem Wohnobjekt ohne Einheit (Schäden am Haus): seine Eigentümer, sonst der Betreiber. */
 export async function vermieterDesObjekts(client: Client, wohnobjektId: string): Promise<VermieterDerEinheit> {
   const { anteile } = await eigentumDesObjekts(client, wohnobjektId);

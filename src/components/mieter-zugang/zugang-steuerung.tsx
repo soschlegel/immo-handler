@@ -32,7 +32,7 @@ export interface ZugangAnzeige {
  * Knopf „Einladungslink erzeugen“ bzw. „Passwort zurücksetzen“. Hat der Mieter einen zweiten Faktor, fragt beim
  * Zurücksetzen erst ein Dialog nach, ob er zugleich entfernt werden soll (nur für Mieter-Konten, nur Administratoren).
  */
-function LinkErzeugen({
+export function LinkErzeugen({
   mieterId,
   beschriftung,
   zweiterFaktor = false,
@@ -44,6 +44,7 @@ function LinkErzeugen({
   const [zustand, ausloesen, laeuft] = useActionState<LinkErgebnis, FormData>(erzeugeEinladungAktion, START);
   const [geschlossen, setGeschlossen] = useState<LinkErgebnis | null>(null);
   const [rueckfrage, setRueckfrage] = useState(false);
+  const url = zustand.status === "link" ? `${zustand.basis ?? window.location.origin}${zustand.pfad}` : "";
   const zeigen = zustand.status === "link" && geschlossen !== zustand;
   const absenden = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -111,12 +112,12 @@ function LinkErzeugen({
             <Eingabefeld
               readOnly
               aria-label="Einladungslink"
-              value={`${window.location.origin}${zustand.pfad}`}
+              value={url}
               className="font-mono text-xs"
               onFocus={(e) => e.currentTarget.select()}
             />
             <div className="flex flex-wrap justify-end gap-2">
-              <KopierKnopf text={`${window.location.origin}${zustand.pfad}`} beschriftung="Link kopieren" />
+              <KopierKnopf text={url} beschriftung="Link kopieren" />
               <Button onClick={() => setGeschlossen(zustand)}>Fertig</Button>
             </div>
           </div>

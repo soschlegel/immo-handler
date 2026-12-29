@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { abmelden } from "@/app/(auth)/abmelden";
+import { AnsichtHinweis } from "@/components/mieter/ansicht-hinweis";
 import { MieterRahmen } from "@/components/mieter/mieter-rahmen";
 import { mieterFuerSeite } from "@/server/access/akteur";
 
@@ -9,8 +10,11 @@ export const metadata: Metadata = { title: { default: "Mein Mietverhältnis", te
 export default async function MeinLayout({ children }: LayoutProps<"/mein">) {
   const akteur = await mieterFuerSeite();
   return (
-    <MieterRahmen name={akteur.nutzer.name ?? akteur.nutzer.email} abmelden={abmelden}>
-      {children}
-    </MieterRahmen>
+    <>
+      {akteur.nurAnsicht && <AnsichtHinweis bis={akteur.nurAnsicht.bis} />}
+      <MieterRahmen name={akteur.nutzer.name ?? akteur.nutzer.email} abmelden={abmelden}>
+        {children}
+      </MieterRahmen>
+    </>
   );
 }

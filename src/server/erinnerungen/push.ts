@@ -8,17 +8,22 @@
 //   nur die Mieter bekommen nichts; er wirkt nur, wenn Mitteilungen überhaupt erlaubt sind.
 // - Bereiche: Ein Abonnement gehört der Verwaltung oder dem Mieterbereich (`PushAbo.fuerMieter`); `sendeAnGeraete` sendet nur an die
 //   Geräte des genannten Bereichs (Vorgabe Verwaltung).
-// - Abonnements: Endpunkt und Schlüssel verschlüsselt (Zweck „push-abo“), eindeutig über SHA-256 des Endpunkts.
+// - Abonnements: Endpunkt und Schlüssel verschlüsselt (Zweck „push-abo“), eindeutig über SHA-256 des Endpunkts; die aus dem Eingang der Mieter
+//   versiegelt (push-stand.ts).
+// - Mieter-Adresse gesetzt (Paket „mieteradresse“): Geräte, die ein Mieter noch unter der Adresse der Verwaltung angemeldet hat, führten beim
+//   Tippen dorthin zurück. Sie bekommen nichts mehr und werden entfernt; der Mieter schaltet Mitteilungen unter der neuen Adresse ein.
 // - An den Push-Dienst geht nur: der verschlüsselte Rumpf (Titel, Text, Ziel-Pfad in der App – neutral, außer die
 //   Person schaltet „mit Einzelheiten“ ein), die VAPID-Anmeldung (Ursprung des Dienstes, Ablaufzeit, Kontakt =
 //   Adresse der Installation) und die Kopfzeilen TTL und Urgency.
 
 import type { Mitteilung } from "@/lib/erinnerungen/anlaesse";
+import { mieterAdresse } from "@/lib/mieter-eingang";
 import { dnsAufloeser, type Aufloeser } from "@/server/abruf/abrufer";
 import { sendeAnPushDienst, type PushErgebnis } from "@/server/abruf/push";
 import { erzeugeTransport, type Transport } from "@/server/abruf/transport";
 import { db } from "@/server/db";
 import { pushHost } from "@/server/push/dienste";
+import { istVersiegelt } from "@/server/push/versiegelung";
 import { pushAnfrage } from "@/server/push/verschluesselung";
 import { leseAbo, vapidSchluessel } from "./push-stand";
 
@@ -40,9 +45,9 @@ export function setzePushVersand(neu: PushVersand | null): void {
   versand = neu;
 }
 
-/** Kontakt in der VAPID-Anmeldung: die Adresse der Installation (https), sonst ein neutraler Platzhalter. */
-export function vapidSubjekt(): string {
-  const url = process.env.AUTH_URL;
+/** Kontakt in der VAPID-Anmeldung: die Adresse der Installation bzw. für Mieter deren eigene (https), sonst ein neutraler Platzhalter. */
+export function vapidSubjekt(fuerMieter = false): string {
+  const url = (fuerMieter && mieterAdresse()) || process.env.AUTH_URL;
   try {
     if (url && new URL(url).protocol === "https:") return new URL(url).origin;
   } catch {
@@ -68,10 +73,11 @@ export async function sendeAnGeraete(nutzerId: string, m: Mitteilung, o: { fuerM
   const e: VersandErgebnis = { ok: 0, spaeter: 0, fehler: 0, entfernt: 0 };
   if (abos.length === 0) return e;
   const v = await vapidSchluessel();
-  const subjekt = vapidSubjekt();
+  const subjekt = vapidSubjekt(o.fuerMieter);
+  const nurVersiegelte = Boolean(o.fuerMieter && mieterAdresse());
   const wege = pushVersand();
   for (const zeile of abos) {
-    const a = leseAbo(zeile.abo);
+    const a = nurVersiegelte && !istVersiegelt(zeile.abo) ? null : await leseAbo(zeile.abo);
     let ergebnis: PushErgebnis = "fehler";
     if (a && pushHost(a.endpoint)) {
       try {

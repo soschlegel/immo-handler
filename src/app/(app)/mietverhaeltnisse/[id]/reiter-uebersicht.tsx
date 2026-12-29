@@ -4,6 +4,7 @@
 import { UserRound } from "lucide-react";
 import { DRINGLICHKEIT_TON } from "@/components/schaeden/felder";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
+import { AnsichtKnopf } from "@/components/mieter-zugang/ansicht-knopf";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
 import { saldoAnzeige } from "@/components/mietkonto/texte";
 import { NeuvermietungHinweis } from "@/components/neuvermietung/hinweis-am-mv";
@@ -19,6 +20,7 @@ import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText, formatiereEuro } from "@/lib/geld";
 import { STATUS_TEXT } from "@/lib/kaution/regeln";
+import { mieterAdresse } from "@/lib/mieter-eingang";
 import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
 import { ERHOEHUNG_TEXT, offen, zustandText, zustandVon } from "@/lib/mieterhoehung/arten";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
@@ -171,6 +173,7 @@ async function MieterKarte({ akteur, mv, rechte }: MvAngaben) {
                   {m.telefon && <Verweis href={`tel:${m.telefon.replace(/\s/g, "")}`} className="mt-0.5">{m.telefon}</Verweis>}
                 </div>
                 {!m.email && !m.telefon && <p className="text-gedaempft">Keine Kontaktdaten</p>}
+                {mieterAdresse() && rechte.schreiben && <AnsichtKnopf mieterId={m.id} name={m.name} />}
                 {zugang && <ZugangSteuerung mieterId={m.id} name={m.name} hatEmail={Boolean(m.email)} zugang={{ art: zugang.art, linkBis: zugang.linkBis?.getTime() ?? null, zweiterFaktor: zugang.zweiterFaktor }} />}
               </div>
             </li>

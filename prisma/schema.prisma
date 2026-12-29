@@ -655,6 +655,7 @@ model Mieter {
   mietverhaeltnis Mietverhaeltnis @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Cascade)
   zugang          MieterZugang?
   einladungen     MieterEinladung[]
+  ansichten       MieterAnsicht[]
 
   @@index([mietverhaeltnisId])
   @@index([email])
@@ -688,10 +689,52 @@ model MieterEinladung {
   eingeloestAm  DateTime?
   /// Nutzer-Id der anlegenden Person (ohne Fremdschlüssel, wie im AuditLog)
   erstelltVonId String
+  /// Paket „mieteradresse“: Stand beim Erzeugen für den Eingang der Mieter, der die Rechte der Verwaltung nicht lesen kann
+  /// (src/server/anmeldung/mieter-einladung.ts). true = von einer Person mit eingeschränkter Sicht; null = unbekannt, zählt wie true
+  eingeschraenktErstellt Boolean?
+  /// Zugänge (`MieterZugang.id`), die das Konto zu dieser Adresse beim Erzeugen hatte
+  bekannteZugaenge       String[] @default([])
 
   mieter Mieter @relation(fields: [mieterId], references: [id], onDelete: Cascade)
 
   @@index([mieterId])
+}
+
+/// Paket „mieteradresse“: „Mieterbereich ansehen“ – einmaliger Link der Verwaltung auf den Eingang der Mieter und die Ansicht danach.
+/// Kein Konto: gilt nur für das Mietverhältnis dieses Mieters, nur lesend (src/server/dienste/mieteransicht.ts).
+model MieterAnsicht {
+  id            String    @id @default(cuid())
+  mieterId      String
+  /// SHA-256 des Tokens im Link
+  tokenHash     String    @unique
+  erstelltAm    DateTime  @default(now())
+  laeuftAbAm    DateTime
+  eingeloestAm  DateTime?
+  /// SHA-256 des Cookie-Werts nach dem Einlösen
+  sitzungHash   String?   @unique
+  sitzungBis    DateTime?
+  /// Nutzer-Id der anlegenden Person (ohne Fremdschlüssel, wie im AuditLog)
+  erstelltVonId String
+
+  mieter Mieter @relation(fields: [mieterId], references: [id], onDelete: Cascade)
+
+  @@index([mieterId])
+}
+
+/// Paket „mieteradresse“: was der Eingang der Mieter aus den Einstellungen der Verwaltung braucht, ohne ein Geheimnis. Eine Zeile (`mieter`),
+/// geschrieben nur von Verwaltung und Worker (src/server/mieter-image-angaben.ts).
+model MieterImageAngaben {
+  id               String   @id
+  /// veröffentlichte Angaben der Rechtsseiten (src/server/dienste/rechtliches.ts)
+  rechtliches      Json
+  /// Mitteilungen aufs Gerät für Mieter erlaubt
+  mitteilungen     Boolean
+  /// öffentlicher VAPID-Schlüssel
+  vapidOeffentlich String?
+  /// öffentlicher Schlüssel, mit dem der Eingang Abonnements versiegelt; lesen kann sie nur die Verwaltung
+  aboSchluessel    String?
+  schonfristTage   Int
+  geaendertAm      DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------

@@ -25,6 +25,7 @@ import { leseAngaben, type Angaben } from "@/lib/interessenten/angaben";
 import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_PIN_VERSUCHE, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, PIN_STELLEN, UNTERLAGE_ARTEN, type InteressentPhase, type InteressentStand, type UnterlageArt } from "@/lib/interessenten/arten";
 import { leseEinstellungen, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
+import { mieterwegeHier } from "@/lib/mieter-eingang";
 import { einheitText } from "@/lib/nutzung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { EingabeFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
@@ -32,7 +33,7 @@ import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { pruefePasswort } from "@/server/anmeldung/passwort";
 import { oeffentlicherEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { vermieterOhneBank } from "@/server/eigentum/wirksam";
 import { legeUnterlageAn } from "@/server/interessenten/ablage";
 import { zahltAmt } from "@/server/interessenten/laden";
 import { erstelleFreigabe, freigabeGilt, type Freigabe } from "@/server/interessenten/pin";
@@ -99,7 +100,8 @@ interface GueltigerLink {
 
 /** Der Link zum Token, wenn er jetzt gilt; sonst null (siehe Dateikopf). */
 async function ladeGueltigen(client: Tx | typeof db, token: unknown): Promise<GueltigerLink | null> {
-  if (!siehtAusWieLinkToken(token)) return null;
+  // Mit gesetzter Mieter-Adresse gelten die Links nur noch dort.
+  if (!mieterwegeHier() || !siehtAusWieLinkToken(token)) return null;
   const l = await client.interessentLink.findUnique({
     where: { tokenHash: hashLinkToken(token) },
     select: { id: true, wohnungId: true, interessentId: true, neuvermietungId: true, phase: true, einstellungen: true, laeuftAbAm: true, widerrufenAm: true, angaben: true, angabenAm: true, pinHash: true, pinFehlversuche: true, pinGesperrtAm: true, pinFassung: true, interessent: { select: { stand: true } } },
@@ -163,7 +165,7 @@ export async function oeffneLink(token: unknown, absender: string, freigabe: unk
   begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l) return null;
-  const vermieter = await vermieterDerEinheit(db, l.wohnungId);
+  const vermieter = await vermieterOhneBank(db, l.wohnungId);
   if (!vermieterVollstaendig(vermieter)) return null;
   verlangeFreigabe(l, freigabe);
   const offen = l.interessentId === null;
@@ -195,7 +197,7 @@ export async function oeffneLink(token: unknown, absender: string, freigabe: unk
 export async function pruefeLinkPin(token: unknown, absender: string, eingabe: unknown): Promise<Freigabe | null> {
   begrenzeAbsender(absender);
   const vorher = await ladeGueltigen(db, token);
-  if (!vorher || !vermieterVollstaendig(await vermieterDerEinheit(db, vorher.wohnungId))) throw new LinkUngueltigFehler();
+  if (!vorher || !vermieterVollstaendig(await vermieterOhneBank(db, vorher.wohnungId))) throw new LinkUngueltigFehler();
   if (vorher.pinHash === null) return null;
   if (vorher.pinGesperrtAm) throw new LinkGesperrtFehler();
   const pin = typeof eingabe === "string" ? eingabe.replace(/\s/g, "") : "";
@@ -211,7 +213,7 @@ export async function pruefeLinkPin(token: unknown, absender: string, eingabe: u
     const l = await unterSperre(tx);
     if (l.pinGesperrtAm) throw new LinkGesperrtFehler();
     const nr = l.pinFehlversuche + 1;
-    await tx.interessentLink.update({ where: { id: l.id }, data: { pinFehlversuche: nr, ...(nr >= MAX_PIN_VERSUCHE && { pinGesperrtAm: new Date() }) } });
+    await tx.interessentLink.update({ where: { id: l.id }, data: { pinFehlversuche: nr, ...(nr >= MAX_PIN_VERSUCHE && { pinGesperrtAm: new Date() }) }, select: { id: true } });
     return { nr, hash: l.pinHash, fassung: l.pinFassung };
   });
   const letzter = versuch.nr >= MAX_PIN_VERSUCHE;
@@ -225,7 +227,7 @@ export async function pruefeLinkPin(token: unknown, absender: string, eingabe: u
     // Inzwischen neue PIN oder entsperrt: Diese Eingabe gehört zu einem früheren Stand.
     if (l.pinFassung !== versuch.fassung) throw new EingabeFehler({ pin: "Diese PIN stimmt nicht." }, "Diese PIN stimmt nicht.");
     if (l.pinGesperrtAm && !letzter) throw new LinkGesperrtFehler();
-    await tx.interessentLink.update({ where: { id: l.id }, data: { pinFehlversuche: 0, pinGesperrtAm: null } });
+    await tx.interessentLink.update({ where: { id: l.id }, data: { pinFehlversuche: 0, pinGesperrtAm: null }, select: { id: true } });
   });
   return erstelleFreigabe(vorher.id, versuch.fassung);
 }
@@ -269,7 +271,7 @@ async function inTx(tx: Tx, token: unknown, freigabe: unknown, vorher: Gueltiger
   if (!l || l.id !== linkId) throw new LinkUngueltigFehler();
   verlangeFreigabe(l, freigabe);
   await begrenzeLink(tx, l);
-  await tx.interessentEingang.create({ data: { linkId } });
+  await tx.interessentEingang.create({ data: { linkId }, select: { id: true } });
   return l;
 }
 
@@ -277,7 +279,7 @@ async function inTx(tx: Tx, token: unknown, freigabe: unknown, vorher: Gueltiger
 async function vorab(token: unknown, absender: string, freigabe: unknown): Promise<GueltigerLink> {
   begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
-  if (!l || !vermieterVollstaendig(await vermieterDerEinheit(db, l.wohnungId))) throw new LinkUngueltigFehler();
+  if (!l || !vermieterVollstaendig(await vermieterOhneBank(db, l.wohnungId))) throw new LinkUngueltigFehler();
   verlangeFreigabe(l, freigabe);
   await begrenzeLink(db, l);
   return l;
@@ -299,13 +301,13 @@ export async function speichereAngaben(token: unknown, absender: string, eingabe
         data: { wohnungId: l.wohnungId, neuvermietungId: l.neuvermietungId, standSeit: heute(), offenerLinkId: l.id, wunschtermine: d.wunschtermine, angabenNeuAm: jetzt, personen: { create: { reihenfolge: 0, vorname: d.vorname, name: d.name, anschrift: d.anschrift, telefon: d.telefon, email: d.email } } },
         select: { id: true },
       });
-      if (l.neuvermietungId) await tx.neuvermietung.update({ where: { id: l.neuvermietungId }, data: { anfragen: { increment: 1 } } });
-      await tx.interessentVerlauf.create({ data: { interessentId: x.id, nachStand: "ANFRAGE" } });
+      if (l.neuvermietungId) await tx.neuvermietung.update({ where: { id: l.neuvermietungId }, data: { anfragen: { increment: 1 } }, select: { id: true } });
+      await tx.interessentVerlauf.create({ data: { interessentId: x.id, nachStand: "ANFRAGE" }, select: { id: true } });
       await oeffentlicherEintrag(tx, "anlegen", "Interessent", x.id, { wohnungId: l.wohnungId, linkId: l.id });
       return;
     }
-    await tx.interessentLink.update({ where: { id: l.id }, data: { angaben: daten as unknown as Prisma.InputJsonValue, angabenAm: jetzt, angabenFassung: { increment: 1 } } });
-    await tx.interessent.update({ where: { id: l.interessentId }, data: { angabenNeuAm: jetzt } });
+    await tx.interessentLink.update({ where: { id: l.id }, data: { angaben: daten as unknown as Prisma.InputJsonValue, angabenAm: jetzt, angabenFassung: { increment: 1 } }, select: { id: true } });
+    await tx.interessent.update({ where: { id: l.interessentId }, data: { angabenNeuAm: jetzt }, select: { id: true } });
     await oeffentlicherEintrag(tx, "angaben-eingegangen", "Interessent", l.interessentId, { phase: l.phase, linkId: l.id });
   });
 }
@@ -321,7 +323,7 @@ export async function ladeNachweisHoch(token: unknown, absender: string, art: un
   await legeUnterlageAn({ interessentId, linkId: vorher.id, art: gewaehlt }, quellen, {
     pruefe: (tx) => inTx(tx, token, freigabe, vorher),
     danach: async (tx) => {
-      await tx.interessent.update({ where: { id: interessentId }, data: { angabenNeuAm: new Date() } });
+      await tx.interessent.update({ where: { id: interessentId }, data: { angabenNeuAm: new Date() }, select: { id: true } });
       await oeffentlicherEintrag(tx, "nachweis-eingegangen", "Interessent", interessentId, { art: gewaehlt, linkId: vorher.id });
     },
   });
@@ -335,7 +337,7 @@ export async function entferneNachweis(token: unknown, absender: string, unterla
     const l = await inTx(tx, token, freigabe, vorher);
     const u = l.interessentId ? await tx.interessentUnterlage.findFirst({ where: { id, linkId: l.id }, select: { id: true, sha256: true } }) : null;
     if (!u) throw new RegelFehler("Diese Datei gibt es nicht mehr.");
-    await tx.interessentUnterlage.delete({ where: { id: u.id } });
+    await tx.interessentUnterlage.delete({ where: { id: u.id }, select: { id: true } });
     await oeffentlicherEintrag(tx, "nachweis-entfernt", "Interessent", l.interessentId!, { linkId: l.id });
     return u.sha256;
   });

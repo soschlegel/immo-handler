@@ -33,7 +33,7 @@ export async function holeMeineUebergabe(akteur: Akteur, mietverhaeltnisId: stri
   const erlaubt = await erlaubteMietverhaeltnisse(akteur);
   if (!erlaubt.includes(mietverhaeltnisId)) throw new NichtGefundenFehler(UNBEKANNT);
   try {
-    const p = await ladeProtokoll({ id, ...sichtbar([mietverhaeltnisId]) });
+    const p = await ladeProtokoll({ id, ...sichtbar([mietverhaeltnisId]) }, { ohneZaehler: true });
     // Das PDF nur, wenn das Dokument für den Mieter sichtbar ist (Auslieferung über /api/mein/dokumente/…).
     const pdf = p.dokumentId
       ? await db.dokument.findFirst({ where: { id: p.dokumentId, ...sichtbaresDokument([mietverhaeltnisId]) }, select: { id: true } })
@@ -43,7 +43,7 @@ export async function holeMeineUebergabe(akteur: Akteur, mietverhaeltnisId: stri
       ? await db.dokument.findFirst({ where: { id: p.papierDokument.id, ...sichtbaresDokument([mietverhaeltnisId]) }, select: { id: true } })
       : null;
     // Nur festgehaltene Angaben; die Zählerliste der Wohnung (mit Ständen anderer Quellen) geht nicht hinaus.
-    return { ...protokollAnsicht({ ...p, zaehler: [], papierDokument: scan ? p.papierDokument : null }), dokumentId: pdf?.id ?? null };
+    return { ...protokollAnsicht({ ...p, papierDokument: scan ? p.papierDokument : null }), dokumentId: pdf?.id ?? null };
   } catch (fehler) {
     if (fehler instanceof NichtGefundenFehler) throw new NichtGefundenFehler(UNBEKANNT);
     throw fehler;

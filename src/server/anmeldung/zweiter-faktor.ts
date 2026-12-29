@@ -54,6 +54,27 @@ export async function pruefeFaktor(
   return count === 1 ? "totp" : null;
 }
 
+/**
+ * Ist der gespeicherte zweite Faktor mit dem Schlüssel dieses Eingangs lesbar? Nach dem Umzug auf die Mieter-Adresse (eigenes Geheimnis) sind es
+ * die früher eingerichteten nicht. Er bleibt trotzdem verlangt: Codes der App scheitern, Wiederherstellungscodes (nur ein Hash, ohne Schlüssel)
+ * gelten weiter; sonst setzt die Verwaltung ihn am Mieter zurück. Nie wird ohne zweiten Faktor angemeldet.
+ */
+export function faktorLesbar(geheimnisVerschluesselt: string | null): boolean {
+  if (!geheimnisVerschluesselt) return true;
+  try {
+    entschluesseln(geheimnisVerschluesselt, TOTP_ZWECK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Für die Seite „Zweiter Faktor“ (nach richtigem Passwort): stammt er von einem anderen Eingang? */
+export async function faktorFremd(userId: string): Promise<boolean> {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { totpGeheimnisVerschluesselt: true } });
+  return !faktorLesbar(u?.totpGeheimnisVerschluesselt ?? null);
+}
+
 export type BestaetigungsErgebnis =
   | { status: "ok" }
   | { status: "falsch" }
@@ -86,6 +107,7 @@ export async function bestaetigeSitzung(
       await tx.session.deleteMany({ where: { sessionToken } });
       await tx.auditLog.create({
         data: { nutzerId: sitzung.userId, kanal: "WEB", aktion: "zweiter-faktor-verworfen", objektArt: "User", objektId: sitzung.userId },
+        select: { id: true },
       });
     });
     return { status: "verworfen" };
@@ -95,11 +117,11 @@ export async function bestaetigeSitzung(
     const art = await pruefeFaktor(tx, sitzung.userId, eingabe, jetzt);
     const protokoll = { nutzerId: sitzung.userId, kanal: "WEB" as const, objektArt: "User", objektId: sitzung.userId };
     if (!art) {
-      await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-fehlgeschlagen" } });
+      await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-fehlgeschlagen" }, select: { id: true } });
       return { status: "falsch" };
     }
     await tx.session.update({ where: { sessionToken }, data: { zweiterFaktorBestaetigtAm: jetzt } });
-    await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-bestaetigt", details: { art } } });
+    await tx.auditLog.create({ data: { ...protokoll, aktion: "zweiter-faktor-bestaetigt", details: { art } }, select: { id: true } });
     return { status: "ok" };
   });
 }

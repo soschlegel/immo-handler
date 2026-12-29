@@ -111,6 +111,8 @@ import * as mailBereinigung from "./mail-bereinigung";
 import { mitFrischenBegrenzungen, zugangFuer, zweiMietverhaeltnisse } from "./mieter-test-hilfe";
 import * as mietvertraege from "./mietvertraege";
 import * as mieterZugang from "./mieter-zugang";
+import * as mieteransicht from "./mieteransicht";
+import * as mieteradresse from "./mieteradresse";
 import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietstufen from "./mietstufen";
 import * as hauskosten from "./hauskosten";
@@ -523,6 +525,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["aendereRolle", (a) => nutzer.aendereRolle(a, { email: n.viewer.email, rolle: "ADMIN" })],
       ["sperreAus", (a) => nutzer.sperreAus(a, { email: n.viewer.email })],
       ["listeZugaenge", (a) => mieterZugang.listeZugaenge(a, b.mvA.id)],
+      ["erzeugeMieterAnsicht", (a) => mieteransicht.erzeugeMieterAnsicht(a, b.mieterA.id)],
+      ["holeMieterAdresse", (a) => mieteradresse.holeMieterAdresse(a)],
       ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterB.id)],
       ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, b.mieterA.id)],
       ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, b.mieterA.id)],
@@ -1116,6 +1120,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
   "gmail-verbindung.ts:istSendenZweck": "liest nur den Zweck aus dem eigenen OAuth-Cookie",
   "kontakte.ts:leseKontaktZiel": "reine Eingabeprüfung",
+  "mieter-zugang.ts:raeumeEinladungenAuf": "Aufräumen im Worker, kein Akteur (Test in mieteradresse.db.test.ts)",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
   "rechtliches.ts:oeffentlicheAngaben":
