@@ -222,7 +222,7 @@ export function rueckgabe(): Baustein {
       {
         text:
           "Bei Ende des Mietverhältnisses gibt der Mieter die Mietsache geräumt mit allen Schlüsseln zurück. Soweit " +
-          "Teppichböden mitvermietet sind, gibt er sie gereinigt zurück. Den Zustand halten die Parteien gemeinsam in einem Protokoll fest.",
+          "Teppichböden mitvermietet sind, reinigt er sie vor der Rückgabe, wenn ihr Zustand es nach dem Grad der Verschmutzung erfordert. Den Zustand halten die Parteien gemeinsam in einem Protokoll fest.",
       },
       {
         text:

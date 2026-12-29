@@ -16,7 +16,7 @@
 // (auf Wunsch mit der Zahl der Personen bei Einzug); der Satz zur Aufnahme naher Angehöriger ist dorthin gezogen. Alle übrigen Texte und die
 // Paragraphennummern sind gleich (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht;
 // 1.7 (29.12.2026) drei feste Ergänzungen ohne Schalter: „Mietsache“ nennt die Namensschilder (eigener Absatz) und sagt, dass weitere Schlüssel auf
-// Kosten des Mieters gehen; „Ende des Mietverhältnisses und Rückgabe“ verlangt mitvermietete Teppichböden gereinigt zurück. Alle übrigen Absätze,
+// Kosten des Mieters gehen; „Ende des Mietverhältnisses und Rückgabe“ verlangt die Reinigung mitvermieteter Teppichböden nur, wenn ihr Zustand es erfordert (Entscheidung des Eigentümers: keine starre Pflicht). Alle übrigen Absätze,
 // Titel und Paragraphennummern sind gleich (Prüfsummen in ../strom.test.ts, Wortlaut in ../vorlage17.test.ts); erzeugte Verträge ändern sich nicht.
 
 import type { Baustein, Kontext } from "../vertrag";

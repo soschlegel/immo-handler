@@ -62,7 +62,7 @@ export const Mietvertrag: HilfeAbschnitt = {
       <p>
         <strong>Namensschilder, weitere Schlüssel, Teppichböden</strong> (ab Vorlage 1.7, immer im Vertrag): Der Mieter bringt seinen Namen an Klingel,
         Briefkasten und Wohnungstür an und zahlt die Schilder; eine einheitliche Ausführung hält er ein. Weitere Schlüssel lässt er mit Zustimmung auf eigene
-        Kosten anfertigen. Mitvermietete Teppichböden gibt er gereinigt zurück; eine Fachfirma oder Pauschale verlangt der Vertrag nicht. Entwürfe
+        Kosten anfertigen. Mitvermietete Teppichböden reinigt er vor der Rückgabe, wenn ihr Zustand es erfordert; eine Fachfirma oder Pauschale verlangt der Vertrag nicht. Entwürfe
         bekommen die Sätze beim nächsten Erzeugen.
       </p>
       <p>

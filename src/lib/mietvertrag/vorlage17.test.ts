@@ -34,7 +34,7 @@ describe("Ergänzungen der Vorlage 1.7", () => {
 
   it("Teppichböden: nur soweit mitvermietet, ohne Fachfirma und ohne Pauschale", () => {
     expect(absaetze("rueckgabe")[0]).toBe(
-      "Bei Ende des Mietverhältnisses gibt der Mieter die Mietsache geräumt mit allen Schlüsseln zurück. Soweit Teppichböden mitvermietet sind, gibt er sie gereinigt zurück. Den Zustand halten die Parteien gemeinsam in einem Protokoll fest.",
+      "Bei Ende des Mietverhältnisses gibt der Mieter die Mietsache geräumt mit allen Schlüsseln zurück. Soweit Teppichböden mitvermietet sind, reinigt er sie vor der Rückgabe, wenn ihr Zustand es nach dem Grad der Verschmutzung erfordert. Den Zustand halten die Parteien gemeinsam in einem Protokoll fest.",
     );
     expect(absaetze("rueckgabe").join(" ")).not.toMatch(/Fachfirma|Fachbetrieb|Pauschale/);
   });
