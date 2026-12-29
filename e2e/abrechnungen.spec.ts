@@ -626,9 +626,28 @@ test.describe("Kette: Kaution und Mietende nach der Abrechnung", () => {
     await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
     const weg = new URL(page.url()).pathname;
     kaution2.abrechnung = weg.replace(/\/nebenkosten$/, "");
-    await page.goto(`${weg}?schritt=ergebnis`);
+    // Ohne Kosten: gelber Kasten mit Folge und Knopf, „Weiter“ durch die Schritte, Rückfrage vor PDF und Versand
+    const hinweise = page.getByLabel("Hinweise");
+    await expect(hinweise).toContainText(/0,00\s€ Kosten angesetzt\. Der Mieter bekäme alle Vorauszahlungen zurück: Guthaben 200,00\s€/);
+    await hinweise.getByRole("link", { name: "Kosten eintragen" }).click();
+    await expect(page.getByText("Schritt 2 von 5")).toBeVisible();
+    for (const [name, nr] of [["Weiter: Verteilung prüfen", 3], ["Weiter: Vorauszahlungen prüfen", 4], ["Weiter: Ergebnis und Schreiben", 5]] as const) {
+      await page.getByRole("link", { name }).click();
+      await expect(page.getByText(`Schritt ${nr} von 5`)).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: /^Weiter:/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Schreiben erzeugen (PDF)" }).click();
+    const schreiben = page.getByRole("dialog", { name: "Schreiben an den Mieter erzeugen" });
+    await schreiben.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+    await expect(schreiben.getByText("oder ausdrücklich bestätigen", { exact: false }).first()).toBeVisible();
+    await schreiben.getByRole("button", { name: "Abbrechen", exact: true }).click();
     await page.getByRole("button", { name: "Als versendet markieren" }).click();
-    await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
+    const versand = page.getByRole("dialog", { name: "Abrechnung versendet?" });
+    await expect(versand.getByText(/Guthaben 200,00\s€/).first()).toBeVisible();
+    await versand.getByRole("button", { name: "Versendet", exact: true }).click();
+    await expect(versand.getByText("oder ausdrücklich bestätigen", { exact: false }).first()).toBeVisible();
+    await versand.getByRole("checkbox", { name: /ohne Kosten abrechnen/ }).check();
+    await versand.getByRole("button", { name: "Versendet", exact: true }).click();
     await expect(page.getByText("Die Abrechnung ist versendet.", { exact: false }).first()).toBeVisible();
 
     await page.goto(mvPfad);

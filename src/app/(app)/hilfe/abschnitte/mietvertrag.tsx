@@ -71,7 +71,10 @@ export const Mietvertrag: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Aus einer Neuvermietung:</strong> Entstand das Mietverhältnis über „Als Mieter übernehmen“, ist der Entwurf aus deren Vertragsbedingungen
-        vorbelegt. Alles bleibt änderbar; was abweicht, steht oben und am Feld.
+        vorbelegt. Alles bleibt änderbar; was abweicht, steht oben und am Feld. Verweise zur Neuvermietung und zu den Bedingungen stehen über dem Vertrag.
+      </p>
+      <p>
+        <strong>Fehlt noch etwas,</strong> nennt <strong>Vertrag erzeugen</strong> die fehlenden Angaben mit Namen; ein Tipp darauf springt zum Feld.
       </p>
       <p>
         <strong>Haus</strong> (ab Vorlage 1.1): Ist die Einheit ein Haus, ist die Mietsache „das Haus“ auf dem

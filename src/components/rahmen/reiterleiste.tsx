@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useRef } from "react";
 import { usePersoenlich } from "@/components/ansicht/persoenlich";
+import { useLeistenRand } from "@/components/ui/leisten-rand";
 import { cn } from "@/lib/cn";
-import { reiterleisteFuer } from "./navigation";
+import { reiterleisteFuer, type Reiterleiste as ReiterleisteDaten } from "./navigation";
 
 /**
  * Reiter eines Menüpunkts über der Seite (Paket „navigation“): wechselt zwischen den bestehenden Adressen der
@@ -16,9 +18,16 @@ export function Reiterleiste({ eingang }: { eingang: number | null }) {
   const suche = useSearchParams();
   const { ansicht } = usePersoenlich();
   const leiste = reiterleisteFuer(pfad, suche, { eingang: eingang !== null }, ansicht);
-  if (!leiste) return null;
+  // Je Menüpunkt eine eigene Leiste: Gemessen und gerückt wird beim Erscheinen.
+  return leiste && <Leiste key={leiste.punkt.id} leiste={leiste} eingang={eingang} />;
+}
+
+/** Am Handy rückt der offene Reiter ins Bild (Paket „wegweiser“), wie in den übrigen Leisten. */
+function Leiste({ leiste, eingang }: { leiste: ReiterleisteDaten; eingang: number | null }) {
+  const ref = useRef<HTMLElement>(null);
+  const maske = useLeistenRand(ref, leiste.aktiv, (el) => el.querySelector<HTMLElement>('[aria-current="page"]'));
   return (
-    <nav aria-label={`Bereich ${leiste.punkt.titel}`} className="-mt-2 mb-5 max-w-full overflow-x-auto [scrollbar-width:thin] lg:-mt-4" data-testid="reiterleiste">
+    <nav ref={ref} aria-label={`Bereich ${leiste.punkt.titel}`} className="relative -mt-2 mb-5 max-w-full overflow-x-auto [scrollbar-width:thin] lg:-mt-4" style={{ maskImage: maske }} data-testid="reiterleiste">
       <ul className="inline-flex gap-1 rounded-xl border border-rand bg-flaeche-2 p-1">
         {leiste.reiter.map((r) => {
           const aktiv = r.id === leiste.aktiv;

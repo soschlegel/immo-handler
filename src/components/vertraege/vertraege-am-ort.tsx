@@ -7,6 +7,7 @@ import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
 import { finanzOrtFelder } from "@/server/dienste/finanz-ort";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
 import type { FinanzOrt } from "@/server/dienste/finanz-ort";
+import { VERTRAEGE_TITEL } from "@/lib/vertraege";
 import { listeVertraege } from "@/server/dienste/vertraege";
 import { VertragDialog } from "./vertrag-dialog";
 import { VertragsListe } from "./vertrags-liste";
@@ -18,7 +19,7 @@ import { VertragsListe } from "./vertrags-liste";
 export async function VertraegeAmOrt({
   akteur,
   ort,
-  ueberschrift = "Verträge",
+  ueberschrift = VERTRAEGE_TITEL,
   rechte: rechteVorab,
 }: {
   akteur: Akteur;
@@ -44,7 +45,7 @@ export async function VertraegeAmOrt({
           {ueberschrift}
           {liste.gesamt > 0 ? ` (${liste.gesamt})` : ""}
         </h2>
-        {liste.gesamt > liste.eintraege.length && <Verweis href={`/vertraege?ort=${ort.art}:${ort.id}`} className="text-sm">Alle {liste.gesamt} unter Verträge</Verweis>}
+        {liste.gesamt > liste.eintraege.length && <Verweis href={`/vertraege?ort=${ort.art}:${ort.id}`} className="text-sm">Alle {liste.gesamt} unter „{VERTRAEGE_TITEL}“</Verweis>}
         {optionen && (
           <VertragDialog
             knopf="Vertrag anlegen"

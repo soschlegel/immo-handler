@@ -19,7 +19,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
         <strong>Objekte</strong> (Wohnobjekte und Einheiten), <strong>Mieter</strong> und <strong>Kontakte</strong>{" "}
         (Hausverwaltungen und Eigentümer), unter Geld <strong>Buchungen</strong> (mit Darlehen, Grundsteuer und
         Kontoabgleich), <strong>Abrechnungen</strong> (Nebenkosten und Hausgeld) und <strong>Steuer</strong>{" "}
-        (Steuer-Report und Jahresmappe), unter Vorgänge <strong>Aufgaben</strong> (mit Verträgen) und{" "}
+        (Steuer-Report und Jahresmappe), unter Vorgänge <strong>Aufgaben</strong> (mit Schäden sowie Versorger &amp; Wartung) und{" "}
         <strong>Post</strong> (Postfach und Eingang) sowie <strong>Kaufkandidaten</strong>. Zusammengehörige Seiten
         wechseln Sie über die Reiter oben auf der Seite; ihre Adressen sind dieselben wie früher. Die Suche steht fest
         oben, Einstellungen und Hilfe fest unten; ist der Bildschirm niedrig, scrollt die Leiste dazwischen für sich.
@@ -33,7 +33,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
       <p>
         <strong>Reiter</strong> (z. B. an einer Einheit oder unter Buchungen) stehen in der Adresse: Ein Lesezeichen
         oder „Zurück“ aus einem Dokument führt wieder auf denselben Reiter. An der Einheit lädt jeder Reiter erst beim
-        Öffnen. Die Einheit hat fünf Reiter: <strong>Überblick</strong> (mit Verträgen und Aufgaben),{" "}
+        Öffnen. Die Einheit hat fünf Reiter: <strong>Überblick</strong> (mit Versorger &amp; Wartung und Aufgaben),{" "}
         <strong>Vermietung</strong> (Mietverhältnisse, Selbstnutzung, Übergaben), <strong>Geld</strong> (Buchungen,
         Darlehen, Grundsteuer, Abschreibung, Abrechnungen), <strong>Zähler &amp; Dokumente</strong> (mit E-Mails) und{" "}
         <strong>Exposé</strong>; bei Kaufkandidaten und gekauften Einheiten mit Kaufrechnung dazu{" "}

@@ -8,7 +8,7 @@ import { AUFTEILUNGEN } from "@/lib/nebenkosten/kostenarten";
 import { VORAUSZAHLUNG_GRUNDLAGEN } from "@/lib/nebenkosten/ergebnis";
 import { UMLAGESCHLUESSEL } from "@/lib/nebenkosten/schluessel";
 import { STEUERERMAESSIGUNGEN } from "@/lib/steuer-report";
-import { datumOpt, dezimalOpt, euroOpt, optText } from "./schemata";
+import { datumOpt, dezimalOpt, euroOpt, jaNeinOpt, optText } from "./schemata";
 
 export const KATEGORIEN = [
   "KAUFVERTRAG",
@@ -242,4 +242,9 @@ export const abrechnungSchema = z.object({
 
 export type AbrechnungDaten = z.output<typeof abrechnungSchema>;
 
-export const statusSchema = z.object({ status: z.enum(ABRECHNUNGS_STATUS, { error: "Bitte einen Status wählen." }) });
+export const statusSchema = z.object({
+  status: z.enum(ABRECHNUNGS_STATUS, { error: "Bitte einen Status wählen." }),
+  // Paket „wegweiser“: Bestätigung einer Abrechnung ohne Kosten, nur aus der Web-Oberfläche
+  ohneKosten: jaNeinOpt(),
+  ohneKostenStand: optText(2000),
+});

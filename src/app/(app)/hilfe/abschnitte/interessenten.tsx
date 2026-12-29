@@ -101,7 +101,9 @@ export const Interessenten: HilfeAbschnitt = {
         </li>
       </ul>
       <p>
-        Danach bietet die App <strong>Mietvertrag als Entwurf anlegen</strong> an, vorbelegt mit allen Vertragsdaten. Die Neuvermietung ist damit abgeschlossen. Den übrigen Interessenten sagen Sie danach gesammelt ab –
+        Danach bietet die App <strong>Mietvertrag als Entwurf anlegen</strong> an, vorbelegt mit allen Vertragsdaten; der Hinweis
+        bleibt am Mietverhältnis stehen, bis es einen Mietvertrag gibt. Unter „Vertragsdaten“ steht dort auch, aus welcher Neuvermietung und welchem
+        Interessenten es entstanden ist. Die Neuvermietung ist damit abgeschlossen. Den übrigen Interessenten sagen Sie danach gesammelt ab –
         Bescheid geben Sie ihnen selbst.
       </p>
       <p>

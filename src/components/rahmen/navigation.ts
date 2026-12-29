@@ -15,6 +15,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { VERTRAEGE_TITEL } from "@/lib/vertraege";
 import { zeigt, type Ansicht, type AnsichtBereich } from "@/lib/ansicht/bereiche";
 
 // Hauptnavigation (Paket „navigation“, Entscheidung des Eigentümers): zehn Menüpunkte in vier Gruppen, verwandte Seiten
@@ -150,7 +151,7 @@ export const NAVIGATION: NavGruppe[] = [
         id: "aufgaben",
         titel: "Aufgaben",
         icon: ClipboardCheck,
-        reiter: [einfach("aufgaben", "Aufgaben", "/aufgaben"), einfach("schaeden", "Schäden", "/schaeden"), einfach("vertraege", "Verträge", "/vertraege")],
+        reiter: [einfach("aufgaben", "Aufgaben", "/aufgaben"), einfach("schaeden", "Schäden", "/schaeden"), einfach("vertraege", VERTRAEGE_TITEL, "/vertraege")],
       },
       {
         id: "post",

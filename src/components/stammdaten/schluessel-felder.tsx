@@ -11,6 +11,7 @@ import { meldeAenderung } from "@/components/formular/melde-aenderung";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { SCHLUESSEL_ANKER } from "@/lib/formular/adresse";
 import { MAX_SCHLUESSEL, schluesselText, type Schluesselangabe } from "@/lib/schluessel";
 
 export interface SchluesselVorschlagWerte {
@@ -81,7 +82,7 @@ export function EinheitFormularSeite({ schluessel = [], vorschlag = null, ...sei
     <FormularSeite
       {...seite}
       zusatz={(fehler) => (
-        <FormularAbschnitt titel="Schlüssel" beschreibung="Vorschlag für neue Vertragsbedingungen und Übergabeprotokolle; dort bleibt er änderbar.">
+        <FormularAbschnitt anker={SCHLUESSEL_ANKER} titel="Schlüssel" beschreibung="Vorschlag für neue Vertragsbedingungen und Übergabeprotokolle; dort bleibt er änderbar.">
           {/* Neuer Stand vom Server (nach einem Konflikt): Zeilen neu aufbauen */}
           <SchluesselFelder key={JSON.stringify(schluessel)} start={schluessel} vorschlag={vorschlag} fehler={fehler} />
         </FormularAbschnitt>

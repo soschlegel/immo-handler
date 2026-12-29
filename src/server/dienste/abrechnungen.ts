@@ -17,6 +17,7 @@ import { bindendeMietzeit, vorauszahlungsAbweichung } from "@/lib/buchung-sperre
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { abrechnungszeitraum } from "@/lib/nebenkosten/fristen";
 import { erledigeAppAufgabenInTx } from "./aufgaben-erledigen";
+import { KOSTEN_AUSWAHL, verlangeKostenOderBestaetigung } from "@/server/nebenkosten/ohne-kosten";
 import { ladeStichtagsFunde } from "@/server/nebenkosten/stichtage";
 import { ladeCo2Fund } from "./nebenkosten-kontext";
 import { gezahlteVorauszahlungen, mietzeitBeimVersand } from "./versand-mietzeit";
@@ -346,6 +347,8 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
   try {
     return await db.$transaction(async (tx) => {
       const { felder, posten } = await bereiteVor(tx, wohnungId, daten);
+      // Gleich als versendet angelegt (nur REST/MCP): wie beim Wechsel des Status, hier ohne Weg zum Bestätigen
+      if (istFesteAbrechnung({ art: felder.art, status: daten.status ?? "ENTWURF" })) verlangeKostenOderBestaetigung(akteur, [{ id: "neu", ...felder }], {});
       const a = await tx.abrechnung.create({
         data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", ...versandBeiStatus(daten.status ?? "ENTWURF", null), ...(await mietzeitBeiStatus(tx, daten.status ?? "ENTWURF", felder, null)), posten: { create: posten } },
       });
@@ -400,18 +403,20 @@ export async function aendereAbrechnung(akteur: Akteur, id: string, baseVersion:
 export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
-  const { status } = pruefe(statusSchema, eingabe);
+  const { status, ...bestaetigung } = pruefe(statusSchema, eingabe);
   await verlangeOrt(akteur, { abrechnungId: id }, "aendern", UNBEKANNT);
   return db.$transaction(async (tx) => {
     // Paket „kaution2“: erst sperren, dann die Mietzeit lesen – eine gleichzeitige Änderung der Mietzeit wartet bzw. zählt mit.
     await tx.$queryRaw`SELECT id FROM "Abrechnung" WHERE id = ${id} FOR UPDATE`;
-    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { status: true, versendetAm: true, art: true, mietverhaeltnisId: true, zeitraumVon: true, zeitraumBis: true } });
+    const alt = await tx.abrechnung.findUnique({ where: { id }, select: { ...KOSTEN_AUSWAHL, status: true, versendetAm: true, mietverhaeltnisId: true, zeitraumVon: true, zeitraumBis: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     const { count } = await tx.abrechnung.updateMany({
       where: { id, version },
       data: { status, ...versandBeiStatus(status, alt.versendetAm, alt.status), ...(await mietzeitBeiStatus(tx, status, alt, alt.status)), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
+    // Paket „wegweiser“: 0,00 € Kosten nur mit ausdrücklicher Bestätigung ins Mietkonto
+    if (istFesteAbrechnung({ art: alt.art, status }) && !istFesteAbrechnung(alt)) verlangeKostenOderBestaetigung(akteur, [alt], bestaetigung);
     await auditEintrag(tx, akteur, "status", "Abrechnung", id, { von: alt.status, nach: status });
     await erledigeNebenkostenAufgabe(tx, akteur, id);
     return tx.abrechnung.findUniqueOrThrow({ where: { id } });

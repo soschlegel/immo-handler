@@ -15,10 +15,12 @@ import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { centZuEingabe, euroText } from "@/lib/geld";
+import { imSchreiben } from "@/lib/nebenkosten/ohne-kosten";
 import { VORAUSZAHLUNG_GRUNDLAGE_TEXT, VORAUSZAHLUNG_GRUNDLAGEN, type VorauszahlungGrundlage } from "@/lib/nebenkosten/ergebnis";
 import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { MailStand } from "@/server/dienste/mail-listen";
 import type { NebenkostenStand } from "@/server/dienste/nebenkosten";
+import { ohneKostenTeile } from "./ohne-kosten";
 import { SchrittKnoepfe } from "./schritte-kosten";
 
 type Props = { s: NebenkostenStand; schreiben: boolean; /** Grund und Weg an einer versendeten Abrechnung (Paket „sperre2“) */ gesperrt?: string; dokumente: { id: string; titel: string }[]; /** Paket „mailversand“ */ mail: MailStand; /** Paket „unterschrift“ */ unterschrift: UnterschriftWahl | null };
@@ -100,6 +102,7 @@ function SchreibenHinweise({ s }: { s: NebenkostenStand }) {
 export function SchrittErgebnis({ s, schreiben, dokumente, mail, unterschrift }: Props) {
   const u = unterschriftTeile(unterschrift, "NEBENKOSTENABRECHNUNG");
   const a = s.abrechnung;
+  const ohneKosten = ohneKostenTeile([imSchreiben(a)]);
   const co2 = a.co2AnteilVermieterCent ?? 0;
   const e = a.ergebnisCent;
   const nv = s.neueVorauszahlung;
@@ -130,12 +133,18 @@ export function SchrittErgebnis({ s, schreiben, dokumente, mail, unterschrift }:
           <FormularDialog
             adresse="schreiben-neu"
             knopf="Schreiben erzeugen (PDF)"
-            knopfVariante="primaer"
+            knopfVariante={ohneKosten.felder.length > 0 ? "sekundaer" : "primaer"}
             titel="Schreiben an den Mieter erzeugen"
             beschreibung="Anschreiben und Aufstellung als PDF, abgelegt an dieser Abrechnung (nicht für Mieter freigegeben). Das Zahlungsziel gilt nach dem Versand auch im Mietkonto. Der Text ist ein Muster ohne Rechtsberatung."
-            vorspann={<SchreibenHinweise s={s} />}
+            vorspann={
+              <div className="flex flex-col gap-2">
+                {ohneKosten.hinweis}
+                <SchreibenHinweise s={s} />
+              </div>
+            }
             aktion={erzeugeNebenkostenPdfAktion}
             felder={[
+              ...ohneKosten.felder,
               { name: "datum", beschriftung: "Datum des Schreibens", typ: "datum" },
               {
                 name: "faelligAm",
@@ -186,11 +195,11 @@ export function SchrittErgebnis({ s, schreiben, dokumente, mail, unterschrift }:
               neueVorauszahlungBetrag: centZuEingabe(stufe?.nebenkostenVorauszahlungCent ?? nv?.monatCent ?? null),
               ...u.werte,
             }}
-            versteckt={{ ...versteckt(s), ...u.versteckt }}
+            versteckt={{ ...versteckt(s), ...ohneKosten.versteckt, ...u.versteckt }}
             absenden="PDF erzeugen"
           />
           {!istFest(s) && (
-            <VersendetDialog versteckt={versteckt(s)} ergebnisFaelligAm={a.ergebnisFaelligAm} />
+            <VersendetDialog versteckt={versteckt(s)} ergebnisFaelligAm={a.ergebnisFaelligAm} abrechnung={{ ...a, art: "NEBENKOSTEN" }} />
           )}
         </SchrittKnoepfe>
       )}

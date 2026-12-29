@@ -14,6 +14,8 @@ import { darfSchreiben, darfVerwalten, type Akteur } from "@/server/access/regel
 import { dokumentBedingung, istEingeschraenkt, ladeSicht, undBereich, type OrtRecht } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { ladeVorgaenge } from "@/server/dokumente/eintrag";
+import { schreibenOhneKosten } from "@/server/nebenkosten/ohne-kosten";
+import { rueckweg } from "@/lib/mail/rueckweg";
 import { bezugDesDokuments, DOKUMENT_ORT } from "@/server/mail/dokument-bezug";
 import { bekannteAdressen } from "@/server/mail/vorschlaege";
 import { ladeWegwahl, OHNE_BEZUG, ortDerMail, type MailBezug } from "@/server/mail/weg";
@@ -82,7 +84,7 @@ export async function holeMail(akteur: Akteur, id: string) {
   await verlangeMail(akteur, id, "lesen");
   const m = await db.ausgehendeMail.findUnique({
     where: { id },
-    include: { ...BEZUG, erstelltVon: PERSON, gesendetVon: PERSON, anhaenge: { orderBy: { reihenfolge: "asc" }, select: { id: true, name: true, groesse: true, mimeTyp: true, dokumentId: true, schadenFotoId: true, interessentSchreibenId: true, dokument: { select: { abrechnung: { select: { id: true, jahr: true, art: true, status: true } } } } } } },
+    include: { ...BEZUG, erstelltVon: PERSON, gesendetVon: PERSON, anhaenge: { orderBy: { reihenfolge: "asc" }, select: { id: true, name: true, groesse: true, mimeTyp: true, dokumentId: true, schadenFotoId: true, interessentSchreibenId: true, dokument: { select: { kategorie: true, abrechnung: { select: { id: true, jahr: true, art: true, status: true } } } } } } },
   });
   if (!m) throw new NichtGefundenFehler(MAIL_UNBEKANNT);
   const bekannt = await bekannteAdressen(akteur, m);
@@ -92,6 +94,8 @@ export async function holeMail(akteur: Akteur, id: string) {
   const frueher = vermerke.flatMap((x) => [...x.values()].flat()).filter((v) => v.zustand !== "FEHLGESCHLAGEN");
   /** Nebenkostenabrechnung im Anhang: Ihren Status ändert der Versand nicht, die Seite verweist darauf. */
   const abrechnung = m.art === "SCHREIBEN" ? (m.anhaenge.map((a) => a.dokument?.abrechnung).find((a) => a?.art === "NEBENKOSTEN") ?? null) : null;
+  /** Abrechnungen ohne Kosten im Anhang: „Jetzt senden“ fragt dann nach (Paket „wegweiser“). */
+  const ohneKosten = m.status === "ENTWURF" ? await schreibenOhneKosten(dokumente) : [];
   const darf = (recht: OrtRecht) =>
     verlangeMail(akteur, id, recht).then(
       () => true,
@@ -104,7 +108,7 @@ export async function holeMail(akteur: Akteur, id: string) {
   const rechte = { schreiben: darfSchreiben(akteur) && (await darf("aendern")), loeschen: istEingeschraenkt(akteur) ? darfSchreiben(akteur) && (await darf("zusatz")) : darfVerwalten(akteur) };
   // Nur am Entwurf und nur für die lesende Person: wählbare Wege und der gewählte, wenn sie ihn nutzen kann.
   const wahl = m.status === "ENTWURF" && rechte.schreiben && m.art !== "TEST" ? await ladeWegwahl(akteur, await ortDerMail(m)) : null;
-  return { ...m, wahl, gewaehlt: wahl?.wege.find((w) => w.id === m.versandwegId) ?? null, rechte, zustand: mailZustand(m), bezug: bezugVon(m), person: nutzerName(m.gesendetVon ?? m.erstelltVon), abrechnung, bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
+  return { ...m, wahl, gewaehlt: wahl?.wege.find((w) => w.id === m.versandwegId) ?? null, rechte, zustand: mailZustand(m), bezug: bezugVon(m), rueckweg: rueckweg({ ...m, abrechnung }), ohneKosten, person: nutzerName(m.gesendetVon ?? m.erstelltVon), abrechnung, bekannt, frueher: [...new Map(frueher.map((v) => [v.mailId, v])).values()] };
 }
 export type MailAnsicht = Awaited<ReturnType<typeof holeMail>>;
 

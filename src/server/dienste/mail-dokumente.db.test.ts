@@ -104,6 +104,20 @@ describe.skipIf(!hatTestDatenbank)("Dokumente per E-Mail (Datenbank)", { timeout
       expect(await fehlerVon(entwirfInteressentMail(n.editor.sitzung, interessent, angebot))).toMatchObject({ status: 422 });
     });
 
+    it("Schreiben einer Abrechnung ohne Kosten geht nur mit ausdrücklicher Bestätigung hinaus (Paket „wegweiser“)", async () => {
+      const a = await db.abrechnung.create({ data: { art: "NEBENKOSTEN", jahr: 2023, zeitraumVon: new Date("2023-01-01"), zeitraumBis: new Date("2023-12-31"), wohnungId: b.eigen.w1.id, mietverhaeltnisId: b.eigen.mv1.id, umlagefaehigCent: 0, vorauszahlungenCent: 120_000, ergebnisCent: -120_000 } });
+      const d = await neuesDokument({ abrechnungId: a.id, titel: "Betriebskostenabrechnung 2023" });
+      await db.dokument.update({ where: { id: d.id }, data: { abrechnungsRolle: "ANSCHREIBEN" } });
+      const { id } = await entwirfDokumentMail(n.admin.sitzung, d.id);
+      await an(n.admin.sitzung, id, "mieter@example.com");
+      expect(await holeMail(n.admin.sitzung, id)).toMatchObject({ ohneKosten: [{ id: a.id, ergebnisCent: -120_000 }] });
+      expect(await fehlerVon(sende(n.admin.sitzung, id))).toMatchObject({ status: 400, feldFehler: { ohneKosten: expect.stringContaining("ausdrücklich bestätigen") } });
+      expect(smtp.zustand.verbindungen).toBe(0);
+      const { gewaehlt } = await holeMail(n.admin.sitzung, id);
+      const gezeigt = { versandwegId: gewaehlt!.id, absender: gewaehlt!.adresse, ohneKosten: true, ohneKostenStand: `${a.id}:-120000` };
+      expect(await sendeMail(n.admin.sitzung, id, await version(id), gezeigt)).toMatchObject({ ausgang: "gesendet" });
+    });
+
     it("ein Anhang aus dem Schreiben eines anderen Interessenten geht nicht hinaus", async () => {
       const { id } = await entwirfInteressentMail(n.admin.sitzung, interessent, angebot);
       await db.ausgehenderAnhang.updateMany({ where: { mailId: id }, data: { interessentSchreibenId: b.fremd.interessentSchreiben.id } });

@@ -39,7 +39,7 @@ export const Neuvermietung: HilfeAbschnitt = {
       <p>
         <strong>Vertragsbedingungen.</strong> Zustand bei Übergabe, Schönheits- und Kleinreparaturen, Räume und Schlüssel, Umlageschlüssel, sonstige
         Betriebskosten, Mietzeit, Mieterhöhung, Konto und Anlagen legen Sie schon hier fest, mit denselben Feldern und Prüfungen wie im Mietvertrag. Der{" "}
-        <strong>Vertragsentwurf</strong> für einen Interessenten und der spätere <strong>Mietvertrag</strong> sind daraus vorbelegt; Miete, Nebenkosten und
+        <strong>Entwurf fürs Amt</strong> für einen Interessenten und der spätere <strong>Mietvertrag</strong> sind daraus vorbelegt; Miete, Nebenkosten und
         Kaution kommen weiter aus dem Angebot. Offenes darf offen bleiben: Es steht als „noch offen“ im Entwurf und unter „Was noch fehlt“. Beim ersten
         Öffnen stehen Räume, Schlüssel, Betriebskosten und Kleinreparaturen des letzten von der App erzeugten Vertrags der Einheit da, sonst die
         Standardwerte. Sind an der Einheit Schlüssel gepflegt, gehen diese vor; fehlen sie in schon gespeicherten Bedingungen, übernehmen Sie sie dort
@@ -64,21 +64,22 @@ export const Neuvermietung: HilfeAbschnitt = {
       <h3 className="pt-1 font-semibold">Wenn das Amt die Miete übernimmt</h3>
       <p>
         Jobcenter und Sozialamt entscheiden in der Regel, bevor ein Mietvertrag geschlossen ist, und brauchen dafür die Daten der Wohnung. Hat die Person
-        in der Selbstauskunft angegeben, dass eine öffentliche Stelle zahlt, oder haben Sie es unter „Bearbeiten“ eingetragen, zeigt ihre Seite drei
+        in der Selbstauskunft angegeben, dass eine öffentliche Stelle zahlt, oder haben Sie es unter „Bearbeiten“ eingetragen oder den Bescheid hochgeladen, zeigt ihre Seite drei
         Schritte:
       </p>
       <ol className="list-decimal space-y-1 pl-5">
         <li>
-          <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben oder mit <strong>Per E-Mail senden</strong> verschicken. Beides gibt es ab dem Stand „will anmieten“. Das
+          <strong>Mietangebot</strong> oder <strong>Entwurf fürs Amt</strong> erzeugen und mitgeben oder mit <strong>Per E-Mail senden</strong> verschicken. Beides gibt es ab dem Stand „will anmieten“. Das
           Mietangebot ist eine Seite mit Miete, Bruttokaltmiete, Heizkosten, Kaution und Angaben zur Wohnung; was nicht eingetragen ist, fehlt darin. Der
-          Vertragsentwurf ist auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht. Wie
+          Entwurf fürs Amt ist der Vertragstext mit den Angaben der Person, unverbindlich und auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht. Wie
           viele Personen einziehen, ändern Sie im Dialog; die Zahl wird am Interessenten gespeichert und geht beim Übernehmen in Mietverhältnis und
           Mietvertrag mit.
         </li>
         <li>
           Der Bescheid über die Kostenübernahme kommt. Dafür gibt es zwei Wege: Die Person lädt ihn über den Link „Nachweise und Vertragsdaten“ hoch (ab
           Stand „ausgewählt“), oder Sie laden ihn mit <strong>Bescheid hochladen</strong> selbst hoch, wenn Sie ihn auf Papier oder per E-Mail haben. Das
-          geht ohne Link und bei jedem offenen Stand; mehrere Fotos werden ein PDF. Er steht dann unter „Nachweise“ und lässt sich dort wieder entfernen.
+          geht ohne Link ab dem Stand „will anmieten“; mehrere Fotos werden ein PDF. Ist noch nicht eingetragen, dass eine öffentliche Stelle zahlen
+          soll, geschieht das beim Hochladen mit. Er steht dann unter „Nachweise“ und lässt sich dort wieder entfernen.
         </li>
         <li>Sie übernehmen die Person als Mieter und schließen den Vertrag.</li>
       </ol>
@@ -91,7 +92,7 @@ export const Neuvermietung: HilfeAbschnitt = {
         Beide PDFs geben Sie selbst weiter; von allein verschickt die App nichts (Hilfe:{" "}
         <Verweis imText href="#mail-versand">E-Mails senden</Verweis>). Sie stehen nur am Interessenten, nicht unter Dokumente, und verschwinden mit ihm. Beim
         Übernehmen als Mieter wird das letzte Mietangebot ein Dokument am Mietverhältnis, wenn Sie es in der Prüfmaske nicht abwählen; ältere und der
-        Vertragsentwurf werden gelöscht. Ob eine Stelle zustimmt oder die Miete für angemessen hält, sagt die App nicht. Keine Rechtsberatung.
+        Entwurf fürs Amt werden gelöscht. Ob eine Stelle zustimmt oder die Miete für angemessen hält, sagt die App nicht. Keine Rechtsberatung.
       </p>
     </>
   ),

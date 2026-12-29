@@ -84,7 +84,7 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
       return (
         <div className="raster-breit">
           <ReiterNutzung {...angaben} />
-          {sichtbar("interessenten") && <InteressentenAmOrt akteur={akteur} wohnungId={w.id} rechte={rechte} />}
+          {sichtbar("interessenten") && <InteressentenAmOrt akteur={akteur} wohnungId={w.id} rechte={rechte} nutzungen={[...w.mietverhaeltnisse, ...w.selbstnutzungen]} />}
           {sichtbar("uebergaben") && (
             <Abschnitt id="uebergaben">
               <UebergabenDerEinheit akteur={akteur} w={w} heute={angaben.heute} />

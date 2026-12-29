@@ -171,7 +171,7 @@ describe("Reiterleiste", () => {
       "/abrechnungen?art=NEBENKOSTEN",
       "/abrechnungen?art=HAUSGELD",
     ]);
-    expect(reiterleisteFuer("/vertraege", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Aufgaben", "Schäden", "Verträge"]);
+    expect(reiterleisteFuer("/vertraege", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Aufgaben", "Schäden", "Versorger & Wartung"]);
     expect(reiterleisteFuer("/eigentuemer", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Adressbuch", "Hausverwaltungen", "Eigentümer"]);
   });
 

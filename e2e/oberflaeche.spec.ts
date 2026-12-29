@@ -1078,7 +1078,8 @@ test("Dokumente per E-Mail: Nebenkostenabrechnung an beide Mieter, Status bleibt
     await vorschau.getByRole("button", { name: "Jetzt senden" }).click();
     await expect(page.getByTestId("mail-gesendet")).toContainText("Die Abrechnung 2024 gilt damit noch nicht als versendet");
     expect(post.mails().at(-1)!.anhaenge).toHaveLength(1);
-    await page.getByRole("link", { name: "Zur Abrechnung" }).click();
+    await expect(page.getByRole("link", { name: "Zur Abrechnung", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Zurück zur Abrechnung 2024" }).click();
     await expect(page.getByText(/Das Schreiben ging am .* per E-Mail hinaus\. Die Abrechnung steht noch auf „Entwurf“/)).toBeVisible();
     await page.getByRole("button", { name: "Als versendet markieren" }).click();
     await page.getByRole("dialog", { name: "Abrechnung versendet?" }).getByRole("button", { name: "Versendet", exact: true }).click();
@@ -1102,7 +1103,8 @@ test("Dokumente per E-Mail: Nebenkostenabrechnung an beide Mieter, Status bleibt
     await vorschau.getByRole("button", { name: "Jetzt senden" }).click();
     await expect(page.getByTestId("mail-gesendet")).toContainText("Gesendet am");
     expect(post.mails().at(-1)).toMatchObject({ an: [adresse] });
-    await page.goto(`/interessenten/${ids.interessent}`);
+    await page.getByRole("link", { name: "Zurück zum Interessenten" }).click();
+    await expect(page).toHaveURL(new RegExp(`/interessenten/${ids.interessent}$`));
     await expect(schreiben.locator("[data-versandvermerk]")).toContainText(`an ${adresse}`);
   } finally {
     await post.beenden();

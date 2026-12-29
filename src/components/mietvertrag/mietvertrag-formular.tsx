@@ -5,7 +5,7 @@
 
 import { Eye, FileCheck2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { erzeugeMietvertragAktion, speichereMietvertragsentwurfAktion } from "@/app/(app)/mietvertraege/aktionen";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -15,6 +15,7 @@ import { ansichtZu } from "@/lib/datei-ansicht";
 import { leseDatum } from "@/lib/datum";
 import { werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { abweichungen } from "@/lib/mietvertrag/bedingungen";
+import { feldName } from "@/lib/mietvertrag/feldnamen";
 import { pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { schalteStrom } from "@/lib/mietvertrag/strom";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
@@ -25,7 +26,7 @@ import { AbschnittStrom } from "./abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
-import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
+import { Kontext, mitWert, springeZuFeld, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
 import { merkeGeradeErzeugt, merkeWegInAnsicht } from "@/components/datei/rueckweg";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
 import { useWaechter } from "@/components/formular/ungespeichert";
@@ -72,6 +73,7 @@ export function MietvertragFormular({
   const [meldung, setMeldung] = useState<{ ton: "fehler" | "hinweis"; text: string } | null>(null);
   const [zeigePflicht, setZeigePflicht] = useState(false);
   const vorschau = useFormularFenster("vertragsvorschau");
+  const fehlende = useRef<HTMLDivElement>(null);
   const [rueckfrage, setRueckfrage] = useState(false);
   const [laeuft, starte] = useTransition();
   const geaendert = JSON.stringify(a) !== gespeichert;
@@ -182,8 +184,9 @@ export function MietvertragFormular({
   function erzeugenFragen() {
     setZeigePflicht(true);
     if (offen.length > 0) {
-      setMeldung({ ton: "fehler", text: `Es fehlen noch Angaben oder sind ungültig (${offen.length}). Sie sind an den Feldern markiert.` });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setMeldung(null);
+      // Erst nach dem Zeichnen: Beim ersten Versuch gibt es die Liste noch nicht.
+      requestAnimationFrame(() => fehlende.current?.scrollIntoView({ block: "start" }));
       return;
     }
     unterschrift.leere();
@@ -197,6 +200,23 @@ export function MietvertragFormular({
           <Meldung ton={meldung.ton} className="sticky top-2 z-10 shadow-karte">
             {meldung.text}
           </Meldung>
+        )}
+        {zeigePflicht && offen.length > 0 && (
+          <div ref={fehlende} className="scroll-mt-20" data-testid="fehlende-angaben">
+            <Meldung>
+              {offen.length === 1 ? "Für den Vertrag fehlt noch eine Angabe:" : `Für den Vertrag fehlen noch ${offen.length} Angaben:`}
+              <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                {offen.map((h) => (
+                  <li key={h.feld}>
+                    <button type="button" className="rounded text-left underline underline-offset-2" onClick={() => springeZuFeld(h.feld)}>
+                      {feldName(h.feld, a) ?? "Angabe im Formular"}
+                    </button>
+                    {!h.pflicht && <span className="font-normal"> – {h.text}</span>}
+                  </li>
+                ))}
+              </ul>
+            </Meldung>
+          </div>
         )}
         {bedingungen && (
           <p className="text-sm text-gedaempft" data-testid="abweichungen">
@@ -221,7 +241,22 @@ export function MietvertragFormular({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-gedaempft" aria-live="polite">
             {laeuft ? "Bitte warten …" : geaendert ? "Ungespeicherte Änderungen" : "Alles gespeichert"}
-            {offen.length > 0 && ` · ${offen.length} Angabe${offen.length === 1 ? "" : "n"} offen`}
+            {offen.length > 0 && (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  className="rounded underline underline-offset-2"
+                  title={`Zum Feld „${feldName(offen[0].feld, a) ?? "nächste Angabe"}“`}
+                  onClick={() => {
+                    setZeigePflicht(true);
+                    springeZuFeld(offen[0].feld);
+                  }}
+                >
+                  {`${offen.length} Angabe${offen.length === 1 ? "" : "n"} offen`}
+                </button>
+              </>
+            )}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variante="sekundaer" groesse="klein" {...vorschau.knopf}>

@@ -4,7 +4,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { STATUS_BEZEICHNUNG, type AufgabenStatus } from "@/lib/aufgaben";
 import { formatiereDatum } from "@/lib/datum";
-import { VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie } from "@/lib/vertraege";
+import { VERTRAEGE_TITEL, VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie } from "@/lib/vertraege";
 import type { OrtVerweis } from "./orte";
 import { imBereichUndSicht, type SuchQuelle } from "./quellen";
 import { auszug, einfacheAbfrage, inListe } from "./volltext";
@@ -72,7 +72,7 @@ export const aufgaben: SuchQuelle = {
 
 export const vertraege: SuchQuelle = {
   name: "vertraege",
-  bezeichnung: "Verträge",
+  bezeichnung: VERTRAEGE_TITEL,
   async suche(k) {
     const imBereich = imBereichUndSicht(
       k,

@@ -133,7 +133,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
 | Schaden: Buchung bzw. Dokument verknüpfen, Herkunft einer Einnahme („Woher?“), Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Neuvermietung: als vermietet abschließen (1 Feld), ohne Vermietung beenden, Übrigen absagen (Paket „neuvermietung“) | `app/neuvermietungen/[id]/page.tsx` | Neuvermietung | 0–1 | – | neu |
-| Mietangebot erzeugen (1 Feld), Vertragsentwurf erzeugen (2 Felder, Paket „vertragrest“), löschen (Paket „neuvermietung“) | `interessenten/schreiben-karte.tsx` | Interessent | 0–2 | – | neu |
+| Mietangebot erzeugen (1 Feld), Entwurf fürs Amt erzeugen (2 Felder, Paket „vertragrest“), löschen (Paket „neuvermietung“) | `interessenten/schreiben-karte.tsx` | Interessent | 0–2 | – | neu |
 | Bescheid der Kostenübernahme hochladen (1 Feld), Nachweis entfernen (Paket „nachweis“) | `interessenten/schreiben-karte.tsx`, `app/interessenten/[id]/page.tsx` | Interessent | 0–1 | – | neu |
 | Interessent: Link widerrufen, Frist zum Löschen ändern, Prüfangaben oder Interessent löschen, Übrigen absagen (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/links-karte.tsx`, `interessenten/interessenten-am-ort.tsx`, `app/interessenten/[id]/page.tsx` | 0–1 |
 | Einladungslink: Widerrufen, Entsperren, Neue PIN (danach Popup mit der PIN); Übersicht „Offene Links“ (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/link-dialog.tsx`, `interessenten/linkliste.tsx` | 0 |
@@ -162,7 +162,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Standard-Versandweg am Objekt (Paket „mailversand“) | `eigentuemer/objekt-versandweg-karte.tsx` | 1 |
 | Dokument anhängen, Anhang entfernen, Entwurf verwerfen, gesendete E-Mail löschen (Paket „mailversand“) | `app/postfach/gesendet/[id]/page.tsx` | 0–1 |
 | Grund, warum „Per E-Mail senden“ nicht geht (Paket „pdfversand“) | `mail/mail-symbol-knopf.tsx` | 0 |
-| „Als versendet markieren“ an der Nebenkostenabrechnung (geführter Weg; Angebot nach einem Versand per E-Mail) | `nebenkosten/versendet-dialog.tsx` | 0 |
+| „Als versendet markieren“ an der Nebenkostenabrechnung (geführter Weg; Angebot nach einem Versand per E-Mail) | `nebenkosten/versendet-dialog.tsx` | 0–1 (Haken bei 0,00 € Kosten, Paket „wegweiser“; ebenso am Schreiben, bei „Status ändern“ und „Jetzt senden“) |
 | Duplikate löschen | `emails/bereinigung-auswahl.tsx` | 0 |
 | Protokoll aufnehmen, abschließen, PDF erzeugen | `uebergabe/uebergaben-am-mietverhaeltnis.tsx`, `uebergabe/aufnahme.tsx`, `app/uebergaben/[id]/page.tsx` | 0–1 |
 | Mietvertrag erstellen, kopieren, Erinnerung, „Vertrag erzeugen?“, für Mieter freigeben | `mietvertrag/mietvertraege-am-mv.tsx`, `app/mietvertraege/[id]/page.tsx`, `mietvertrag/mietvertrag-formular.tsx`, `mietvertrag/vertragsdokumente.tsx` | 0–1 |

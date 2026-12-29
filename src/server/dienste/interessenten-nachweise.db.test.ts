@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { BESCHEID_ZU_FRUEH } from "@/lib/interessenten/amt";
 import { MAX_UNTERLAGE_BYTES, MAX_UNTERLAGE_FOTO_BYTES, MAX_UNTERLAGEN } from "@/lib/interessenten/arten";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
@@ -15,7 +16,7 @@ import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden } from "@/server/speicher";
 import { holeInteressent, setzeInteressentStand } from "./interessenten";
 import { ladeNachweis, loescheInteressent, loeschePruefdaten } from "./interessenten-loeschen";
-import { entferneInteressentNachweis, ladeKostenuebernahmeHoch, MELDUNG_BEENDET, MELDUNG_KEIN_AMT } from "./interessenten-nachweise";
+import { entferneInteressentNachweis, ladeKostenuebernahmeHoch, MELDUNG_BEENDET } from "./interessenten-nachweise";
 import { interessentenBestand, linkFuer, neuerInteressent, version } from "./interessenten-test-hilfe";
 import { uebernimmAlsMieter } from "./interessenten-uebernahme";
 import { ladeNachweisHoch, oeffneLink, speichereAngaben } from "./interessentenportal";
@@ -88,14 +89,41 @@ describe.skipIf(!hatTestDatenbank)("Nachweise durch die Verwaltung (Datenbank)",
     expect(await unterlagen(id)).toHaveLength(1);
   });
 
-  it("nur solange eine öffentliche Stelle zahlt und der Vorgang offen ist; die Angabe in der Selbstauskunft genügt", async () => {
+  it("setzt „öffentliche Stelle zahlt“ selbst, mit neuer Version und AuditLog, und löst sonst nichts aus (Paket „wegweiser“)", async () => {
     const ed = n.editor.sitzung;
     const { w1 } = await interessentenBestand(n.admin.sitzung);
     const id = await neuerInteressent(ed, w1.id, "WILL_ANMIETEN");
-    await expect(ladeKostenuebernahmeHoch(ed, id, [bescheid()])).rejects.toThrow(MELDUNG_KEIN_AMT);
+    const vorher = await db.interessent.findUniqueOrThrow({ where: { id } });
+    // Eine abgelehnte Datei ändert nichts.
+    await expect(ladeKostenuebernahmeHoch(ed, id, [quelle(new TextEncoder().encode("Klartext"))])).rejects.toBeInstanceOf(EingabeFehler);
+    expect((await db.interessent.findUniqueOrThrow({ where: { id } })).amtZahlt).toBe(false);
+    await ladeKostenuebernahmeHoch(ed, id, [bescheid()]);
+    const { geaendertAm: _g, ...danach } = await db.interessent.findUniqueOrThrow({ where: { id } });
+    const { geaendertAm: _v, ...alt } = vorher;
+    void _g;
+    void _v;
+    expect(danach).toEqual({ ...alt, amtZahlt: true, version: alt.version + 1 });
+    expect((await holeInteressent(ed, id)).pruefung!.amt).toEqual({ gesetzt: true, angegeben: false, zahlt: true });
+    expect(await db.interessentSchreiben.count({ where: { interessentId: id } })).toBe(0);
+    expect(await db.interessentLink.count({ where: { interessentId: id } })).toBe(0);
+    // Beim zweiten Bescheid und beim Entfernen bleibt der Schalter, wie er ist.
+    await ladeKostenuebernahmeHoch(ed, id, [bescheid("Zwei")]);
+    for (const u of await unterlagen(id)) await entferneInteressentNachweis(ed, id, u.id);
+    expect(await db.interessent.findUniqueOrThrow({ where: { id } })).toMatchObject({ amtZahlt: true, version: alt.version + 1 });
+    expect(await db.auditLog.count({ where: { objektId: id, aktion: "aendern" } })).toBe(1);
+  });
+
+  it("vor „will anmieten“ gesperrt und nur bei offenem Vorgang; die Angabe in der Selbstauskunft genügt und setzt keinen Schalter", async () => {
+    const ed = n.editor.sitzung;
+    const { w1 } = await interessentenBestand(n.admin.sitzung);
+    const frueh = await neuerInteressent(ed, w1.id, "BESICHTIGT");
+    await expect(ladeKostenuebernahmeHoch(ed, frueh, [bescheid()])).rejects.toThrow(BESCHEID_ZU_FRUEH);
+    expect((await db.interessent.findUniqueOrThrow({ where: { id: frueh } })).amtZahlt).toBe(false);
+    const id = await neuerInteressent(ed, w1.id, "WILL_ANMIETEN");
     const link = await linkFuer(ed, id, "ANMIETUNG");
     await speichereAngaben(link, IP, { personen: [{ vorname: "Mara", name: "Muster" }], erwachsene: "1", kinder: "0", oeffentlicheStelle: "ja" });
     await ladeKostenuebernahmeHoch(ed, id, [bescheid()]);
+    expect((await db.interessent.findUniqueOrThrow({ where: { id } })).amtZahlt).toBe(false);
     await setzeInteressentStand(ed, id, await version(id), { stand: "ABGESAGT" });
     await expect(ladeKostenuebernahmeHoch(ed, id, [bescheid()])).rejects.toThrow(MELDUNG_BEENDET);
     expect(await unterlagen(id)).toHaveLength(1);

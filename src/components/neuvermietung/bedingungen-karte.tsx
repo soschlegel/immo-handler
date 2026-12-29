@@ -13,7 +13,7 @@ export function BedingungenKarte({ id, stand, bearbeiten }: { id: string; stand:
     <Karte data-testid="bedingungen-karte">
       <KarteKopf
         titel="Vertragsbedingungen"
-        beschreibung={stand.gespeichert ? "Grundlage für Vertragsentwurf und Mietvertrag." : "Noch nicht festgelegt. Der Entwurf entsteht mit den Standardwerten der Vorlage."}
+        beschreibung={stand.gespeichert ? "Grundlage für Entwurf fürs Amt und Mietvertrag." : "Noch nicht festgelegt. Der Entwurf entsteht mit den Standardwerten der Vorlage."}
         aktionen={
           <FormularLink href={`/neuvermietungen/${id}/bedingungen`} icon={bearbeiten ? "stift" : undefined}>
             {!bearbeiten ? "Ansehen" : stand.gespeichert ? "Ändern" : "Festlegen"}

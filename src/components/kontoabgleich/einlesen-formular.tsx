@@ -42,7 +42,8 @@ export function EinlesenFormular({ aktion }: { aktion: (daten: FormData) => Prom
     starte(async () => {
       const r = await aktion(daten);
       if (r.status === "ok") {
-        router.push(`/kontoabgleich/import/${r.importId}`);
+        // Gibt es etwas zu prüfen, direkt dorthin (Paket „wegweiser“); sonst zum Ergebnis.
+        router.push(r.pruefung > 0 ? `/kontoabgleich?import=${r.importId}` : `/kontoabgleich/import/${r.importId}`);
         return;
       }
       setAntwort(r);

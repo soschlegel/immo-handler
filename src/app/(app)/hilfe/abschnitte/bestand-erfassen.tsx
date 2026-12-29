@@ -29,8 +29,9 @@ export const BestandErfassen: HilfeAbschnitt = {
           <strong>Überblick</strong> (bei Kaufkandidaten und mit Kaufrechnung im Reiter <strong>Kauf</strong>).
         </li>
         <li>
-          Welche <strong>Schlüssel</strong> es zur Einheit gibt (Art und Anzahl), tragen Sie mit <strong>Bearbeiten</strong> an ihren Stammdaten
-          ein. Neue Vertragsbedingungen, Mietverträge und Übergabeprotokolle beginnen damit und bleiben dort änderbar. Ist noch nichts
+          Welche <strong>Schlüssel</strong> es zur Einheit gibt (Art und Anzahl), tragen Sie im <strong>Überblick</strong> mit{" "}
+          <strong>Schlüssel eintragen</strong> ein (später <strong>ändern</strong>); der Verweis springt im Formular gleich an die Stelle. Ebenso führt
+          „eintragen“ bei Lage, Wohnfläche oder Zimmern zum passenden Feld. Neue Vertragsbedingungen, Mietverträge und Übergabeprotokolle beginnen damit und bleiben dort änderbar. Ist noch nichts
           eingetragen, bietet das Formular die Schlüssel aus dem letzten abgeschlossenen Übergabeprotokoll oder dem letzten von der App erzeugten
           Mietvertrag an.
         </li>

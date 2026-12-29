@@ -1,10 +1,12 @@
 // Schritte „Zeitraum“, „Kosten“ und „Verteilung“ des geführten Wegs (Paket „nebenkosten“). Server-Komponenten; die
 // Formulare sind Client-Komponenten (FormularDialog, KostenAuswahl) mit einfachen Werten.
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { aktualisiereNebenkostenAktion, entscheideCo2Aktion, entscheideStichtagAktion, entferneNebenkostenPostenAktion, setzeNebenkostenPostenAktion, uebernimmKostenAktion } from "@/app/(app)/abrechnungen/nebenkosten-aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
-import { formularName } from "@/lib/formular/adresse";
+import { buttonKlassen } from "@/components/ui/button";
+import { formularName, formularSeite } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Gruppe, Wert } from "@/components/kaufrechner/ergebnis-bausteine";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -36,15 +38,39 @@ export function SchrittKnoepfe({ children }: { children: ReactNode }) {
   return <div className="mb-4 flex flex-wrap gap-2">{children}</div>;
 }
 
-export function Hinweise({ s }: { s: NebenkostenStand }) {
+/** Knopf zu dem Ort, an dem sich der Hinweis erledigt (Paket „wegweiser“); null = keiner. */
+function wegZu(kennung: string, s: NebenkostenStand, hauskosten: boolean): { text: string; href: string } | null {
+  const weg = `/abrechnungen/${s.abrechnung.id}/nebenkosten`;
+  const fehlt = (k: string) => s.hinweise.some((h) => h.kennung === k);
+  if (kennung === "HAUSKOSTEN_FEHLEN") return hauskosten ? { text: "Hauskosten eintragen", href: `/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}` } : null;
+  if (kennung === "HAUSGELDABRECHNUNG_FEHLT") return { text: "Hausgeldabrechnung anlegen", href: formularSeite("/abrechnungen/neu", { wohnung: s.wohnung.id }, `${weg}?schritt=kosten`) };
+  if (kennung !== "OHNE_KOSTEN" || fehlt("HAUSKOSTEN_FEHLEN")) return null;
+  if (s.fall === "MEHRPARTEIEN" && hauskosten) return { text: "Hauskosten öffnen", href: `/wohnobjekte/${s.wohnung.wohnobjekt.id}/hauskosten?jahr=${s.abrechnung.jahr}` };
+  return { text: "Kosten eintragen", href: `${weg}?schritt=kosten` };
+}
+
+/** `hauskosten`: Die Person darf die Hauskosten am Wohnobjekt öffnen. */
+export function Hinweise({ s, schreiben, hauskosten }: { s: NebenkostenStand; schreiben: boolean; hauskosten: boolean }) {
   if (s.hinweise.length === 0) return null;
   return (
     <div className="flex flex-col gap-2" aria-label="Hinweise">
-      {s.hinweise.map((h) => (
-        <Meldung key={h.text} ton={h.ton === "info" ? "hinweis" : "fehler"} className={h.ton === "warnung" ? "border-warnung/30 bg-warnung-weich text-warnung" : undefined}>
-          {h.text}
-        </Meldung>
-      ))}
+      {s.hinweise.map((h) => {
+        const ziel = schreiben ? wegZu(h.kennung, s, hauskosten) : null;
+        return (
+          <Meldung key={h.text} ton={h.ton === "info" ? "hinweis" : "fehler"} className={h.ton === "warnung" ? "border-warnung/30 bg-warnung-weich text-warnung" : undefined}>
+            {ziel ? (
+              <div className="flex flex-col items-start gap-2">
+                <span>{h.text}</span>
+                <Link href={ziel.href} className={buttonKlassen("sekundaer", "klein")}>
+                  {ziel.text}
+                </Link>
+              </div>
+            ) : (
+              h.text
+            )}
+          </Meldung>
+        );
+      })}
     </div>
   );
 }

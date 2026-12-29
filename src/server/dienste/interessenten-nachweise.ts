@@ -3,12 +3,14 @@
 // src/server/interessenten/wege.test.ts). Prüfung, Ablage und Schutz wie beim Link (interessenten/ablage.ts); `linkId` bleibt leer, daran
 // erkennt die App, wer hochgeladen hat. Ansehen: interessenten-loeschen.ts (`ladeNachweis`).
 //
-// Hochladen geht nur für die Kostenübernahme, solange eine öffentliche Stelle zahlt und der Vorgang offen ist: Einkommen und Bonität legt
-// die Person selbst vor. Entfernen geht für jeden Nachweis.
+// Hochladen geht nur für die Kostenübernahme und solange der Vorgang offen ist: Einkommen und Bonität legt die Person selbst vor. Stand noch
+// nicht fest, dass eine öffentliche Stelle zahlen soll, trägt das Hochladen es ein (Paket „wegweiser“) – erst ab „will anmieten“, wie der
+// Schalter unter „Bearbeiten“ (Orientierungshilfe der DSK). Mehr löst es nicht aus. Entfernen geht für jeden Nachweis; der Schalter bleibt.
 //
 // Nutzt sharp (über interessenten/ablage.ts): nicht aus Dateien importieren, die der Worker lädt.
 
-import { istBeendet } from "@/lib/interessenten/regeln";
+import { BESCHEID_ZU_FRUEH } from "@/lib/interessenten/amt";
+import { istBeendet, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -21,19 +23,20 @@ import { raeumeDateiAuf } from "./dokument-ablage";
 import { verlangeInteressent } from "./interessenten";
 
 export const MELDUNG_BEENDET = "Der Vorgang ist beendet. Einen Bescheid können Sie nur bei einem offenen Interessenten hochladen.";
-export const MELDUNG_KEIN_AMT = "Bei diesem Interessenten ist nicht eingetragen, dass eine öffentliche Stelle die Miete zahlt. Bitte zuerst unter „Bearbeiten“ eintragen.";
 const UNBEKANNT_NACHWEIS = "Diesen Nachweis gibt es nicht mehr.";
 
-/** Rechte und Stand; läuft vor dem Lesen der Datei und unter der Sperre noch einmal. */
-async function pruefeZiel(tx: Tx, akteur: Akteur, id: string) {
+/** Rechte und Stand; läuft vor dem Lesen der Datei und unter der Sperre noch einmal. Liefert, ob „öffentliche Stelle zahlt“ schon feststeht. */
+async function pruefeZiel(tx: Tx, akteur: Akteur, id: string): Promise<boolean> {
   const x = await verlangeInteressent(tx, akteur, id);
   if (istBeendet(x.stand)) throw new RegelFehler(MELDUNG_BEENDET);
-  if (!(await zahltAmt(tx, id, x.stand))) throw new RegelFehler(MELDUNG_KEIN_AMT);
+  const amt = await zahltAmt(tx, id, x.stand);
+  if (!amt && !phaseErlaubt("ANMIETUNG", x.stand)) throw new RegelFehler(BESCHEID_ZU_FRUEH);
+  return amt;
 }
 
 const sperre = (tx: Tx, id: string) => tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${id} FOR UPDATE`;
 
-/** Lädt den Bescheid der Kostenübernahme hoch (PDF oder Foto). */
+/** Lädt den Bescheid der Kostenübernahme hoch (PDF oder Foto) und trägt dabei ein, dass eine öffentliche Stelle die Miete zahlen soll. */
 export async function ladeKostenuebernahmeHoch(akteur: Akteur, id: string, quellen: readonly DateiQuelle[]): Promise<void> {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
@@ -41,7 +44,10 @@ export async function ladeKostenuebernahmeHoch(akteur: Akteur, id: string, quell
   await legeUnterlageAn({ interessentId: id, linkId: null, art: "KOSTENUEBERNAHME" }, quellen, {
     pruefe: async (tx) => {
       await sperre(tx, id);
-      await pruefeZiel(tx, akteur, id);
+      if (await pruefeZiel(tx, akteur, id)) return;
+      // Neue Version: Ein offenes „Bearbeiten“ mit dem alten Schalter meldet dann einen Konflikt, statt ihn zurückzusetzen.
+      await tx.interessent.update({ where: { id }, data: { amtZahlt: true, version: { increment: 1 } } });
+      await auditEintrag(tx, akteur, "aendern", "Interessent", id, { felder: ["amtZahlt"] });
     },
     danach: (tx) => auditEintrag(tx, akteur, "nachweis-hochladen", "Interessent", id, { art: "KOSTENUEBERNAHME" }),
   });

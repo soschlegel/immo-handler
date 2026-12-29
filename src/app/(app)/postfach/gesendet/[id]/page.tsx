@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleCheck, FileImage, FileText, PencilLine } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CircleCheck, FileImage, FileText, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { groesseText } from "@/components/dokumente/felder";
@@ -6,6 +6,7 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { MAIL_STAND, MAIL_TON } from "@/components/mail/anzeige";
 import { EntwurfFormular } from "@/components/mail/entwurf-formular";
 import { MailKnopf } from "@/components/mail/mail-knopf";
+import { ohneKostenTeile } from "@/components/nebenkosten/ohne-kosten";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -106,6 +107,7 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
   const versteckt = { id: m.id, baseVersion: String(m.version) };
   const fremd = pruefeEmpfaenger(m.an, m.bekannt).filter((e) => e.name === null);
   const weg = m.gewaehlt;
+  const ohneKosten = ohneKostenTeile(m.ohneKosten);
 
   const bezug = m.bezug && {
     titel: m.art === "ANTWORT" ? "Antwort auf" : "Gehört zu",
@@ -125,15 +127,23 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
         }
         beschreibung={bearbeiten ? "Gesendet wird erst nach der Vorschau mit „Jetzt senden“." : vorschau ? "Genau so geht die E-Mail hinaus." : undefined}
         aktionen={
-          (entwurf ? rechte.schreiben : rechte.loeschen && m.zustand !== "WIRD_GESENDET") && (
-            <LoeschenDialog
-              aktion={loescheMailAktion}
-              id={m.id}
-              was={entwurf ? "Entwurf" : "E-Mail"}
-              art={entwurf ? "verwerfen" : "loeschen"}
-              text={entwurf ? "Der Entwurf wird gelöscht. Dokumente, Schreiben und Fotos bleiben." : "Die E-Mail verschwindet hier und mit ihr der Versandvermerk am Dokument. Beim Empfänger ändert sich nichts. Das lässt sich nicht rückgängig machen."}
-            />
-          )
+          <>
+            {!entwurf && m.rueckweg && (
+              <Link href={m.rueckweg.href} className={buttonKlassen("sekundaer", "klein")}>
+                <ArrowLeft aria-hidden />
+                {m.rueckweg.text}
+              </Link>
+            )}
+            {(entwurf ? rechte.schreiben : rechte.loeschen && m.zustand !== "WIRD_GESENDET") && (
+              <LoeschenDialog
+                aktion={loescheMailAktion}
+                id={m.id}
+                was={entwurf ? "Entwurf" : "E-Mail"}
+                art={entwurf ? "verwerfen" : "loeschen"}
+                text={entwurf ? "Der Entwurf wird gelöscht. Dokumente, Schreiben und Fotos bleiben." : "Die E-Mail verschwindet hier und mit ihr der Versandvermerk am Dokument. Beim Empfänger ändert sich nichts. Das lässt sich nicht rückgängig machen."}
+              />
+            )}
+          </>
         }
       />
 
@@ -243,7 +253,13 @@ export default async function AusgehendeMailSeite({ params, searchParams }: Page
                       </p>
                     )}
                     <div className="flex flex-wrap items-start gap-2">
-                      {weg && m.an.length > 0 && <MailKnopf aktion={sendeMailAktion} versteckt={{ ...versteckt, versandwegId: weg.id, absender: weg.adresse }} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />}
+                      {weg && m.an.length > 0 && (
+                        ohneKosten.felder.length > 0 ? (
+                          <FormularDialog knopf="Jetzt senden" knopfVariante="primaer" titel="Abrechnung ohne Kosten senden?" aktion={sendeMailAktion} vorspann={ohneKosten.hinweis} felder={ohneKosten.felder} versteckt={{ ...versteckt, versandwegId: weg.id, absender: weg.adresse, ...ohneKosten.versteckt }} absenden="Trotzdem senden" />
+                        ) : (
+                          <MailKnopf aktion={sendeMailAktion} versteckt={{ ...versteckt, versandwegId: weg.id, absender: weg.adresse }} text="Jetzt senden" laeuftText="Wird gesendet …" variante="primaer" senden />
+                        )
+                      )}
                       <Link href={`/postfach/gesendet/${m.id}`} className={buttonKlassen("sekundaer", "klein")}>
                         <PencilLine aria-hidden />
                         Bearbeiten

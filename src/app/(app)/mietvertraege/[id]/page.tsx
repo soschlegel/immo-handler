@@ -28,6 +28,9 @@ import { fassungText, ZUSTAND_TEXT } from "@/lib/mietvertrag/unterschrift";
 import { holeMailStand } from "@/server/dienste/mail-listen";
 import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
+import { HerkunftVerweise } from "@/components/neuvermietung/herkunft-verweise";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { holeHerkunft } from "@/server/dienste/mietverhaeltnis-herkunft";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
 import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
 
@@ -79,11 +82,12 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
   const erzeugt = e.status === "ERZEUGT";
   const mieter = mv.mieter.map((m) => m.name).join(", ");
   // Paket „vertrag“: Zustand, Exemplar, Nachträge; für Entwürfe die Warnung beim Erzeugen
-  const [akte, waehlbar, unterschrift, mail] = await Promise.all([
+  const [akte, waehlbar, unterschrift, mail, herkunft] = await Promise.all([
     ladeVertragsakte(akteur, mv.id),
     waehlbareVertragsdokumente(akteur, mv.id),
     erzeugt ? null : holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id }),
     holeMailStand(akteur, [e.dokument?.id]),
+    sichtbarFuer(akteur)("interessenten") ? holeHerkunft(akteur, mv.id) : null,
   ]);
   const fassung = fassungText(e.dokument?.mitUnterschriftsbild);
   const schonUnterschrieben = !erzeugt && akte.geltend !== null;
@@ -116,7 +120,16 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
             <ZustandAbzeichen zustand={zustand} />
           </span>
         }
-        beschreibung={`${mieter} · ${mv.wohnung.bezeichnung}, ${mv.wohnung.wohnobjekt.name}`}
+        beschreibung={
+          <>
+            {`${mieter} · ${mv.wohnung.bezeichnung}, ${mv.wohnung.wohnobjekt.name}`}
+            {herkunft && (
+              <span className="mt-1 block">
+                Entstanden aus: <HerkunftVerweise h={herkunft} ohneBedingungen={e.bedingungen !== null} />
+              </span>
+            )}
+          </>
+        }
         aktionen={
           !erzeugt && (
             <>

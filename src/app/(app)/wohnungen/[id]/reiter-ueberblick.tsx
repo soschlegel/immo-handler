@@ -13,6 +13,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { formatiereDatum } from "@/lib/datum";
+import { feldAnker, SCHLUESSEL_ANKER } from "@/lib/formular/adresse";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
 import { leseSchluesselliste, schluesselText } from "@/lib/schluessel";
@@ -39,6 +40,15 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
         holeMieteImVergleich(akteur, w.id),
         listeDokumenteGefiltert(akteur, { ort: { art: "wohnung", id: w.id }, kategorie: "MIETSPIEGEL" }),
       ]);
+  const schluessel = schluesselText(leseSchluesselliste(w.schluessel));
+  const formular = `/wohnungen/${w.id}/bearbeiten`;
+  /** Leeres Feld: führt im Formular direkt zu ihm; ohne Recht zum Ändern bleibt es beim Strich. */
+  const eintragen = (feld: string, name: string) =>
+    schreiben ? (
+      <Verweis imText href={`${formular}#${feldAnker(feld)}`} aria-label={`${name} eintragen`}>
+        eintragen
+      </Verweis>
+    ) : null;
   const mietspiegelDoks = mietspiegelListe?.eintraege.map((d) => d.eintrag) ?? [];
 
   return (
@@ -48,7 +58,7 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
           titel="Stammdaten"
           aktionen={
             schreiben && (
-              <FormularLink href={`/wohnungen/${w.id}/bearbeiten`} icon="stift">
+              <FormularLink href={formular} icon="stift">
                 Bearbeiten
               </FormularLink>
             )
@@ -58,17 +68,30 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
           <Datenliste
             eintraege={[
               { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
-              { titel: "Lage", wert: w.lage },
+              { titel: "Lage", wert: w.lage || eintragen("lage", "Lage") },
               ...((w.anschriftStrasse || w.anschriftZusatz) && sichtbar("mietverhaeltnisse") ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
               // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
-              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm && `${dezimal(w.wohnflaecheQm)} m²` }]),
-              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer && dezimal(w.zimmer) }]),
+              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : eintragen("wohnflaecheQm", "Wohnfläche") }]),
+              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer ? dezimal(w.zimmer) : eintragen("zimmer", "Zimmer") }]),
               ...(w.art === "HAUS" || w.grundstuecksflaecheQm
                 ? [{ titel: "Grundstücksfläche", wert: w.grundstuecksflaecheQm && `${dezimal(w.grundstuecksflaecheQm)} m²` }]
                 : []),
-              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer }] : []),
-              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil }] : []),
-              { titel: "Schlüssel", wert: schluesselText(leseSchluesselliste(w.schluessel)), breit: true },
+              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer || eintragen("wegNummer", "Nummer laut Teilungserklärung") }] : []),
+              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil || eintragen("miteigentumsanteil", "Miteigentumsanteil") }] : []),
+              {
+                titel: "Schlüssel",
+                wert: schreiben ? (
+                  <>
+                    {schluessel && `${schluessel} · `}
+                    <Verweis imText href={`${formular}#${SCHLUESSEL_ANKER}`} aria-label={schluessel ? "Schlüssel ändern" : undefined}>
+                      {schluessel ? "ändern" : "Schlüssel eintragen"}
+                    </Verweis>
+                  </>
+                ) : (
+                  schluessel
+                ),
+                breit: true,
+              },
               { titel: "Notiz", wert: w.notiz, aufklappbar: true },
             ]}
           />

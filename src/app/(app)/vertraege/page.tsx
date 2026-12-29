@@ -13,6 +13,7 @@ import { KATEGORIE_OPTIONEN } from "@/components/vertraege/felder";
 import { VertragDialog } from "@/components/vertraege/vertrag-dialog";
 import { VertragsListe } from "@/components/vertraege/vertrags-liste";
 import { formatiereEuro } from "@/lib/geld";
+import { VERTRAEGE_TITEL } from "@/lib/vertraege";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler } from "@/server/access/fehler";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
@@ -22,7 +23,7 @@ import { legeVertragAnAktion } from "./aktionen";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
 
-export const metadata: Metadata = { title: "Verträge" };
+export const metadata: Metadata = { title: VERTRAEGE_TITEL };
 
 type Suche = Record<string, string | string[] | undefined>;
 
@@ -62,8 +63,8 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
   return (
     <>
       <Seitenkopf
-        titel="Verträge"
-        beschreibung="Versicherungen, Versorger, Wartung und mehr: Laufzeit, Kündigungsfrist und Jahreskosten."
+        titel={VERTRAEGE_TITEL}
+        beschreibung="Versicherungen, Versorger, Wartung und mehr: Laufzeit, Kündigungsfrist und Jahreskosten. Mietverträge stehen am Mietverhältnis."
         aktionen={
           schreiben && (
             <VertragDialog

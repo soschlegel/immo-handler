@@ -22,7 +22,7 @@ function JeKostenart() {
   const pfad = "betriebskosten.jeKostenart";
   const aendere = (i: number, neu: Partial<(typeof zeilen)[number]>) => setze(pfad, zeilen.map((x, j) => (j === i ? { ...x, ...neu } : x)));
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3 sm:col-span-2" data-testid="je-kostenart">
+    <fieldset data-feld={pfad} className="flex min-w-0 flex-col gap-3 sm:col-span-2" data-testid="je-kostenart">
       <legend className="mb-1.5 text-sm font-medium">Andere Schlüssel für einzelne Kostenarten</legend>
       {zeilen.map((x, i) => (
         <div key={x.nr} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">

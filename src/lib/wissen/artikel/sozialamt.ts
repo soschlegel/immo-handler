@@ -32,7 +32,7 @@ export const sozialamt: WissenArtikel = {
     {
       id: "app",
       titel: "Was die App dazu kann",
-      text: `Für die Vorlage beim Sozialamt erzeugt die App dieselben Unterlagen wie fürs Jobcenter: Mietangebot mit getrennten Beträgen und Vertragsentwurf ohne Unterschrift, beides an der Seite des Interessenten ([Hilfe](/hilfe#neuvermietung)).
+      text: `Für die Vorlage beim Sozialamt erzeugt die App dieselben Unterlagen wie fürs Jobcenter: Mietangebot mit getrennten Beträgen und Entwurf fürs Amt (der Vertragstext ohne Unterschrift), beides an der Seite des Interessenten ([Hilfe](/hilfe#neuvermietung)).
 
 Das Amt können Sie unter [Kontakte](/kontakte) mit Aktenzeichen in der Notiz anlegen, örtliche Obergrenzen unten als eigene Notiz.`,
     },

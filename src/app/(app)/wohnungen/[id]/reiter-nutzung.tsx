@@ -136,7 +136,7 @@ export async function UebergabenDerEinheit({ akteur, w, heute }: { akteur: Akteu
         </Verweis>
         {liste.length > 1 && " · Übergaben früherer Mietverhältnisse stehen am jeweiligen Mietverhältnis."}
       </p>
-      <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />
+      <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} mietzeit={mv} />
     </div>
   );
 }

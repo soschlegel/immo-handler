@@ -54,6 +54,11 @@ export function formularSeite(pfad: string, parameter: Record<string, string | n
   return s ? `${pfad}?${s}` : pfad;
 }
 
+/** Anker des Abschnitts „Schlüssel“ auf der Formularseite der Einheit */
+export const SCHLUESSEL_ANKER = "schluessel";
+/** Anker eines Felds auf einer Formularseite („feld-wohnflaecheQm“) */
+export const feldAnker = (name: string): string => `feld-${name}`;
+
 /** Bleibt man beim Wechsel auf derselben Seite mit derselben Suche (nur ein Anker)? Dann geht nichts verloren. */
 export function nurAnker(jetzt: string, ziel: string): boolean {
   const a = new URL(jetzt, BASIS);
