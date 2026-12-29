@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (mieteradresse)
+## 0.2.118 – 29.12.2026
 
 ### Neu
 
