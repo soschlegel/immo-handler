@@ -65,7 +65,7 @@ Antworten sind JSON: Erfolg `{ "daten": … }`, Fehler `{ "fehler": "…", "feld
 | GET | `/api/v1/mahnschreiben?mietverhaeltnis={id}` | Verlauf der Zahlungserinnerungen und Mahnungen (Filter Pflicht), neueste zuerst; blättert; nur lesen |
 | GET | `/api/v1/mieterhoehungen?mietverhaeltnis={id}` | Paket „mieterhoehung“: Mieterhöhungsverlangen und Indexerklärungen (Filter Pflicht), neueste zuerst; blättert; nur lesen |
 | GET | `/api/v1/mieterhoehungen/{id}` | Einzeln |
-| GET | `/api/v1/mietverhaeltnisse/{id}/mieterhoehung-pruefen` | Paket „mieterhoehung“: rechnet Grenzen, Fristen und neue Miete, ohne zu speichern (auch mit Lese-Key); optional `zugang`, `neueKaltmieteCent`, bei Indexmiete `indexMonat`, `indexWert`, `indexBasisjahr` |
+| GET | `/api/v1/mietverhaeltnisse/{id}/mieterhoehung-pruefen` | Paket „mieterhoehung“: rechnet Grenzen, Fristen und neue Miete, ohne zu speichern (auch mit Lese-Key); optional `zugang`, `neueKaltmieteCent`, bei Indexmiete `indexMonat`, `indexWert`, `indexBasisjahr`, `indexZwischenwerte` (Stände an den Jahrestagen, `2025-05:121,5;2026-05:124,0`) |
 | GET | `/api/v1/vertragsdokumente?mietverhaeltnis={id}` | Paket „vertrag“: unterschriebene Exemplare, Nachträge und Anlagen zum Mietvertrag (Filter Pflicht), nach Datum der Unterschrift; blättert |
 | GET | `/api/v1/vertragsdokumente/{id}` | Einzeln |
 | GET | `/api/v1/kuendigungen?mietverhaeltnis={id}` | Paket „kuendigung“: Kündigungen eines Mietverhältnisses (Filter Pflicht), neueste zuerst; blättert |
@@ -250,7 +250,7 @@ Mieterhöhung (Paket „mieterhoehung“; alles nur lesen, auch mit Lese-Key):
 - `mietverhaeltnisse` liefern `mietanpassung`: `art` (`VERGLEICHSMIETE` = Vorgabe, `INDEXMIETE`, `STAFFELMIETE`) und bei hinterlegtem Indexstand `index` (`monat` JJJJ-MM, `wert`, `basisjahr`). Künftige Staffeln stehen unter `mietstufen` mit `grund` `STAFFEL`.
 - `wohnobjekte` liefern zusätzlich `kappungsgrenzeQuelle`, `kappungsgrenzeBis`, `vergleichsmieteBegruendung` (`MIETSPIEGEL`, `QUALIFIZIERTER_MIETSPIEGEL`, `MIETDATENBANK`, `GUTACHTEN`, `VERGLEICHSWOHNUNGEN`), `wohnungen` ebenso `vergleichsmieteBegruendung`.
 - `mieterhoehungen`: `art` (`VERGLEICHSMIETE`, `INDEX`), `zustand` (`erzeugt`, `versendet`, `frist-abgelaufen`, `zu-uebernehmen`, `zugestimmt`, `uebernommen`, `abgelehnt`, `zurueckgezogen`; gerechnet), `datum`, `zugangAngenommen`, `zugangAm`, `zustimmungsfristBis`, `wirksamAb`, `bisherigeKaltmieteCent`, `neueKaltmieteCent`, `grundlage` (Zahlen der Rechnung), `dokumentId`, `versendetAm`, `versandWeg`, `ergebnis`, `ergebnisAm`, `mietstufeId`.
-- `mieterhoehung-pruefen` antwortet mit `verfahren` (`VERGLEICHSMIETE`, `INDEX`, `KEINES`), `ergebnis`, `schritte` (Rechenweg mit Vorschrift), `einwaende` und `hinweise`. Nach den eingetragenen Werten, keine Rechtsberatung. Fehlt bei Indexmiete der neue Indexstand oder passen die Basisjahre nicht: `400`.
+- `mieterhoehung-pruefen` antwortet mit `verfahren` (`VERGLEICHSMIETE`, `INDEX`, `KEINES`), `ergebnis`, `schritte` (Rechenweg mit Vorschrift), `einwaende` und `hinweise`. Nach den eingetragenen Werten, keine Rechtsberatung. Fehlt bei Indexmiete der neue Indexstand oder passen die Basisjahre nicht: `400`. Gilt die Begrenzung über 3 % (Datum in den Einstellungen, Gebiet am Objekt) und liegen mehr als zwölf Monate zwischen den Indexständen, braucht die Rechnung den Stand an jedem Jahrestag: Was fehlt, steht als `JJJJ-MM` in `fehlendeIndexstaende`; bis dahin sind `ergebnis.neuCent` und `ergebnis.angewendetBp` `null` (`ergebnis.ungedaempftCent` nennt den Betrag ohne Begrenzung). Mit `indexZwischenwerte` rechnet sie wie das Formular; `ergebnis.jahre` zeigt jedes Jahr. Dass die Jahre dabei verkettet werden, ist eine Annahme der App (steht in `hinweise`).
 - Schreiben erzeugen, Versand, Zustimmung, Übernahme, Art der Mietanpassung und Staffelmaske nur ein Mensch in der Web-Oberfläche.
 
 Einrichten (Paket „einstieg“):
@@ -471,7 +471,7 @@ Streamable HTTP, zustandslos (je Anfrage neu geprüft; keine Sitzungen, kein SSE
   - `get_mahnschreiben`
   - `liste_mieterhoehungen` (Filter `mietverhaeltnis`, Pflicht; blättert)
   - `get_mieterhoehung`
-  - `pruefe_mieterhoehung` (`mietverhaeltnisId`; rechnet nur, speichert nichts)
+  - `pruefe_mieterhoehung` (`mietverhaeltnisId`; rechnet nur, speichert nichts; Felder wie REST, `indexZwischenwerte` als Liste aus `monat` und `wert`)
   - `liste_vertragsdokumente` (Filter `mietverhaeltnis`, Pflicht; blättert)
   - `liste_kuendigungen` (Filter `mietverhaeltnis`, Pflicht; blättert), `get_kuendigung`
   - `pruefe_kuendigungsfrist` (`mietverhaeltnisId`, `von`, `zugangAm`, …; rechnet nur, auch mit Lese-Key)

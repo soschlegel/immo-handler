@@ -17,7 +17,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.absatz(
     "Sie läuft im Browser, lässt sich wie eine App auf dem Handy installieren und hat eine Schnittstelle für KI-Assistenten, die Unterlagen hochladen, lesen und einsortieren können. Dateien öffnen sich dort in einer eigenen Ansicht mit „Zurück“ und „Herunterladen“. Alle Bilder in diesem Dokument zeigen erfundene Beispieldaten.",
   );
-  s.bild("start", 430);
+  s.bild("start", 400);
   s.unterschrift("Die Übersicht: Bestand, offene Abrechnungen, neueste E-Mails, fällige Aufgaben und Verträge mit Kündigungstermin.");
 
   // ── Bestand ───────────────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ export function schreibeInhalt(s, { version, stand }) {
     s.punkte([
       "Übersicht: was offen ist – Rückstand, Mahnung, Kündigung, fällige Abrechnung, Schäden, Aufgaben – mit Link an die Stelle, dazu Saldo, nächste Fälligkeit und die Mieter mit Kontakt.",
       "Mietverlauf: Kaltmiete und Vorauszahlung gelten je Stufe ab einem Datum, mit Grund (Mietspiegel, Index, Staffel …). Eine Mieterhöhung überschreibt die alte Miete nicht.",
-      "Mieterhöhung: Die App prüft nach den eingetragenen Werten Wartefrist, Kappungsgrenze (20 oder 15 %) und ortsübliche Vergleichsmiete, zeigt den Rechenweg und erzeugt das Mieterhöhungsverlangen mit vorbereiteter Zustimmungserklärung als PDF. Bei Indexmiete rechnet sie aus zwei Ständen des Verbraucherpreisindex die neue Miete samt Schreiben; Staffeln stehen als künftige Mietstufen bereit. Die Miete ändert sich erst nach Zustimmung bzw. Übernahme; Muster ohne Rechtsberatung.",
+      "Mieterhöhung: Die App prüft nach den eingetragenen Werten Wartefrist, Kappungsgrenze (20 oder 15 %) und ortsübliche Vergleichsmiete, zeigt den Rechenweg und erzeugt das Mieterhöhungsverlangen mit vorbereiteter Zustimmungserklärung als PDF. Bei Indexmiete rechnet sie aus zwei Ständen des Verbraucherpreisindex die neue Miete samt Schreiben; Staffeln stehen als künftige Mietstufen bereit. Die beschlossene, noch nicht geltende Begrenzung über 3 % ist vorbereitet und abgeschaltet. Die Miete ändert sich erst nach Zustimmung bzw. Übernahme; Muster ohne Rechtsberatung.",
       "Mietkonto: je Monat die fällige Miete (am dritten Werktag, Ein- und Auszug taggenau), was bezahlt ist, und der Saldo. Zahlungen werden automatisch mit dem ältesten offenen Monat verrechnet; Nachzahlungen und Guthaben versendeter Nebenkostenabrechnungen stehen mit darin.",
       "„Mietzahlung erfassen“: Datum und Betrag genügen, die App teilt die Überweisung in Miete und Nebenkosten-Vorauszahlung. Ein KI-Assistent kann Zahlungen aus einem Kontoauszug eintragen.",
       "Rückstände nach einer einstellbaren Schonfrist erscheinen auf der Startseite und in der Mieterliste; für Altbestand „Konto führen ab …“.",
@@ -121,7 +121,7 @@ export function schreibeInhalt(s, { version, stand }) {
     s.absatz(
       "Auf Wunsch liest die App ein Gmail-Postfach mit – nur lesend und nur die Nachrichten von hinterlegten Adressen wie Hausverwaltung, Mietern und Ansprechpartnern. Die E-Mails erscheinen beim passenden Haus oder Mietverhältnis, Anhänge werden als Dokumente abgelegt – Signaturbilder und Logos nicht, und ein schon vorhandenes Dokument nicht ein zweites Mal. Altbestand räumt ein Administrator unter „Postfach › Bereinigen“ auf: mit Vorschau, Auswahl und Bestätigung, nichts geschieht automatisch. Adressen, die Miteigentümer mit eigenem Zugang eintragen, gelten für das Postfach des Administrators erst nach seiner Bestätigung – so landet keine fremde Post im falschen Objekt.",
     );
-    s.liste([
+    s.punkte([
       "Schreiben an Mieter, Aufträge an Handwerker (mit Fotos des Schadens) und Antworten lassen sich per E-Mail senden, ebenso Nebenkostenabrechnungen, Mietangebote und Vertragsentwürfe an Interessenten und jedes abgelegte Dokument – über Versandwege, die je Eigentümer hinterlegt sind: das eigene Gmail-Postfach oder ein Mailserver (SMTP). Am Haus lässt sich ein Standard festlegen.",
       "Jede E-Mail beginnt als Entwurf, zeigt in einer Vorschau Absender, Empfänger, Text und Anhänge und geht erst mit einem Klick hinaus, nie von selbst. Am Schreiben steht danach, wann, von wem und an wen es gesendet wurde.",
     ]);
@@ -133,7 +133,11 @@ export function schreibeInhalt(s, { version, stand }) {
     s.titel("6  Finanzen und Steuer-Report");
     s.absatz(
       "Darlehen mit Zins und Tilgung, Grundsteuer und alle Buchungen je Wohnung oder Haus. Daraus entsteht je Jahr ein Steuer-Report mit Einnahmen und Ausgaben (auch als CSV), der zeigt, zu welchen Buchungen noch ein Beleg fehlt. Selbst genutzte Zeiträume zählen taggenau anteilig heraus – bei einem selbstständigen Haus auch die Buchungen am Objekt –, und Handwerkerrechnungen oder haushaltsnahe Dienstleistungen für die eigene Nutzung (§ 35a EStG, z. B. die Montage einer PV-Anlage) stehen mit Lohnanteil in einem eigenen Teil. Er gliedert in Anlehnung an die Anlage V (ohne Zeilennummern), zieht die Zuführung zur Erhaltungsrücklage vom Hausgeld ab und setzt die aus der Rücklage bezahlte Erhaltung an (BFH IX R 19/24), rechnet die Abschreibung aus Stammdaten je Einheit und verteilt größere Erhaltungsaufwendungen auf Wunsch auf zwei bis fünf Jahre; oben steht „Bitte prüfen“ mit Fundstellen, gleichartige Hinweise gebündelt in einer Zeile; eine Einheit ohne eigenen Gebäudeanteil (z. B. ein Stellplatz) lässt sich als „bewusst ohne Abschreibung“ vermerken. Steuern rechnet er nicht aus – ein Überschlag, keine Steuerberatung.",
+    );
+    s.absatz(
       "Möbel, Einbauküche und Geräte schreibt die App getrennt vom Gebäude ab: Kaufpreis, Datum und Nutzungsdauer genügen, Vorschläge kommen aus den amtlichen Tabellen. Eine Anfahrt zur Wohnung ist mit Tag und Grund erfasst; der Betrag ergibt sich aus der am Haus hinterlegten Entfernung und dem Kilometersatz des Jahres und lässt sich auf mehrere Wohnungen aufteilen.",
+    );
+    s.absatz(
       "Für den Steuerberater gibt es je Jahr ein PDF mit einer Summe: Einnahmen und Werbungskosten je Wohnung, Abschreibungen, offene Punkte, alle Buchungen mit Beleg-Kennung und eine Überleitung, die den Unterschied zu den vollen Belegbeträgen erklärt – auf Wunsch als ZIP zusammen mit den Belegen.",
     );
     s.bild("finanzen", 430);
@@ -195,7 +199,7 @@ export function schreibeInhalt(s, { version, stand }) {
 
   // ── Interessenten (Paket „interessenten“) ──────────────────────────────────
   s.block(() => {
-    s.titel("7b  Interessenten und Neuvermietung");
+    s.titel("7a  Interessenten und Neuvermietung");
     s.absatz(
       "Anfragen zu einer freien Einheit vom ersten Kontakt bis zum Vertrag: Stand, Besichtigungstermin, Notizen und Verlauf an einer Stelle. Die Selbstauskunft füllt der Interessent selbst aus – über einen Link, ohne Konto, am Handy.",
     );
@@ -213,12 +217,12 @@ export function schreibeInhalt(s, { version, stand }) {
 
   // ── Erinnerungen ──────────────────────────────────────────────────────────
   s.block(() => {
-    s.titel("7a  Erinnerungen: die App meldet sich");
+    s.titel("7b  Erinnerungen: die App meldet sich");
     s.absatz(
       "Was ansteht, muss man nicht suchen: Eine Glocke zeigt die Zahl neuer Hinweise, die Seite „Was steht an“ ordnet sie nach überfällig, diese Woche und später. Jede Person stellt selbst ein, woran sie erinnert werden will, und bekommt nur Hinweise zu den Objekten, die sie sieht.",
     );
     s.punkte([
-      "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, Schadensmeldungen von Mietern und offene Schäden, montags eine Wochenübersicht.",
+      "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, Schadensmeldungen von Mietern und offene Schäden, montags eine Wochenübersicht. Zum selben Anlass steht nur ein Hinweis da, nicht Frist und Aufgabe nebeneinander.",
       "Auf Wunsch als Mitteilung am Handy oder Computer – auch auf dem iPhone, wenn die App installiert ist. Nachts ist Ruhe, danach kommen die Hinweise gebündelt. Die Texte nennen weder Mieter noch Beträge; Einzelheiten stehen in der App.",
       "Ein KI-Assistent kann fragen „Was steht an?“ und bekommt dieselbe Liste.",
     ]);
@@ -227,7 +231,7 @@ export function schreibeInhalt(s, { version, stand }) {
 
   // ── Einrichten (Paket „einstieg“) ───────────────────────────────────────────
   s.block(() => {
-    s.titel("7b  Einrichten: was noch fehlt");
+    s.titel("7c  Einrichten: was noch fehlt");
     s.absatz(
       "Neue Vermieter führt die Übersicht in fünf Schritten vom ersten Wohnobjekt zur ersten Mietzahlung. Danach zeigt die Seite „Einrichten“, welche Angaben noch fehlen, damit Abrechnungen, Mietkonto und Steuer-Report stimmen – etwa Wohnfläche, Kaution, Personenzahl, Abschreibung oder der Rücklagenanteil im Hausgeld – mit dem Nutzen in einem Satz und einem Link direkt zur Stelle, an der man es nachträgt.",
     );
@@ -243,7 +247,7 @@ export function schreibeInhalt(s, { version, stand }) {
 
   // ── Kontoabgleich (Paket „konto“) ─────────────────────────────────────────────
   s.block(() => {
-    s.titel("7c  Kontoabgleich");
+    s.titel("7d  Kontoabgleich");
     s.absatz(
       "Statt jede Zahlung von Hand zu erfassen, lädt man den Kontoauszug als CSV-Datei aus dem Online-Banking hoch – die App hat keinen Zugang zum Konto. Sie erkennt Mieten, Darlehensraten, Hausgeld und Grundsteuer und bucht sichere Treffer sofort; alles andere legt sie mit Vorschlag und Begründung zur Prüfung vor.",
     );
@@ -266,9 +270,9 @@ export function schreibeInhalt(s, { version, stand }) {
     s.titel("8  Mietvertrag und Übergabeprotokoll");
     s.punkte([
       "Mietvertrag erstellen: Ein Formular wird aus den vorhandenen Daten vorbelegt (auch Anschrift und Konto der Einheit), die App prüft die Angaben und erzeugt den Wohnraummietvertrag als PDF – für Häuser mit Grundstück und wählbaren Regelungen zu Garten, Winterdienst und Wartung. Der Vertrag regelt auch die Belegung, auf Wunsch mit der Zahl der Personen bei Einzug, dazu Namensschilder, weitere Schlüssel und Teppichböden, und nennt auf Wunsch E-Mail und Telefon der Mieter. Umlageschlüssel gelten je Kostenart oder wie in der Eigentümergemeinschaft, mit einer Vorgabe am Wohnobjekt; die Nebenkostenabrechnung weist auf Abweichungen hin. Nach dem Erzeugen öffnet sich das PDF.",
-      "Der fertige Vertrag ist ein PDF ohne Beiblatt zum direkten Weitergeben: auf Wunsch mit dem Unterschriftsbild des Vermieters und mit einem Klick als E-Mail-Entwurf an die Mieter; gesendet wird erst nach der Vorschau.",
+      "Der fertige Vertrag ist ein PDF ohne Beiblatt zum direkten Weitergeben: auf Wunsch mit dem Unterschriftsbild des Vermieters (nur unbefristet, ohne Staffel- oder Indexmiete und ohne langen Kündigungsverzicht, weil das Gesetz sonst die Schriftform verlangt; nie vorausgewählt) und mit einem Klick als E-Mail-Entwurf an die Mieter; gesendet wird erst nach der Vorschau.",
       "Unterschriebenes Exemplar: Scan oder Foto des unterschriebenen Vertrags anhängen (mit Datum und wer unterschrieben hat), dazu Nachträge und Anlagen; am Mietverhältnis steht, welcher Vertrag gilt – auch für ältere, außerhalb der App erstellte Verträge. Fehlt das Exemplar 14 Tage nach dem Erzeugen, erinnert die App.",
-      "Kündigung und Auszug: Kündigung erfassen, die App rechnet Frist und Mietende mit Rechenweg, erzeugt die Bestätigung an die Mieter und schlägt Aufgaben zum Auszug vor. Kündigen beide Seiten, gilt das frühere Ende. Für ein Ende im Einvernehmen gibt es einen Aufhebungsvertrag als Muster mit Unterschriften. Ein Kündigungsschreiben erzeugt die App nicht.",
+      "Kündigung und Auszug: Kündigung erfassen, die App rechnet Frist und Mietende mit Rechenweg, erzeugt die Bestätigung an die Mieter und schlägt Aufgaben zum Auszug vor. Ist etwas getan, etwa die Kaution abgerechnet oder das Protokoll abgeschlossen, hakt die App ihre Aufgabe dazu selbst ab. Kündigen beide Seiten, gilt das frühere Ende. Für ein Ende im Einvernehmen gibt es einen Aufhebungsvertrag als Muster mit Unterschriften. Ein Kündigungsschreiben erzeugt die App nicht.",
       "Übergabeprotokoll bei Ein- und Auszug am Handy: Zustand je Raum, Mängel mit Fotos, Schlüssel, Zählerstände und Unterschriften mit dem Finger. Abgeschlossen wird daraus ein unveränderliches PDF.",
       "Alte Papierprotokolle lassen sich nachtragen – auch durch einen KI-Assistenten als Entwurf – und mit dem Vermerk „auf Papier unterschrieben“ abschließen. Abschließen bleibt Sache des Menschen.",
     ]);

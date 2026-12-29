@@ -225,7 +225,13 @@ describe.skipIf(!hatTestDatenbank)("Mieterhöhung (Datenbank)", { timeout: 60_00
 
     const lang = { ...NEU, indexMonat: "12.2026" };
     expect(((await fehlerVon(erstelleIndexerklaerung(ed, mv.id, lang))) as EingabeFehler).feldFehler.indexZwischenwerte).toContain("November 2026");
-    expect((await pruefe({ indexMonat: "12.2026" })).hinweise.join(" ")).toContain("an jedem Jahrestag");
+    // Prüfen (auch REST/MCP): ohne Zwischenstand keine Miete, mit ihm dieselbe wie im Schreiben
+    const ohne = await pruefe({ indexMonat: "12.2026" });
+    expect(ohne).toMatchObject({ ergebnis: { neuCent: null, ungedaempftCent: 86_400 }, fehlendeIndexstaende: ["2026-11"] });
+    expect(ohne.hinweise.join(" ")).toContain("Es fehlen: November 2026.");
+    const mit = await pruefe({ indexMonat: "12.2026", indexZwischenwerte: [{ monat: "2026-11", wert: "108,0" }] });
+    expect(mit).toMatchObject({ ergebnis: { neuCent: 84_400, daempfung: "angewendet" }, fehlendeIndexstaende: [] });
+    expect(mit.hinweise.join(" ")).toContain("Annahme der App");
     // 100,0 → 108,0 im vollen Jahr (5,5 %), danach unverändert
     const je = await erstelleIndexerklaerung(ed, mv.id, { ...lang, indexZwischenwerte: [{ monat: "2026-11-01", wert: "108,0" }] });
     expect(je.neuCent).toBe(84_400);

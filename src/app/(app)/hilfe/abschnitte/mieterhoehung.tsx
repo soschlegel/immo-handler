@@ -46,7 +46,8 @@ export const Mieterhoehung: HilfeAbschnitt = {
         abgeschaltet. Gilt sie, trägt ein Administrator unter <strong>Einstellungen › Allgemein › Indexmiete</strong> das Datum ein. Die App wendet sie dann an, wenn
         das Schreiben ab diesem Tag zugeht und das Wohnobjekt mit 15 % Kappungsgrenze eingetragen ist. Liegen mehr als zwölf Monate zwischen den
         beiden Indexmonaten, gilt die Grenze für jedes Jahr einzeln, für angefangene Jahre anteilig nach vollen Monaten. Dann fragt das Formular zusätzlich nach
-        dem Indexstand an jedem Jahrestag.
+        dem Indexstand an jedem Jahrestag. Wie mehrere Jahre zusammengerechnet werden, legt der beschlossene Text nicht fest: Die App rechnet sie nacheinander,
+        jedes auf dem Stand zu seinem Beginn. Das ist eine Annahme der App – bitte prüfen Sie das Ergebnis, bevor Sie die Erklärung verschicken.
       </p>
       <p>
         <strong>Staffelmiete (§ 557a BGB).</strong> Unter <strong>Staffeln erfassen</strong> tragen Sie alle vereinbarten Staffeln auf einmal ein. Sie stehen als

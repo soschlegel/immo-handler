@@ -22,10 +22,10 @@ export const aufgabenAnlass: AnlassDefinition = {
   async finde({ sicht, heute }) {
     const liste = await db.aufgabe.findMany({
       where: undBereich({ ...BESTAND_OBJEKT_ODER_WOHNUNG, status: { not: "ERLEDIGT" as const }, faelligAm: { lte: heute } }, objektOderWohnungBedingung(sicht)),
-      select: { id: true, faelligAm: true },
+      select: { id: true, faelligAm: true, einzugSchritt: true, auszugSchritt: true },
     });
     return {
-      funde: liste.map((a): Fund => ({ anlass: "aufgabe", schluessel: `aufgabe:${a.id}:${iso(a.faelligAm!)}`, kette: `aufgabe:${a.id}`, bezugId: a.id, datum: a.faelligAm! })),
+      funde: liste.map((a): Fund => ({ anlass: "aufgabe", schluessel: `aufgabe:${a.id}:${iso(a.faelligAm!)}`, kette: `aufgabe:${a.id}`, bezugId: a.id, datum: a.faelligAm!, wiederbeleben: a.einzugSchritt !== null || a.auszugSchritt !== null })),
     };
   },
 };

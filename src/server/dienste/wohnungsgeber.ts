@@ -9,7 +9,7 @@ import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { wgbFelder, WGB_TITEL, WGB_VORLAGE } from "@/lib/wohnungsgeber/angaben";
 import { AUSZUG_TITEL, AUSZUG_VORLAGE, baueAuszugsbestaetigung } from "@/lib/wohnungsgeber/auszug";
-import { namenAusZeilen, wgbFrist, wgbStand } from "@/lib/wohnungsgeber/regeln";
+import { namenAusZeilen, WGB_SCHRITT, wgbFrist, wgbStand } from "@/lib/wohnungsgeber/regeln";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -21,6 +21,7 @@ import { vermieterVollstaendig } from "@/server/interessenten/vermieter";
 import { briefAlsPdf } from "@/server/pdf/brief";
 import { wohnungsgeberbestaetigungPdf } from "@/server/pdf/wohnungsgeberbestaetigung";
 import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
+import { erledigeAppAufgabenInTx } from "./aufgaben-erledigen";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 import { datumOpt, datumPflicht, jaNeinOpt, optText } from "./schemata";
 import { briefDaten, dateinameTeil, mitSchreibenAmMv } from "./schreiben-ablage";
@@ -138,7 +139,10 @@ export async function erzeugeWohnungsgeberbestaetigung(akteur: Akteur, mietverha
       vorlage: `${WGB_TITEL} ${WGB_VORLAGE.version}`,
     },
     async (tx) => {
-      if (d.festhalten) await tx.mietverhaeltnis.update({ where: { id: mv.id }, data: { wgbAusgestelltAm: datum, wgbWeg: "PAPIER", wgbZuordnungsmerkmal: null, version: { increment: 1 } } });
+      if (d.festhalten) {
+        await tx.mietverhaeltnis.update({ where: { id: mv.id }, data: { wgbAusgestelltAm: datum, wgbWeg: "PAPIER", wgbZuordnungsmerkmal: null, version: { increment: 1 } } });
+        await erledigeAppAufgabenInTx(tx, akteur, mv.id, [{ einzugSchritt: WGB_SCHRITT }]);
+      }
       return { objektId: mv.id, wert: {} };
     },
   );
@@ -164,6 +168,7 @@ export async function setzeWohnungsgeberStand(akteur: Akteur, mietverhaeltnisId:
     });
     if (count === 0) throw new KonfliktFehler();
     await auditEintrag(tx, akteur, "aendern", "Mietverhaeltnis", mietverhaeltnisId, { wohnungsgeberbestaetigung: d.ausgestelltAm ? formatiereDatum(d.ausgestelltAm) : "offen", weg: d.weg });
+    if (d.ausgestelltAm) await erledigeAppAufgabenInTx(tx, akteur, mietverhaeltnisId, [{ einzugSchritt: WGB_SCHRITT }]);
   });
 }
 
@@ -192,6 +197,9 @@ export async function erzeugeAuszugsbestaetigung(akteur: Akteur, mietverhaeltnis
       vorlage: `${AUSZUG_TITEL} ${AUSZUG_VORLAGE.version}`,
       unterschrift,
     },
-    async () => ({ objektId: mv.id, wert: {} }),
+    async (tx) => {
+      await erledigeAppAufgabenInTx(tx, akteur, mv.id, [{ auszugSchritt: "AUSZUGSBESTAETIGUNG" }]);
+      return { objektId: mv.id, wert: {} };
+    },
   );
 }

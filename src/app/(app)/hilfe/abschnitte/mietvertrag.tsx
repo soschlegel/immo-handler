@@ -95,7 +95,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         <strong>Vertrag erzeugen</strong> legt das PDF als Dokument der Kategorie „Mietvertrag“ am Mietverhältnis ab.
         Es enthält nur den Vertrag und lässt sich so weitergeben. Bei einem unbefristeten Vertrag ohne Staffel- oder Indexmiete setzt
         der Haken <strong>Meine Unterschrift einsetzen</strong> auf Wunsch Ihr hinterlegtes Unterschriftsbild ein (siehe „Unterschriftsbild in
-        Schreiben“). Danach öffnet sich das PDF; am Handy tippen Sie dort auf <strong>Anzeigen</strong>. <strong>Zurück</strong> führt zum Vertrag. Oben stehen dort <strong>PDF öffnen</strong> und <strong>Per E-Mail senden</strong>: Der Knopf öffnet einen Entwurf an die
+        Schreiben“). Danach öffnet sich das PDF. Am Handy füllt es das ganze Fenster: Die Zurück-Geste führt zur Dateiansicht mit <strong>Herunterladen</strong>, <strong>Zurück</strong> dort zum Vertrag; in der installierten App tippen Sie zuerst auf <strong>Anzeigen</strong>. Oben stehen dort <strong>PDF öffnen</strong> und <strong>Per E-Mail senden</strong>: Der Knopf öffnet einen Entwurf an die
         Mieter mit dem PDF als Anhang; gesendet wird erst, wenn Sie dort auf Senden klicken. Ein erzeugter Vertrag lässt sich nicht
         mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf
         (Anschrift und Konto neu aus der Einheit). Für

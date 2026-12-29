@@ -33,7 +33,7 @@ import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { ladeMvImBestand } from "@/server/mietkonto/mv";
 import { briefAlsPdf } from "@/server/pdf/brief";
 import { pruefe } from "./gemeinsam";
-import { BUCHUNG_ZUM_GRUND, ladeKautionsDaten, legeBewegungAnInTx, MELDUNG_UEBER_GUTHABEN, MV_UNBEKANNT, rechneKaution, type BewegungDaten } from "./kaution";
+import { BUCHUNG_ZUM_GRUND, erledigeKautionsAufgabeInTx, ladeKautionsDaten, legeBewegungAnInTx, MELDUNG_UEBER_GUTHABEN, MV_UNBEKANNT, rechneKaution, type BewegungDaten } from "./kaution";
 import { leseRaeume } from "./uebergabe-schemata";
 import { briefDaten, dateinameTeil, mitSchreibenAmMv } from "./schreiben-ablage";
 import { datumOpt, euroOpt, jaNeinOpt, optText } from "./schemata";
@@ -170,6 +170,7 @@ export async function rechneKautionAb(akteur: Akteur, mietverhaeltnisId: string,
         create: { mietverhaeltnisId, abgerechnetAm: datum, abrechnungDokumentId: dokumentId },
         update: { abgerechnetAm: datum, abrechnungDokumentId: dokumentId, version: { increment: 1 } },
       });
+      await erledigeKautionsAufgabeInTx(tx, akteur, mietverhaeltnisId);
       return { objektId: k.id, wert: { auszahlungCent: stand.guthabenCent, rueckzahlungId, neueBewegungen: neu.length } };
     },
   );

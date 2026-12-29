@@ -58,12 +58,21 @@ export const staffelnSchema = z.object({
 
 export const daempfungSchema = z.object({ daempfungAb: datumOpt() });
 
+/** Indexstände an den Jahrestagen, wenn die Dämpfung gilt und mehr als zwölf Monate dazwischenliegen (Regel 7 in indexmiete.ts) */
+const zwischenwerte = () =>
+  z
+    .array(z.object({ monat: monatOpt(), wert: indexwertOpt() }))
+    .max(100)
+    .default([])
+    .transform((l) => l.flatMap((x) => (x.monat && x.wert ? [{ monat: x.monat, wertZehntel: x.wert }] : [])));
+
 export const pruefSchema = z.object({
   zugang: datumOpt(),
   neueMiete: euroOpt(),
   indexMonat: monatOpt(),
   indexWert: indexwertOpt(),
   indexBasisjahr: basisjahrOpt(),
+  indexZwischenwerte: zwischenwerte(),
 });
 
 const wohnungSchema = z.object({ anschrift: optText(200), flaeche: dezimalOpt(2, 10_000), mieteJeQm: euroOpt() });
@@ -96,12 +105,7 @@ export const indexerklaerungSchema = z.object({
   indexMonat: monatOpt().refine((w) => w !== null, "Bitte den neuen Indexmonat angeben."),
   indexWert: indexwertOpt().refine((w) => w !== null, "Bitte den neuen Indexwert angeben."),
   indexBasisjahr: basisjahrOpt().refine((w) => w !== null, "Bitte das Basisjahr angeben."),
-  /** Indexstände an den Jahrestagen, wenn die Dämpfung gilt und mehr als zwölf Monate dazwischenliegen (Regel 7 in indexmiete.ts) */
-  indexZwischenwerte: z
-    .array(z.object({ monat: monatOpt(), wert: indexwertOpt() }))
-    .max(100)
-    .default([])
-    .transform((l) => l.flatMap((x) => (x.monat && x.wert ? [{ monat: x.monat, wertZehntel: x.wert }] : []))),
+  indexZwischenwerte: zwischenwerte(),
   zusatz: optText(1000),
 });
 

@@ -3,8 +3,9 @@
 
 import { randomUUID } from "node:crypto";
 import { PDFDocument } from "@cantoo/pdf-lib";
+import { chromium, devices } from "@playwright/test";
 import { testPdf } from "../src/server/dienste/test-pdf";
-import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
+import { kamerabild, lesePdf, testPng, ZETTEL } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, waehleDokument } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
 import { beginneVersand } from "./versand-hilfe";
@@ -386,6 +387,61 @@ test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
     expect(pdf.text).toContain("Mietkonto Lindenallee");
     expect(pdf.text).toContain("DE89 3704 0044 0532 0130 00");
   });
+});
+
+// Paket „luecken“: Am Handy bettet der Browser PDFs nicht ein; das gerade erzeugte geht trotzdem ohne weiteren Tipp auf.
+test("Handy: Nach „Vertrag erzeugen“ geht das PDF von selbst auf, zurück geht es über die Dateiansicht zum Vertrag; installiert bleibt es bei „Anzeigen“", async ({ baseURL }) => {
+  // Eigener Start: Nur das volle Chromium hat den PDF-Betrachter; die Kurzfassung ohne Fenster lüde das PDF herunter.
+  const voll = await chromium.launch({ channel: "chromium" });
+  try {
+    for (const { geraet, installiert } of [{ geraet: "Pixel 7", installiert: false }, { geraet: "iPhone 15", installiert: false }, { geraet: "Pixel 7", installiert: true }]) {
+      const { defaultBrowserType: _, ...profil } = devices[geraet];
+      const ctx = await voll.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin", ...profil, baseURL });
+      const meldungen: string[] = [];
+      await beobachte(ctx, meldungen);
+      if (installiert) {
+        await ctx.addInitScript(() => {
+          const echt = window.matchMedia.bind(window);
+          window.matchMedia = (frage) => echt(frage === "(display-mode: standalone)" ? "all" : frage);
+        });
+      }
+      const page = await ctx.newPage();
+      // Als ganze Seite geöffnet, fragt der Browser zu einer Datei /favicon.ico an; die App hat nur /icon.svg (404 in der Konsole).
+      await page.route("**/favicon.ico", (r) => r.fulfill({ status: 204 }));
+      await alsAdmin(page);
+      await page.goto(`${mietverhaeltnisPfad}?reiter=vertrag`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("region", { name: "Mietvertrag", exact: true }).getByRole("button", { name: "Mietvertrag erstellen" }).first().tap();
+      await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).tap();
+      await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
+      const vertragPfad = new URL(page.url()).pathname;
+      await page.waitForLoadState("networkidle");
+      await fuelleMietvertrag(page);
+      const abrufe: string[] = [];
+      page.on("request", (r) => /^\/api\/dokumente\/[^/]+\/datei$/.test(new URL(r.url()).pathname) && abrufe.push(r.url()));
+      await page.getByRole("button", { name: "Vertrag erzeugen" }).tap();
+      await page.getByRole("dialog", { name: "Vertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen" }).tap();
+      if (!installiert) {
+        await expect(page).toHaveURL(/\/api\/dokumente\/[^/]+\/datei$/);
+        // ein Abruf je Ansicht, sonst stimmt das Protokoll nicht
+        expect(new Set(abrufe).size, geraet).toBe(1);
+        expect(ctx.pages()).toHaveLength(1);
+        await page.goBack();
+      }
+      // Zurück in der Ansicht: kein zweites Öffnen, die Knöpfe stehen da
+      await expect(page).toHaveURL(/\/datei\/dokument\/[^/]+$/);
+      await expect(page.getByRole("link", { name: "Anzeigen", exact: true })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL(/\/datei\/dokument\/[^/]+$/);
+      expect(abrufe.length, geraet).toBe(installiert ? 0 : 1);
+      await page.getByRole("button", { name: "Zurück", exact: true }).tap();
+      await expect(page).toHaveURL(new RegExp(`${vertragPfad}$`));
+      expect(meldungen, "CSP-Verstöße oder Konsolenfehler").toEqual([]);
+      await ctx.close();
+    }
+  } finally {
+    await voll.close();
+  }
 });
 
 // Paket „mieterhoehung“: Verlangen vom Prüfen bis zur neuen Mietstufe, Wechsel auf Index- und Staffelmiete am selben Mietverhältnis
@@ -1220,7 +1276,15 @@ test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben set
   const karte = page.getByTestId("unterschriftsbild");
   await karte.getByRole("button", { name: "Hinterlegen", exact: true }).click();
   const dialog = formular(page, "Unterschriftsbild hinterlegen");
+  // Zuerst ein großes Kamerafoto (über 10 MB, hochkant mit EXIF): Der Upload geht durch, die Vorschau steht aufrecht (Paket „luecken“).
+  const vorschauBild = dialog.getByRole("img", { name: "Vorschau der Unterschrift" });
+  const gross = Buffer.from(await kamerabild(ZETTEL));
+  expect(gross.length).toBeGreaterThan(10 * 1024 * 1024);
+  await feld(dialog, "Bild der Unterschrift").setInputFiles({ name: "IMG_0001.JPG", mimeType: "image/jpeg", buffer: gross });
+  await expect(vorschauBild).toBeVisible();
+  expect(await vorschauBild.evaluate((b: HTMLImageElement) => b.naturalWidth / b.naturalHeight)).toBeGreaterThan(3);
   await feld(dialog, "Bild der Unterschrift").setInputFiles(await unterschriftFoto("unterschrift.jpg"));
+  await expect.poll(async () => ((await vorschauBild.count()) ? vorschauBild.evaluate((b: HTMLImageElement) => b.naturalWidth) : 999)).toBeLessThan(600);
   const vorschau = dialog.getByRole("img", { name: "Vorschau der Unterschrift" });
   const breite = () => vorschau.evaluate((b: HTMLImageElement) => b.naturalWidth);
   await expect(vorschau).toBeVisible();

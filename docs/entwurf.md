@@ -379,7 +379,8 @@ Regeln:
   (Bundestagsbeschluss vom 17.12.2026, noch nicht verkündet) als Rechenregel vorhanden, aber abgeschaltet: gilt erst mit Datum unter
   Einstellungen › Allgemein (`Systemzustand` „indexmiete“), im Gebiet mit abgesenkter Kappungsgrenze. Bei mehr als zwölf Monaten
   zwischen den Indexmonaten je Jahr einzeln und anteilig für angefangene Jahre (BT-Drs. 21/6807, S. 25); das Formular verlangt dafür die
-  Indexstände an den Jahrestagen (Paket „kleinkram“). Erinnerungs-Anlässe `mieterhoehung-frist`, `index-uebernehmen`, `staffel`
+  Indexstände an den Jahrestagen (Paket „kleinkram“), REST/MCP nennen fehlende Monate und nehmen sie an (Paket „luecken“). Die
+  Verkettung der Jahre ist eine Annahme der App und überall so gekennzeichnet. Erinnerungs-Anlässe `mieterhoehung-frist`, `index-uebernehmen`, `staffel`
   (Schalter „mietanpassung“). REST/MCP: lesen und prüfen; erzeugen und jeden Status nur in der Web-Oberfläche. Agent: eigene Tabelle
   `Mietanpassung` statt Feldern am Mietverhältnis, weil dessen Dienst alle Felder ersetzt; Anschriften von Vergleichswohnungen stehen nur
   im PDF.

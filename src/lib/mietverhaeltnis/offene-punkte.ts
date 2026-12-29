@@ -79,12 +79,22 @@ export function offenePunkte(d: PunkteDaten, heute: Date): OffenerPunkt[] {
   return dringendesZuerst(punkte);
 }
 
+type Teil<T, K extends keyof T> = Pick<T, K> & Partial<T>;
+/** Was `doppelteAufgaben` aus den Daten der Karte braucht; die Erinnerungen kennen nur diese Felder. */
+export interface AnlassDaten {
+  wohnungsgeberFrist: Date | null;
+  kaution: Teil<PunkteDaten["kaution"], "nochAbzurechnen">;
+  frist: Teil<NonNullable<PunkteDaten["frist"]>, "frist"> | null;
+}
+
 /**
  * Aufgaben, die die App zum Einzug und Auszug selbst anlegt und die denselben Anlass haben wie eine Zeile von `offenePunkte`. Die Zeile
  * mit der gerechneten Frist hat Vorrang; die Aufgabe bleibt in der Aufgabenliste. Ist die Zeile weg (z. B. Frist nicht mehr bekannt),
  * steht die Aufgabe wieder da. Bei den Nebenkosten nur mit demselben Termin: Sonst geht es um ein anderes Jahr.
+ * Einzige Stelle für diese Zuordnung; auch die Seite „Was steht an“, die Glocke und die Wochenübersicht fragen sie
+ * (`src/server/erinnerungen/doppelte.ts`).
  */
-export function doppelteAufgaben(d: Pick<PunkteDaten, "wohnungsgeberFrist" | "kaution" | "frist">): (({ einzugSchritt: string } | { auszugSchritt: AuszugSchritt }) & { faelligAm?: Date })[] {
+export function doppelteAufgaben(d: AnlassDaten): (({ einzugSchritt: string } | { auszugSchritt: AuszugSchritt }) & { faelligAm?: Date })[] {
   return [
     ...(d.wohnungsgeberFrist ? [{ einzugSchritt: WGB_SCHRITT }] : []),
     ...(d.kaution.nochAbzurechnen ? [{ auszugSchritt: "KAUTION" as const }] : []),

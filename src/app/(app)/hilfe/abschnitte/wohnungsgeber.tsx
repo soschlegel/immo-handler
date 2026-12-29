@@ -13,7 +13,8 @@ export const Wohnungsgeber: HilfeAbschnitt = {
       <p>
         Wer einzieht, muss sich anmelden und braucht dafür eine Bestätigung des Wohnungsgebers (§ 19 Bundesmeldegesetz). Sie ist innerhalb von{" "}
         <strong>zwei Wochen nach dem Einzug</strong> fällig; wer sie nicht, falsch oder zu spät ausstellt, riskiert ein Bußgeld. Beim Anlegen eines
-        Mietverhältnisses schlägt die App deshalb die Aufgabe „Wohnungsgeberbestätigung ausstellen“ vor.
+        Mietverhältnisses schlägt die App deshalb die Aufgabe „Wohnungsgeberbestätigung ausstellen“ vor. Sobald Sie die Bestätigung als ausgestellt
+        festhalten, ist die Aufgabe erledigt – außer Sie haben sie selbst geändert.
       </p>
       <p>
         Am Mietverhältnis im Reiter <strong>Vertrag</strong> unter <strong>Wohnungsgeberbestätigung</strong> erzeugen Sie das <strong>PDF</strong>: Name und Anschrift des

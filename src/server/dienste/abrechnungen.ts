@@ -15,6 +15,8 @@ import { db, type Tx } from "@/server/db";
 import { aendereFesteInTx, verlangeAbrechnungLoeschbar } from "./abrechnung-fest";
 import { bindendeMietzeit, vorauszahlungsAbweichung } from "@/lib/buchung-sperre";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
+import { abrechnungszeitraum } from "@/lib/nebenkosten/fristen";
+import { erledigeAppAufgabenInTx } from "./aufgaben-erledigen";
 import { ladeStichtagsFunde } from "@/server/nebenkosten/stichtage";
 import { ladeCo2Fund } from "./nebenkosten-kontext";
 import { gezahlteVorauszahlungen, mietzeitBeimVersand } from "./versand-mietzeit";
@@ -311,6 +313,19 @@ async function mietzeitBeiStatus(tx: Tx, status: string, a: Parameters<typeof mi
   return vorher !== null && istFesteAbrechnung({ art: a.art, status: vorher }) ? {} : mietzeitBeimVersand(tx, a);
 }
 
+/** Paket „luecken“: Ist die Nebenkostenabrechnung für den Zeitraum des Auszugs versendet, ist die Aufgabe der App dazu erledigt. */
+async function erledigeNebenkostenAufgabe(tx: Tx, akteur: Akteur, id: string): Promise<void> {
+  const a = await tx.abrechnung.findUniqueOrThrow({
+    where: { id },
+    select: { art: true, status: true, jahr: true, zeitraumVon: true, zeitraumBis: true, mietverhaeltnisId: true, mietverhaeltnis: { select: { ende: true } } },
+  });
+  const ende = a.mietverhaeltnis?.ende;
+  if (a.art !== "NEBENKOSTEN" || !istFesteAbrechnung(a) || !a.mietverhaeltnisId || !ende) return;
+  const grundlage = (await tx.abrechnung.findUniqueOrThrow({ where: { id }, select: { grundlage: { select: { zeitraumVon: true, zeitraumBis: true } } } })).grundlage;
+  const z = abrechnungszeitraum({ ...a, grundlage }, a.jahr);
+  if (z.von.getTime() <= ende.getTime() && ende.getTime() <= z.bis.getTime()) await erledigeAppAufgabenInTx(tx, akteur, a.mietverhaeltnisId, [{ auszugSchritt: "NEBENKOSTEN" }]);
+}
+
 function doppeltFehler(art: string): EingabeFehler {
   return new EingabeFehler({
     jahr:
@@ -335,6 +350,7 @@ export async function legeAbrechnungAn(akteur: Akteur, wohnungId: string, eingab
         data: { ...felder, wohnungId, status: daten.status ?? "ENTWURF", ...versandBeiStatus(daten.status ?? "ENTWURF", null), ...(await mietzeitBeiStatus(tx, daten.status ?? "ENTWURF", felder, null)), posten: { create: posten } },
       });
       await auditEintrag(tx, akteur, "anlegen", "Abrechnung", a.id, { art: a.art, jahr: a.jahr, wohnungId, posten: posten.length });
+      await erledigeNebenkostenAufgabe(tx, akteur, a.id);
       return a;
     });
   } catch (fehler) {
@@ -397,6 +413,7 @@ export async function setzeAbrechnungsStatus(akteur: Akteur, id: string, baseVer
     });
     await pruefeAktualisiert(count, () => tx.abrechnung.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "status", "Abrechnung", id, { von: alt.status, nach: status });
+    await erledigeNebenkostenAufgabe(tx, akteur, id);
     return tx.abrechnung.findUniqueOrThrow({ where: { id } });
   });
 }

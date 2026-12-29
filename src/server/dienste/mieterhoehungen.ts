@@ -16,7 +16,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, formatiereDatum, heute, leseDatum, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { ERHOEHUNG_TEXT, ZUGANG_TAGE } from "@/lib/mieterhoehung/arten";
-import { HINWEIS_DAEMPFUNG, HINWEIS_ZWISCHENWERTE, indexFehler, indexRechenweg, indexWirksamAb, indexZuFruehText, rechneIndexmiete, zwischenMonateText, type IndexStand, type Zwischenwert } from "@/lib/mieterhoehung/indexmiete";
+import { HINWEIS_DAEMPFUNG, HINWEIS_VERKETTUNG, HINWEIS_ZWISCHENWERTE, indexFehler, indexRechenweg, indexWirksamAb, indexZuFruehText, monatsText, rechneIndexmiete, zwischenMonateText, type IndexStand, type Zwischenwert } from "@/lib/mieterhoehung/indexmiete";
 import { einwaende, endeEinwand, fristenNachZugang, gebietHinweis, pruefeVergleichsmieterhoehung, rechenweg, type Einwand } from "@/lib/mieterhoehung/regeln";
 import { baueIndexSchreiben, baueVerlangen, MIETERHOEHUNG_VORLAGE } from "@/lib/mieterhoehung/schreiben";
 import { stufeAm } from "@/lib/mietkonto/stufen";
@@ -129,14 +129,19 @@ export async function pruefeMieterhoehung(akteur: Akteur, mietverhaeltnisId: str
       throw new EingabeFehler({ ...(d.indexMonat ? {} : { indexMonat: fehlt }), ...(d.indexWert ? {} : { indexWert: fehlt }) }, fehlt);
     }
     const neu = { monat: d.indexMonat, wertZehntel: d.indexWert, basisjahr: d.indexBasisjahr ?? g.index?.basisjahr ?? 0 };
-    const { alt, r } = await rechneIndex(g, neu, zugang);
+    const { alt, r } = await rechneIndex(g, neu, zugang, d.indexZwischenwerte);
+    // Ohne die Stände an den Jahrestagen gibt es keine neue Miete (nie still die Zahl ohne Begrenzung).
+    const offen = r.daempfung === "zwischenwerte-fehlen";
+    const fehlend = offen ? r.zwischenMonate.filter((m) => !d.indexZwischenwerte.some((z) => z.monat.getTime() === m.getTime())) : [];
     return {
       ...basis,
       verfahren: "INDEX" as const,
-      ergebnis: r,
+      ergebnis: { ...r, neuCent: offen ? null : r.neuCent, angewendetBp: offen ? null : r.angewendetBp },
+      /** Monate („JJJJ-MM“), deren Indexstand noch fehlt */
+      fehlendeIndexstaende: fehlend.map((m) => datumZuEingabe(m).slice(0, 7)),
       schritte: indexRechenweg(r, alt, neu, zugang),
       einwaende: mitEnde(r.zuFrueh ? [{ feld: "zugang", text: indexZuFruehText(r) }] : [], g.ende, r.wirksamAb),
-      hinweise: nurDa([HINWEIS_DAEMPFUNG, r.daempfung === "zwischenwerte-fehlen" ? `${HINWEIS_ZWISCHENWERTE} Eintragen lassen sie sich in der Web-Oberfläche.` : null, gebietHinweis(g.gebiet, zugang), spaetereStufeHinweis(r.spaetereStufe)]),
+      hinweise: nurDa([HINWEIS_DAEMPFUNG, offen ? `${HINWEIS_ZWISCHENWERTE} Es fehlen: ${fehlend.map(monatsText).join(", ")}.` : null, r.jahre.length > 0 ? HINWEIS_VERKETTUNG : null, gebietHinweis(g.gebiet, zugang), spaetereStufeHinweis(r.spaetereStufe)]),
     };
   }
   if (g.ausschluss558) return { ...basis, verfahren: "KEINES" as const, ergebnis: null, schritte: [], einwaende: [{ feld: "zugang" as const, text: g.ausschluss558 }], hinweise: [] };

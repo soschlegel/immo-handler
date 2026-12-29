@@ -20,7 +20,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { ladeMvImBestand } from "@/server/mietkonto/mv";
 import { pruefe } from "./gemeinsam";
-import { ladeKautionsDaten, MV_UNBEKANNT, sperreMv } from "./kaution";
+import { erledigeKautionsAufgabeInTx, ladeKautionsDaten, MV_UNBEKANNT, sperreMv } from "./kaution";
 import { datumPflicht, pflichtText } from "./schemata";
 
 export const MELDUNG_NOCH_NICHT_BEENDET =
@@ -58,6 +58,7 @@ export async function markiereKautionErledigt(akteur: Akteur, mietverhaeltnisId:
       grund: d.grund,
       guthabenCent: stand.guthabenCent,
     });
+    await erledigeKautionsAufgabeInTx(tx, akteur, mietverhaeltnisId);
     return { mietverhaeltnisId, datum: e.datum, grund: e.grund, guthabenCent: stand.guthabenCent };
   });
 }

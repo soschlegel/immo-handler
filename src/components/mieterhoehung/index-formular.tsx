@@ -14,7 +14,7 @@ import { Textbereich } from "@/components/ui/textbereich";
 import { useUnterschrift } from "@/components/unterschrift/haken";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { HINWEIS_DAEMPFUNG, HINWEIS_ZWISCHENWERTE, indexFehler, indexRechenweg, indexStandText, indexZuFruehText, leseIndexwert, leseMonat, monatsText, rechneIndexmiete } from "@/lib/mieterhoehung/indexmiete";
+import { HINWEIS_DAEMPFUNG, HINWEIS_VERKETTUNG, HINWEIS_ZWISCHENWERTE, indexFehler, indexRechenweg, indexStandText, indexZuFruehText, leseIndexwert, leseMonat, monatsText, rechneIndexmiete } from "@/lib/mieterhoehung/indexmiete";
 import { endeEinwand, gebietHinweis } from "@/lib/mieterhoehung/regeln";
 import { MIETERHOEHUNG_VORLAGE } from "@/lib/mieterhoehung/schreiben";
 import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
@@ -100,6 +100,7 @@ export function IndexFormular({ kopf, werte, heute, hinweise, unterschrift }: { 
               <fieldset className="mt-4 flex flex-col gap-3" data-testid="index-zwischenwerte">
                 <legend className="font-medium">Indexstände an den Jahrestagen</legend>
                 <p className="text-gedaempft">{HINWEIS_ZWISCHENWERTE}</p>
+                <Meldung ton="hinweis">{HINWEIS_VERKETTUNG}</Meldung>
                 <div className="felder-raster">
                   {zwischenMonate.map((x) => (
                     <Formularfeld key={x.iso} id={`ix-zw-${x.iso}`} beschriftung={x.text} pflicht fehler={zwischen[x.iso] && !leseIndexwert(zwischen[x.iso]) ? "Bitte einen Wert wie 121,5 angeben." : undefined}>

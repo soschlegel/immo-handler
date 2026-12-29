@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (ablage)
+## 0.2.120 – 29.12.2026
 
 ### Sicherheit
 
@@ -18,6 +18,28 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - Migration `ablage`: `SchadenFoto.imEingang`, `InteressentUnterlage.imEingang` (rein ergänzend).
 - `node scripts/pruefe-mieter-ablage.mjs` belegt die Trennung am laufenden Container.
+
+## 0.2.119 – 29.12.2026
+
+### Neu
+
+- **Aufgaben der App haken sich selbst ab:** „Wohnungsgeberbestätigung ausstellen“ ist erledigt, sobald die Bestätigung als ausgestellt festgehalten ist. Ebenso die Aufgaben zum Auszug: Termin und Protokoll mit dem abgeschlossenen Auszugsprotokoll, „Kaution abrechnen“ mit der Abrechnung, der letzten Rückzahlung oder „als erledigt markieren“, die Nebenkosten mit der versendeten Abrechnung für die Zeit des Auszugs, „Auszug bestätigen“ mit dem Schreiben. Selbst angelegte und geänderte Aufgaben bleiben, wie sie sind. Aufgaben, deren Anlass schon vor diesem Update erfüllt war, haken Sie einmal von Hand ab.
+- **Indexmiete prüfen über REST und MCP:** `pruefe_mieterhoehung` nimmt mit `indexZwischenwerte` die Indexstände an den Jahrestagen an und rechnet dann wie das Formular.
+
+### Geändert
+
+- **Vertrag erzeugen am Handy:** Das PDF öffnet sich ohne weiteren Tipp. In der installierten App bleibt es beim Knopf „Anzeigen“, weil das PDF dort keinen sichtbaren Rückweg hat.
+- **Begrenzung der Indexmiete (abgeschaltet):** Formular, Rechenweg und Wissen sagen jetzt deutlich, dass das Verketten mehrerer Jahre eine Annahme der App ist. Der beschlossene Text und die Begründung legen das nicht fest.
+- **REST und MCP:** Fehlen für die Begrenzung Indexstände, ist `ergebnis.neuCent` `null`, und `fehlendeIndexstaende` nennt die Monate. Bisher stand dort der Betrag ohne Begrenzung.
+
+### Behoben
+
+- **„Was steht an“, Glocke und Wochenübersicht:** Zum Auszug standen die Frist und die Aufgabe der App nebeneinander („Kaution abrechnen“, Nebenkostenabrechnung). Jetzt steht nur die Frist da; die Aufgabe bleibt in der Aufgabenliste und kommt als Hinweis zurück, wenn die Frist entfällt.
+
+### Intern
+
+- Alle Foto-Uploads der Verwaltung sind mit einem Kamerabild geprüft (24 Megapixel, über 10 MB, hochkant).
+- `npm run doku` läuft wieder: Lange Abschnitte laufen über mehrere Seiten, zwei verlorene Absätze zu den Finanzen stehen wieder darin, Platzhalter ladender Seiten werden nicht fotografiert. Ein Test setzt die Funktionsdoku bei jedem Prüflauf.
 
 ## 0.2.118 – 29.12.2026
 

@@ -1138,6 +1138,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mietkonto-schreiben.ts:bucheMietzahlungInTx": "Transaktionshilfe von erfasseMietzahlung und dem Kontoabgleich (beide prüfen vorher)",
   "mietverhaeltnisse.ts:setzeMietendeInTx": "Transaktionshilfe von beendeMietverhaeltnis, Kündigung und Aufhebungsvertrag (alle prüfen vorher den Ort)",
   "aufgaben.ts:legeAufgabeAnInTx": "Transaktionshilfe von legeAufgabeAn und legeAuszugAufgabenAn (beide prüfen vorher den Ort)",
+  "aufgaben-erledigen.ts:erledigeAppAufgabenInTx": "Transaktionshilfe der Dienste zu Wohnungsgeber, Kaution, Übergabe und Abrechnung (alle prüfen vorher den Ort)",
+  "kaution.ts:erledigeKautionsAufgabeInTx": "Transaktionshilfe der Kautionsdienste (alle prüfen vorher den Ort)",
 };
 
 /** Exportierte Funktionen einer Datei (`export [async] function name` und `export const name = [async] (`). */
