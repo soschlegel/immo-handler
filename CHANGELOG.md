@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (auswertungen)
+
+### Neu
+
+- **Auswertungen** unter „Geld“: vier Themen mit Grafiken und Kennzahlen über bis zu zehn Jahre, für alle Objekte, ein Objekt, eine Einheit oder den Anteil eines Eigentümers. *Überschuss und Rendite* (Einnahmen, Ausgaben, Mietrendite brutto und netto, Leerstand, Kaltmiete je m²; ein einzelnes Jahr je Monat), *Ausgaben nach Kategorie* (Anteile, Verlauf, größte Posten, umlagefähig laut Hausgeldabrechnung), *Steuer im Überblick* (Summen des Steuer-Reports im Vergleich), *Darlehen und Vermögen* (Restschuld, Zinsen und Tilgung, Zinsbindung, Kaufpreis minus Restschuld).
+- **Fehlendes wird genannt, nicht geschätzt:** Ohne Kaufpreis oder für ein nicht volles Jahr steht ein Strich mit dem Grund.
+- **PDF einer Auswertung** für Bank oder Steuerberater mit denselben Zahlen und Grafiken; es wird nicht abgelegt und nicht verschickt.
+- **REST und MCP:** Art `auswertungen` (nur lesen; `get_auswertung`, `liste_auswertungen`) mit denselben Zahlen und Filtern.
+
+### Geändert
+
+- **Steuer-Report kürzer:** Zusammenfassung zuerst, dann „Bitte prüfen“, Sprungverzeichnis; Einheiten und Buchungsliste sind zugeklappt. Im Ausdruck steht alles. Inhalt, Zahlen, CSV und PDF für den Steuerberater bleiben gleich.
+
 ## 0.2.125 – 29.12.2026
 
 ### Neu

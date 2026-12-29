@@ -1,4 +1,4 @@
-import { FileText, ReceiptText } from "lucide-react";
+import { ChevronRight, FileText, ReceiptText } from "lucide-react";
 import { formatiereAnteil } from "@/lib/eigentum";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
@@ -98,8 +98,23 @@ function BereichTitel({ b }: { b: Bereich }) {
   );
 }
 
+function Sprungverzeichnis({ ziele }: { ziele: (readonly [string, string])[] }) {
+  return (
+    <nav aria-label="Auf dieser Seite" className="print:hidden" data-testid="report-sprung">
+      <ul className="flex flex-wrap gap-x-5 text-sm">
+        {ziele.map(([id, text]) => (
+          <li key={id}>
+            <Verweis href={`#${id}`} className="inline-flex min-h-10 items-center">{text}</Verweis>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /**
- * Steuer-Report eines Jahres (Paket „steuer“): „Bitte prüfen“, Zusammenfassung je Bereich, Gliederung in Anlehnung an
+ * Steuer-Report eines Jahres (Paket „steuer“; Reihenfolge und zugeklappte Einheiten: Paket „auswertungen“): Zusammenfassung je
+ * Bereich, „Bitte prüfen“, Gliederung in Anlehnung an
  * die Anlage V je Bereich und gesamt (aufklappbar bis zur Buchung), einzelne Buchungen mit Beleg, § 35a-Teil.
  */
 export function SteuerReportAnsicht({
@@ -107,12 +122,15 @@ export function SteuerReportAnsicht({
   schreiben = false,
   vermietung = true,
   selbst = true,
+  mitUeberleitung = false,
 }: {
   report: SteuerReport;
   schreiben?: boolean;
   /** Paket „ansicht“: welche Teile zu sehen sind; CSV und PDF bleiben vollständig */
   vermietung?: boolean;
   selbst?: boolean;
+  /** die Seite zeigt darunter die Überleitung (nur für das Sprungverzeichnis) */
+  mitUeberleitung?: boolean;
 }) {
   if (!vermietung) {
     return (
@@ -146,20 +164,20 @@ export function SteuerReportAnsicht({
   return (
     <div className="flex flex-col gap-6">
       <EigentuemerKopf report={report} />
-      {/* Paket „breitbild2“: nebeneinander, wenn Platz ist; die Erläuterungen stehen links, damit dort nichts leer bleibt. */}
+      <Sprungverzeichnis
+        ziele={[
+          ["report-zusammenfassung", "Zusammenfassung"],
+          ...(report.pruefen.length > 0 ? [["report-pruefen", "Bitte prüfen"] as const] : []),
+          ["report-gliederung", "Gliederung je Einheit"],
+          ["report-buchungen", "Buchungen"],
+          ...(selbst && report.selbstgenutzt.length > 0 ? [["report-selbst", "Selbst genutzt (§ 35a)"] as const] : []),
+          ...(mitUeberleitung ? [["report-ueberleitung", "Überleitung"] as const] : []),
+        ]}
+      />
+      {/* Paket „auswertungen“: Zusammenfassung zuerst; auf breiten Monitoren steht „Bitte prüfen“ daneben. */}
       <div className="raster-liste items-start">
-        <div className="flex flex-col gap-4">
-          <BittePruefen punkte={report.pruefen} jahr={report.jahr} schreiben={schreiben} />
-          {hinweis}
-          <p className="lesebreite text-xs text-gedaempft">
-            Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
-            Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
-            Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
-            Buchungen am Objekt, wenn es nur eine Einheit hat. Erstattungen stehen als Minderung in ihrer Rubrik.
-          </p>
-        </div>
         <section aria-labelledby="report-zusammenfassung" className="tabellenbreite">
-          <h2 id="report-zusammenfassung" className="mb-3 text-base font-semibold tracking-tight">
+          <h2 id="report-zusammenfassung" className="mb-3 scroll-mt-20 text-base font-semibold tracking-tight">
             Zusammenfassung {report.jahr}
           </h2>
           <Tabelle karten>
@@ -215,34 +233,59 @@ export function SteuerReportAnsicht({
             </TabellenRumpf>
           </Tabelle>
         </section>
+        <div className="flex flex-col gap-4">
+          <BittePruefen punkte={report.pruefen} jahr={report.jahr} schreiben={schreiben} />
+          {hinweis}
+          <p className="lesebreite text-xs text-gedaempft">
+            Nur steuerrelevante Buchungen. Werbungskosten enthalten die erfasste Grundsteuer, sofern sie nicht schon als Buchung erfasst ist, die Abschreibung,
+            Hausgeld ohne die Zuführung zur Erhaltungsrücklage und die aus der Rücklage bezahlte Erhaltung. Selbst genutzte Zeiträume zählen nicht: Kosten und
+            Abschreibung einer Einheit zählen taggenau anteilig für die Tage ohne Selbstnutzung (Betrag × Tage / Tage des Jahres), Einnahmen voll; ebenso
+            Buchungen am Objekt, wenn es nur eine Einheit hat. Erstattungen stehen als Minderung in ihrer Rubrik.
+          </p>
+        </div>
       </div>
 
       <section aria-labelledby="report-gliederung">
-        <h2 id="report-gliederung" className="mb-1 text-base font-semibold tracking-tight">
+        <h2 id="report-gliederung" className="mb-1 scroll-mt-20 text-base font-semibold tracking-tight">
           Gliederung in Anlehnung an die Anlage V
         </h2>
-        <p className="lesebreite mb-3 text-sm text-gedaempft">Je Rubrik aufklappbar bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
-        <div className="raster-karte items-stretch [--luecke:1rem]">
-          {bereiche.map((b) => (
-            <Karte key={b.id} data-testid="gliederung-bereich">
-              <KarteKopf titel={b.titel} beschreibung={b.anteilBasispunkte !== undefined ? `Anteil ${formatiereAnteil(b.anteilBasispunkte)}` : undefined} />
-              <KarteInhalt>
-                <GliederungAnsicht g={b.gliederung} />
-                <BereichHinweise s={b} />
-              </KarteInhalt>
-            </Karte>
-          ))}
-          <Karte data-testid="gliederung-gesamt">
+        <p className="lesebreite mb-3 text-sm text-gedaempft">Einheiten und Rubriken lassen sich aufklappen bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
+        <div className="druck-offen flex flex-col gap-4">
+          <Karte className="tabellenbreite" data-testid="gliederung-gesamt">
             <KarteKopf titel="Gesamt" />
             <KarteInhalt>
               <GliederungAnsicht g={report.gesamt.gliederung} alle />
             </KarteInhalt>
           </Karte>
+        <div className="raster-karte items-start [--luecke:1rem]">
+          {bereiche.map((b) => (
+            <Karte key={b.id} data-testid="gliederung-bereich">
+              {/* Aufklappen vor der Hydrierung setzt ein Attribut (Projektregel) */}
+              <details className="group/bereich" suppressHydrationWarning>
+                <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-5 py-4 [&::-webkit-details-marker]:hidden">
+                  <ChevronRight className="mt-1 size-4 shrink-0 text-gedaempft transition-transform group-open/bereich:rotate-90" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <h3 className="text-base font-semibold tracking-tight">{b.titel}</h3>
+                    {b.anteilBasispunkte !== undefined && <span className="block text-sm text-gedaempft">Anteil {formatiereAnteil(b.anteilBasispunkte)}</span>}
+                  </span>
+                  <span className="text-right text-sm">
+                    <span className="block text-xs text-gedaempft">Überschuss</span>
+                    <Betrag cent={b.ueberschussCent} className="font-medium" />
+                  </span>
+                </summary>
+                <KarteInhalt className="border-t border-rand">
+                  <GliederungAnsicht g={b.gliederung} />
+                  <BereichHinweise s={b} />
+                </KarteInhalt>
+              </details>
+            </Karte>
+          ))}
+        </div>
         </div>
       </section>
 
       <section aria-labelledby="report-buchungen">
-        <h2 id="report-buchungen" className="mb-3 text-base font-semibold tracking-tight">
+        <h2 id="report-buchungen" className="mb-3 scroll-mt-20 text-base font-semibold tracking-tight">
           Buchungen ({report.buchungen.length})
           {ohneBeleg > 0 && (
             <span className="ml-2 text-sm font-normal text-gedaempft">
@@ -258,6 +301,12 @@ export function SteuerReportAnsicht({
             className="py-10"
           />
         ) : (
+          <details className="druck-offen group/buchungen" data-testid="report-buchungen" suppressHydrationWarning>
+          <summary className="mb-3 flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg border border-rand bg-flaeche px-4 text-sm font-medium [&::-webkit-details-marker]:hidden print:hidden">
+            <ChevronRight className="size-4 shrink-0 text-gedaempft transition-transform group-open/buchungen:rotate-90" aria-hidden />
+            <span className="group-open/buchungen:hidden">Buchungen zeigen</span>
+            <span className="hidden group-open/buchungen:inline">Buchungen ausblenden</span>
+          </summary>
           <Tabelle karten>
             <TabellenKopf>
               <tr>
@@ -309,10 +358,15 @@ export function SteuerReportAnsicht({
               ))}
             </TabellenRumpf>
           </Tabelle>
+          </details>
         )}
       </section>
 
-      {selbst && <SelbstGenutzt report={report} />}
+      {selbst && (
+        <div id="report-selbst" className="scroll-mt-20">
+          <SelbstGenutzt report={report} />
+        </div>
+      )}
     </div>
   );
 }

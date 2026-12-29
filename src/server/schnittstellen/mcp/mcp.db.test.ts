@@ -56,6 +56,9 @@ const LESEN = [
   // Paket „belege“
   "liste_belege",
   "get_belegmappe",
+  // Paket „auswertungen“
+  "liste_auswertungen",
+  "get_auswertung",
   "liste_eigentuemer",
   "get_eigentuemer",
   // Paket „kontakte“
@@ -381,6 +384,21 @@ describe.skipIf(!hatTestDatenbank)("MCP /api/mcp (Datenbank)", () => {
     expect(an.structuredContent).toMatchObject({ daten: { sicht: "angefallen", luecken: { belegeOhneZahlung: null } } });
     const l = (await client.callTool({ name: "liste_belege", arguments: { jahr: "2025", anzahl: 1 } })) as Inhalt;
     expect(l.structuredContent).toMatchObject({ daten: { gesamt: 1, weiter: null, eintraege: [{ typ: "buchung", betragCent: 5000 }] } });
+    await client.close();
+  });
+
+  it("Auswertungen lesen (Paket „auswertungen“): liste_auswertungen nennt die Themen, get_auswertung die Zahlen mit Filtern", async () => {
+    const { key } = await neuerKey(n.viewer, "READ");
+    const o = await db.wohnobjekt.create({ data: { name: "Objekt A", strasse: "S", plz: "1", ort: "O" } });
+    await db.buchung.create({ data: { wohnobjektId: o.id, art: "EINNAHME", kategorie: "MIETE", betragCent: 5000, datum: new Date("2025-02-01"), steuerrelevant: true } });
+    const client = await verbinde(key);
+    const l = (await client.callTool({ name: "liste_auswertungen", arguments: {} })) as Inhalt;
+    expect(l.structuredContent).toMatchObject({ daten: { gesamt: 4, weiter: null } });
+    const u = (await client.callTool({ name: "get_auswertung", arguments: { id: "ueberschuss", von: "2024", bis: "2025", wohnobjekt: o.id } })) as Inhalt;
+    expect(u.isError).toBeFalsy();
+    expect(u.structuredContent).toMatchObject({ daten: { id: "ueberschuss", von: 2024, bis: 2025, bereich: { titel: "Objekt A", wohnobjektId: o.id }, gesamt: { einnahmenCent: 5000 } } });
+    const falsch = (await client.callTool({ name: "get_auswertung", arguments: { id: "gibtsnicht" } })) as Inhalt;
+    expect(falsch.isError).toBe(true);
     await client.close();
   });
 

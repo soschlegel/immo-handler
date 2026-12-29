@@ -15,10 +15,10 @@ export const Kurzanleitung: HilfeAbschnitt = {
         Dokumente und die E-Mails der Hausverwaltung an einem Ort.
       </p>
       <p>
-        Links in der Seitenleiste finden Sie zehn Bereiche: <strong>Übersicht</strong>, unter Bestand{" "}
+        Links in der Seitenleiste finden Sie elf Bereiche: <strong>Übersicht</strong>, unter Bestand{" "}
         <strong>Objekte</strong> (Wohnobjekte und Einheiten), <strong>Mieter</strong> und <strong>Kontakte</strong>{" "}
         (Hausverwaltungen und Eigentümer), unter Geld <strong>Buchungen</strong> (mit Darlehen, Grundsteuer und
-        Kontoabgleich), <strong>Abrechnungen</strong> (Nebenkosten und Hausgeld) und <strong>Steuer</strong>{" "}
+        Kontoabgleich), <strong>Abrechnungen</strong> (Nebenkosten und Hausgeld), <strong>Auswertungen</strong> und <strong>Steuer</strong>{" "}
         (Steuer-Report und Jahresmappe), unter Vorgänge <strong>Aufgaben</strong> (mit Schäden sowie Versorger &amp; Wartung) und{" "}
         <strong>Post</strong> (Postfach und Eingang) sowie <strong>Kaufkandidaten</strong>. Zusammengehörige Seiten
         wechseln Sie über die Reiter oben auf der Seite; ihre Adressen sind dieselben wie früher. Die Suche steht fest

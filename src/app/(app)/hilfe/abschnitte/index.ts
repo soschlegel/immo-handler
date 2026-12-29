@@ -11,6 +11,7 @@ import { Belege } from "./belege";
 import { BestandErfassen } from "./bestand-erfassen";
 import { DokumenteAbrechnungen } from "./dokumente-abrechnungen";
 import { Eigentuemer } from "./eigentuemer";
+import { Auswertungen } from "./auswertungen";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
 import { ErsterTagNachtragen } from "./erster-tag-nachtragen";
@@ -69,6 +70,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   EmailsGmail,
   MailVersand,
   Finanzen,
+  Auswertungen,
   SteuerReport,
   Belege,
   Kaufrechner,

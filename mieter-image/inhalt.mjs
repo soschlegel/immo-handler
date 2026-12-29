@@ -67,6 +67,7 @@ export const GESPERRT = [
   { grund: "KI", muster: /^src\/server\/(ki\/|dienste\/(ki-|[a-z-]+-ki\.|auslesevorschlaege))/ },
   { grund: "Bank und Kontoabgleich", muster: /^src\/server\/(bank\/|kontoabgleich\/|dienste\/kontoabgleich)/ },
   { grund: "Steuer", muster: /^src\/(server|lib)\/steuer\/|^src\/server\/dienste\/steuer/ },
+  { grund: "Auswertungen", muster: /^src\/(server|lib|components)\/auswertungen\/|^src\/server\/dienste\/auswertungen/ },
   { grund: "REST, MCP und API-Keys", muster: /^src\/server\/(schnittstellen\/|access\/key-akteur|dienste\/api-keys)/ },
   { grund: "Unterschriftsbild", muster: /^src\/server\/(unterschrift\/|dienste\/unterschrift)/ },
   { grund: "Worker und Arten der Hintergrundarbeit", muster: /^src\/(worker\/|server\/jobs\/arten\/)/ },

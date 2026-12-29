@@ -37,7 +37,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Mehrere Eigentümer, auch für Immobilien Dritter (etwa der Eltern): Anteile in Prozent je Haus oder je Wohnung, die Eigentümer stehen als Vermieter in Mietvertrag, Exposé und Mieterbereich; Listen, Finanzen und Steuer-Report lassen sich je Eigentümer filtern und anteilig rechnen.",
       "Unterschriftsbild je Eigentümer: Beim Erzeugen eines Schreibens setzt ein Haken das hinterlegte Bild über den Namen – nur bei Schreiben ohne gesetzliche Schriftform (im Mietvertrag nur unbefristet und ohne Staffel- oder Indexmiete) und nie von selbst.",
       "Eigener Zugang für Eigentümer und Miteigentümer: Sie sehen und pflegen nur ihre eigenen Objekte und einzeln freigegebene (je Objekt nur lesen oder auch bearbeiten); an eigenen Objekten dürfen sie auch löschen, Mieter-Zugänge einrichten, die KI-Auswertung nutzen und ihr eigenes Gmail-Postfach verbinden. Alles andere bleibt für sie unsichtbar – auch in Suche, Summen und Exporten.",
-      "Ein schlankes Menü mit zehn Punkten (Objekte, Mieter, Kontakte, Buchungen, Abrechnungen, Steuer, Aufgaben, Post, Kaufkandidaten und die Übersicht); Verwandtes wie Wohnobjekte und Einheiten oder Postfach und Eingang liegt als Reiter nebeneinander. Jede Wohnung hat fünf Reiter: Überblick, Vermietung, Geld, Zähler & Dokumente, Exposé. Eine gemeinsame Kopfzeile wechselt mit einem Klick zwischen Wohnung, Mieter, Mietvertrag, Mietkonto und Neuvermietung.",
+      "Ein schlankes Menü mit elf Punkten (Objekte, Mieter, Kontakte, Buchungen, Abrechnungen, Auswertungen, Steuer, Aufgaben, Post, Kaufkandidaten und die Übersicht); Verwandtes wie Wohnobjekte und Einheiten oder Postfach und Eingang liegt als Reiter nebeneinander. Jede Wohnung hat fünf Reiter: Überblick, Vermietung, Geld, Zähler & Dokumente, Exposé. Eine gemeinsame Kopfzeile wechselt mit einem Klick zwischen Wohnung, Mieter, Mietvertrag, Mietkonto und Neuvermietung.",
     ]);
     s.bild("wohnobjekt", 430);
   });
@@ -140,6 +140,9 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.absatz(
       "Für den Steuerberater gibt es je Jahr ein PDF mit einer Summe: Einnahmen und Werbungskosten je Wohnung, Abschreibungen, offene Punkte, alle Buchungen mit Beleg-Kennung und eine Überleitung, die den Unterschied zu den vollen Belegbeträgen erklärt – auf Wunsch als ZIP zusammen mit den Belegen.",
+    );
+    s.absatz(
+      "Auswertungen zeigen mehrere Jahre in Grafiken: Einnahmen, Ausgaben und Überschuss je Wohnung mit Mietrendite und Leerstand, Ausgaben nach Kategorie, die Summen des Steuer-Reports und den Verlauf der Restschuld gegenüber dem Kaufpreis. Fehlt eine Angabe, sagt die App das, statt zu schätzen. Die gewählte Auswertung gibt es als PDF für Bank oder Steuerberater.",
     );
     s.bild("finanzen", 430);
     s.absatz(

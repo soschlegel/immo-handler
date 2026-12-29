@@ -48,7 +48,7 @@ const BISHERIGES_MENUE = [
 ];
 
 describe("Hauptnavigation", () => {
-  it("hat zehn Menüpunkte in vier Gruppen, dazu Suche oben und Einstellungen · Wissen · Hilfe unten", () => {
+  it("hat elf Menüpunkte in vier Gruppen, dazu Suche oben und Einstellungen · Wissen · Hilfe unten", () => {
     const mitte = NAVIGATION.filter((g) => !g.unten);
     expect(mitte.flatMap((g) => g.punkte.map((p) => p.titel))).toEqual([
       "Übersicht",
@@ -57,6 +57,7 @@ describe("Hauptnavigation", () => {
       "Kontakte",
       "Buchungen",
       "Abrechnungen",
+      "Auswertungen",
       "Steuer",
       "Aufgaben",
       "Post",
@@ -173,6 +174,15 @@ describe("Reiterleiste", () => {
     ]);
     expect(reiterleisteFuer("/vertraege", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Aufgaben", "Schäden", "Versorger & Wartung"]);
     expect(reiterleisteFuer("/eigentuemer", {}, MIT_EINGANG)!.reiter.map((r) => r.titel)).toEqual(["Adressbuch", "Hausverwaltungen", "Eigentümer"]);
+  });
+
+  it("Auswertungen: vier Themen, der ganze Filter bleibt beim Wechsel; in der Ansicht „Eigenheim“ nur Darlehen und Vermögen", () => {
+    const l = reiterleisteFuer("/auswertungen", { reiter: "ausgaben", von: "2022", bis: "2025", ort: "wohnung:x", eigentuemer: "e1" }, MIT_EINGANG)!;
+    expect(l.aktiv).toBe("ausgaben");
+    expect(l.reiter.map((r) => r.titel)).toEqual(["Überschuss", "Ausgaben", "Steuer", "Darlehen & Vermögen"]);
+    expect(l.reiter[3].href).toBe("/auswertungen?reiter=darlehen&von=2022&bis=2025&ort=wohnung%3Ax&eigentuemer=e1");
+    const punkt = sichtbareNavigation(OHNE_EINGANG, "EIGENHEIM").flatMap((g) => g.punkte).find((p) => p.id === "auswertungen")!;
+    expect(punkt.href).toBe("/auswertungen?reiter=darlehen");
   });
 
   it("behält den Eigentümer-Filter beim Wechsel innerhalb der Finanzen", () => {

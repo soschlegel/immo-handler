@@ -5,6 +5,7 @@
 import type { DATEI_ARTEN } from "@/lib/datei-ansicht";
 import type { Akteur } from "@/server/access/regeln";
 import { angabenOder404, type AngabenLaden } from "@/server/datei-angaben";
+import { auswertungPdfAngaben } from "@/server/dienste/auswertungen-pdf";
 import { dokumentVorschauAngaben } from "@/server/dienste/dokument-vorschau";
 import { dokumentDateiAngaben } from "@/server/dienste/dokumente";
 import { eingangsDateiAngaben } from "@/server/dienste/eingang";
@@ -21,6 +22,7 @@ const ANGABEN: Record<keyof (typeof DATEI_ARTEN)["verwaltung"], AngabenLaden> = 
   schreiben: (a, [id, schreiben]) => interessentSchreibenAngaben(a, id, schreiben),
   schadenfoto: (a, [id, foto]) => schadenFotoAngaben(a, id, foto),
   uebergabefoto: (a, [id, foto]) => uebergabeFotoAngaben(a, id, foto),
+  auswertung: (a, teile) => auswertungPdfAngaben(a, teile),
 };
 
 /** Name und Typ; unbekannt, fremd oder nicht erlaubt → 404. `art` und `ids` sind vorher über `dateiAdressen` geprüft. */

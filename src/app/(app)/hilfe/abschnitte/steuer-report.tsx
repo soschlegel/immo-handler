@@ -22,6 +22,11 @@ export const SteuerReport: HilfeAbschnitt = {
         mindern die Umlagen, Erstattungen aus der Hausgeld-Abrechnung die laufenden Kosten.
       </p>
       <p>
+        Der Report beginnt mit der <strong>Zusammenfassung</strong>, danach folgt „Bitte prüfen“. Die Gliederung je Einheit und die
+        Liste der Buchungen sind zugeklappt; ein Tipp öffnet sie, die Links oben springen zum Abschnitt. Im Ausdruck und im PDF
+        steht alles. Mehrere Jahre nebeneinander zeigt <strong>Auswertungen › Steuer</strong>.
+      </p>
+      <p>
         <strong>Erhaltungsrücklage (Eigentumswohnungen):</strong> Nach dem Urteil des Bundesfinanzhofs vom 14.01.2025
         (IX R 19/24) ist das Geld, das in die Erhaltungsrücklage der Gemeinschaft fließt, im Jahr der Zahlung noch keine
         Werbungskost; abziehbar wird es erst, wenn die Gemeinschaft es für Erhaltungsmaßnahmen ausgibt. Tragen Sie darum
@@ -110,7 +115,7 @@ export const SteuerReport: HilfeAbschnitt = {
         Buchungsdatum. Die <strong>CSV</strong> enthält zusätzlich die Gliederung (eine Zeile je Posten mit Rubrik,
         Betrag, Rechenweg, Buchungs- und Beleg-Id) und „Bitte prüfen“ (je Einheit eine Zeile mit Art, Zusammenfassung
         und Id). Die Jahresmappe zeigt in der Sicht „steuerlich“
-        die Abschreibung und verteilte Teile als eigene Zeilen ohne Beleg. Den Report gibt es nur in der Web-Oberfläche;
+        die Abschreibung und verteilte Teile als eigene Zeilen ohne Beleg. Den Report gibt es nur in der Web-Oberfläche (Summen je Jahr auch über REST und MCP, Art „auswertungen“);
         Abschreibungsreihen lassen sich auch über REST und MCP lesen, anlegen und ändern.
       </p>
     </>

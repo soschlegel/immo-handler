@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChartColumn,
   Building2,
   Calculator,
   ClipboardCheck,
@@ -18,8 +19,9 @@ import {
 import { VERTRAEGE_TITEL } from "@/lib/vertraege";
 import { leistenSeite } from "@/lib/einheit-leiste";
 import { zeigt, type Ansicht, type AnsichtBereich } from "@/lib/ansicht/bereiche";
+import { THEMA_KURZ, type Thema } from "@/lib/auswertungen/wahl";
 
-// Hauptnavigation (Paket „navigation“, Entscheidung des Eigentümers): zehn Menüpunkte in vier Gruppen, verwandte Seiten
+// Hauptnavigation (Paket „navigation“, Entscheidung des Eigentümers): elf Menüpunkte in vier Gruppen, verwandte Seiten
 // als Reiter eines Menüpunkts. Die Adressen der Seiten bleiben unverändert; ein Reiter ist eine bestehende Adresse
 // (Pfad, bei Seiten mit mehreren Reitern ein Suchparameter). Reine Funktionen, damit Tests prüfen können, wer was sieht
 // und welcher Punkt für welche Adresse aktiv ist.
@@ -73,6 +75,16 @@ const finanzReiter = (id: string, titel: string, standard = false): NavReiter =>
   abfrage: { name: "reiter", wert: id },
   standard,
   behalte: FINANZ_BEHALTE,
+});
+
+const auswertungsReiter = (id: Thema, standard = false, bereich?: AnsichtBereich): NavReiter => ({
+  id,
+  titel: THEMA_KURZ[id],
+  pfad: "/auswertungen",
+  abfrage: { name: "reiter", wert: id },
+  standard,
+  bereich,
+  behalte: ["von", "bis", "ort", "eigentuemer", "kandidaten"],
 });
 
 export const SUCHE: NavPunkt = { id: "suche", titel: "Suche", icon: Search, reiter: [einfach("suche", "Suche", "/suche")] };
@@ -135,6 +147,18 @@ export const NAVIGATION: NavGruppe[] = [
           { id: "alle", titel: "Alle", pfad: "/abrechnungen", abfrage: { name: "art", wert: "" }, standard: true, bereich: "nebenkosten" },
           { id: "nebenkosten", titel: "Nebenkosten", pfad: "/abrechnungen", abfrage: { name: "art", wert: "NEBENKOSTEN" }, bereich: "nebenkosten" },
           { id: "hausgeld", titel: "Hausgeld", pfad: "/abrechnungen", abfrage: { name: "art", wert: "HAUSGELD" } },
+        ],
+      },
+      {
+        id: "auswertungen",
+        titel: "Auswertungen",
+        icon: ChartColumn,
+        reiter: [
+          // Selbst genutzte Zeiten zählen in den ersten drei nicht mit; in der Ansicht „Eigenheim“ bleiben Darlehen und Vermögen.
+          auswertungsReiter("ueberschuss", true, "steuerVermietung"),
+          auswertungsReiter("ausgaben", false, "steuerVermietung"),
+          auswertungsReiter("steuer", false, "steuerVermietung"),
+          auswertungsReiter("darlehen"),
         ],
       },
       {

@@ -8,6 +8,7 @@ import { hausverwaltungen, kontakte, mietverhaeltnisse, selbstnutzungen, wohnobj
 import { abrechnungen } from "./abrechnungen";
 import { hauskosten } from "./hauskosten";
 import { AUFGABEN_ARTEN } from "./aufgaben";
+import { auswertungen } from "./auswertungen";
 import { belege } from "./belege";
 import { eigentuemer } from "./eigentuemer";
 import { dokumente } from "./dokumente";
@@ -108,6 +109,7 @@ export const ARTEN: readonly Art[] = [
   exposes,
   energieausweise,
   belege,
+  auswertungen,
   eigentuemer,
   szenarien,
   exposevorschlaege,

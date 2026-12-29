@@ -67,6 +67,8 @@ import * as vergleichsmieteUebernahme from "./vergleichsmiete-uebernahme";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
+import * as auswertungen from "./auswertungen";
+import * as auswertungenPdf from "./auswertungen-pdf";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as buchungSperre from "./buchung-sperre";
@@ -585,6 +587,14 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["loescheBuchung", (a) => buchungen.loescheBuchung(a, bu.id)],
       ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
+      // Paket „auswertungen“
+      ["ladeReportsFuerAuswertung", (a) => steuerReport.ladeReportsFuerAuswertung(a, [2024])],
+      ["ladeAuswertung", (a) => auswertungen.ladeAuswertung(a, { thema: "ueberschuss", von: 2024, bis: 2024, ort: null, eigentuemerId: null })],
+      ["ladeUmfang", (a) => auswertungen.ladeUmfang(a, { ort: null, eigentuemerId: null })],
+      ["auswertungsJahre", (a) => auswertungen.auswertungsJahre(a)],
+      ["auswertungsOrte", (a) => auswertungen.auswertungsOrte(a)],
+      ["auswertungPdfAngaben", (a) => auswertungenPdf.auswertungPdfAngaben(a, ["ueberschuss", "2024-2024", "alle", "alle"])],
+      ["Download: erzeugeAuswertungPdf (ab VIEWER)", (a) => auswertungenPdf.erzeugeAuswertungPdf(a, ["ueberschuss", "2024-2024", "alle", "alle"])],
       ["finanzJahre", (a) => steuerReport.finanzJahre(a, new Date())],
       ["belegJahre", (a) => belege.belegJahre(a, { art: "gesamt" }, "steuerlich")],
       ["belegBereiche", (a) => belege.belegBereiche(a)],

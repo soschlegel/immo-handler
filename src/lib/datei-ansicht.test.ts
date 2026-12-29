@@ -9,7 +9,7 @@ const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.1
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
 
 const ALLE = (Object.keys(DATEI_ARTEN) as DateiBereich[]).flatMap((bereich) =>
-  Object.entries<{ api: string }>(DATEI_ARTEN[bereich]).map(([art, a]) => ({ bereich, art, ids: a.api.includes("{1}") ? ["eins", "zwei"] : ["eins"] })),
+  Object.entries<{ api: string }>(DATEI_ARTEN[bereich]).map(([art, a]) => ({ bereich, art, ids: ["eins", "zwei", "drei", "vier"].slice(0, a.api.match(/\{\d\}/g)!.length) })),
 );
 
 describe("Tabelle der Datei-Arten", () => {

@@ -14,6 +14,8 @@ import { listeUnterlagenlisten } from "./unterlagen";
 import { suchAdressen } from "@/server/gmail/adressen";
 import { listeOffeneAbrechnungen } from "./abrechnungen";
 import { aufgabenAuswahl } from "./aufgaben";
+import { THEMEN } from "@/lib/auswertungen/wahl";
+import { auswertungsOrte, ladeAuswertung } from "./auswertungen";
 import { belegBereiche, belegJahre, ladeJahresmappe } from "./belege";
 import { legeBuchungAn, listeBuchungen } from "./buchungen";
 import { legeDarlehenAn, listeDarlehen } from "./darlehen";
@@ -128,6 +130,13 @@ describe.skipIf(!hatTestDatenbank)("Kaufkandidaten bleiben aus den Auswertungen 
     // Paket „steuer“: die AfA des Bestands ist drin, die des Kandidaten nicht
     expect(report).toContain("AfA Kauf Lindenhof");
     expect(ohneFremde(report)).toBe(true);
+    // Paket „auswertungen“
+    for (const thema of THEMEN) {
+      const auswertung = json(await ladeAuswertung(viewer, { thema, von: 2024, bis: 2025, ort: null, eigentuemerId: null }));
+      expect(auswertung, thema).toContain(thema === "ausgaben" ? "kategorien" : "Lindenhof");
+      expect(ohneFremde(auswertung), thema).toBe(true);
+    }
+    expect((await auswertungsOrte(viewer)).map((o) => o.id)).toEqual([bestand.objekt.id]);
     const mappe = json(await ladeJahresmappe(viewer, { jahr: 2025, sicht: "steuerlich", bereich: { art: "gesamt" }, steuer: "alle", art: null }));
     expect(mappe).toContain(bestand.buchung.id);
     expect(ohneFremde(mappe)).toBe(true);
