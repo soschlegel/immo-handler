@@ -1,7 +1,7 @@
 "use server";
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { erzeugeMieterAnsicht } from "@/server/dienste/mieteransicht";
 import {

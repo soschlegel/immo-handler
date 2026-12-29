@@ -1,4 +1,4 @@
-// Nur das Einplanen des Jobs „erinnerungen“ (Ausführung: arten/erinnerungen.ts, im Worker). Getrennt, damit der Eingang der Mieter
+// Nur das Einplanen des Jobs „erinnerungen“ (Ausführung: arten/erinnerungen.ts, im Worker). Getrennt, damit das Mieter-Image
 // den Lauf anstoßen kann, ohne Abgleich und Versand zu laden.
 
 import { db } from "@/server/db";

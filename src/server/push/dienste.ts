@@ -1,5 +1,5 @@
 // Zugelassene Push-Dienste (Begründung der Liste und Regeln des Versands: src/server/abruf/push.ts). Nur die Prüfung einer Adresse, kein
-// Netzzugriff: Der Eingang der Mieter meldet Geräte an, gesendet wird nur im Worker und in der Verwaltung.
+// Netzzugriff: Das Mieter-Image meldet Geräte an, gesendet wird nur im Worker und in der Verwaltung.
 
 import { pruefeAdresse } from "@/server/netz/adressen";
 

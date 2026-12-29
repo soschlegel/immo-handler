@@ -16,8 +16,8 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     // Gebündelter Worker (npm run build:worker, nur für das Image)
     "dist/**",
-    // Arbeitsordner des zweiten Eingangs (npm run build:eingang): Kopie von src/
-    ".eingang/**",
+    // Arbeitsordner des Mieter-Images (npm run build:mieter): Kopie von src/
+    ".mieter-image/**",
     // Berichte und Mitschnitte des Browser-Durchlaufs (nach einem roten Lauf liegt dort fremdes JavaScript)
     "playwright-report/**",
     "test-results/**",

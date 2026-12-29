@@ -1,7 +1,7 @@
 "use client";
 
 // Suche der Dokumentauswahl auf dem Server: Der Rahmen der Verwaltung reicht die beiden Server Actions herein. So kennt der Baustein
-// (und damit jedes Formular) keinen Code der Verwaltung; im Eingang der Mieter gibt es die Suche nicht.
+// (und damit jedes Formular) keinen Code der Verwaltung; im Mieter-Image gibt es die Suche nicht.
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";

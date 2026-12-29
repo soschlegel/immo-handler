@@ -2,12 +2,12 @@
 // passende Links ergeben immer dieselbe neutrale Antwort (null bzw. „ungueltig“).
 //
 // Ob die Adresse einem Verwalter gehört und ob ein Link einer Person mit eingeschränkter Sicht noch passt, prüft die Verwaltung beim Einlösen
-// frisch. Der Eingang der Mieter darf Rechte und Konten der Verwaltung nicht lesen (src/server/mieter-rolle/); dort gilt stattdessen:
+// frisch. Das Mieter-Image darf Rechte und Konten der Verwaltung nicht lesen (src/server/mieter-rolle/); dort gilt stattdessen:
 // - Der Stand beim Erzeugen steht am Link: Das Konto darf seitdem keinen Zugang dazubekommen haben. Strenger als in der Verwaltung, nie milder.
 // - Links, die nicht mehr passen, löscht der Worker jede Minute (`raeumeEinladungenAuf` in dienste/mieter-zugang.ts).
-// - Ein Konto der Verwaltung zur selben Adresse sieht er nicht, kann aber auch kein zweites anlegen: Die Adresse ist eindeutig.
+// - Ein Konto der Verwaltung zur selben Adresse sieht es nicht, kann aber auch kein zweites anlegen: Die Adresse ist eindeutig.
 
-import { istEingangFuerMieter, mieterwegeHier } from "@/lib/mieter-eingang";
+import { istMieterImage, mieterwegeHier } from "@/lib/mieter-image";
 import { Prisma } from "@/generated/prisma/client";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
 import { auditEintrag } from "@/server/audit";
@@ -53,7 +53,7 @@ async function ladeGueltige(tx: Tx | typeof db, token: string, jetzt: Date): Pro
   const email = normalisiereEmail(e.mieter.email);
   if (e.mieter.zugang?.gesperrtAm) return null;
   if (e.mieter.zugang && normalisiereEmail(e.mieter.zugang.user.email) !== email) return null;
-  if (istEingangFuerMieter()) {
+  if (istMieterImage()) {
     // null (unbekannt) zählt wie eingeschränkt
     if (e.eingeschraenktErstellt !== false && (await neueZugaengeSeither(tx, email, e.mieter.id, e.bekannteZugaenge))) return null;
   } else {
@@ -98,7 +98,7 @@ export async function loeseMieterEinladungEin(
   try {
     return await loeseEin(token, passwortHash, jetzt);
   } catch (fehler) {
-    // Im Eingang der Mieter unsichtbares Konto der Verwaltung mit dieser Adresse (Dateikopf)
+    // Im Mieter-Image unsichtbares Konto der Verwaltung mit dieser Adresse (Dateikopf)
     if (fehler instanceof Prisma.PrismaClientKnownRequestError && fehler.code === "P2002") return { status: "ungueltig" };
     throw fehler;
   }

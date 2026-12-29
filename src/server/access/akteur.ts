@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { leseAnsichtCookie, leseSitzungsToken } from "@/server/anmeldung/cookie";
 import { sitzungsStandFuerToken, type SitzungsStand } from "@/server/anmeldung/sitzungs-stand";
 import { auth } from "@/server/auth";
@@ -10,11 +10,11 @@ import { istMieter, type Akteur } from "./regeln";
 
 /**
  * Stand der Web-Sitzung dieser Anfrage. Auth.js prüft und verlängert die Sitzung (Verwalter); maßgeblich ist
- * danach `sitzungsStandFuerToken`: Rolle, Freischaltung, Mieter-Zugang und zweiter Faktor. Im Eingang der Mieter geht eine laufende
+ * danach `sitzungsStandFuerToken`: Rolle, Freischaltung, Mieter-Zugang und zweiter Faktor. Im Mieter-Image geht eine laufende
  * Ansicht der Verwaltung vor (eigenes Cookie, src/server/mieteransicht.ts).
  */
 export const ladeSitzungsStand = cache(async (): Promise<SitzungsStand> => {
-  if (istEingangFuerMieter()) {
+  if (istMieterImage()) {
     const akteur = await ansichtAkteur(await leseAnsichtCookie());
     if (akteur) return { stand: "ok", akteur };
   }

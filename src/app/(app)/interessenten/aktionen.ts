@@ -5,7 +5,7 @@
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { PHASEN, type InteressentPhase } from "@/lib/interessenten/arten";
 import { EingabeFehler } from "@/server/access/fehler";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";

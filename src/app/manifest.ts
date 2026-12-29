@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 
 // Teilen-Menü des Systems → POST /api/teilen → Eingang (/eingang). Nur Dateien der erlaubten Typen.
 const TEILEN: Pick<MetadataRoute.Manifest, "share_target"> = {
@@ -24,7 +24,7 @@ const TEILEN: Pick<MetadataRoute.Manifest, "share_target"> = {
  * Web-App-Manifest (/manifest.webmanifest): App installierbar machen und „Teilen an Immobilienverwaltung“
  * (Web Share Target, nur installierte App unter Android/Chromium). Ohne Anmeldung erreichbar (proxy.ts lässt
  * Pfade mit Dateiendung durch); der Browser lädt es ohne Cookies. Start „/“ führt Mieter über die vorhandene
- * Umleitung nach /mein. Im Eingang für Mieter gibt es kein Teilen-Ziel: Der Eingang der Verwaltung liegt dort nicht.
+ * Umleitung nach /mein. Im Mieter-Image gibt es kein Teilen-Ziel: Der Eingang der Verwaltung liegt dort nicht.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -47,6 +47,6 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-192.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    ...(istEingangFuerMieter() ? {} : TEILEN),
+    ...(istMieterImage() ? {} : TEILEN),
   };
 }

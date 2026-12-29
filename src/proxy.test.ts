@@ -1,4 +1,4 @@
-// Der Proxy mit und ohne Mieter-Adresse (Paket „mieteradresse“). Die Regeln selbst: lib/mieter-eingang.test.ts, lib/kopfzeilen.test.ts.
+// Der Proxy mit und ohne Mieter-Adresse (Paket „mieteradresse“). Die Regeln selbst: lib/mieter-image.test.ts, lib/kopfzeilen.test.ts.
 
 import { NextRequest } from "next/server.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ const rufe = (pfad: string, init: { method?: string; headers?: Record<string, st
 
 describe("Proxy: Wege der Mieter und Interessenten in der Verwaltung", () => {
   beforeEach(() => {
-    vi.stubEnv("EINGANG", "voll");
+    vi.stubEnv("MIETER_IMAGE", "nein");
     vi.stubEnv("AUTH_URL", "https://verwaltung.example.org");
   });
   afterEach(() => void vi.unstubAllEnvs());

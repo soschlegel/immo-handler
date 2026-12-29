@@ -4,7 +4,7 @@
 // Ein Link lässt sich nie wieder anzeigen (gespeichert ist nur der Hash). Seine Gültigkeit hängt nicht an der Adresse: Er gilt auch unter der
 // Mieter-Adresse. Die Liste dient dem Neuverschicken.
 
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { faktorLesbar } from "@/server/anmeldung/zweiter-faktor";

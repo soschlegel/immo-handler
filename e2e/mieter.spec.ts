@@ -1,15 +1,15 @@
-// Gruppe „eingang“: der schlanke Eingang für Mieter und Interessenten (npm run build:eingang) als fertiger Build – so, wie er im zweiten
-// Image läuft, nicht als Entwicklungsserver. Was die Verwaltung sonst anlegt (Links, Einladung), kommt aus e2e/eingang-daten.ts.
+// Gruppe „mieter“: das Mieter-Image (npm run build:mieter) als fertiger Build – so, wie es im zweiten
+// Image läuft, nicht als Entwicklungsserver. Was die Verwaltung sonst anlegt (Links, Einladung), kommt aus e2e/mieter-daten.ts.
 
 import type { Page } from "@playwright/test";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { testPng } from "../src/server/pdf/test-hilfe";
-import type { EingangDaten } from "./eingang-daten";
+import type { MieterDaten } from "./mieter-daten";
 import { expect, test } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterPasswort } from "./grundlage";
 import { feld } from "./hilfen";
 
-const daten = JSON.parse(process.env.DURCHLAUF_EINGANG || "{}") as EingangDaten;
+const daten = JSON.parse(process.env.DURCHLAUF_MIETER || "{}") as MieterDaten;
 const ABGELEHNT = "E-Mail-Adresse oder Passwort sind falsch, oder der Zugang ist gesperrt.";
 
 async function meldeAn(page: Page, email: string, passwort: string) {
@@ -19,7 +19,7 @@ async function meldeAn(page: Page, email: string, passwort: string) {
   await page.getByRole("button", { name: "Anmelden", exact: true }).click();
 }
 
-test("Eingang: Mieter meldet sich an, öffnet ein Dokument, meldet einen Schaden mit Foto, ergänzt ihn und meldet sich ab", async ({ page }) => {
+test("Mieter-Image: Mieter meldet sich an, öffnet ein Dokument, meldet einen Schaden mit Foto, ergänzt ihn und meldet sich ab", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/anmelden$/);
   await expect(page.getByText(/GitHub|Google|Test-Admin|Anmeldeanbieter/)).toHaveCount(0);
@@ -66,7 +66,7 @@ test("Eingang: Mieter meldet sich an, öffnet ein Dokument, meldet einen Schaden
   await expect(page).toHaveURL(/\/anmelden$/);
 });
 
-test("Eingang: Einladung annehmen und mit dem neuen Passwort anmelden", async ({ page }) => {
+test("Mieter-Image: Einladung annehmen und mit dem neuen Passwort anmelden", async ({ page }) => {
   await page.goto(daten.einladung);
   await feld(page, "Neues Passwort").fill("Zoe wohnt im Nachbarhaus");
   await feld(page, "Passwort wiederholen").fill("Zoe wohnt im Nachbarhaus");
@@ -76,7 +76,7 @@ test("Eingang: Einladung annehmen und mit dem neuen Passwort anmelden", async ({
   await expect(page).toHaveURL(/\/mein\/[^/]+$/);
 });
 
-test("Eingang: Links für Interessenten – offener Link, Link mit PIN, Nachweise als PDF und Foto", async ({ page }) => {
+test("Mieter-Image: Links für Interessenten – offener Link, Link mit PIN, Nachweise als PDF und Foto", async ({ page }) => {
   const antwort = await page.goto(daten.offenerLink);
   expect(antwort!.status()).toBe(200);
   expect(antwort!.headers()).toMatchObject({ "referrer-policy": "no-referrer", "x-robots-tag": expect.stringContaining("noindex") });
@@ -98,7 +98,7 @@ test("Eingang: Links für Interessenten – offener Link, Link mit PIN, Nachweis
   }
 });
 
-test("Eingang: Verwaltung gibt es hier nicht – 404 für Seiten und Schnittstellen, keine Anmeldung mit Verwaltungskonto", async ({ page, request, context }) => {
+test("Mieter-Image: Verwaltung gibt es hier nicht – 404 für Seiten und Schnittstellen, keine Anmeldung mit Verwaltungskonto", async ({ page, request, context }) => {
   // Mit Sitzungs-Cookie, sonst leitet schon die Vorprüfung zur Anmeldung.
   const kopf = { cookie: `authjs.session-token=${daten.verwaltungsSitzung}` };
   for (const pfad of ["/wohnobjekte", "/dokumente", "/einstellungen", "/datei/dokument/x", "/uebergaben/x/drucken", "/api/v1/uebersicht", "/api/v1/wohnobjekte", "/api/dokumente/x/datei", "/api/belege/export", "/api/auth/session", "/api/gmail/callback"]) {

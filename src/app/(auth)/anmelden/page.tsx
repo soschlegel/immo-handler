@@ -8,7 +8,7 @@ import { Karte } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
-import { istEingangFuerMieter, mieterAdresse } from "@/lib/mieter-eingang";
+import { istMieterImage, mieterAdresse } from "@/lib/mieter-image";
 import { ladeAkteur } from "@/server/access/akteur";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
 import { aktiveAnbieter } from "@/server/auth";
@@ -47,7 +47,7 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
   const eingerichtet = parameter.eingerichtet !== undefined;
   const anbieter = aktiveAnbieter();
   const testAktiv = istTestAnmeldungAktiv();
-  const nurMieter = istEingangFuerMieter();
+  const nurMieter = istMieterImage();
   const adresseMieter = mieterAdresse();
 
   return (

@@ -3,7 +3,7 @@
 // und je Absender im Speicher. AuditLog ohne Passwort. Mit gesetzter Mieter-Adresse lehnt die Verwaltung jede Anmeldung so ab.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { mieterwegeHier } from "@/lib/mieter-eingang";
+import { mieterwegeHier } from "@/lib/mieter-image";
 import { db } from "@/server/db";
 import { anmeldeBegrenzung } from "./begrenzung";
 import { normalisiereEmail } from "./freischaltung";

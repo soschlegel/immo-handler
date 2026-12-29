@@ -3,16 +3,16 @@
 
 import type { RechtlicherKontext } from "@/lib/rechtliches/kontext";
 import { aktiveAnbieter } from "@/server/auth";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { oeffentlicheAngaben, type OeffentlicheAngaben } from "@/server/dienste/rechtliches";
 import { leseMieterImageAngaben } from "@/server/mieter-image-angaben";
 
-/** Fehlen die Angaben im Eingang der Mieter noch, nennt die Erklärung lieber zu viel als zu wenig. */
+/** Fehlen die Angaben im Mieter-Image noch, nennt die Erklärung lieber zu viel als zu wenig. */
 const UNBEKANNT: OeffentlicheAngaben = { betreiber: null, gmail: "verbunden", versand: { gmail: true, smtp: true }, ki: "fremd" };
 
-/** Der Eingang der Mieter liest Gmail, Versandwege und KI nie selbst, sondern den Stand, den die Verwaltung für ihn schreibt. */
+/** Das Mieter-Image liest Gmail, Versandwege und KI nie selbst, sondern den Stand, den die Verwaltung dafür schreibt. */
 async function angabenHier(): Promise<OeffentlicheAngaben> {
-  if (!istEingangFuerMieter()) return oeffentlicheAngaben();
+  if (!istMieterImage()) return oeffentlicheAngaben();
   return ((await leseMieterImageAngaben())?.rechtliches as unknown as OeffentlicheAngaben | undefined) ?? UNBEKANNT;
 }
 

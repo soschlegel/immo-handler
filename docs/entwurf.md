@@ -36,7 +36,7 @@ src/server/access/               regeln.ts (reine Funktionen), akteur.ts (Sitzun
 src/server/dienste/              Fachlogik je Bereich
 src/server/audit.ts, db.ts, secret-box.ts, jobs/, speicher.ts (Dateien)
 src/worker/index.ts              Job-Schleife
-eingang/                         zweiter Build für Mieter und Interessenten (Abschnitt 9d)
+mieter-image/                         zweiter Build für Mieter und Interessenten (Abschnitt 9d)
 ```
 
 ## 4. Rechte (Agent: bewusst einfach, eine Instanz für wenige Personen; Rechte je Objekt seit Paket „zugang“)
@@ -679,15 +679,15 @@ Bereich `/wissen`: mitgelieferte Fachartikel fürs Vermieten plus eigene Notizen
 - **Ausgabe** nur als Text (`src/lib/wissen/text.ts`, `src/components/wissen/wissen-text.tsx`): Absätze, Listen, http(s)-Adressen als Link; kein HTML, kein Markdown in Notizen.
 - **Suche:** Quelle `wissen` (Artikel als Parameter an Postgres, damit Wortformen und Auszug wie überall gelten). **Ansicht:** Bereich `wissen`, in „Eigenheim“ ausgeblendet. **Verweise** „Mehr dazu im Wissen“ (`MehrImWissen`) an höchstens einer Handvoll Stellen.
 
-## 9d. Zweiter Eingang für Mieter und Interessenten (Paket „eingang“)
+## 9d. Zweiter Mieter-Image (Paket „mieter“)
 
 Ziel (Entscheidung des Eigentümers): Die Verwaltung soll später am Reverse Proxy hinter Client-Zertifikaten (mTLS) liegen. Mieter und Interessenten bekommen dann einen eigenen, öffentlichen Eingang: ein zweites, schlankes Image mit eigener Adresse, derselben Datenbank und demselben Datenordner. Bewusst kein Schalter im selben Image: Code, der nicht darin liegt, lässt sich nicht ausnutzen, auch keine Server Action der Verwaltung.
 
-- **Inhalt** (abschließend in `eingang/inhalt.mjs`): `/mein/**` samt `/api/mein/**` (Dokumente, Abrechnungen, Mietkonto, Übergaben, Schadensmeldungen anlegen und ergänzen, Konto, Mitteilungen aufs Gerät), `/angaben/[token]`, Anmelden mit Passwort und zweitem Faktor, `/einladung/[token]`, Rechtsseiten, Manifest (ohne Teilen-Ziel), Service Worker, `/api/health`. `/` führt nach `/mein`. Ohne `/api/auth`: Die Route brauchen nur GitHub und Google.
-- **Bau** (Agent): `npm run build:eingang` stellt in `.eingang/` ein eigenes Next-Projekt aus demselben Quelltext zusammen und lässt alles Gesperrte weg (Verwaltung, Schnittstellen, E-Mail, KI, Bank, Steuer, Unterschriftsbild, Worker). Zieht ein gemeinsamer Dienst davon etwas herein, scheitert der Bau. Verworfen: `pageExtensions` mit einer zweiten Endung – über 30 umbenannte Dateien, und ein versehentlicher Import fiele erst einem Test auf.
-- **Prüfung an zwei Stellen:** `src/mieter-eingang.test.ts` am Quelltext (Adressen, Importe, Server Actions) bei jedem Testlauf; `eingang/pruefen.mjs` am fertigen Build (Adressen, Source-Maps des Servers, ausgelieferte Pakete) am Ende jedes Baus, also auch im Image und im Workflow.
-- **Riegel zur Laufzeit** (`src/lib/mieter-eingang.ts`, beim Bauen eingesetzt): keine Anbieter, keine Test-Anmeldung; `sitzungsStandFuerToken` behandelt Sitzungen der Verwaltung als keine. Die Passwort-Anmeldung lehnt Konten der Verwaltung mit derselben Meldung ab wie unbekannte Adressen.
-- **Image:** Ziel `eingang` im `Dockerfile`, als uid 1001 ohne root, ohne Migrationen; `ghcr.io/<owner>/<repo>-eingang`.
+- **Inhalt** (abschließend in `mieter-image/inhalt.mjs`): `/mein/**` samt `/api/mein/**` (Dokumente, Abrechnungen, Mietkonto, Übergaben, Schadensmeldungen anlegen und ergänzen, Konto, Mitteilungen aufs Gerät), `/angaben/[token]`, Anmelden mit Passwort und zweitem Faktor, `/einladung/[token]`, Rechtsseiten, Manifest (ohne Teilen-Ziel), Service Worker, `/api/health`. `/` führt nach `/mein`. Ohne `/api/auth`: Die Route brauchen nur GitHub und Google.
+- **Bau** (Agent): `npm run build:mieter` stellt in `.mieter-image/` ein eigenes Next-Projekt aus demselben Quelltext zusammen und lässt alles Gesperrte weg (Verwaltung, Schnittstellen, E-Mail, KI, Bank, Steuer, Unterschriftsbild, Worker). Zieht ein gemeinsamer Dienst davon etwas herein, scheitert der Bau. Verworfen: `pageExtensions` mit einer zweiten Endung – über 30 umbenannte Dateien, und ein versehentlicher Import fiele erst einem Test auf.
+- **Prüfung an zwei Stellen:** `src/mieter-image.test.ts` am Quelltext (Adressen, Importe, Server Actions) bei jedem Testlauf; `mieter-image/pruefen.mjs` am fertigen Build (Adressen, Source-Maps des Servers, ausgelieferte Pakete) am Ende jedes Baus, also auch im Image und im Workflow.
+- **Riegel zur Laufzeit** (`src/lib/mieter-image.ts`, beim Bauen eingesetzt): keine Anbieter, keine Test-Anmeldung; `sitzungsStandFuerToken` behandelt Sitzungen der Verwaltung als keine. Die Passwort-Anmeldung lehnt Konten der Verwaltung mit derselben Meldung ab wie unbekannte Adressen.
+- **Image:** Ziel `eingang` im `Dockerfile`, als uid 1001 ohne root, ohne Migrationen; `ghcr.io/<owner>/<repo>-mieter`.
 - **Noch offen (Teil 2):** Adresse des Eingangs in Einladungen, Links und Mitteilungen, Compose und Reverse Proxy mit mTLS, eigener Datenbank-Nutzer mit weniger Rechten.
 
 ## 10. Pakete

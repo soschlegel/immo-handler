@@ -6,7 +6,7 @@ import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { faktorFremd } from "@/server/anmeldung/zweiter-faktor";
 import { Karte } from "@/components/ui/karte";
 import { ladeSitzungsStand } from "@/server/access/akteur";
@@ -18,7 +18,7 @@ export default async function ZweiterFaktorSeite() {
   const stand = await ladeSitzungsStand();
   if (stand.stand === "ok") redirect("/");
   if (stand.stand !== "zweiter-faktor") redirect("/anmelden");
-  const fremd = istEingangFuerMieter() && (await faktorFremd(stand.userId));
+  const fremd = istMieterImage() && (await faktorFremd(stand.userId));
 
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4 py-12">

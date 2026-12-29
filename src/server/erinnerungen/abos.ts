@@ -15,7 +15,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe } from "@/server/dienste/gemeinsam";
 import { leseMieterImageAngaben } from "@/server/mieter-image-angaben";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { endpunktHash, verschluesseleAbo, versiegeleAbo, type AboDaten } from "./push-stand";
 
 export const MELDUNG_DIENST_UNBEKANNT =
@@ -45,9 +45,9 @@ export async function sperreAbos(tx: Tx, nutzerId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`push-abo:${nutzerId}`}))`;
 }
 
-/** Im Eingang der Mieter mit dem öffentlichen Schlüssel der Verwaltung versiegelt, sonst mit dem eigenen Schlüssel. */
+/** Im Mieter-Image mit dem öffentlichen Schlüssel der Verwaltung versiegelt, sonst mit dem eigenen Schlüssel. */
 async function verpackeAbo(tx: Tx, a: AboDaten): Promise<string> {
-  if (!istEingangFuerMieter()) return verschluesseleAbo(a);
+  if (!istMieterImage()) return verschluesseleAbo(a);
   const schluessel = (await leseMieterImageAngaben(tx))?.aboSchluessel;
   if (!schluessel) throw new RegelFehler("Mitteilungen lassen sich gerade nicht einschalten. Bitte später erneut versuchen.");
   return versiegeleAbo(a, schluessel);

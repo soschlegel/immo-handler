@@ -8,7 +8,7 @@
 
 import type { GeraetAnzeige } from "@/lib/erinnerungen/geraet";
 import { NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
@@ -28,9 +28,9 @@ async function verlangeAktivenZugang(akteur: Akteur): Promise<void> {
   if ((await erlaubteMietverhaeltnisse(akteur)).length === 0) throw new NichtGefundenFehler("Nicht gefunden.");
 }
 
-/** Der Eingang der Mieter liest Schalter und öffentlichen Schlüssel aus seinen Angaben, die Verwaltung aus den Einstellungen. */
+/** Das Mieter-Image liest Schalter und öffentlichen Schlüssel aus seinen Angaben, die Verwaltung aus den Einstellungen. */
 async function mitteilungsStand(): Promise<{ erlaubt: boolean; schluessel: string | null }> {
-  if (istEingangFuerMieter()) {
+  if (istMieterImage()) {
     const a = await leseMieterImageAngaben();
     const erlaubt = Boolean(a?.mitteilungen && a.vapidOeffentlich && a.aboSchluessel);
     return { erlaubt, schluessel: erlaubt ? a!.vapidOeffentlich : null };

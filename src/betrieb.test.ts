@@ -10,7 +10,7 @@ const stackEnv = lies("stack.env.example");
 const entrypoint = lies("docker/entrypoint.sh");
 const workflow = lies(".github/workflows/images.yml");
 const dockerfile = lies("Dockerfile").replaceAll("\r\n", "\n");
-const startEingang = lies("docker/entrypoint-eingang.sh");
+const startMieterImage = lies("docker/entrypoint-mieter.sh");
 
 /** Befehle einer Stage des Dockerfiles, ohne Kommentare. */
 const stage = (name: string) =>
@@ -93,27 +93,27 @@ describe(".github/workflows/images.yml", () => {
   it("vergibt Rechte nur je Job und zieht deploy nur auf main nach", () => {
     expect(workflow).toMatch(/^permissions: \{\}$/m);
     expect(workflow).toContain("registry: ghcr.io");
-    expect(workflow).toMatch(/deploy:[\s\S]*needs: \[image, image-eingang\][\s\S]*if: github\.ref == 'refs\/heads\/main'/);
+    expect(workflow).toMatch(/deploy:[\s\S]*needs: \[image, image-mieter\][\s\S]*if: github\.ref == 'refs\/heads\/main'/);
   });
 });
 
-describe("Eingang für Mieter und Interessenten (zweites Image)", () => {
+describe("Mieter-Image (zweites Image)", () => {
   it("docker build ohne --target ergibt weiter das volle Image", () => {
     const stages = [...dockerfile.matchAll(/^FROM .* AS (\S+)$/gm)].map((m) => m[1]);
     expect(stages.at(-1)).toBe("laufzeit");
-    expect(stage("laufzeit")).not.toContain("eingang");
+    expect(stage("laufzeit")).not.toContain("mieter");
     expect(stage("laufzeit")).toContain("--from=bau /app/dist/worker.mjs");
   });
 
   it("enthält nur den eigenen Build: kein Worker, keine Prisma-CLI, keine Texterkennung, nie root", () => {
-    const eingang = stage("eingang");
-    expect([...eingang.matchAll(/^COPY (.*)$/gm)].map((m) => m[1])).toEqual([
-      "--from=bau-eingang /app/.eingang/.next/standalone ./",
-      "docker/entrypoint-eingang.sh /usr/local/bin/entrypoint.sh",
+    const image = stage("mieter");
+    expect([...image.matchAll(/^COPY (.*)$/gm)].map((m) => m[1])).toEqual([
+      "--from=bau-mieter /app/.mieter-image/.next/standalone ./",
+      "docker/entrypoint-mieter.sh /usr/local/bin/entrypoint.sh",
     ]);
-    expect(eingang).toMatch(/^USER immo$/m);
-    expect(eingang).not.toMatch(/tesseract|poppler|su-exec|prisma|worker/i);
-    expect(startEingang).not.toMatch(/migrate|chown|su-exec/);
+    expect(image).toMatch(/^USER immo$/m);
+    expect(image).not.toMatch(/tesseract|poppler|su-exec|prisma|worker/i);
+    expect(startMieterImage).not.toMatch(/migrate|chown|su-exec/);
   });
 
   it("läuft auf demselben Basis-Image wie die App", () => {
@@ -123,17 +123,17 @@ describe("Eingang für Mieter und Interessenten (zweites Image)", () => {
   it("der Workflow baut beide Images gleichzeitig nach denselben Prüfungen, das zweite unter eigenem Namen", () => {
     const jobs = workflow.replaceAll("\r\n", "\n").split(/^(?= {2}[a-z-]+:\n)/m);
     const job = (name: string) => jobs.find((j) => j.startsWith(`  ${name}:\n`)) ?? "";
-    for (const name of ["image", "image-eingang"]) expect(job(name), name).toContain("needs: [checks, browser]");
-    expect(job("image")).not.toMatch(/target:|eingang/);
-    expect(job("image-eingang")).toContain("target: eingang");
-    expect(job("image-eingang")).toContain("IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-eingang");
+    for (const name of ["image", "image-mieter"]) expect(job(name), name).toContain("needs: [checks, browser]");
+    expect(job("image")).not.toMatch(/target:|mieter-image/);
+    expect(job("image-mieter")).toContain("target: mieter");
+    expect(job("image-mieter")).toContain("IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-mieter");
     const actions = (j: string) => [...j.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
-    expect(actions(job("image-eingang"))).toEqual(actions(job("image")));
+    expect(actions(job("image-mieter"))).toEqual(actions(job("image")));
   });
 
   it("Pflichtwerte des Startskripts stehen in der Betriebsdoku", () => {
-    const doku = lies("docs/betrieb/eingang.md");
-    const pflicht = [...startEingang.matchAll(/\|\| fehlt="\$fehlt ([A-Z_]+)"/g)].map((m) => m[1]);
+    const doku = lies("docs/betrieb/mieter-image.md");
+    const pflicht = [...startMieterImage.matchAll(/\|\| fehlt="\$fehlt ([A-Z_]+)"/g)].map((m) => m[1]);
     expect(pflicht).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL"]);
     for (const name of [...pflicht, "DATA_DIR"]) expect(doku, name).toContain(`\`${name}\``);
   });

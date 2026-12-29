@@ -1,27 +1,27 @@
-// Zwei Eingänge aus einem Repository: die volle App und der schlanke Eingang für Mieter und Interessenten (eingang/, docs/entwurf.md
-// „Zweiter Eingang“). Der Wert EINGANG wird beim Bauen eingesetzt (next.config.ts, eingang/next.config.ts) und lässt sich im fertigen Image
-// nicht umstellen. Was der schlanke Eingang nicht enthält, regelt der Build; hier geht es nur um das, was beide gemeinsam nutzen.
+// Zwei Images aus einem Repository: die volle App und das Mieter-Image (mieter-image/, docs/entwurf.md
+// „Mieter-Image“). Der Wert MIETER_IMAGE wird beim Bauen eingesetzt (next.config.ts, mieter-image/next.config.ts) und lässt sich im fertigen Image
+// nicht umstellen. Was das Mieter-Image nicht enthält, regelt der Build; hier geht es nur um das, was beide gemeinsam nutzen.
 //
 // MIETER_URL (Paket „mieteradresse“) trennt beide: Ist sie in Verwaltung und Worker gesetzt, zeigen alle Links an Mieter und Interessenten
 // dorthin, und die Verwaltung nimmt deren Wege nicht mehr an. Ohne sie bleibt alles in der Verwaltung.
 
 type Umgebung = Record<string, string | undefined>;
 
-/** true im schlanken Eingang: nur Mieter-Konten und Links für Interessenten. */
-export function istEingangFuerMieter(): boolean {
-  return process.env.EINGANG === "oeffentlich";
+/** true im Mieter-Image: nur Mieter-Konten und Links für Interessenten. */
+export function istMieterImage(): boolean {
+  return process.env.MIETER_IMAGE === "ja";
 }
 
-/** Adresse des Eingangs für Mieter und Interessenten (ohne Schrägstrich am Ende); null ohne MIETER_URL und im Eingang selbst. */
+/** Adresse des Mieter-Images (ohne Schrägstrich am Ende); null ohne MIETER_URL und im Mieter-Image selbst. */
 export function mieterAdresse(env: Umgebung = process.env): string | null {
   const roh = env.MIETER_URL?.trim();
-  if (!roh || istEingangFuerMieter()) return null;
+  if (!roh || istMieterImage()) return null;
   return URL.canParse(roh) ? new URL(roh).origin : null;
 }
 
-/** Nimmt dieser Eingang Mieter und Interessenten an? Der schlanke immer, die Verwaltung nur, solange keine Mieter-Adresse gesetzt ist. */
+/** Nimmt dieses Image Mieter und Interessenten an? Der schlanke immer, die Verwaltung nur, solange keine Mieter-Adresse gesetzt ist. */
 export function mieterwegeHier(): boolean {
-  return istEingangFuerMieter() || !process.env.MIETER_URL?.trim();
+  return istMieterImage() || !process.env.MIETER_URL?.trim();
 }
 
 /** Fehlermeldung zu MIETER_URL oder null. `produktion` false erlaubt http an diesem Rechner (Entwicklung, Browser-Durchlauf). */

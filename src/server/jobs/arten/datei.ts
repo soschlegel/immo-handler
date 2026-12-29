@@ -1,4 +1,4 @@
-// Job „Datei aufräumen“ (Paket „mieteradresse“): Der Eingang der Mieter merkt eine Datei vor, die er abgelegt oder deren Eintrag er entfernt hat;
+// Job „Datei aufräumen“ (Paket „mieteradresse“): Das Mieter-Image merkt eine Datei vor, die es abgelegt oder deren Eintrag es entfernt hat;
 // gelöscht wird sie nur, wenn nirgends mehr ein Verweis steht (`raeumeDateiAuf`).
 
 import { raeumeDateiAuf } from "@/server/dienste/dokument-ablage";

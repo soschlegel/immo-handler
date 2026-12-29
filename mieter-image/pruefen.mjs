@@ -1,7 +1,7 @@
-// Prüft den fertigen Build des Eingangs (.eingang/.next): genau die Adressen aus inhalt.mjs, in den gebündelten Dateien des Servers kein
+// Prüft den fertigen Build des Mieter-Images (.eingang/.next): genau die Adressen aus inhalt.mjs, in den gebündelten Dateien des Servers kein
 // gesperrter Quelltext, im auslieferbaren Ordner weder Worker noch gesperrte Pakete noch eine .env, dafür eine ladbare Bildverarbeitung.
-// Läuft am Ende jedes Baus (bauen.mjs), also auch im Dockerfile und damit im Workflow: Ein Eingang mit Code der Verwaltung ergibt kein
-// Image. Einzeln: node eingang/pruefen.mjs
+// Läuft am Ende jedes Baus (bauen.mjs), also auch im Dockerfile und damit im Workflow: Ein Mieter-Image mit Code der Verwaltung ergibt kein
+// Image. Einzeln: node mieter-image/pruefen.mjs
 
 import { createRequire } from "node:module";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ export function gebuendelteQuellen(dotNext) {
   const quellen = new Set();
   const nimm = (karte) => {
     for (const quelle of karte.sources ?? []) {
-      const m = /(?:^|\/)\.eingang\/(src\/.+)$/.exec(decodeURIComponent(mitSchraegstrich(String(quelle))));
+      const m = /(?:^|\/)\.mieter-image\/(src\/.+)$/.exec(decodeURIComponent(mitSchraegstrich(String(quelle))));
       if (m) quellen.add(m[1]);
     }
     for (const teil of karte.sections ?? []) nimm(teil.map);
@@ -68,7 +68,7 @@ export function pruefeBuild(ordner) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const maengel = pruefeBuild(fileURLToPath(new URL("../.eingang", import.meta.url)));
-  console.log(maengel.length ? maengel.join("\n") : "Eingang in Ordnung.");
+  const maengel = pruefeBuild(fileURLToPath(new URL("../.mieter-image", import.meta.url)));
+  console.log(maengel.length ? maengel.join("\n") : "Mieter-Image in Ordnung.");
   process.exit(maengel.length ? 1 : 0);
 }

@@ -8,7 +8,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { istEingeschraenkt, ladeSicht, sichtFuerNutzer, verlangeZusatzrecht, type Bereich } from "@/server/access/sicht";
 import { EINLADUNG_GUELTIG_MS, einladungsPfad, erzeugeEinladungsToken } from "@/server/anmeldung/einladungs-token";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { auditEintrag, systemEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { loescheMieterAbosInTx } from "@/server/erinnerungen/abos";
@@ -89,7 +89,7 @@ export async function einladungTrifftFremdes(tx: Tx | typeof db, erstelltVonId: 
 }
 
 /**
- * Nur mit gesetzter Mieter-Adresse, jede Minute im Worker: löscht offene Links, die die Verwaltung beim Einlösen ablehnen würde. Der Eingang der
+ * Nur mit gesetzter Mieter-Adresse, jede Minute im Worker: löscht offene Links, die die Verwaltung beim Einlösen ablehnen würde. Das Mieter-Image der
  * Mieter kann das nicht selbst prüfen (src/server/anmeldung/mieter-einladung.ts). Liefert die Zahl der gelöschten Links.
  */
 export async function raeumeEinladungenAuf(jetzt: Date = new Date()): Promise<number> {
@@ -204,7 +204,7 @@ export async function erzeugeMieterEinladung(
 
     await tx.mieterEinladung.deleteMany({ where: { mieterId, eingeloestAm: null } });
     const laeuftAbAm = new Date(Date.now() + EINLADUNG_GUELTIG_MS);
-    // Für den Eingang der Mieter, der den Bereich der anlegenden Person nicht kennt (src/server/anmeldung/mieter-einladung.ts)
+    // Für das Mieter-Image, der den Bereich der anlegenden Person nicht kennt (src/server/anmeldung/mieter-einladung.ts)
     const zugaenge = await tx.mieterZugang.findMany({ where: { user: { email: { equals: email, mode: "insensitive" } } }, select: { id: true } });
     const e = await tx.mieterEinladung.create({
       data: { mieterId, tokenHash: hash, laeuftAbAm, erstelltVonId: akteur.nutzer.id, eingeschraenktErstellt: istEingeschraenkt(akteur), bekannteZugaenge: zugaenge.map((z) => z.id) },

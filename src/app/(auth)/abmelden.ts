@@ -1,6 +1,6 @@
 "use server";
 
-// Abmelden für Verwaltung und Mieterbereich; liegt bei der Anmeldung, damit der Eingang der Mieter ohne Code der Verwaltung auskommt.
+// Abmelden für Verwaltung und Mieterbereich; liegt bei der Anmeldung, damit das Mieter-Image ohne Code der Verwaltung auskommt.
 
 import { redirect } from "next/navigation";
 import { leseAnsichtCookie, loescheAnsichtCookie } from "@/server/anmeldung/cookie";

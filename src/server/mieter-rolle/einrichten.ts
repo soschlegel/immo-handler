@@ -1,4 +1,4 @@
-// Legt die Datenbank-Rolle des Eingangs der Mieter an und setzt ihre Rechte genau auf rechte.ts (Paket „mieteradresse“). Läuft bei jedem Start
+// Legt die Datenbank-Rolle des Mieter-Images an und setzt ihre Rechte genau auf rechte.ts (Paket „mieteradresse“). Läuft bei jedem Start
 // des Workers, also nach den Migrationen jedes neuen Stands: Neue Tabellen und Spalten bekommt die Rolle nur, wenn rechte.ts sie nennt.
 //
 // - Nur, wenn MIETER_DB_PASSWORT gesetzt ist (Rolle: MIETER_DB_NUTZER, sonst „immo_mieter“). Der Datenbank-Benutzer der Verwaltung muss
@@ -28,8 +28,8 @@ export async function richteMieterRolleEin(verbindung: string, rolle: string, pa
           OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid) OR EXISTS (SELECT 1 FROM pg_class t WHERE t.relowner = r.oid))) AS maechtig`,
       [rolle],
     );
-    // Nie eine Rolle beschneiden, die etwas anderes ist als dieser Eingang.
-    if (rows[0].selbst || rows[0].maechtig) throw new Error(`Die Rolle „${rolle}“ gehört nicht dem Eingang (eigene Tabellen, Mitgliedschaften oder Sonderrechte). Bitte einen anderen Namen wählen.`);
+    // Nie eine Rolle beschneiden, die etwas anderes ist als dieses Image.
+    if (rows[0].selbst || rows[0].maechtig) throw new Error(`Die Rolle „${rolle}“ gehört nicht dem Mieter-Image (eigene Tabellen, Mitgliedschaften oder Sonderrechte). Bitte einen anderen Namen wählen.`);
     const { rows: name } = await c.query<{ rolle: string; passwort: string }>("SELECT quote_ident($1) AS rolle, quote_literal($2) AS passwort", [rolle, passwort]);
     await c.query(`${rows[0].vorhanden ? "ALTER" : "CREATE"} ROLE ${name[0].rolle} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ${name[0].passwort}`);
     for (const befehl of rechteBefehle(name[0].rolle)) await c.query(befehl);
@@ -42,15 +42,15 @@ export async function richteMieterRolleEin(verbindung: string, rolle: string, pa
   }
 }
 
-/** Beim Start des Workers. Ein Fehler hält ihn nicht auf: Der Eingang behält dann seine bisherigen Rechte bzw. kommt nicht an die Datenbank. */
+/** Beim Start des Workers. Ein Fehler hält ihn nicht auf: Das Mieter-Image behält dann seine bisherigen Rechte bzw. kommt nicht an die Datenbank. */
 export async function richteMieterRolleBeimStartEin(): Promise<void> {
   const passwort = process.env.MIETER_DB_PASSWORT;
   if (!passwort) return;
   const rolle = process.env.MIETER_DB_NUTZER || MIETER_ROLLE;
   try {
     await richteMieterRolleEin(process.env.DATABASE_URL ?? "", rolle, passwort);
-    console.log(`Datenbank-Rolle „${rolle}“ für den Eingang der Mieter eingerichtet.`);
+    console.log(`Datenbank-Rolle „${rolle}“ für das Mieter-Image eingerichtet.`);
   } catch (fehler) {
-    console.error(`Datenbank-Rolle „${rolle}“ für den Eingang der Mieter nicht eingerichtet:`, fehler instanceof Error ? fehler.message : fehler);
+    console.error(`Datenbank-Rolle „${rolle}“ für das Mieter-Image nicht eingerichtet:`, fehler instanceof Error ? fehler.message : fehler);
   }
 }

@@ -33,7 +33,7 @@ export interface AkteurNutzer {
   zuschnittVorschlagen?: boolean;
 }
 
-/** Die Verwaltung sieht sich den Bereich eines Mieters an (Paket „mieteradresse“): nur dieses Mietverhältnis, nur lesen, nur im Eingang der Mieter. */
+/** Die Verwaltung sieht sich den Bereich eines Mieters an (Paket „mieteradresse“): nur dieses Mietverhältnis, nur lesen, nur im Mieter-Image. */
 export interface NurAnsicht {
   mietverhaeltnisId: string;
   bis: Date;
@@ -87,7 +87,7 @@ export function istMieter(akteur: Akteur): boolean {
   return akteur.nutzer.rolle === "MIETER";
 }
 
-/** Nur Ansicht der Verwaltung im Eingang der Mieter: kein Konto, kein Schreiben. */
+/** Nur Ansicht der Verwaltung im Mieter-Image: kein Konto, kein Schreiben. */
 export function istNurAnsicht(akteur: Akteur): boolean {
   return akteur.art === "sitzung" && akteur.nurAnsicht !== undefined;
 }

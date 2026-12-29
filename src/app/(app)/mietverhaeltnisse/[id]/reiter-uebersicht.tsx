@@ -20,7 +20,7 @@ import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText, formatiereEuro } from "@/lib/geld";
 import { STATUS_TEXT } from "@/lib/kaution/regeln";
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
 import { ERHOEHUNG_TEXT, offen, zustandText, zustandVon } from "@/lib/mieterhoehung/arten";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";

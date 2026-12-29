@@ -51,14 +51,14 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 
 const VERWALTUNG = "https://verwaltung.example.org";
 const MIETER = "https://mieter.example.org";
-const EIGENES = "eigenes-geheimnis-des-eingangs-nur-fuer-tests";
+const EIGENES = "eigenes-geheimnis-des-mieter-images-nur-fuer-tests";
 const fehlerVon = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => e);
 const formular = (werte: Record<string, string>) => Object.entries(werte).reduce((f, [k, v]) => (f.set(k, v), f), new FormData());
 const START = { status: "start" } as const;
 
-/** Wie im Eingang der Mieter: eigenes Geheimnis, keine Variablen der Verwaltung. */
+/** Wie im Mieter-Image: eigenes Geheimnis, keine Variablen der Verwaltung. */
 async function imMieterImage<T>(arbeit: () => Promise<T>): Promise<T> {
-  vi.stubEnv("EINGANG", "oeffentlich");
+  vi.stubEnv("MIETER_IMAGE", "ja");
   vi.stubEnv("AUTH_SECRET", EIGENES);
   vi.stubEnv("GEHEIMNIS_SCHLUESSEL", "");
   vi.stubEnv("MIETER_URL", "");
@@ -70,7 +70,7 @@ async function imMieterImage<T>(arbeit: () => Promise<T>): Promise<T> {
   }
 }
 function inVerwaltung(mieterUrl = MIETER) {
-  vi.stubEnv("EINGANG", "voll");
+  vi.stubEnv("MIETER_IMAGE", "nein");
   vi.stubEnv("AUTH_SECRET", "geheimnis-der-verwaltung-nur-fuer-tests-1234");
   vi.stubEnv("GEHEIMNIS_SCHLUESSEL", "eigener-schluessel-der-verwaltung-fuer-tests");
   vi.stubEnv("AUTH_URL", VERWALTUNG);
@@ -180,7 +180,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
     await imMieterImage(async () => expect((await anmelden()).zweiterFaktor).toBe(false));
   });
 
-  it("Mitteilungen: Der Eingang versiegelt das Abo und kann es nicht lesen; der Worker sendet; Geräte unter der alten Adresse fallen weg", async () => {
+  it("Mitteilungen: Das Mieter-Image versiegelt das Abo und kann es nicht lesen; der Worker sendet; Geräte unter der alten Adresse fallen weg", async () => {
     const b = await zweiMietverhaeltnisse(n.admin.sitzung);
     const { akteur: anna } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
     const geraet = (name: string) => {
@@ -189,7 +189,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
       return { endpoint: `https://fcm.googleapis.com/fcm/send/${name}`, keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: Buffer.alloc(16, 9).toString("base64url") }, geraet: name };
     };
     await meldeMeinGeraetAn(anna, geraet("alt"));
-    // Ohne Angaben der Verwaltung bietet der Eingang keine Mitteilungen an.
+    // Ohne Angaben der Verwaltung bietet das Mieter-Image keine Mitteilungen an.
     await imMieterImage(async () => expect(await holeMeineMitteilungen(anna)).toMatchObject({ erlaubt: false, schluessel: null }));
     expect(await fuehreMieterImageAngabenNach()).toBe(true);
     expect(await fuehreMieterImageAngabenNach()).toBe(false);
@@ -202,7 +202,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
     const neu = await db.pushAbo.findFirstOrThrow({ where: { geraet: "neu" } });
     expect(neu.abo).toMatch(/^s1\./);
     const { leseAbo } = await import("@/server/erinnerungen/push-stand");
-    // Mit dem Geheimnis des Eingangs lässt sich der private Schlüssel nicht öffnen, selbst wenn er ihn lesen könnte.
+    // Mit dem Geheimnis des Mieter-Images lässt sich der private Schlüssel nicht öffnen, selbst wenn es ihn lesen könnte.
     await imMieterImage(async () => expect(await leseAbo(neu.abo)).toBeNull());
     expect(await leseAbo(neu.abo)).toMatchObject({ endpoint: "https://fcm.googleapis.com/fcm/send/neu" });
 
@@ -218,7 +218,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
     expect((await db.pushAbo.findMany({ select: { geraet: true } })).map((g) => g.geraet)).toEqual(["neu"]);
   });
 
-  it("Ansicht der Verwaltung: einmal, 15 Minuten, genau dieses Mietverhältnis, kein Konto, nur im Eingang; beides im AuditLog", async () => {
+  it("Ansicht der Verwaltung: einmal, 15 Minuten, genau dieses Mietverhältnis, kein Konto, nur im Mieter-Image; beides im AuditLog", async () => {
     const b = await zweiMietverhaeltnisse(n.admin.sitzung);
     // Derselbe Mensch hat Zugänge zu beiden Wohnungen; die Ansicht zeigt trotzdem nur die gewählte.
     await db.mieter.update({ where: { id: b.mieterB.id }, data: { email: EMAIL_A } });
@@ -284,7 +284,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
     });
   });
 
-  it("Links einer Person mit eingeschränkter Sicht: Der Eingang nimmt sie nicht mehr an, wenn das Konto seitdem Zugänge dazubekam; der Worker räumt auf", async () => {
+  it("Links einer Person mit eingeschränkter Sicht: Das Mieter-Image nimmt sie nicht mehr an, wenn das Konto seitdem Zugänge dazubekam; der Worker räumt auf", async () => {
     const b = await zweiMietverhaeltnisse(n.admin.sitzung);
     const token = tokenAus((await erzeugeMieterEinladung(n.admin.sitzung, b.mieterA.id)).pfad);
     const setze = (daten: { eingeschraenktErstellt: boolean | null; bekannteZugaenge?: string[] }) => db.mieterEinladung.updateMany({ where: { mieterId: b.mieterA.id }, data: daten });
@@ -304,7 +304,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
     await setze({ eingeschraenktErstellt: false, bekannteZugaenge: [] });
     expect(await gilt()).toBe(true);
 
-    // Die Adresse wird Verwalter: Der Eingang sieht das nicht, der Worker löscht den Link – nur mit Mieter-Adresse.
+    // Die Adresse wird Verwalter: Das Mieter-Image sieht das nicht, der Worker löscht den Link – nur mit Mieter-Adresse.
     await db.einladung.create({ data: { email: EMAIL_A, rolle: "EDITOR" } });
     inVerwaltung("");
     expect(await raeumeEinladungenAuf()).toBe(0);
@@ -313,7 +313,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Adresse (Datenbank)", () => {
     expect(await gilt()).toBe(false);
   });
 
-  it("Dateien löscht der Eingang nie selbst: Er merkt sie vor, der Worker prüft alle Verweise", async () => {
+  it("Dateien löscht das Mieter-Image nie selbst: Es merkt sie vor, der Worker prüft alle Verweise", async () => {
     const hash = await legeDateiAb(Buffer.from("nur ein Test"));
     await imMieterImage(async () => expect(await raeumeDateiAuf(hash)).toBe(false));
     expect(await dateiVorhanden(hash)).toBe(true);

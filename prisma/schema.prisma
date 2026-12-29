@@ -689,7 +689,7 @@ model MieterEinladung {
   eingeloestAm  DateTime?
   /// Nutzer-Id der anlegenden Person (ohne Fremdschlüssel, wie im AuditLog)
   erstelltVonId String
-  /// Paket „mieteradresse“: Stand beim Erzeugen für den Eingang der Mieter, der die Rechte der Verwaltung nicht lesen kann
+  /// Paket „mieteradresse“: Stand beim Erzeugen für das Mieter-Image, der die Rechte der Verwaltung nicht lesen kann
   /// (src/server/anmeldung/mieter-einladung.ts). true = von einer Person mit eingeschränkter Sicht; null = unbekannt, zählt wie true
   eingeschraenktErstellt Boolean?
   /// Zugänge (`MieterZugang.id`), die das Konto zu dieser Adresse beim Erzeugen hatte
@@ -700,7 +700,7 @@ model MieterEinladung {
   @@index([mieterId])
 }
 
-/// Paket „mieteradresse“: „Mieterbereich ansehen“ – einmaliger Link der Verwaltung auf den Eingang der Mieter und die Ansicht danach.
+/// Paket „mieteradresse“: „Mieterbereich ansehen“ – einmaliger Link der Verwaltung auf das Mieter-Image und die Ansicht danach.
 /// Kein Konto: gilt nur für das Mietverhältnis dieses Mieters, nur lesend (src/server/dienste/mieteransicht.ts).
 model MieterAnsicht {
   id            String    @id @default(cuid())
@@ -721,7 +721,7 @@ model MieterAnsicht {
   @@index([mieterId])
 }
 
-/// Paket „mieteradresse“: was der Eingang der Mieter aus den Einstellungen der Verwaltung braucht, ohne ein Geheimnis. Eine Zeile (`mieter`),
+/// Paket „mieteradresse“: was das Mieter-Image aus den Einstellungen der Verwaltung braucht, ohne ein Geheimnis. Eine Zeile (`mieter`),
 /// geschrieben nur von Verwaltung und Worker (src/server/mieter-image-angaben.ts).
 model MieterImageAngaben {
   id               String   @id
@@ -731,7 +731,7 @@ model MieterImageAngaben {
   mitteilungen     Boolean
   /// öffentlicher VAPID-Schlüssel
   vapidOeffentlich String?
-  /// öffentlicher Schlüssel, mit dem der Eingang Abonnements versiegelt; lesen kann sie nur die Verwaltung
+  /// öffentlicher Schlüssel, mit dem das Mieter-Image Abonnements versiegelt; lesen kann sie nur die Verwaltung
   aboSchluessel    String?
   schonfristTage   Int
   geaendertAm      DateTime @updatedAt

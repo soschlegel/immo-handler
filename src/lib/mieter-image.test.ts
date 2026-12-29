@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { istMieterweg, mieterAdresse, mieterUrlFehler, mieterwegeHier, zielUnterMieterAdresse } from "./mieter-eingang";
+import { istMieterweg, mieterAdresse, mieterUrlFehler, mieterwegeHier, zielUnterMieterAdresse } from "./mieter-image";
 
 const TOKEN = "a".repeat(43);
 
 describe("Mieter-Adresse (MIETER_URL)", () => {
-  beforeEach(() => void vi.stubEnv("EINGANG", "voll"));
+  beforeEach(() => void vi.stubEnv("MIETER_IMAGE", "nein"));
   afterEach(() => void vi.unstubAllEnvs());
 
   it("ohne Einstellung bleibt alles in der Verwaltung", () => {
@@ -12,10 +12,10 @@ describe("Mieter-Adresse (MIETER_URL)", () => {
     expect([mieterAdresse(), mieterwegeHier()]).toEqual([null, true]);
   });
 
-  it("gesetzt: Verwaltung und Worker nennen sie, die Wege der Mieter enden dort; der Eingang selbst nimmt sie immer an", () => {
+  it("gesetzt: Verwaltung und Worker nennen sie, die Wege der Mieter enden dort; das Mieter-Image selbst nimmt sie immer an", () => {
     vi.stubEnv("MIETER_URL", "https://mieter.example.org/");
     expect([mieterAdresse(), mieterwegeHier()]).toEqual(["https://mieter.example.org", false]);
-    vi.stubEnv("EINGANG", "oeffentlich");
+    vi.stubEnv("MIETER_IMAGE", "ja");
     expect([mieterAdresse(), mieterwegeHier()]).toEqual([null, true]);
   });
 

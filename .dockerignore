@@ -5,7 +5,7 @@
 .agent-bilder
 node_modules
 .next
-.eingang
+.mieter-image
 dist
 coverage
 # Browser-Durchlauf (npm run test:browser)

@@ -27,7 +27,7 @@ export async function leseSitzungsToken(): Promise<string | null> {
 
 const ansichtName = () => ansichtCookieName(sitzungsCookieName().startsWith("__Secure-"));
 
-/** Cookie der Ansicht der Verwaltung im Eingang der Mieter (src/server/mieteransicht.ts); `strict`, weil nur Seiten dieses Eingangs es brauchen. */
+/** Cookie der Ansicht der Verwaltung im Mieter-Image (src/server/mieteransicht.ts); `strict`, weil nur Seiten dieses Images es brauchen. */
 export async function setzeAnsichtCookie(wert: string, bis: Date): Promise<void> {
   (await cookies()).set(ansichtName(), wert, { httpOnly: true, sameSite: "strict", path: "/", secure: ansichtName().startsWith("__Secure-"), expires: bis });
 }

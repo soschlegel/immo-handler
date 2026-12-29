@@ -28,7 +28,7 @@ export async function auditEintrag(
       objektId,
       details,
     },
-    // Nicht den ganzen Eintrag zurückholen: Der Eingang der Mieter darf das AuditLog nur schreiben.
+    // Nicht den ganzen Eintrag zurückholen: Das Mieter-Image darf das AuditLog nur schreiben.
     select: { id: true },
   });
 }

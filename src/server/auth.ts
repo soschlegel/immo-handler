@@ -3,7 +3,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
-import { istEingangFuerMieter, mieterwegeHier } from "@/lib/mieter-eingang";
+import { istMieterImage, mieterwegeHier } from "@/lib/mieter-image";
 import type { Rolle } from "@/server/access/regeln";
 import { freischaltungFuer, rolleAbgleichen } from "@/server/anmeldung/abgleich";
 import { gitHubProfil, verifizierteAdresse } from "@/server/anmeldung/anbieter-profil";
@@ -36,8 +36,8 @@ function gitHubAnbieter(): Provider {
 }
 
 function anbieter(): Provider[] {
-  // Eingang für Mieter: GitHub und Google sind Anmeldewege der Verwaltung und dort aus, auch wenn die Variablen gesetzt wären.
-  if (istEingangFuerMieter()) return [];
+  // Mieter-Image: GitHub und Google sind Anmeldewege der Verwaltung und dort aus, auch wenn die Variablen gesetzt wären.
+  if (istMieterImage()) return [];
   const liste: Provider[] = [];
   if (anbieterKonfiguriert("GITHUB")) liste.push(gitHubAnbieter());
   if (anbieterKonfiguriert("GOOGLE")) liste.push(Google({ allowDangerousEmailAccountLinking: true }));
@@ -46,7 +46,7 @@ function anbieter(): Provider[] {
 
 /** Angaben der Anbieter für die Anmeldeseite (ohne Geheimnisse). */
 export function aktiveAnbieter(): { id: "github" | "google"; name: string }[] {
-  if (istEingangFuerMieter()) return [];
+  if (istMieterImage()) return [];
   const liste: { id: "github" | "google"; name: string }[] = [];
   if (anbieterKonfiguriert("GITHUB")) liste.push({ id: "github", name: "GitHub" });
   if (anbieterKonfiguriert("GOOGLE")) liste.push({ id: "google", name: "Google" });

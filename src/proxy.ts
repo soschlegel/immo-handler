@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { istMieterweg, mieterAdresse } from "@/lib/mieter-eingang";
+import { istMieterweg, mieterAdresse } from "@/lib/mieter-image";
 import { ansichtCookieName } from "@/lib/mieteransicht";
 import { brauchtAnmeldung, erzeugeNonce, istHttps, istSeite, kopfzeilenOeffentlicherLink, seitenRichtlinie, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
 

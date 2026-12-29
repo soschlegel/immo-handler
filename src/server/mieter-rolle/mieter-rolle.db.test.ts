@@ -1,4 +1,4 @@
-// Datenbank-Tests: Der Eingang der Mieter mit seiner eingeschränkten Rolle (rechte.ts). Jede Funktion, die seine Seiten, Routen und Server
+// Datenbank-Tests: Das Mieter-Image mit seiner eingeschränkten Rolle (rechte.ts). Jede Funktion, die seine Seiten, Routen und Server
 // Actions aufrufen, läuft hier einmal mit dieser Rolle und eigenem Geheimnis; ein fehlendes Recht („permission denied“) lässt den Test
 // scheitern. Dazu die Gegenprobe: Was sie nicht lesen und nicht schreiben darf.
 
@@ -65,10 +65,10 @@ const PASSWORT = "nur-fuer-tests-ein-langes-passwort";
 const GERAET = (() => {
   const ecdh = createECDH("prime256v1");
   ecdh.generateKeys();
-  return { endpoint: "https://fcm.googleapis.com/fcm/send/eingang", keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: Buffer.alloc(16, 9).toString("base64url") }, geraet: "Handy" };
+  return { endpoint: "https://fcm.googleapis.com/fcm/send/handy", keys: { p256dh: ecdh.getPublicKey().toString("base64url"), auth: Buffer.alloc(16, 9).toString("base64url") }, geraet: "Handy" };
 })();
 
-describe.skipIf(!hatTestDatenbank)("Eingang der Mieter mit eingeschränkter Datenbank-Rolle", () => {
+describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-Rolle", () => {
   const n = mitNutzern();
   mitFrischenBegrenzungen();
   let ablage: string;
@@ -306,7 +306,7 @@ describe.skipIf(!hatTestDatenbank)("Eingang der Mieter mit eingeschränkter Date
       await db.$executeRawUnsafe(`DROP TABLE "NeueTabelle"`);
     }
     const eigener = new URL(process.env.DATABASE_URL!).username;
-    expect(String(await fehlerVon(richteMieterRolleEin(process.env.DATABASE_URL!, eigener, PASSWORT)))).toMatch(/gehört nicht dem Eingang/);
+    expect(String(await fehlerVon(richteMieterRolleEin(process.env.DATABASE_URL!, eigener, PASSWORT)))).toMatch(/gehört nicht dem Mieter-Image/);
     expect(String(await fehlerVon(richteMieterRolleEin(process.env.DATABASE_URL!, "Böse; DROP", PASSWORT)))).toMatch(/nur Kleinbuchstaben/);
     expect(String(await fehlerVon(richteMieterRolleEin(process.env.DATABASE_URL!, rolle, "kurz")))).toMatch(/zu kurz/);
   });

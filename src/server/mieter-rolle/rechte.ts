@@ -1,13 +1,13 @@
-// Rechte der Datenbank-Rolle des Eingangs der Mieter (Paket „mieteradresse“), abschließend: je Tabelle die Spalten, die er lesen, anlegen und
-// ändern darf, und die Zeilen, die er überhaupt sieht. Namen wie in der Datenbank (`@map`). Gesetzt von einrichten.ts bei jedem Start des Workers.
+// Rechte der Datenbank-Rolle des Mieter-Images (Paket „mieteradresse“), abschließend: je Tabelle die Spalten, die es lesen, anlegen und
+// ändern darf, und die Zeilen, die es überhaupt sieht. Namen wie in der Datenbank (`@map`). Gesetzt von einrichten.ts bei jedem Start des Workers.
 //
-// - Neue Tabelle oder Spalte im Prisma-Schema: rechte.test.ts verlangt hier einen Eintrag. Braucht der Eingang sie nicht, gehört die Spalte
+// - Neue Tabelle oder Spalte im Prisma-Schema: rechte.test.ts verlangt hier einen Eintrag. Braucht das Mieter-Image sie nicht, gehört die Spalte
 //   nach `gesperrt`, die Tabelle nach OHNE_ZUGRIFF. Zugänge, Geheimnisse, Bankverbindungen und Notizen der Verwaltung nie freigeben.
-// - Braucht der Eingang mehr, meldet mieter-rolle.db.test.ts „permission denied“. Meist fehlt dann ein `select` im Dienst: Prisma liest ohne
+// - Braucht das Mieter-Image mehr, meldet mieter-rolle.db.test.ts „permission denied“. Meist fehlt dann ein `select` im Dienst: Prisma liest ohne
 //   ihn alle Spalten, auch beim Anlegen, Ändern und Löschen.
 // - `zeilen` ist eine Bedingung in SQL für Lesen und Schreiben (Row Level Security); sie gilt nur für diese Rolle.
 //
-// Die Ablage der Dateien schützt das nicht: Der Eingang liest und schreibt denselben Ordner (docs/betrieb/eingang.md).
+// Die Ablage der Dateien schützt das nicht: Das Mieter-Image liest und schreibt denselben Ordner (docs/betrieb/mieter-image.md).
 
 export interface TabellenRechte {
   lesen: readonly string[];
@@ -40,7 +40,7 @@ export const RECHTE: Record<string, TabellenRechte> = {
     lesen: ["id", "mietverhaeltnisId", "art", "kategorie", "betragCent", "datum"],
     gesperrt: ["wohnobjektId", "wohnungId", "beschreibung", "steuerrelevant", "steuerermaessigung", "lohnanteilCent", "verteilungJahre", "restAnsetzenJahr", "dokumentId", "version", "erstelltAm", "geaendertAm", "schadenId", "schadenRolle"],
   },
-  // Nur Freigegebenes. Deshalb darf der Eingang nie selbst entscheiden, ob eine Datei noch gebraucht wird (dienste/dokument-ablage.ts).
+  // Nur Freigegebenes. Deshalb darf das Mieter-Image nie selbst entscheiden, ob eine Datei noch gebraucht wird (dienste/dokument-ablage.ts).
   Dokument: {
     lesen: ["id", "titel", "kategorie", "datum", "dateiname", "mimeTyp", "groesse", "sha256", "wohnobjektId", "mietverhaeltnisId", "abrechnungId", "fuerMieter", "mitUnterschriftsbild", "erstelltAm", "schadenId"],
     gesperrt: ["text", "notiz", "kiStatus", "kiErgebnis", "kiZusammenfassung", "kiFehler", "kiAuswerter", "kiGrundlage", "textQuelle", "ocrStatus", "ocrSeiten", "ocrSeitenGesamt", "ocrFehler", "ocrAm", "wohnungId", "emailId", "geschuetzt", "loeschenAb", "abrechnungsRolle", "version", "geaendertAm", "schadenRolle"],
@@ -146,7 +146,7 @@ export const RECHTE: Record<string, TabellenRechte> = {
   ProtokollFoto: {
     lesen: ["id", "protokollId", "raumIndex", "beschriftung", "dateiname", "mimeTyp", "groesse", "sha256", "reihenfolge", "erstelltAm"],
   },
-  // Die Abonnements selbst (`abo`) kann der Eingang nur schreiben, versiegelt.
+  // Die Abonnements selbst (`abo`) kann das Mieter-Image nur schreiben, versiegelt.
   PushAbo: {
     lesen: ["id", "nutzerId", "endpunktHash", "host", "geraet", "fuerMieter", "erstelltAm", "zuletztAm"],
     gesperrt: ["abo"],
@@ -226,7 +226,7 @@ export const RECHTE: Record<string, TabellenRechte> = {
   },
 };
 
-/** Tabellen, die der Eingang nie braucht (eine je Zeile). */
+/** Tabellen, die das Mieter-Image nie braucht (eine je Zeile). */
 export const OHNE_ZUGRIFF: readonly string[] = [
   "Account",
   "VerificationToken",

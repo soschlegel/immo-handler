@@ -1,6 +1,6 @@
-// Schreibt die Angaben für den Eingang der Mieter (mieter-image-angaben.ts): beim Start der App, jede Minute im Worker und gleich nach dem Ändern
+// Schreibt die Angaben für das Mieter-Image (mieter-image-angaben.ts): beim Start der App, jede Minute im Worker und gleich nach dem Ändern
 // der Schalter für Mitteilungen. So stimmen sie auch, wenn eine Einstellung auf einem anderen Weg geändert wurde. Läuft auch ohne Mieter-Adresse:
-// Der Eingang lässt sich dann vor der Umstellung ausprobieren.
+// Das Mieter-Image lässt sich dann vor der Umstellung ausprobieren.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
@@ -37,6 +37,6 @@ export async function versucheMieterImageAngaben(): Promise<void> {
   try {
     await fuehreMieterImageAngabenNach();
   } catch (fehler) {
-    console.error("Angaben für den Eingang der Mieter nicht nachgeführt:", fehler instanceof Error ? fehler.message : fehler);
+    console.error("Angaben für das Mieter-Image nicht nachgeführt:", fehler instanceof Error ? fehler.message : fehler);
   }
 }

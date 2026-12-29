@@ -25,7 +25,7 @@ import { leseAngaben, type Angaben } from "@/lib/interessenten/angaben";
 import { LINK_TAGE_MAX, MAX_OFFEN_GESAMT, MAX_OFFEN_JE_TAG, MAX_PIN_VERSUCHE, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, PIN_STELLEN, UNTERLAGE_ARTEN, type InteressentPhase, type InteressentStand, type UnterlageArt } from "@/lib/interessenten/arten";
 import { leseEinstellungen, type LinkEinstellungen } from "@/lib/interessenten/link";
 import { phaseErlaubt } from "@/lib/interessenten/regeln";
-import { mieterwegeHier } from "@/lib/mieter-eingang";
+import { mieterwegeHier } from "@/lib/mieter-image";
 import { einheitText } from "@/lib/nutzung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { EingabeFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";

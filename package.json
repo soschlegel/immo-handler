@@ -11,10 +11,10 @@
     "test": "vitest run",
     "test:browser": "node e2e/lauf.mjs",
     "build": "prisma generate && next build",
-    "build:eingang": "prisma generate && node eingang/bauen.mjs",
+    "build:mieter": "prisma generate && node mieter-image/bauen.mjs",
     "build:worker": "esbuild src/worker/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/worker.mjs --external:pg-native --log-level=warning \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "start": "next start",
-    "start:eingang": "node --env-file-if-exists=.env .eingang/.next/standalone/.eingang/server.js",
+    "start:mieter": "node --env-file-if-exists=.env .mieter-image/.next/standalone/.mieter-image/server.js",
     "beispieldaten": "tsx scripts/beispieldaten.ts",
     "doku": "node scripts/funktionsdoku.mjs",
     "postinstall": "prisma generate"

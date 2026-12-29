@@ -107,7 +107,7 @@ export const RECHTLICHE_PFADE = ["/datenschutz", "/nutzungsbedingungen", "/impre
 
 /**
  * Ohne Sitzung erreichbar: Anmeldung, Einladungslinks der Mieter, Formulare für Interessenten (/angaben/…), Links der Verwaltung auf die
- * Ansicht eines Mieters (/ansicht/…, nur im Eingang der Mieter), die Rechtsseiten (genau diese Pfade), API,
+ * Ansicht eines Mieters (/ansicht/…, nur im Mieter-Image), die Rechtsseiten (genau diese Pfade), API,
  * Next-Interna und Dateien mit Endung.
  */
 export function brauchtAnmeldung(pfad: string): boolean {

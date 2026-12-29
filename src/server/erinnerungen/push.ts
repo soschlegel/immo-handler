@@ -8,7 +8,7 @@
 //   nur die Mieter bekommen nichts; er wirkt nur, wenn Mitteilungen überhaupt erlaubt sind.
 // - Bereiche: Ein Abonnement gehört der Verwaltung oder dem Mieterbereich (`PushAbo.fuerMieter`); `sendeAnGeraete` sendet nur an die
 //   Geräte des genannten Bereichs (Vorgabe Verwaltung).
-// - Abonnements: Endpunkt und Schlüssel verschlüsselt (Zweck „push-abo“), eindeutig über SHA-256 des Endpunkts; die aus dem Eingang der Mieter
+// - Abonnements: Endpunkt und Schlüssel verschlüsselt (Zweck „push-abo“), eindeutig über SHA-256 des Endpunkts; die aus dem Mieter-Image
 //   versiegelt (push-stand.ts).
 // - Mieter-Adresse gesetzt (Paket „mieteradresse“): Geräte, die ein Mieter noch unter der Adresse der Verwaltung angemeldet hat, führten beim
 //   Tippen dorthin zurück. Sie bekommen nichts mehr und werden entfernt; der Mieter schaltet Mitteilungen unter der neuen Adresse ein.
@@ -17,7 +17,7 @@
 //   Adresse der Installation) und die Kopfzeilen TTL und Urgency.
 
 import type { Mitteilung } from "@/lib/erinnerungen/anlaesse";
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { dnsAufloeser, type Aufloeser } from "@/server/abruf/abrufer";
 import { sendeAnPushDienst, type PushErgebnis } from "@/server/abruf/push";
 import { erzeugeTransport, type Transport } from "@/server/abruf/transport";

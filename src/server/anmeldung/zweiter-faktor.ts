@@ -1,7 +1,7 @@
 // Zweiter Faktor prüfen (TOTP oder Wiederherstellungscode) und eine Sitzung als bestätigt markieren.
 // Gilt für Passwort- und OAuth-Anmeldungen gleich; API-Keys sind nicht betroffen.
 
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { db, type Tx } from "@/server/db";
 import { entschluesseln } from "@/server/secret-box";
 import { anmeldeBegrenzung } from "./begrenzung";
@@ -55,7 +55,7 @@ export async function pruefeFaktor(
 }
 
 /**
- * Ist der gespeicherte zweite Faktor mit dem Schlüssel dieses Eingangs lesbar? Nach dem Umzug auf die Mieter-Adresse (eigenes Geheimnis) sind es
+ * Ist der gespeicherte zweite Faktor mit dem Schlüssel dieses Images lesbar? Nach dem Umzug auf die Mieter-Adresse (eigenes Geheimnis) sind es
  * die früher eingerichteten nicht. Er bleibt trotzdem verlangt: Codes der App scheitern, Wiederherstellungscodes (nur ein Hash, ohne Schlüssel)
  * gelten weiter; sonst setzt die Verwaltung ihn am Mieter zurück. Nie wird ohne zweiten Faktor angemeldet.
  */
@@ -69,7 +69,7 @@ export function faktorLesbar(geheimnisVerschluesselt: string | null): boolean {
   }
 }
 
-/** Für die Seite „Zweiter Faktor“ (nach richtigem Passwort): stammt er von einem anderen Eingang? */
+/** Für die Seite „Zweiter Faktor“ (nach richtigem Passwort): stammt er von einem anderen Image? */
 export async function faktorFremd(userId: string): Promise<boolean> {
   const u = await db.user.findUnique({ where: { id: userId }, select: { totpGeheimnisVerschluesselt: true } });
   return !faktorLesbar(u?.totpGeheimnisVerschluesselt ?? null);
@@ -96,8 +96,8 @@ export async function bestaetigeSitzung(
     select: { userId: true, expires: true, zweiterFaktorBestaetigtAm: true, user: { select: { totpAktivSeit: true, rolle: true } } },
   });
   if (!sitzung || sitzung.expires.getTime() <= jetzt.getTime()) return { status: "keine" };
-  // Im Eingang für Mieter keine Codes für Sitzungen der Verwaltung prüfen (sonst ließe sich dort weiterraten).
-  if (istEingangFuerMieter() && sitzung.user.rolle !== "MIETER") return { status: "keine" };
+  // Im Mieter-Image keine Codes für Sitzungen der Verwaltung prüfen (sonst ließe sich dort weiterraten).
+  if (istMieterImage() && sitzung.user.rolle !== "MIETER") return { status: "keine" };
   if (sitzung.zweiterFaktorBestaetigtAm || !sitzung.user.totpAktivSeit) return { status: "ok" };
 
   const jeSitzung = anmeldeBegrenzung.zweiterFaktorJeSitzung.pruefe(sitzungsSchluessel(sessionToken), jetzt.getTime());

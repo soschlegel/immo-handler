@@ -1,7 +1,7 @@
 // Mitteilungen am Gerät ohne Versand: Schalter, VAPID-Schlüssel der Installation und Verschlüsselung der Abonnements (Regeln im Kopf
-// von push.ts). Getrennt, damit der Eingang der Mieter Geräte anmelden kann, ohne den Versand zu laden.
+// von push.ts). Getrennt, damit das Mieter-Image Geräte anmelden kann, ohne den Versand zu laden.
 //
-// Abonnements aus dem Eingang der Mieter sind versiegelt (Paket „mieteradresse“, src/server/push/versiegelung.ts): Er kennt nur den
+// Abonnements aus dem Mieter-Image sind versiegelt (Paket „mieteradresse“, src/server/push/versiegelung.ts): Es kennt nur den
 // öffentlichen Schlüssel aus `MieterImageAngaben`. Das Schlüsselpaar entsteht hier beim ersten Bedarf (Systemzustand „push-siegel“, privater Teil
 // verschlüsselt). Alle anderen liegen wie bisher in secret-box.
 
@@ -67,7 +67,7 @@ export async function vapidSchluessel(): Promise<VapidSchluessel> {
   });
 }
 
-/** Schlüsselpaar, mit dem der Eingang der Mieter Abonnements versiegelt; beim ersten Aufruf erzeugt. Nur Verwaltung und Worker. */
+/** Schlüsselpaar, mit dem das Mieter-Image Abonnements versiegelt; beim ersten Aufruf erzeugt. Nur Verwaltung und Worker. */
 export async function siegelSchluessel(): Promise<SiegelSchluessel> {
   const lies = async (tx: Pick<typeof db, "systemzustand"> = db): Promise<SiegelSchluessel | null> => {
     const z = await tx.systemzustand.findUnique({ where: { schluessel: SIEGEL }, select: { daten: true } });

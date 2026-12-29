@@ -1,4 +1,4 @@
-// Was der Eingang der Mieter aus den Einstellungen der Verwaltung braucht (Paket „mieteradresse“): eine Zeile in `MieterImageAngaben`, ohne ein
+// Was das Mieter-Image aus den Einstellungen der Verwaltung braucht (Paket „mieteradresse“): eine Zeile in `MieterImageAngaben`, ohne ein
 // Geheimnis. Die Einstellungen selbst (Systemzustand, KI-Endpunkte, Gmail, Versandwege) darf seine Datenbank-Rolle nicht lesen
 // (src/server/mieter-rolle/). Hier nur das Lesen; geschrieben wird in mieter-image-angaben-nachfuehren.ts.
 

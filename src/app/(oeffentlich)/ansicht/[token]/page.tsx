@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import { Karte } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage } from "@/lib/mieter-image";
 import { ANSICHT_MINUTEN } from "@/lib/mieteransicht";
 import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { absender } from "@/server/anmeldung/cookie";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Mieterbereich ansehen", referrer: "n
 /** Ziel des Links aus der Verwaltung. Eingelöst wird erst mit dem Knopf, damit Vorschau-Abrufe den Link nicht verbrauchen. */
 export default async function AnsichtSeite({ params }: PageProps<"/ansicht/[token]">) {
   // In der Verwaltung gibt es keine Ansicht.
-  if (!istEingangFuerMieter()) notFound();
+  if (!istMieterImage()) notFound();
   const { token } = await params;
   const gilt = anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender()).erlaubt && (await ansichtLinkGilt(token));
   return (

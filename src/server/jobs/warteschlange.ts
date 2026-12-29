@@ -15,7 +15,7 @@ export const JOB_VERGLEICHSMIETE = "vergleichsmiete-vorschlagen";
 /** Paket „kauf3“: Zustand der Bauteile vorschlagen, WEG-Unterlagen auf Warnzeichen prüfen */
 export const JOB_SANIERUNG_VORSCHLAG = "sanierung-vorschlagen";
 export const JOB_WEG_PRUEFUNG = "weg-pruefen";
-/** Paket „mieteradresse“: Datei ohne Verweis entfernen, vorgemerkt vom Eingang der Mieter (Objekt = SHA-256) */
+/** Paket „mieteradresse“: Datei ohne Verweis entfernen, vorgemerkt vom Mieter-Image (Objekt = SHA-256) */
 export const JOB_DATEI_AUFRAEUMEN = "datei-aufraeumen";
 
 /** Nutzlast aller Jobs: `objekt` ist die Id des Objekts, auf das sich der Job bezieht. */

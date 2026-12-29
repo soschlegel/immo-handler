@@ -1,7 +1,7 @@
-// „Mieterbereich ansehen“: erzeugt den einmaligen Link auf den Eingang der Mieter (Ablauf und Schutz: src/server/mieteransicht.ts). Nur mit
+// „Mieterbereich ansehen“: erzeugt den einmaligen Link auf das Mieter-Image (Ablauf und Schutz: src/server/mieteransicht.ts). Nur mit
 // gesetzter Mieter-Adresse, nur per Klick in der Web-Oberfläche, nie über REST oder MCP; wer das Mietverhältnis ändern darf.
 
-import { mieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse } from "@/lib/mieter-image";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";

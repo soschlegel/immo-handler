@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte } from "@/components/ui/karte";
-import { mieterAdresse, zielUnterMieterAdresse } from "@/lib/mieter-eingang";
+import { mieterAdresse, zielUnterMieterAdresse } from "@/lib/mieter-image";
 
 export const metadata: Metadata = { title: "Neue Adresse", referrer: "no-referrer", robots: { index: false, follow: false } };
 

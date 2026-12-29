@@ -3,7 +3,7 @@
 # Ein Image für App und Worker (docker/entrypoint.sh: "server" oder "worker").
 # Enthält die Next-App (standalone), den gebündelten Worker (eine Datei, esbuild), die Prisma-CLI samt
 # Schema-Engine und die Migrationen. Keine .env, keine Geheimnisse: alle Werte kommen zur Laufzeit aus der Umgebung.
-# Dazu ein zweites, schlankes Image für Mieter und Interessenten (--target eingang, docs/betrieb/eingang.md). Ohne --target entsteht
+# Dazu ein zweites, schlankes Image für Mieter und Interessenten (--target mieter, docs/betrieb/mieter-image.md). Ohne --target entsteht
 # weiter das volle Image: Die letzte Stage bleibt „laufzeit“.
 # Gebaut von GitHub Actions (.github/workflows/images.yml); lokal: docker-compose.build.yml.
 
@@ -30,16 +30,16 @@ COPY . .
 RUN npm run build && npm run build:worker
 
 # ---------------------------------------------------------------------------
-# Eingang für Mieter und Interessenten: eigener Build ohne Code der Verwaltung (eingang/bauen.mjs). Er prüft sein Ergebnis selbst und
+# Mieter-Image: eigener Build ohne Code der Verwaltung (mieter-image/bauen.mjs). Er prüft sein Ergebnis selbst und
 # bricht ab, wenn etwas Gesperrtes darin liegt.
 # ---------------------------------------------------------------------------
-FROM abhaengigkeiten AS bau-eingang
+FROM abhaengigkeiten AS bau-mieter
 COPY . .
-RUN npm run build:eingang
+RUN npm run build:mieter
 
 # Ohne Worker, Prisma-CLI, Migrationen, Texterkennung und su-exec; startet als Nutzer immo (uid 1001, wie die Verwaltung, damit
 # beide in derselben Ablage lesen und schreiben können).
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS eingang
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS mieter
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 ENV NODE_ENV=production \
@@ -48,10 +48,10 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     DATA_DIR=/daten
 RUN addgroup -S -g 1001 immo && adduser -S -u 1001 -G immo immo
-COPY --from=bau-eingang /app/.eingang/.next/standalone ./
+COPY --from=bau-mieter /app/.mieter-image/.next/standalone ./
 # Next schreibt nur nach .next/cache.
-RUN mkdir -p /app/.eingang/.next/cache && chown immo:immo /app/.eingang/.next/cache
-COPY docker/entrypoint-eingang.sh /usr/local/bin/entrypoint.sh
+RUN mkdir -p /app/.mieter-image/.next/cache && chown immo:immo /app/.mieter-image/.next/cache
+COPY docker/entrypoint-mieter.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh
 USER immo
 EXPOSE 3000

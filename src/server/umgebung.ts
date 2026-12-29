@@ -1,4 +1,4 @@
-import { istEingangFuerMieter, mieterUrlFehler } from "@/lib/mieter-eingang";
+import { istMieterImage, mieterUrlFehler } from "@/lib/mieter-image";
 import { parseAdminEmails } from "@/server/anmeldung/freischaltung";
 import { testAnmeldungErlaubt } from "@/server/anmeldung/test-schalter";
 
@@ -18,11 +18,11 @@ export const GEHEIMNIS_MINDESTLAENGE = 32;
 
 /**
  * Prüft die Umgebung beim Start. Wirft mit verständlicher Meldung, wenn etwas Wesentliches fehlt. Ein zu kurzes
- * AUTH_SECRET (Paket „sicher“) bricht den Start in `production` ab; in Entwicklung und Tests nur eine Warnung. Der Eingang der Mieter
+ * AUTH_SECRET (Paket „sicher“) bricht den Start in `production` ab; in Entwicklung und Tests nur eine Warnung. Das Mieter-Image
  * braucht ADMIN_EMAILS nicht: Er nimmt keine Konten der Verwaltung an.
  */
 export function pruefeUmgebungBeimStart(warne: (text: string) => void = (t) => console.warn(t)): void {
-  if (!istEingangFuerMieter()) {
+  if (!istMieterImage()) {
     adminEmails();
     const fehler = mieterUrlFehler(process.env, process.env.NODE_ENV === "production");
     if (fehler) throw new Error(fehler);
@@ -43,8 +43,8 @@ export function pruefeUmgebungBeimStart(warne: (text: string) => void = (t) => c
 }
 
 export function istTestAnmeldungAktiv(): boolean {
-  // Die Test-Anmeldung legt Konten der Verwaltung an; der Eingang für Mieter nimmt keine.
-  return !istEingangFuerMieter() && testAnmeldungErlaubt(process.env.NODE_ENV, process.env.DATABASE_URL);
+  // Die Test-Anmeldung legt Konten der Verwaltung an; das Mieter-Image nimmt keine.
+  return !istMieterImage() && testAnmeldungErlaubt(process.env.NODE_ENV, process.env.DATABASE_URL);
 }
 
 export function anbieterKonfiguriert(id: "GITHUB" | "GOOGLE"): boolean {

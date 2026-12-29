@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { verschluesseln } from "@/server/secret-box";
 import { erzeugeSiegelSchluessel, istVersiegelt, oeffneSiegel, versiegle } from "./versiegelung";
 
-describe("Versiegelung der Abonnements aus dem Eingang der Mieter", () => {
+describe("Versiegelung der Abonnements aus dem Mieter-Image", () => {
   const s = erzeugeSiegelSchluessel();
 
   it("nur der private Schlüssel öffnet, jedes Siegel ist anders", () => {
@@ -12,7 +12,7 @@ describe("Versiegelung der Abonnements aus dem Eingang der Mieter", () => {
     expect(versiegle("x", s.oeffentlich, "abo")).not.toBe(versiegle("x", s.oeffentlich, "abo"));
     const fremd = erzeugeSiegelSchluessel();
     expect(() => oeffneSiegel(box, fremd, "abo")).toThrow();
-    // Was der Eingang kennt – sein eigenes Siegel und der öffentliche Schlüssel –, reicht nicht zum Öffnen.
+    // Was das Mieter-Image kennt – sein eigenes Siegel und der öffentliche Schlüssel –, reicht nicht zum Öffnen.
     expect(() => oeffneSiegel(box, { oeffentlich: s.oeffentlich, privat: fremd.privat }, "abo")).toThrow();
   });
 

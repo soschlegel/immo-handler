@@ -12,8 +12,8 @@ const durchlauf = process.env.NODE_ENV === "development" ? process.env.DURCHLAUF
 const nextConfig: NextConfig = {
   ...(durchlauf ? { distDir: `.next/durchlauf/${durchlauf}`, typescript: { tsconfigPath: `.durchlauf/${durchlauf}.tsconfig.json` } } : {}),
   output: "standalone",
-  // EINGANG: Dies ist die volle App; der schlanke Eingang für Mieter hat eigene Einstellungen (eingang/next.config.ts).
-  env: { APP_BUILD_ID, EINGANG: "voll" },
+  // MIETER_IMAGE: Dies ist die volle App; das Mieter-Image hat eigene Einstellungen (mieter-image/next.config.ts).
+  env: { APP_BUILD_ID, MIETER_IMAGE: "nein" },
   // AGENTS.md wird vom Eigentümer gepflegt; Next soll dort keine eigenen Blöcke einfügen.
   agentRules: false,
   experimental: {

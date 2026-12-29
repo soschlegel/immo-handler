@@ -1,4 +1,4 @@
-// Versiegeln mit einem öffentlichen Schlüssel (Paket „mieteradresse“): Der Eingang der Mieter speichert Abonnements für Mitteilungen aufs
+// Versiegeln mit einem öffentlichen Schlüssel (Paket „mieteradresse“): Das Mieter-Image speichert Abonnements für Mitteilungen aufs
 // Gerät so, dass er sie danach selbst nicht mehr lesen kann; den privaten Schlüssel haben nur Verwaltung und Worker. Nur `node:crypto`.
 //
 // Ablauf: Einmal-Schlüsselpaar (X25519), gemeinsames Geheimnis mit dem öffentlichen Schlüssel des Empfängers, daraus per HKDF-SHA256 (Salz =
@@ -12,7 +12,7 @@ const VERSION = "s1";
 const IV = Buffer.alloc(12);
 
 export interface SiegelSchluessel {
-  /** 32 Byte, base64url; geht an den Eingang */
+  /** 32 Byte, base64url; geht an das Mieter-Image */
   oeffentlich: string;
   /** 32 Byte, base64url; nur verschlüsselt speichern */
   privat: string;
