@@ -3,11 +3,11 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ImportZusammenfassung } from "@/components/kontoabgleich/import-zusammenfassung";
 import { ZuruecknehmenDialog } from "@/components/kontoabgleich/zuruecknehmen-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
@@ -20,17 +20,12 @@ import { holeKontoimport } from "@/server/dienste/kontoabgleich";
 
 export const metadata: Metadata = { title: "Kontoauszug eingelesen" };
 
-function zahl(n: number, eins: string, viele: string) {
-  return `${n} ${n === 1 ? eins : viele}`;
-}
-
 export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/import/[id]">) {
   const akteur = await akteurFuerSeite();
   const { id } = await params;
   const i = await oder404(holeKontoimport(akteur, id));
   // Paket „konto3“: Zurücknehmen mit denselben Rechten wie Bestätigen
   const schreiben = darfSchreiben(akteur);
-  const gesamt = i.zeilen;
   return (
     <>
       <Seitenkopf
@@ -40,36 +35,7 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
       />
       <Karte className="mb-6">
         <KarteInhalt>
-          <p className="text-base font-medium" data-zusammenfassung>
-            {zahl(gesamt, "Zeile", "Zeilen")}: {i.gebucht} gebucht, {i.bekannt} schon bekannt, {i.pruefung} zur Prüfung, {i.uebergangen} übergangen
-            {i.fehlerhaft > 0 ? `, ${i.fehlerhaft} nicht lesbar` : ""}
-          </p>
-          {/* Paket „konto2“: Fälle, die nicht gebucht wurden, weil sie möglicherweise schon gebucht sind */}
-          {i.befunde.monat + i.befunde.jahresbetrag + i.befunde.doppelzahlung > 0 && (
-            <p className="mt-1 text-sm text-warnung" data-befunde>
-              Davon nicht automatisch gebucht, weil möglicherweise schon gebucht:{" "}
-              {[
-                i.befunde.monat > 0 && `${i.befunde.monat} mit Buchung im selben Monat`,
-                i.befunde.jahresbetrag > 0 && `${i.befunde.jahresbetrag} mit erfasstem Jahresbetrag`,
-                i.befunde.doppelzahlung > 0 && `${i.befunde.doppelzahlung} mögliche Doppelzahlung${i.befunde.doppelzahlung === 1 ? "" : "en"}`,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              {"."}
-            </p>
-          )}
-          {i.hinweise.length > 0 && (
-            <Meldung ton="hinweis" className="mt-3">
-              <ul className="flex flex-col gap-2" data-vorauszahlungs-hinweise>
-                {i.hinweise.map((h) => (
-                  <li key={h.abrechnungId}>
-                    {h.text}{" "}
-                    <Verweis imText href={`/abrechnungen/${h.abrechnungId}`}>Zur Abrechnung {h.jahr}</Verweis>
-                  </li>
-                ))}
-              </ul>
-            </Meldung>
-          )}
+          <ImportZusammenfassung i={i} />
           <div className="mt-3 flex flex-wrap gap-2">
             {i.pruefung > 0 && (
               <Link href={`/kontoabgleich?import=${i.id}`} className={buttonKlassen("primaer", "klein")}>

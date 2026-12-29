@@ -17,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { teileFelder, versteckterWert } from "@/lib/ansicht/felder";
 import { abschnitteAus } from "@/lib/formular/abschnitte";
+import { feldAnker } from "@/lib/formular/adresse";
 import { weitererWerte } from "@/lib/formular/weiterer";
 import { FormularAbschnitt } from "./formular-abschnitt";
 import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
@@ -261,6 +262,7 @@ export function DatenFormular({
         pflicht={def.pflicht}
         fehler={feldFehler[def.name]}
         className={cn(def.breit && "sm:col-span-2")}
+        anker={mitAbschnitten ? feldAnker(def.name) : undefined}
         zusatz={def.titelVorschlag && <TitelVorschlag feld={def.name} {...def.titelVorschlag} />}
       >
         <Eingabe def={def} wert={werte[def.name] ?? ""} />

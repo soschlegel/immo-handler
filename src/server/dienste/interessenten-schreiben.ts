@@ -36,7 +36,7 @@ import { vertragsentwurfSchema } from "./interessenten-schemata";
 import { MELDUNG_HAUSHALTSSTROM, vertragsentwurfPdf } from "./mietvertraege";
 import { datumOpt } from "./schemata";
 
-export const MELDUNG_ZU_FRUEH = "Mietangebot und Vertragsentwurf gibt es ab dem Stand „will anmieten“.";
+export const MELDUNG_ZU_FRUEH = "Mietangebot und Entwurf fürs Amt gibt es ab dem Stand „will anmieten“.";
 export const MELDUNG_KEINE_MIETE = "Im Angebot der Neuvermietung fehlt die Kaltmiete. Bitte zuerst dort eintragen.";
 const UNBEKANNT_SCHREIBEN = "Dieses Schreiben gibt es nicht.";
 const angebotSchema = z.object({ gueltigBis: datumOpt() });

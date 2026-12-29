@@ -140,7 +140,7 @@ export function BedingungenFormular({
           </div>
         </div>
       </div>
-      <FormularFenster fenster={vorschau} titel="Vorschau des Vertragsentwurfs" beschreibung="Mit einem Platzhalter statt des Mieters. Was noch nicht feststeht, ist markiert.">
+      <FormularFenster fenster={vorschau} titel="Vorschau des Entwurfs fürs Amt" beschreibung="Mit einem Platzhalter statt des Mieters. Was noch nicht feststeht, ist markiert.">
         {vorschau.offen && (
           <div className="pb-5">
             <VertragsVorschau vertrag={setzeVertrag(gelesen.werte, { entwurf: true })} />

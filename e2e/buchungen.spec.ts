@@ -110,14 +110,21 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
     await page.goto("/kontoabgleich");
     await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles(d);
     await page.getByRole("button", { name: "Einlesen" }).click();
-    await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
+    await expect(page).toHaveURL(/\/kontoabgleich(\/import\/|\?import=)/); // mit offenen Umsätzen gleich zur Prüfliste
     await expect(page.locator("[data-zusammenfassung]")).toHaveText(erwartet);
   };
 
   // 1. Import: unbekannte IBAN → Vorschlag über den Namen; Kontoführung ohne Bezug
   await einlesen(eins, "2 Zeilen: 0 gebucht, 0 schon bekannt, 2 zur Prüfung, 0 übergangen");
-  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
+  await expect(page).toHaveURL(/\/kontoabgleich\?import=/);
   const karte = page.locator("[data-umsatz]").filter({ hasText: mieter });
+  // Am Handy steht die Prüfliste vor dem Hochladen, und der offene Reiter ist ganz im Bild
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByTestId("reiterleiste").getByRole("link", { name: "Kontoabgleich" })).toBeInViewport({ ratio: 1 });
+  const hoehe = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!.y;
+  expect(await hoehe(karte)).toBeLessThan(await hoehe(page.getByLabel("Kontoauszug (CSV-Datei der Bank)")));
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(karte.getByText("Name der Gegenseite passt zu einem Mieter.")).toBeVisible();
   await karte.getByRole("button", { name: "Buchen", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "Mietzahlung buchen" });
@@ -147,6 +154,8 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
     ),
     "3 Zeilen: 1 gebucht, 0 schon bekannt, 1 zur Prüfung, 1 übergangen",
   );
+  await page.getByRole("link", { name: "Gebuchte Umsätze dieses Imports" }).click();
+  await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
   const auto = page.locator("[data-automatisch]");
   await expect(auto).toHaveCount(1);
   await expect(auto).toContainText(mieter);
@@ -189,7 +198,6 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   const tag3 = new Date(jetzt.getFullYear(), jetzt.getMonth(), 3);
   await einlesen(datei(`konto-${lauf}-3.csv`, zeile(tag3, mieter, `Miete Dauerauftrag ${lauf}`, "600,00", iban)), "1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
   await expect(page.locator("[data-befunde]")).toContainText("möglicherweise schon gebucht");
-  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
   const doppelt = page.locator("[data-umsatz]").filter({ hasText: `Miete Dauerauftrag ${lauf}` });
   await expect(doppelt.locator("[data-befund]")).toBeVisible();
   await expect(doppelt.getByRole("button", { name: "Trotzdem buchen" })).toBeVisible();
@@ -437,13 +445,12 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
     await page.goto("/kontoabgleich");
     await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles(d);
     await page.getByRole("button", { name: "Einlesen" }).click();
-    await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
+    await expect(page).toHaveURL(/\/kontoabgleich(\/import\/|\?import=)/); // mit offenen Umsätzen gleich zur Prüfliste
     await expect(page.locator("[data-zusammenfassung]")).toHaveText(erwartet);
   };
 
   // 1. Erste Rate: Kassenzeichen unbekannt → von Hand aufteilen (Vorschlag nach Jahres-Grundsteuer) und merken
   await einlesen(datei(`grund-${lauf}-1.csv`, rate("15.02", "36,47")), "1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
-  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
   const erste = page.locator("[data-umsatz]").filter({ hasText: kz });
   // Paket „konto3“: je nach Bestand der Test-Datenbank ist die Lastschrift schon als gemeinsame erkannt (Vorschlag)
   // oder mehrdeutig (gleiche Beträge aus früheren Läufen) – beide Wege öffnen denselben Dialog; Beträge leeren
@@ -489,6 +496,7 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   const zwei = datei(`grund-${lauf}-2.csv`, rate("15.05", "36,47"), rate("15.08", "36,47"));
   await einlesen(zwei, "2 Zeilen: 1 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
   await expect(page.locator("[data-befunde]")).toContainText("möglicherweise schon gebucht");
+  await page.getByRole("link", { name: "Gebuchte Umsätze dieses Imports" }).click();
   const auto = page.locator("[data-automatisch]");
   await expect(auto).toHaveCount(1);
   await expect(auto.locator("[data-aufteilung-zeilen]")).toContainText(ga);
@@ -570,10 +578,9 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
     buffer: Buffer.from(`${kopf}\r\n15.02.${jahr};Stadtkasse Musterstadt;Grundsteuer ${jahr} ${lauf};-${euro(rateCent)};${gemeinde}\r\n`, "utf8"),
   });
   await page.getByRole("button", { name: "Einlesen" }).click();
-  await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
-  const importSeite = new URL(page.url()).pathname;
+  await expect(page).toHaveURL(/\/kontoabgleich\?import=/);
+  const importSeite = `/kontoabgleich/import/${new URL(page.url()).searchParams.get("import")}`;
   await expect(page.locator("[data-zusammenfassung]")).toHaveText("1 Zeile: 0 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
-  await page.getByRole("link", { name: "Zur Prüfliste" }).click();
   const karte = page.locator("[data-umsatz]").filter({ hasText: `${objekt} · ${wa}` });
   await expect(karte).toHaveCount(1);
   await expect(karte).toContainText(`entspricht den Raten von ${objekt} · ${wa} und ${objekt} · ${wb}`);

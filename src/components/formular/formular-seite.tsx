@@ -83,6 +83,14 @@ export function FormularSeitenRahmen({
     };
   }, []);
 
+  // Links von außen auf einen Abschnitt oder ein Feld (`#schluessel`, `#feld-zimmer`): Stelle ins Bild und Fokus dorthin.
+  useEffect(() => {
+    const ziel = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    if (!ziel || !inhalt.current?.contains(ziel)) return;
+    ziel.scrollIntoView({ block: "start" });
+    (ziel.matches("[data-abschnitt]") ? ziel : ziel.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea, button"))?.focus({ preventScroll: true });
+  }, []);
+
   const geaendert = () => waechter.melde(true, titel);
   return (
     <div data-formularseite className="@container">

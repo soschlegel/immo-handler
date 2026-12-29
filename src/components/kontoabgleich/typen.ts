@@ -4,7 +4,7 @@ import type { OrtsAngabe } from "@/lib/orts-optionen";
 import type { GebuchtEintrag } from "@/lib/kontoabgleich/aufteilung";
 
 export type EinleseAntwort =
-  | { status: "ok"; importId: string }
+  | { status: "ok"; importId: string; /** Umsätze in der Prüfliste */ pruefung: number }
   | { status: "fehler"; meldung: string }
   | { status: "spalten"; kopf: string[]; vorschlag: Record<string, number>; fehlt: string[]; beispiel: string[] }
   | { status: "format"; datum: string[] | null; betrag: string[] | null };

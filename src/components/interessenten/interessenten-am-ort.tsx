@@ -4,6 +4,7 @@ import { NeuvermietungenListe } from "@/components/neuvermietung/neuvermietungen
 import { FormularLink } from "@/components/formular/formular-link";
 import { Verweis } from "@/components/ui/verweis";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { neuvermietungPasst } from "@/lib/hervorhebung";
 import { formularSeite } from "@/lib/formular/adresse";
 import type { Akteur } from "@/server/access/regeln";
 import type { OrtRechte } from "@/server/access/sicht";
@@ -15,7 +16,7 @@ import { InteressentenListe } from "./interessenten-liste";
  * Neuvermietung einer Einheit im Reiter „Vermietung“ (Paket „neuvermietung“): der laufende Vorgang mit seinen offenen Interessenten, sonst der
  * Weg, eine zu beginnen. Angebot, Links und Termine stehen auf der Seite des Vorgangs.
  */
-export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur: Akteur; wohnungId: string; rechte: OrtRechte }) {
+export async function InteressentenAmOrt({ akteur, wohnungId, rechte, nutzungen }: { akteur: Akteur; wohnungId: string; rechte: OrtRechte; /** Mietverhältnisse und Selbstnutzungen der Einheit */ nutzungen: { ende: Date | null }[] }) {
   const web = rechte.schreiben && akteur.art === "sitzung";
   const { offen, fruehere } = await neuvermietungAnEinheit(akteur, wohnungId);
   const [liste, vorgaben] = await Promise.all([offen ? listeInteressenten(akteur, { neuvermietungId: offen.id, stand: "offen", proSeite: 20 }) : null, web && !offen ? beginnVorgaben(akteur, wohnungId) : null]);
@@ -36,7 +37,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte }: { akteur
               Interessent anlegen
             </FormularLink>
           )}
-          {vorgaben && <BeginnenDialog wohnungId={wohnungId} vorgaben={vorgaben} />}
+          {vorgaben && <BeginnenDialog wohnungId={wohnungId} vorgaben={vorgaben} variante={neuvermietungPasst(nutzungen) ? "primaer" : "sekundaer"} />}
         </div>
       </div>
       {offen && liste ? (

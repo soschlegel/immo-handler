@@ -13,7 +13,8 @@ export const MailVersand: HilfeAbschnitt = {
     <>
       <p>
         Die App sendet E-Mails nur, wenn Sie es tun: Ein Knopf öffnet einen <strong>Entwurf</strong>, die <strong>Vorschau</strong>{" "}
-        zeigt Versandweg, Absender, Empfänger, Betreff, Text und Anhänge mit Größe, und erst <strong>Jetzt senden</strong> schickt sie ab. Nichts
+        zeigt Versandweg, Absender, Empfänger, Betreff, Text und Anhänge mit Größe, und erst <strong>Jetzt senden</strong> schickt sie ab. Danach
+        führt <strong>Zurück zu …</strong> oben wieder an die Stelle, zu der die E-Mail gehört (Mietvertrag, Abrechnung, Interessent, Schaden). Nichts
         geht von selbst hinaus, auch nicht durch Erinnerungen, Zeitpläne, API-Keys oder KI-Assistenten. Senden können Bearbeiter
         und Administratoren, Personen mit eingeschränktem Zugriff nur zu ihren Objekten, Betrachter nie.
       </p>
@@ -36,7 +37,7 @@ export const MailVersand: HilfeAbschnitt = {
         wo Sie es erzeugen. Danach bietet die Seite <strong>Als versendet markieren</strong> an; von selbst geschieht das nicht.
       </p>
       <p>
-        <strong>Mietangebot und Vertragsentwurf</strong> senden Sie auf der Seite des Interessenten, solange er „will anmieten“ oder
+        <strong>Mietangebot und Entwurf fürs Amt</strong> senden Sie auf der Seite des Interessenten, solange er „will anmieten“ oder
         „ausgewählt“ ist. Diese E-Mails sehen nur Bearbeiter und Administratoren. Sie verschwinden zusammen mit dem Interessenten und auch, wenn
         Sie ihn als Mieter übernehmen, weil dann seine Kontaktdaten dort gelöscht werden.
       </p>

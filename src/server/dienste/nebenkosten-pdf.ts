@@ -10,6 +10,7 @@
 import { bankFuerSchreiben } from "@/lib/schreiben/bankverbindung";
 import { z } from "zod";
 import { datumZuEingabe, formatiereDatum, heute, plusTage } from "@/lib/datum";
+import { imSchreiben } from "@/lib/nebenkosten/ohne-kosten";
 import { CO2_STUFEN } from "@/lib/nebenkosten/co2-stufe";
 import { flaecheHundertstel } from "@/lib/nebenkosten/schluessel";
 import { baueSchreiben, genannterZeitraum, SCHREIBEN_VORLAGE, zeitraumKurz } from "@/lib/nebenkosten/schreiben";
@@ -24,6 +25,7 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { mitAnlage } from "@/server/nebenkosten/anlage";
+import { verlangeKostenOderBestaetigung } from "@/server/nebenkosten/ohne-kosten";
 import { nebenkostenAlsPdf } from "@/server/nebenkosten/pdf";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
 import { legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
@@ -52,6 +54,9 @@ export const nebenkostenPdfSchema = z.object({
   anlageSeiten: optText(100),
   /** Fläche laut Messdienst in m², wenn sie von der Wohnfläche abweicht (nur Erläuterung) */
   messdienstFlaeche: dezimalOpt(2, 100_000),
+  /** Bestätigung einer Abrechnung ohne Kosten (Paket „wegweiser“) */
+  ohneKosten: jaNeinOpt(),
+  ohneKostenStand: optText(2000),
   /** Stufe laut CO2KostAufG (nur Erläuterung) */
   co2Stufe: ganzzahlOpt(1, CO2_STUFEN, "Bitte eine Stufe von 1 bis 10 angeben."),
 });
@@ -89,6 +94,7 @@ export async function erzeugeNebenkostenPdf(akteur: Akteur, abrechnungId: string
   if (a.ergebnisCent === null || a.vorauszahlungenCent === null) {
     throw new RegelFehler("Für das Schreiben fehlen noch Kosten, Vorauszahlungen oder Ergebnis.");
   }
+  verlangeKostenOderBestaetigung(akteur, [imSchreiben(a)], d);
   const datum = d.datum ?? heute();
   const faelligAm = zahlungsziel(d.faelligAm, datum, a.faelligImKonto);
   const anlage = d.anlageId ? (stand.anlagen.find((x) => x.id === d.anlageId) ?? null) : null;

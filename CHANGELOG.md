@@ -2,15 +2,30 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (luecken2)
+## 0.2.121 – 29.12.2026
 
 ### Neu
 
+- **Schlüssel direkt an der Wohnung:** Der Überblick der Einheit zeigt „Schlüssel eintragen“ bzw. „ändern“ und springt im Formular gleich zum Abschnitt. Leere Felder wie Lage, Wohnfläche und Zimmer sind ebenso antippbar.
+- **„Bescheid hochladen“ ohne Umweg:** Der Knopf steht bei jedem offenen Interessenten. Das Hochladen trägt selbst ein, dass eine öffentliche Stelle die Miete zahlen soll. Vor „will anmieten“ ist er gesperrt und nennt den Grund.
+- **Verweise in beide Richtungen:** Am Mietverhältnis und am Mietvertrag steht, aus welcher Neuvermietung und welchem Interessenten sie entstanden sind, dazu die Vertragsbedingungen. Am Interessenten führen Verweise zur Einheit und zu den Vertragsbedingungen. Nach dem Senden einer E-Mail gibt es „Zurück zu …“.
+- **Nebenkostenabrechnung ohne Kosten:** Sind 0,00 € Kosten angesetzt, nennt ein gelber Kasten das Guthaben, das so entstünde, und führt zu den Hauskosten. Schreiben, „versendet“ bzw. „erledigt“ und die E-Mail verlangen dann eine ausdrückliche Bestätigung, auch auf dem Server.
+- **Nebenkostenabrechnung, Schritte:** unten „Schritt 2 von 5“ und „Weiter: Verteilung prüfen“.
+- **Mietvertrag erzeugen:** Fehlende Angaben stehen mit Namen da; ein Tipp springt zum Feld.
 - **Zweiten Faktor zurücksetzen:** Eigener Knopf am Mieter, wenn er einen zweiten Faktor eingerichtet hat. Passwort und Zugang bleiben; Wiederherstellungscodes, Sitzungen und Mitteilungen aufs Gerät enden, und der Mieter richtet den Faktor unter „Konto“ neu ein. Nur in der Web-Oberfläche, mit Rückfrage und Eintrag im AuditLog.
 
 ### Sicherheit
 
 - **Anmeldeversuche zählt die Datenbank:** Verwaltung und Mieter-Image zählen gemeinsam, ein Neustart setzt nichts zurück. Grenzen, Wartezeiten und Meldungen bleiben gleich. Lässt sich ein Versuch nicht zählen, wird er abgelehnt. Gespeichert werden nur Prüfwerte, höchstens etwa 16 Minuten. Das Mieter-Image kann Zähler nur erhöhen, und nie die für Konten der Verwaltung. Datenschutzerklärung angepasst (Fassung 33).
+
+### Geändert
+
+- **Eindeutige Namen:** „Verträge“ neben Aufgaben und Schäden heißt jetzt „Versorger & Wartung“, „Vertragsentwurf“ am Interessenten „Entwurf fürs Amt“. Adressen und Schnittstellen bleiben.
+- **Hinweis nach „Als Mieter übernehmen“:** „Mietvertrag als Entwurf anlegen“ bleibt am Mietverhältnis stehen, bis es einen Mietvertrag gibt.
+- **Hervorgehobene Knöpfe passen zum Stand:** „Neuvermietung beginnen“ nicht bei laufender Nutzung ohne Ende, „Protokoll aufnehmen“ nur rund um Einzug bzw. Auszug, „Mietzahlung erfassen“ ab Mietbeginn. Die Knöpfe selbst bleiben.
+- **Kontoabgleich:** Nach dem Einlesen geht es gleich zur Prüfliste, mit der Zusammenfassung darüber.
+- **Reiter am Handy:** Auch in der Leiste über den Listen rückt der offene Reiter ins Bild.
+- **REST und MCP:** Nebenkostenabrechnungen mit 0 € Kosten lassen sich nicht auf `VERSENDET` oder `ERLEDIGT` setzen (`422`); `hinweise` nennen `OHNE_KOSTEN`.
 
 ### Behoben
 

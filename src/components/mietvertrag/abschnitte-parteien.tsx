@@ -69,7 +69,7 @@ export function AbschnittParteien() {
           <Feld pfad={`mieter.${i}.telefon`} beschriftung="Telefon" typ="tel" className="sm:col-span-2" />
         </div>
       ))}
-      <div className="sm:col-span-2">
+      <div data-feld="mieter" className="sm:col-span-2">
         <Meldungen m={meldungen("mieter")} />
       </div>
       {a.mieter.length < 10 && (

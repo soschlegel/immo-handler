@@ -4,6 +4,12 @@
 import { plusTage } from "./datum";
 
 export const VERTRAGS_KATEGORIEN = ["VERSICHERUNG", "VERWALTUNG", "VERSORGUNG", "WARTUNG", "TELEKOMMUNIKATION", "SONSTIGE"] as const;
+/**
+ * Name der Seite, des Reiters und der Suchgruppe (Paket „wegweiser“; bis 0.2.119 „Verträge“): So ist klar, dass hier nicht die Mietverträge
+ * stehen. Die Adresse `/vertraege` und die Namen in REST/MCP bleiben.
+ */
+export const VERTRAEGE_TITEL = "Versorger & Wartung";
+
 export type VertragsKategorie = (typeof VERTRAGS_KATEGORIEN)[number];
 
 export const VERTRAGS_KATEGORIE_BEZEICHNUNG: Record<VertragsKategorie, string> = {

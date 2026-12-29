@@ -4,6 +4,7 @@
 import type { Akteur } from "@/server/access/regeln";
 import type { OrtRechte } from "@/server/access/sicht";
 import type { holeMietkonto } from "@/server/dienste/mietkonto";
+import type { Herkunft } from "@/server/dienste/mietverhaeltnis-herkunft";
 import type { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 
 export interface MvAngaben {
@@ -14,4 +15,6 @@ export interface MvAngaben {
   mensch: boolean;
   heute: Date;
   mietkonto: Awaited<ReturnType<typeof holeMietkonto>>;
+  /** Neuvermietung und Interessent, aus denen es entstand; null = keine, ohne Recht oder in der Ansicht ausgeblendet */
+  herkunft: Herkunft | null;
 }

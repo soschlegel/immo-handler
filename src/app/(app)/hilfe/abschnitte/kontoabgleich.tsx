@@ -42,6 +42,10 @@ export const Kontoabgleich: HilfeAbschnitt = {
         <strong>Zuordnungen und Regeln</strong> sehen und löschen Sie das Gemerkte und können eine IBAN von Hand hinterlegen.
       </p>
       <p>
+        <strong>Nach dem Einlesen</strong> steht gleich die Prüfliste dieses Kontoauszugs da, darüber, was gebucht und übersprungen wurde; die
+        gebuchten Umsätze öffnet der Verweis darunter. Ist nichts zu prüfen, sehen Sie direkt das Ergebnis.
+      </p>
+      <p>
         <strong>Nicht buchen.</strong> Umsätze ohne Bezug zur Vermietung (Zinsen der Bank, private Zahlungen) markieren Sie
         als „nicht buchen“, auf Wunsch als Regel (Gegenseite, IBAN oder Stichwort im Verwendungszweck); solche Umsätze
         erscheinen künftig nicht mehr.

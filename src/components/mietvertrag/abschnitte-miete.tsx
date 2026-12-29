@@ -112,7 +112,7 @@ export function AbschnittMiete() {
         ]}
       />
       {m.erhoehung === "STAFFEL" && (
-        <>
+        <div data-feld="miete.staffeln" className="contents">
           {m.staffeln.map((_, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-start gap-3 sm:col-span-2">
               <Feld pfad={`miete.staffeln.${i}.ab`} beschriftung={`Staffel ${i + 1} ab`} typ="datum" pflicht />
@@ -127,7 +127,7 @@ export function AbschnittMiete() {
             <Abweichung pfad="miete.staffeln" />
           </div>
           {m.staffeln.length < 10 && <Hinzufuegen text="Staffel hinzufügen" onClick={() => setze("miete.staffeln", [...m.staffeln, { ab: "", betrag: "" }])} />}
-        </>
+        </div>
       )}
     </Abschnitt>
   );

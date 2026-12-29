@@ -14,6 +14,7 @@ import { istNatuerlich, mengenBruch } from "@/lib/nebenkosten/schluessel";
 import { gewuenschteAufteilung } from "@/lib/nebenkosten/verteilung";
 import { grundsteuerAnteil } from "@/lib/grundsteuer-anteil";
 import { anredeZeile } from "@/lib/schreiben/anrede";
+import { istOhneKosten, ohneKostenText } from "@/lib/nebenkosten/ohne-kosten";
 import { zeitraumZuLang } from "@/lib/nebenkosten/ergebnis";
 import { fernablesungHinweis } from "@/lib/nebenkosten/fernablesung";
 import { VERSENDET_ZUSATZ } from "@/lib/nebenkosten/pflichtangaben";
@@ -97,6 +98,8 @@ function hinweiseZu(k: NebenkostenKontext): Hinweis[] {
   if (w.art !== "STELLPLATZ" && !w.wohnflaecheQm) h.push({ kennung: "WOHNFLAECHE_FEHLT", ton: "warnung", text: "Für diese Einheit ist keine Wohnfläche eingetragen." });
   if (k.fall === "WEG" && !k.a.grundlage) h.push({ kennung: "HAUSGELDABRECHNUNG_FEHLT", ton: "warnung", text: `Für ${k.a.jahr} ist keine Hausgeldabrechnung dieser Einheit erfasst. Sie ist die Grundlage im Fall einer Eigentumswohnung.` });
   if (k.fall === "MEHRPARTEIEN" && !k.hauskosten) h.push({ kennung: "HAUSKOSTEN_FEHLEN", ton: "warnung", text: `Für ${k.a.jahr} sind am Wohnobjekt keine Hauskosten erfasst.` });
+  // Paket „wegweiser“: 0,00 € Kosten ergäben die vollen Vorauszahlungen als Guthaben
+  if (istOhneKosten(k.a) && !istFesteAbrechnung(k.a)) h.push({ kennung: "OHNE_KOSTEN", ton: "warnung", text: ohneKostenText(k.a) });
   const wechsel = k.zeitraeume.length > 1;
   for (const p of k.a.posten) {
     if (p.kostenart === KOSTENART_SONSTIGE && (!p.bezeichnung.trim() || /^sonstige/i.test(p.bezeichnung.trim()))) {

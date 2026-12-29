@@ -101,6 +101,7 @@ import * as mietverhaeltnisse from "./mietverhaeltnisse";
 import * as mietvertraege from "./mietvertraege";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as mietverhaeltnisHerkunft from "./mietverhaeltnis-herkunft";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
 import * as umlagevorgabe from "./umlagevorgabe";
@@ -671,6 +672,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeNeuvermietung", (a) => neuvermietungen.holeNeuvermietung(a, f.neuvermietung.id)],
     ["neuvermietungAnEinheit", (a) => neuvermietungen.neuvermietungAnEinheit(a, f.w2.id)],
     ["neuvermietungAmMietverhaeltnis", (a) => neuvermietungen.neuvermietungAmMietverhaeltnis(a, f.mv2.id)],
+    ["holeHerkunft", (a) => mietverhaeltnisHerkunft.holeHerkunft(a, f.mv2.id)],
+    ["bedingungenAdresse", (a) => mietverhaeltnisHerkunft.bedingungenAdresse(a, f.neuvermietung.id)],
+    ["mietvertragFehlt", (a) => mietverhaeltnisHerkunft.mietvertragFehlt(a, f.mv2.id)],
     ["beginnVorgaben", (a) => neuvermietungen.beginnVorgaben(a, f.w2.id)],
     ["beginneNeuvermietung", (a) => neuvermietungen.beginneNeuvermietung(a, f.w2.id, {})],
     ["aendereAngebot", (a) => neuvermietungen.aendereAngebot(a, f.neuvermietung.id, 1, { kaltmiete: "1" })],

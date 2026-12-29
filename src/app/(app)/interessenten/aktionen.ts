@@ -131,5 +131,5 @@ export async function uebernimmAlsMieterAktion(_: AktionsErgebnis, daten: FormDa
   const eingabe = mitSchaltern(daten, ["wgbAufgabe"]);
   const a = await fuehreAus((akteur) => uebernimmAlsMieter(akteur, text(daten, "id"), text(daten, "baseVersion"), eingabe));
   if (!a.ok) return a.ergebnis;
-  redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}?uebernommen=1`);
+  redirect(`/mietverhaeltnisse/${a.wert.mietverhaeltnisId}`);
 }

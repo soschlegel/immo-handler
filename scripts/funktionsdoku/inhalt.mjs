@@ -185,9 +185,9 @@ export function schreibeInhalt(s, { version, stand }) {
 
   // ── Aufgaben, Verträge ────────────────────────────────────────────────────
   s.block(() => {
-    s.titel("7  Aufgaben und Verträge");
+    s.titel("7  Aufgaben, Versorger und Wartung");
     s.absatz(
-      "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Verträge wie Versicherungen und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
+      "Aufgaben mit Fälligkeit und Priorität, etwa die Wartung der Rauchmelder oder ein gemeldeter Mangel. Unter „Versorger & Wartung“ Versicherungen, Versorger und Wartungsverträge mit Laufzeit und Kündigungsfrist; die Übersicht warnt, bevor ein Kündigungstermin verstreicht.",
     );
     s.punkte([
       "Eigene Mieter-Adresse auf Wunsch: Mieter und Interessenten arbeiten getrennt von der Verwaltung unter einer eigenen Adresse. Der Vermieter kann den Bereich eines Mieters von der Verwaltung aus für 15 Minuten ansehen, nur zum Lesen.",
@@ -207,7 +207,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Ein Vorgang je Einheit bündelt Angebot, Exposé, Besichtigungen, Interessenten und Links. Miete, Nebenkosten und Kaution stehen einmal im Angebot; Links, Exposé und die Übernahme als Mieter sind daraus vorbelegt. Kalte Nebenkosten und Heizkosten schlägt die App aus der letzten Nebenkostenabrechnung vor, mit Rechenweg.",
       "Vertragsbedingungen wie Zustand, Reparaturen, Schlüssel und Umlageschlüssel stehen schon vor der Übernahme fest. Die Schlüssel pflegt man einmal an der Wohnung; Bedingungen und Übergabeprotokoll schlagen sie vor. Vertragsentwurf und Mietvertrag entstehen aus derselben Quelle; weicht der Vertrag davon ab, zeigt die App das an.",
       "Kommt der Strom der Wohnung aus einer Anlage des Hauses, etwa einem Blockheizkraftwerk, kann der Vertrag ihn auf Wunsch in die Vorauszahlung auf Betriebskosten aufnehmen, mit Hinweis auf das rechtliche Risiko.",
-      "Übernimmt eine öffentliche Stelle die Miete, entstehen ein Mietangebot zum Vorlegen und ein gekennzeichneter Vertragsentwurf ohne Unterschrift, bevor es einen Vertrag gibt; die Zahl der einziehenden Personen lässt sich dabei anpassen. Den Bescheid lädt die Person über ihren Link hoch oder der Vermieter selbst.",
+      "Übernimmt eine öffentliche Stelle die Miete, entstehen ein Mietangebot zum Vorlegen und ein Entwurf fürs Amt (der Vertragstext, gekennzeichnet und ohne Unterschrift), bevor es einen Vertrag gibt; die Zahl der einziehenden Personen lässt sich dabei anpassen. Den Bescheid lädt die Person über ihren Link hoch oder der Vermieter selbst.",
       "Drei Links für drei Zeitpunkte: vor der Besichtigung nur Name und Kontakt, bei Anmietungsinteresse Beruf, Einkommen und Haushalt, nach der Entscheidung Nachweise und Vertragsdaten. Grundlage ist die Orientierungshilfe der Datenschutzkonferenz; unzulässige Fragen stellt die App nicht. Auf Wunsch schützt eine PIN den Link; eine Übersicht zeigt alle offenen Links.",
       "Eingaben sind Vorschläge. Der Vermieter übernimmt je Feld, und aus dem ausgewählten Interessenten entsteht nach einer Prüfung das Mietverhältnis, mit Selbstauskunft und Nachweisen als geschützten Dokumenten und einem vorbelegten Entwurf des Mietvertrags.",
       "Nach einer Absage und nach dem Vertragsschluss erinnert die App daran, nicht mehr nötige Daten zu löschen.",

@@ -31,6 +31,7 @@ import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { oder404 } from "@/server/aktion";
 import { holeMailBereit, schreibenVermerke } from "@/server/dienste/mail-listen";
 import { holeInteressent, zaehleUebrige, type InteressentAnsicht } from "@/server/dienste/interessenten";
+import { bedingungenAdresse } from "@/server/dienste/mietverhaeltnis-herkunft";
 import { linkVorgaben } from "@/server/dienste/interessenten-links";
 import { entferneNachweisAktion, loescheInteressentAktion, loeschePruefdatenAktion, sageUebrigenAbAktion, setzeLoeschfristAktion, setzeStandAktion } from "../aktionen";
 
@@ -131,6 +132,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   const p = i.pruefung;
   // Paket „pdfversand“
   const [bereit, vermerke] = await Promise.all([p?.schreiben.length ? holeMailBereit(akteur, { interessentId: i.id }) : null, schreibenVermerke(akteur, p?.schreiben.map((x) => x.id) ?? [])]);
+  const bedingungenHref = i.neuvermietungId ? await bedingungenAdresse(akteur, i.neuvermietungId) : null;
   const ortName = `${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`;
   const versteckt = { id: i.id, baseVersion: String(i.version) };
   return (
@@ -144,7 +146,22 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
             <InteressentAbzeichen i={i} heute={heute} />
           </span>
         }
-        beschreibung={`${ortName} · seit ${formatiereDatum(i.standSeit)}`}
+        beschreibung={
+          <>
+            <Verweis imText href={`/wohnungen/${i.wohnungId}?reiter=mietverhaeltnisse`} aria-label={`Zur Einheit ${ortName}`}>
+              {ortName}
+            </Verweis>
+            {` · seit ${formatiereDatum(i.standSeit)}`}
+            {bedingungenHref && (
+              <>
+                {" · "}
+                <Verweis imText href={bedingungenHref}>
+                  Vertragsbedingungen
+                </Verweis>
+              </>
+            )}
+          </>
+        }
         aktionen={
           <>
             {web && i.stand === "AUSGEWAEHLT" && (
@@ -177,7 +194,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 id={i.id}
                 was="Interessent"
                 text={`Alles zu dieser Person verschwindet. Im Protokoll bleibt nur, dass gelöscht wurde, ohne Namen.${i.mietverhaeltnisId ? " Das Mietverhältnis bleibt." : ""} Das lässt sich nicht rückgängig machen.`}
-                mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.pruefung?.schreiben.length ? ["Mietangebot und Vertragsentwurf samt E-Mails dazu"] : []), ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
+                mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.pruefung?.schreiben.length ? ["Mietangebot und Entwurf fürs Amt samt E-Mails dazu"] : []), ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
               />
             )}
           </>

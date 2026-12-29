@@ -21,6 +21,7 @@ export function MietzahlungDialog({
   mieter,
   datum,
   betrag,
+  hervorgehoben = true,
 }: {
   mietverhaeltnisId: string;
   mieter: string;
@@ -28,6 +29,8 @@ export function MietzahlungDialog({
   datum: string;
   /** Vorbelegung als Euro-Text */
   betrag: string;
+  /** passt zum Stand (`mietzahlungPasst`) */
+  hervorgehoben?: boolean;
 }) {
   const [offen, setOffen] = useState(false);
   const [werte, setWerte] = useState({ datum, betrag, beschreibung: "" });
@@ -69,7 +72,7 @@ export function MietzahlungDialog({
 
   return (
     <>
-      <Button groesse="klein" onClick={oeffnen}>
+      <Button groesse="klein" variante={hervorgehoben ? "primaer" : "sekundaer"} onClick={oeffnen}>
         <Plus aria-hidden />
         Mietzahlung erfassen
       </Button>

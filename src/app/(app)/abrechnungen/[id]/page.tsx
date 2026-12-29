@@ -48,6 +48,7 @@ import { datumZuEingabe, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { SchreibenSendenKnopf } from "@/components/mail/mail-am-dokument";
+import { ohneKostenTeile } from "@/components/nebenkosten/ohne-kosten";
 import { VersendetDialog } from "@/components/nebenkosten/versendet-dialog";
 import { holeMailStand } from "@/server/dienste/mail-listen";
 
@@ -76,6 +77,8 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   // Paket „sperre2“: versendet bzw. erledigt = fest (Regeln in `src/lib/abrechnung-sperre.ts`)
   const fest = istFesteAbrechnung(a);
   const gesperrt = fest ? festMeldung(a.status) : undefined;
+  // Rückfrage bei 0,00 € Kosten; an einer festen Abrechnung ist sie schon beantwortet
+  const ohneKosten = ohneKostenTeile(fest ? [] : [a], { feld: "status", werte: ["VERSENDET", "ERLEDIGT"] });
   const darauf = a.abgeleitete.filter(istFesteAbrechnung).map((x) => ({ jahr: x.jahr, status: x.status, fuer: null }));
   const loeschSperre = fest ? festMeldung(a.status, "Löschen") : darauf.length > 0 ? grundlageMeldung(darauf) : null;
   const mieter = a.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
@@ -151,9 +154,10 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
                     : undefined
                 }
                 aktion={setzeStatusAktion}
-                felder={[{ name: "status", beschriftung: "Status", typ: "auswahl", optionen: STATUS_OPTIONEN, breit: true }]}
+                vorspann={ohneKosten.hinweis}
+                felder={[{ name: "status", beschriftung: "Status", typ: "auswahl", optionen: STATUS_OPTIONEN, breit: true }, ...ohneKosten.felder]}
                 werte={{ status: a.status }}
-                versteckt={versteckt}
+                versteckt={{ ...versteckt, ...ohneKosten.versteckt }}
               />
             )}
             {rechte.verwalten && loeschSperre && <GesperrtKnopf knopf="Löschen" variante="geist" titel="Abrechnung lässt sich nicht löschen" meldung={loeschSperre} />}
@@ -173,7 +177,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
             <span>
               Das Schreiben ging am {perMail.am} per E-Mail hinaus. Die Abrechnung steht noch auf „{status.text}“: Im Mietkonto erscheint das Ergebnis erst, wenn Sie sie als versendet markieren.
             </span>
-            <VersendetDialog versteckt={versteckt} ergebnisFaelligAm={a.ergebnisFaelligAm} gesendetAm={perMail.am} />
+            <VersendetDialog versteckt={versteckt} ergebnisFaelligAm={a.ergebnisFaelligAm} gesendetAm={perMail.am} abrechnung={a} />
           </div>
         </Meldung>
       )}

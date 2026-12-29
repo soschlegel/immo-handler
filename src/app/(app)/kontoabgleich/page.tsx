@@ -10,6 +10,7 @@ import { EinlesenFormular } from "@/components/kontoabgleich/einlesen-formular";
 import { aufteilungFelder, hinterlegenFelder, REGEL_FELDER } from "@/components/kontoabgleich/felder";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { AUFTEIL_REGEL_TEXT } from "@/lib/kontoabgleich/aufteilung";
+import { ImportZusammenfassung } from "@/components/kontoabgleich/import-zusammenfassung";
 import { Pruefliste } from "@/components/kontoabgleich/pruefliste";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -19,11 +20,13 @@ import { LinkReiter } from "@/components/ui/link-reiter";
 import { reiterAusSuche } from "@/components/ui/reiter-stil";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { cn } from "@/lib/cn";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { NichtGefundenFehler } from "@/server/access/fehler";
 import { darfSchreiben } from "@/server/access/regeln";
-import { listeKontoimporte } from "@/server/dienste/kontoabgleich";
+import { holeKontoimport, listeKontoimporte } from "@/server/dienste/kontoabgleich";
 import { listeKontoVorschlaege } from "@/server/dienste/kontoabgleich-pruefliste";
 import { listeKontoRegeln, listeKontoZuordnungen } from "@/server/dienste/kontoabgleich-zuordnungen";
 import { aendereAufteilungAktion, einlesenAktion, hinterlegeZuordnungAktion, legeRegelAnAktion, loescheRegelAktion, loescheZuordnungAktion } from "./aktionen";
@@ -40,6 +43,12 @@ const ZUORDNUNG_ART: Record<string, string> = {
   GRUNDSTEUER: "Grundsteuer (Kassenzeichen)",
   AUFGETEILT: "Aufteilung",
 };
+
+/** Ein Import, den es nicht (mehr) gibt oder der jemand anderem gehört: Prüfliste ohne Zusammenfassung. */
+function ohneTreffer(fehler: unknown): null {
+  if (fehler instanceof NichtGefundenFehler) return null;
+  throw fehler;
+}
 
 export default async function KontoabgleichSeite({ searchParams }: PageProps<"/kontoabgleich">) {
   const akteur = await akteurFuerSeite();
@@ -63,11 +72,16 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
 
   let inhalt: React.ReactNode;
   if (reiter === "pruefliste") {
-    const [umsaetze, auswahl] = await Promise.all([listeKontoVorschlaege(akteur, { importId }), schreiben ? kontoAuswahl(akteur) : Promise.resolve(null)]);
+    const [umsaetze, auswahl, eingelesen] = await Promise.all([
+      listeKontoVorschlaege(akteur, { importId }),
+      schreiben ? kontoAuswahl(akteur) : Promise.resolve(null),
+      importId ? holeKontoimport(akteur, importId).catch(ohneTreffer) : null,
+    ]);
     inhalt = (
       <div className={schreiben ? "grid items-start gap-6 min-[100rem]:grid-cols-[24rem_minmax(0,1fr)]" : undefined}>
         {schreiben && (
-          <Karte className="min-w-0">
+          // Nach dem Einlesen steht am Handy die Prüfliste zuerst.
+          <Karte className={cn("min-w-0", importId && "max-[100rem]:order-last")}>
             <KarteKopf titel="Kontoauszug hochladen" beschreibung="Gleiche oder überlappende Dateien erneut einlesen ist unbedenklich: Bekannte Umsätze werden übersprungen." />
             <KarteInhalt>
               <EinlesenFormular aktion={einlesenAktion} />
@@ -75,6 +89,14 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
           </Karte>
         )}
         <div className="min-w-0">
+          {eingelesen && (
+            <Karte className="mb-4 p-4">
+              <ImportZusammenfassung i={eingelesen} />
+              <p className="mt-2 text-sm">
+                <Verweis href={`/kontoabgleich/import/${eingelesen.id}`}>Gebuchte Umsätze dieses Imports</Verweis>
+              </p>
+            </Karte>
+          )}
           <h2 className="mb-3 text-base font-semibold">
             Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Verweis imText href="/kontoabgleich">alle zeigen</Verweis></span>}
           </h2>

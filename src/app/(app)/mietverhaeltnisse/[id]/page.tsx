@@ -13,9 +13,11 @@ import { AlterAnker } from "@/components/ui/alter-anker";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { ReiterLeiste } from "@/components/ui/reiter-leiste";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
 import { centZuEingabe } from "@/lib/geld";
+import { mietzahlungPasst } from "@/lib/hervorhebung";
 import { stichtagBisEnde } from "@/lib/mieterhoehung/mietende";
 import { stufeAm } from "@/lib/mietkonto/stufen";
 import { MV_REITER, MV_REITER_TITEL, MV_SEITE, mvReiterHref, type MvBereich } from "@/lib/mietverhaeltnis-reiter";
@@ -25,8 +27,8 @@ import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { holeMietkonto } from "@/server/dienste/mietkonto";
 import { zaehleMietverhaeltnisReiter, type MvZahlen } from "@/server/dienste/mietverhaeltnis-reiter";
+import { holeHerkunft, mietvertragFehlt } from "@/server/dienste/mietverhaeltnis-herkunft";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
-import { listeMietvertraege } from "@/server/dienste/mietvertraege";
 import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
 import { beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
 import type { MvAngaben } from "./mietverhaeltnis";
@@ -75,13 +77,15 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
   const rechte = await rechteAmOrt(akteur, { mietverhaeltnisId: mv.id });
   const { schreiben } = rechte;
   const beendbar = schreiben && !mv.ende;
-  const anbieten = suche.uebernommen === "1" && schreiben && mensch && mv.wohnung.art !== "STELLPLATZ";
-  const [mietkonto, zahlen, abrechnungenZeit, vertraege] = await Promise.all([
+  const herkunft = sichtbarFuer(akteur)("interessenten") ? await holeHerkunft(akteur, mv.id) : null;
+  // Nach der Übernahme, bis es einen Mietvertrag gibt (Paket „wegweiser“); im Reiter „Vertrag“ steht dafür schon „Mietvertrag erstellen“.
+  const anbieten = herkunft !== null && schreiben && mensch && mv.wohnung.art !== "STELLPLATZ" && wahl.reiter !== "vertrag" && !(mv.ende && mv.ende < heute);
+  const [mietkonto, zahlen, abrechnungenZeit, ohneVertrag] = await Promise.all([
     holeMietkonto(akteur, mv.id),
     zaehleMietverhaeltnisReiter(akteur, mv.id),
     // Rückfrage zu versendeten Abrechnungen beim Beenden
     beendbar ? abrechnungenZurMietzeit(akteur, mv.id) : [],
-    anbieten ? listeMietvertraege(akteur, mv.id) : [],
+    anbieten ? mietvertragFehlt(akteur, mv.id) : false,
   ]);
   // Vorbelegung der Mietzahlung: offener Betrag der ältesten offenen Forderung, sonst die heutige Monatssumme.
   const stufe = stufeAm(mv.mietstufen, stichtagBisEnde(heute, mv.ende)) ?? mv;
@@ -110,7 +114,7 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
         beschreibung={zeitraumText(mv.beginn, mv.ende)}
         aktionen={
           <>
-            {schreiben && mietkonto.konto && <MietzahlungDialog mietverhaeltnisId={mv.id} mieter={namen} datum={datumZuEingabe(heute)} betrag={centZuEingabe(vorbelegung)} />}
+            {schreiben && mietkonto.konto && <MietzahlungDialog mietverhaeltnisId={mv.id} mieter={namen} datum={datumZuEingabe(heute)} betrag={centZuEingabe(vorbelegung)} hervorgehoben={mietzahlungPasst(mv, mietkonto.konto.saldoCent, heute)} />}
             {schreiben && (
               <FormularLink href={formularSeite(`/mietverhaeltnisse/${mv.id}/bearbeiten`, {}, wahl.reiter === "uebersicht" ? undefined : mvReiterHref(mv.id, wahl.reiter))} icon="stift">
                 Bearbeiten
@@ -134,8 +138,8 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
         }
       />
       <ReiterLeiste name="Bereiche des Mietverhältnisses" aktiv={wahl.reiter} reiter={MV_REITER.map((r) => ({ id: r, text: MV_REITER_TITEL[r], href: mvReiterHref(mv.id, r), zahl: zahl[r] }))} />
-      {anbieten && vertraege.length === 0 && <VertragAnbieten mietverhaeltnisId={mv.id} />}
-      <Inhalt reiter={wahl.reiter} akteur={akteur} mv={mv} rechte={rechte} mensch={mensch} heute={heute} mietkonto={mietkonto} />
+      {ohneVertrag && <VertragAnbieten mietverhaeltnisId={mv.id} />}
+      <Inhalt reiter={wahl.reiter} akteur={akteur} mv={mv} rechte={rechte} mensch={mensch} heute={heute} mietkonto={mietkonto} herkunft={herkunft} />
     </>
   );
 }

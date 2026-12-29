@@ -15,6 +15,7 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as mietverhaeltnisHerkunft from "./mietverhaeltnis-herkunft";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
 import * as umlagevorgabe from "./umlagevorgabe";
@@ -704,6 +705,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeNeuvermietung", (a) => neuvermietungen.holeNeuvermietung(a, neuvermietung.id)],
       ["neuvermietungAnEinheit", (a) => neuvermietungen.neuvermietungAnEinheit(a, b.wohnungA.id)],
       ["neuvermietungAmMietverhaeltnis", (a) => neuvermietungen.neuvermietungAmMietverhaeltnis(a, b.mvA.id)],
+      ["holeHerkunft", (a) => mietverhaeltnisHerkunft.holeHerkunft(a, b.mvA.id)],
+      ["bedingungenAdresse", (a) => mietverhaeltnisHerkunft.bedingungenAdresse(a, neuvermietung.id)],
+      ["mietvertragFehlt", (a) => mietverhaeltnisHerkunft.mietvertragFehlt(a, b.mvA.id)],
       ["beginnVorgaben", (a) => neuvermietungen.beginnVorgaben(a, b.wohnungA.id)],
       ["beginneNeuvermietung", (a) => neuvermietungen.beginneNeuvermietung(a, b.wohnungA.id, {})],
       ["aendereAngebot", (a) => neuvermietungen.aendereAngebot(a, neuvermietung.id, 1, { kaltmiete: "1" })],

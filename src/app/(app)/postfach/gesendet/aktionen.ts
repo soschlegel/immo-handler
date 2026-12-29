@@ -71,7 +71,7 @@ export async function loescheMailAktion(_: AktionsErgebnis, daten: FormData): Pr
 
 /** „Jetzt senden“ in der Vorschau. Der Ausgang (gesendet, nicht gesendet, unklar) steht danach an der E-Mail. */
 export async function sendeMailAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  const a = await fuehreAus((akteur) => sendeMail(akteur, text(daten, "id"), text(daten, "baseVersion"), { versandwegId: text(daten, "versandwegId"), absender: text(daten, "absender") }));
+  const a = await fuehreAus((akteur) => sendeMail(akteur, text(daten, "id"), text(daten, "baseVersion"), { versandwegId: text(daten, "versandwegId"), absender: text(daten, "absender"), ohneKosten: daten.getAll("ohneKosten").includes("ja"), ohneKostenStand: text(daten, "ohneKostenStand") }));
   if (!a.ok) return a.ergebnis;
   redirect(seite(a.wert.id));
 }

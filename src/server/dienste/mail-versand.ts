@@ -33,6 +33,7 @@ import { MELDUNG_ZU_GROSS } from "@/server/mail/entwurf";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { sendeSmtp } from "@/server/mail/smtp";
 import { ladeSendeweg, ortDerMail, type Sendeweg } from "@/server/mail/weg";
+import { schreibenOhneKosten, verlangeKostenOderBestaetigung, type OhneKostenBestaetigung } from "@/server/nebenkosten/ohne-kosten";
 import { bereinigeDateiname, leseAbgelegteDatei } from "@/server/speicher";
 import { pruefeVersion } from "./gemeinsam";
 import { MELDUNG_GESCHUETZT, MELDUNG_NICHT_ENTWURF } from "./mail-entwuerfe";
@@ -69,10 +70,10 @@ async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], { schadenId, i
 
 /**
  * Sendet einen Entwurf, genau einmal. `gezeigt` ist, was in der Vorschau stand: Hat sich der Weg oder seine Adresse inzwischen geändert, geht
- * die E-Mail nicht still unter einem anderen Absender hinaus. Wirft, solange nichts hinausgegangen ist und der Entwurf bleibt; danach steht der Ausgang an der E-Mail
+ * die E-Mail nicht still unter einem anderen Absender hinaus; dazu die Bestätigung einer Abrechnung ohne Kosten. Wirft, solange nichts hinausgegangen ist und der Entwurf bleibt; danach steht der Ausgang an der E-Mail
  * und in der Rückgabe.
  */
-export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown, gezeigt?: { versandwegId: string; absender: string }): Promise<{ id: string; ausgang: MailAusgang["art"] }> {
+export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown, gezeigt?: { versandwegId: string; absender: string } & OhneKostenBestaetigung): Promise<{ id: string; ausgang: MailAusgang["art"] }> {
   verlangeWeb(akteur);
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
@@ -87,6 +88,8 @@ export async function sendeMail(akteur: Akteur, id: string, baseVersion: unknown
   if (empfaenger.adressen.length === 0) throw new RegelFehler("Bitte mindestens einen Empfänger angeben.");
   if (!m.betreff.trim() || hatSteuerzeichen(m.betreff) || !m.text.trim()) throw new RegelFehler("Bitte Betreff und Text prüfen.");
   if (NUR_MIT_ANHANG.includes(m.art) && m.anhaenge.length === 0) throw new RegelFehler(`Das ${m.art === "DOKUMENT" ? "Dokument" : "Schreiben"} hängt nicht mehr an. Bitte den Entwurf verwerfen und ${m.art === "INTERESSENT" ? "am Interessenten" : "am Dokument"} neu beginnen.`);
+  // Paket „wegweiser“: das Schreiben einer Nebenkostenabrechnung ohne Kosten nur nach ausdrücklicher Bestätigung
+  verlangeKostenOderBestaetigung(akteur, await schreibenOhneKosten(m.anhaenge.flatMap((a) => a.dokumentId ?? [])), gezeigt ?? {});
   const anhaenge = await ladeAnhaenge(akteur, m.anhaenge, m);
 
   const w = await ladeSendeweg(akteur, m.versandwegId, m.art === "TEST" ? { test: true } : { ort: await ortDerMail(m) });

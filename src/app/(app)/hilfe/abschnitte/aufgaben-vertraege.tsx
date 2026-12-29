@@ -5,8 +5,8 @@ import type { HilfeAbschnitt } from "./typ";
 export const AufgabenVertraege: HilfeAbschnitt = {
   id: "aufgaben-vertraege",
   gruppe: "finanzen",
-  titel: "Aufgaben und Verträge",
-  kurz: "Aufgaben mit Fälligkeit und Zuständigen; Verträge mit Laufzeit und Kündigungsfrist.",
+  titel: "Aufgaben, Versorger und Wartung",
+  kurz: "Aufgaben mit Fälligkeit und Zuständigen; Verträge mit Versicherungen, Versorgern und Firmen mit Laufzeit und Kündigungsfrist.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -20,18 +20,19 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
         Postfach legt <strong>Aufgabe aus dieser E-Mail</strong> eine Aufgabe mit Betreff und Ort der E-Mail an; die
         Aufgabe verweist dann auf die E-Mail. Aufgaben stehen auch im Reiter <strong>Überblick</strong> einer Einheit
-        (Abschnitt Aufgaben) und im Reiter <strong>Vorgänge</strong> des Wohnobjekts. Verträge erreichen Sie über den Reiter{" "}
-        <strong>Verträge</strong> neben den Aufgaben.
+        (Abschnitt Aufgaben) und im Reiter <strong>Vorgänge</strong> des Wohnobjekts. Laufende Verträge stehen im Reiter{" "}
+        <strong>Versorger &amp; Wartung</strong> neben den Aufgaben.
       </p>
       <p>
-        Unter <strong>Verträge</strong> erfassen Sie Versicherungen, Versorger, Wartungs- und Verwaltungsverträge mit
+        Unter <strong>Versorger &amp; Wartung</strong> (früher „Verträge“) erfassen Sie Versicherungen, Versorger, Wartungs- und Verwaltungsverträge mit
         Anbieter, Laufzeit, Kündigungsfrist in Monaten, automatischer Verlängerung und Jahreskosten – an einer Einheit,
         am Wohnobjekt oder übergreifend (z. B. Rechtsschutz). Als Beleg wählen Sie ein Dokument desselben Orts. Aus Ende
         und Frist ergibt sich der späteste Kündigungstermin; verlängert sich ein Vertrag automatisch, rechnet das
         Programm mit dem nächsten Ende. Liegt der Kündigungstermin in den nächsten 90 Tagen, erscheint das Abzeichen{" "}
         <strong>Kündigung bis …</strong>, und die Übersicht zeigt den Vertrag unter „Verträge mit Handlungsbedarf“. Die
         Liste summiert die Jahreskosten. „Umlagefähig“ ist nur eine Angabe; es wird nichts automatisch gekündigt,
-        gebucht oder in Abrechnungen übernommen.
+        gebucht oder in Abrechnungen übernommen. Mietverträge stehen nicht hier, sondern am Mietverhältnis im Reiter{" "}
+        <strong>Vertrag</strong>.
       </p>
       <p>
         Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls

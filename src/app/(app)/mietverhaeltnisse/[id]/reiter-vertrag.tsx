@@ -99,7 +99,7 @@ export async function ReiterVertrag(a: MvAngaben) {
             <Mietvertrag {...a} />
           </Abschnitt>
           <Abschnitt id="uebergaben">
-            <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} />
+            <UebergabenAmMietverhaeltnis akteur={akteur} mietverhaeltnisId={mv.id} mietzeit={mv} />
           </Abschnitt>
         </div>
       </div>

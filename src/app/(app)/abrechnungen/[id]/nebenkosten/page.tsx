@@ -1,13 +1,16 @@
 // Geführter Weg „Nebenkostenabrechnung erstellen“ (Paket „nebenkosten“): Zeitraum → Kosten → Verteilung →
 // Vorauszahlungen → Ergebnis und Schreiben. Jeder Schritt speichert sofort (Entwurf); jederzeit unterbrechbar.
 
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Hinweise, SchrittKosten, SchrittVerteilung, SchrittZeitraum } from "@/components/nebenkosten/schritte-kosten";
 import { SchrittErgebnis, SchrittVorauszahlungen } from "@/components/nebenkosten/schritte-ergebnis";
 import { STATUS } from "@/components/abrechnungen/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
+import { buttonKlassen } from "@/components/ui/button";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -17,7 +20,7 @@ import { festMeldung, istFesteAbrechnung } from "@/lib/abrechnung-sperre";
 import { formatiereDatum } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { RegelFehler } from "@/server/access/fehler";
-import { rechteAmOrt } from "@/server/access/sicht";
+import { darfAmOrt, rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { holeMailStand } from "@/server/dienste/mail-listen";
@@ -26,13 +29,33 @@ import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 
 export const metadata: Metadata = { title: "Nebenkostenabrechnung erstellen" };
 
+/** `weiter`: Text des Knopfs, der vom Schritt davor hierher führt */
 const SCHRITTE = [
-  { id: "zeitraum", titel: "1 Zeitraum" },
-  { id: "kosten", titel: "2 Kosten" },
-  { id: "verteilung", titel: "3 Verteilung" },
-  { id: "vorauszahlungen", titel: "4 Vorauszahlungen" },
-  { id: "ergebnis", titel: "5 Ergebnis und Schreiben" },
+  { id: "zeitraum", titel: "1 Zeitraum", weiter: "" },
+  { id: "kosten", titel: "2 Kosten", weiter: "Kosten wählen" },
+  { id: "verteilung", titel: "3 Verteilung", weiter: "Verteilung prüfen" },
+  { id: "vorauszahlungen", titel: "4 Vorauszahlungen", weiter: "Vorauszahlungen prüfen" },
+  { id: "ergebnis", titel: "5 Ergebnis und Schreiben", weiter: "Ergebnis und Schreiben" },
 ];
+
+/** Unter jedem Schritt (Paket „wegweiser“): wo man steht und wie es weitergeht. */
+function SchrittFuss({ id, schritt }: { id: string; schritt: string }) {
+  const nr = SCHRITTE.findIndex((x) => x.id === schritt);
+  const naechster = SCHRITTE[nr + 1];
+  return (
+    <nav aria-label="Weiter im Ablauf" className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-rand pt-4">
+      <p className="text-sm text-gedaempft">
+        Schritt {nr + 1} von {SCHRITTE.length}
+      </p>
+      {naechster && (
+        <Link href={`/abrechnungen/${id}/nebenkosten?schritt=${naechster.id}`} replace className={buttonKlassen("primaer")}>
+          Weiter: {naechster.weiter}
+          <ArrowRight aria-hidden />
+        </Link>
+      )}
+    </nav>
+  );
+}
 
 export default async function NebenkostenSeite({ params, searchParams }: PageProps<"/abrechnungen/[id]/nebenkosten">) {
   const { id } = await params;
@@ -44,6 +67,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
     throw e;
   }));
   const rechte = await rechteAmOrt(akteur, { abrechnungId: id });
+  const hauskosten = await darfAmOrt(akteur, { wohnobjektId: s.wohnung.wohnobjekt.id }, "lesen");
   // Paket „sperre2“: versendet bzw. erledigt = fest; die Knöpfe bleiben und erklären Grund und Weg
   const fest = istFesteAbrechnung({ art: "NEBENKOSTEN", status: s.abrechnung.status });
   const schreiben = rechte.schreiben && !fest;
@@ -84,7 +108,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
             <Verweis imText href={`/abrechnungen/${id}`}>Zur Abrechnung</Verweis>
           </Meldung>
         )}
-        <Hinweise s={s} />
+        <Hinweise s={s} schreiben={schreiben} hauskosten={hauskosten} />
         <MehrImWissen href="/wissen/nebenkosten-abrechnung" />
       </div>
       <LinkReiter reiter={SCHRITTE} aktiv={schritt} param="schritt">
@@ -95,6 +119,7 @@ export default async function NebenkostenSeite({ params, searchParams }: PagePro
           {schritt === "vorauszahlungen" && <SchrittVorauszahlungen s={s} schreiben={schreiben} gesperrt={gesperrt} />}
           {schritt === "ergebnis" && <SchrittErgebnis s={s} schreiben={rechte.schreiben} dokumente={dokumente} mail={mail} unterschrift={unterschrift} />}
         </div>
+        <SchrittFuss id={id} schritt={schritt} />
       </LinkReiter>
     </>
   );

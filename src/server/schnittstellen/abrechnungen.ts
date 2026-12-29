@@ -78,7 +78,8 @@ export const ABRECHNUNG_FELDER: Felder = {
   zeitraumBis: datum(),
   mietverhaeltnisId: text().describe("Pflicht bei NEBENKOSTEN: Mietverhältnis derselben Wohnung."),
   grundlageId: text().describe("Nur NEBENKOSTEN: zugrunde liegende HAUSGELD-Abrechnung derselben Wohnung."),
-  status: z.enum(ABRECHNUNGS_STATUS, { error: `Bitte einen Status angeben: ${ABRECHNUNGS_STATUS.join(", ")}.` }).optional(),
+  status: z.enum(ABRECHNUNGS_STATUS, { error: `Bitte einen Status angeben: ${ABRECHNUNGS_STATUS.join(", ")}.` }).optional()
+    .describe("VERSENDET oder ERLEDIGT stellt das Ergebnis ins Mietkonto. Nebenkosten mit 0 € Kosten (umlagefaehigCent 0, oder leer bei einem Guthaben) werden dabei abgelehnt (422); das bestätigt nur ein Mensch in der Web-Oberfläche."),
   gesamtCent: centMitVorzeichen(),
   umlagefaehigCent: centMitVorzeichen(),
   nichtUmlagefaehigCent: centMitVorzeichen(),

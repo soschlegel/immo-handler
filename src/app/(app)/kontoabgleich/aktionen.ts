@@ -42,7 +42,7 @@ export async function einlesenAktion(daten: FormData): Promise<EinleseAntwort> {
   );
   if (!r.ok) return r.ergebnis.status === "fehler" ? { status: "fehler", meldung: Object.values(r.ergebnis.feldFehler ?? {})[0] ?? r.ergebnis.meldung } : { status: "fehler", meldung: "Das hat nicht geklappt." };
   const e = r.wert;
-  if (e.art === "ok") return { status: "ok", importId: e.importId };
+  if (e.art === "ok") return { status: "ok", importId: e.importId, pruefung: e.zahlen.pruefung };
   if (e.art === "spalten") return { status: "spalten", kopf: e.kopf, vorschlag: e.vorschlag as Record<string, number>, fehlt: e.fehlt, beispiel: e.beispiel };
   return { status: "format", datum: e.datum, betrag: e.betrag };
 }

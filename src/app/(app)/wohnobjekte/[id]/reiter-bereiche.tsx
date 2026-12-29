@@ -14,6 +14,7 @@ import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { SICHTBAR } from "@/lib/kurzliste";
+import { VERTRAEGE_TITEL } from "@/lib/vertraege";
 import { listeDokumente } from "@/server/dienste/dokumente";
 import { versandVermerke } from "@/server/dienste/mail-listen";
 import { listeEmails } from "@/server/dienste/emails";
@@ -70,7 +71,7 @@ export function Fernablesung({ akteur, objekt, rechte, eintraege }: ObjektAngabe
 export function Vertraege(a: ObjektAngaben) {
   return (
     <Abschnitt id="vertraege">
-      <VertraegeAmOrt akteur={a.akteur} ort={ortVon(a)} ueberschrift="Verträge am Objekt" rechte={a.rechte} />
+      <VertraegeAmOrt akteur={a.akteur} ort={ortVon(a)} ueberschrift={`${VERTRAEGE_TITEL} am Objekt`} rechte={a.rechte} />
     </Abschnitt>
   );
 }

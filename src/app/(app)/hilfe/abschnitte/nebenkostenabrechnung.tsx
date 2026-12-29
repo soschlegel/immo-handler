@@ -16,8 +16,13 @@ export const Nebenkostenabrechnung: HilfeAbschnitt = {
         angeben. Die App legt einen Entwurf an und führt in fünf Schritten weiter: <strong>Zeitraum</strong> (Abrechnungszeitraum,
         Mietzeit darin, alle Zeiträume der Einheit mit Leerstand, Frist), <strong>Kosten</strong> (Vorschläge zum Ankreuzen),
         <strong> Verteilung</strong> (je Posten Gesamtbetrag, Schlüssel, Anteil, Zeitanteil und „So gerechnet“),
-        <strong> Vorauszahlungen</strong> und <strong>Ergebnis und Schreiben</strong>. Jeder Schritt speichert sofort; Sie können
-        jederzeit aufhören und über die Abrechnung („Verteilung und Schreiben“) weitermachen.
+        <strong> Vorauszahlungen</strong> und <strong>Ergebnis und Schreiben</strong>. Jeder Schritt speichert sofort; mit{" "}
+        <strong>Weiter</strong> unten geht es zum nächsten. Sie können jederzeit aufhören und über die Abrechnung („Verteilung und Schreiben“) weitermachen.
+      </p>
+      <p>
+        <strong>Noch keine Kosten?</strong> Sind 0,00 € Kosten angesetzt, bekäme der Mieter alle Vorauszahlungen zurück. Ein gelber Kasten nennt den
+        Betrag und führt mit einem Knopf zu den Hauskosten, zur Hausgeldabrechnung oder zum Schritt „Kosten“. Vor dem Schreiben, vor „versendet“ bzw.
+        „erledigt“ und vor der E-Mail fragt die App ausdrücklich nach. Über API-Keys und Assistenten lässt sich eine solche Abrechnung nicht versenden.
       </p>
       <p>
         <strong>Woher die Kosten kommen.</strong> Bei einer <strong>Eigentumswohnung in einer WEG</strong> ist die

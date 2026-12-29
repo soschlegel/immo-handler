@@ -34,7 +34,7 @@ function Mietangebot({ m, fehler }: { m: UebernahmeMietangebot; fehler: Record<s
       <div className="min-w-0 text-sm sm:col-span-2">
         <span className="font-medium">Mietangebot</span>
         <span className="block text-xs text-gedaempft">
-          PDF, erzeugt am {m.am} Uhr{m.gueltigBis && `, gilt bis ${m.gueltigBis}`}. Als Beleg, was der öffentlichen Stelle vorlag; nicht für Mieter freigegeben. Ältere Mietangebote und der Vertragsentwurf werden gelöscht.
+          PDF, erzeugt am {m.am} Uhr{m.gueltigBis && `, gilt bis ${m.gueltigBis}`}. Als Beleg, was der öffentlichen Stelle vorlag; nicht für Mieter freigegeben. Ältere Mietangebote und der Entwurf fürs Amt werden gelöscht.
         </span>
       </div>
       <Formularfeld id={`${basis}-wahl`} beschriftung="Was soll mit dem Mietangebot geschehen?" fehler={fehler.mietangebot}>

@@ -7,6 +7,7 @@ import { KontaktListe } from "@/components/kontakte/kontakt-liste";
 import { AnsichtKnopf } from "@/components/mieter-zugang/ansicht-knopf";
 import { ZugangSteuerung } from "@/components/mieter-zugang/zugang-steuerung";
 import { saldoAnzeige } from "@/components/mietkonto/texte";
+import { HerkunftVerweise } from "@/components/neuvermietung/herkunft-verweise";
 import { NeuvermietungHinweis } from "@/components/neuvermietung/hinweis-am-mv";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -185,7 +186,7 @@ async function MieterKarte({ akteur, mv, rechte }: MvAngaben) {
   );
 }
 
-function Vertragsdaten({ mv }: MvAngaben) {
+function Vertragsdaten({ mv, herkunft }: MvAngaben) {
   const neu = { strasse: mv.anschriftNachAuszugStrasse, plz: mv.anschriftNachAuszugPlz, ort: mv.anschriftNachAuszugOrt };
   return (
     <Karte>
@@ -194,6 +195,7 @@ function Vertragsdaten({ mv }: MvAngaben) {
         <Datenliste
           eintraege={[
             { titel: "Zeitraum", wert: zeitraumText(mv.beginn, mv.ende), breit: true },
+            ...(herkunft ? [{ titel: "Entstanden aus", wert: <HerkunftVerweise h={herkunft} />, breit: true }] : []),
             { titel: "Kaltmiete (heute)", wert: formatiereEuro(mv.kaltmieteCent) },
             { titel: "Nebenkosten-Vorauszahlung (heute)", wert: formatiereEuro(mv.nebenkostenVorauszahlungCent) },
             { titel: "Warmmiete (heute)", wert: formatiereEuro(mv.kaltmieteCent + (mv.nebenkostenVorauszahlungCent ?? 0)) },

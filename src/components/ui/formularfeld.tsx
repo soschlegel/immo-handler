@@ -16,6 +16,8 @@ export interface FormularfeldProps {
   fehler?: string | null;
   pflicht?: boolean;
   className?: string;
+  /** Id der Hülle, damit Links von außen zum Feld springen (`feldAnker`) */
+  anker?: string;
   /** Steht unter Hinweis und Fehler, z. B. ein Vorschlag mit Knopf. */
   zusatz?: ReactNode;
   /** Genau ein Eingabeelement (Eingabefeld, Auswahl, Textbereich). */
@@ -23,7 +25,7 @@ export interface FormularfeldProps {
 }
 
 /** Beschriftung, Eingabe, Hinweis und Fehlermeldung, korrekt verknüpft (Label, aria-describedby, aria-invalid). */
-export function Formularfeld({ id, beschriftung, hinweis, fehler, pflicht, className, zusatz, children }: FormularfeldProps) {
+export function Formularfeld({ id, beschriftung, hinweis, fehler, pflicht, className, anker, zusatz, children }: FormularfeldProps) {
   const hinweisId = hinweis ? `${id}-hinweis` : undefined;
   const fehlerId = fehler ? `${id}-fehler` : undefined;
   const beschrieben = [hinweisId, fehlerId].filter(Boolean).join(" ") || undefined;
@@ -38,7 +40,7 @@ export function Formularfeld({ id, beschriftung, hinweis, fehler, pflicht, class
     : children;
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div id={anker} className={cn("flex flex-col gap-1.5", anker && "scroll-mt-20", className)}>
       <label htmlFor={id} className="text-sm font-medium text-text">
         {beschriftung}
         {pflicht && (

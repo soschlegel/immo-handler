@@ -54,6 +54,18 @@ export function useFormular(): FormularKontext {
   return k;
 }
 
+/** Bringt das Feld zum Pfad ins Bild und setzt den Fokus hinein; gibt es kein eigenes Feld, das nächste umfassende (Liste, Bereich). */
+export function springeZuFeld(pfad: string): void {
+  for (let teile = pfad.split("."); teile.length > 0; teile = teile.slice(0, -1)) {
+    const name = teile.join(".");
+    const ziel = document.querySelector<HTMLElement>(`[data-feld="${name}"]`) ?? document.querySelector<HTMLElement>(`[data-feld^="${name}."]`);
+    if (!ziel) continue;
+    ziel.scrollIntoView({ block: "center" });
+    ziel.querySelector<HTMLElement>("input, select, textarea, button")?.focus({ preventScroll: true });
+    return;
+  }
+}
+
 /** Wert an einem Pfad wie „miete.staffeln.0.ab“. */
 export function lies(a: unknown, pfad: string): unknown {
   return pfad.split(".").reduce<unknown>((o, teil) => (o === null || o === undefined ? undefined : (o as Record<string, unknown>)[teil]), a);
@@ -141,7 +153,7 @@ export function Feld({ pfad, beschriftung, typ = "text", hinweis, pflicht, breit
     );
   }
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", breit && "sm:col-span-2", className)}>
+    <div data-feld={pfad} className={cn("flex min-w-0 flex-col gap-1.5", breit && "sm:col-span-2", className)}>
       <label htmlFor={id} className="text-sm font-medium text-text">
         {beschriftung}
         {/* In den Vertragsbedingungen darf alles offen bleiben. */}
@@ -168,7 +180,7 @@ export function Haken({ pfad, beschriftung, hinweis, breit, deaktiviert }: { pfa
   const { a, setze, meldungen, gesperrt } = useFormular();
   const m = meldungen(pfad);
   return (
-    <div className={cn("flex flex-col gap-1", breit && "sm:col-span-2")}>
+    <div data-feld={pfad} className={cn("flex flex-col gap-1", breit && "sm:col-span-2")}>
       <label className="flex items-start gap-2.5 text-sm">
         <input
           type="checkbox"
@@ -205,7 +217,7 @@ export function Wahl({
   const wert = lies(a, pfad);
   const m = meldungen(pfad);
   return (
-    <fieldset className={cn("flex min-w-0 flex-col gap-1.5", breit && "sm:col-span-2")}>
+    <fieldset data-feld={pfad} className={cn("flex min-w-0 flex-col gap-1.5", breit && "sm:col-span-2")}>
       <legend className="mb-1.5 text-sm font-medium text-text">{beschriftung}</legend>
       <div className="flex flex-col gap-2">
         {optionen.map((o) => (

@@ -6,6 +6,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
+import { protokollPasst } from "@/lib/hervorhebung";
 import { UEBERGABE_ART_BEZEICHNUNG, UEBERGABE_ARTEN, type UebergabeArt } from "@/lib/uebergabe";
 import type { Akteur } from "@/server/access/regeln";
 import { darfProtokollAufnehmen, listeUebergabeprotokolle } from "@/server/dienste/uebergabeprotokolle";
@@ -14,7 +15,7 @@ import { darfProtokollAufnehmen, listeUebergabeprotokolle } from "@/server/diens
  * Abschnitt „Übergaben“ am Mietverhältnis: je Art (Einzug, Auszug) das abgeschlossene Protokoll („ansehen“) oder
  * offene Entwürfe („weiter aufnehmen“) bzw. „Protokoll aufnehmen“.
  */
-export async function UebergabenAmMietverhaeltnis({ akteur, mietverhaeltnisId }: { akteur: Akteur; mietverhaeltnisId: string }) {
+export async function UebergabenAmMietverhaeltnis({ akteur, mietverhaeltnisId, mietzeit }: { akteur: Akteur; mietverhaeltnisId: string; /** bestimmt, welches Protokoll hervorgehoben ist */ mietzeit: { beginn: Date; ende: Date | null } }) {
   const protokolle = await listeUebergabeprotokolle(akteur, mietverhaeltnisId);
   const aufnehmen = darfProtokollAufnehmen(akteur);
 
@@ -45,7 +46,7 @@ export async function UebergabenAmMietverhaeltnis({ akteur, mietverhaeltnisId }:
               <FormularDialog
                 knopf="Protokoll aufnehmen"
                 icon="plus"
-                knopfVariante="primaer"
+                knopfVariante={protokollPasst(art, mietzeit, heute()) ? "primaer" : "sekundaer"}
                 titel={`Übergabeprotokoll ${UEBERGABE_ART_BEZEICHNUNG[art]}`}
                 beschreibung="Die Aufnahme führt Schritt für Schritt durch Zähler, Schlüssel, Räume und Unterschriften; jeder Schritt wird sofort gespeichert. Am Übergabeort ist eine Internetverbindung nötig."
                 aktion={legeUebergabeAnAktion}

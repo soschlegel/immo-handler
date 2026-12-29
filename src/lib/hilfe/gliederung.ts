@@ -8,7 +8,7 @@ export const HILFE_GRUPPEN = [
   { id: "erste-schritte", titel: "Erste Schritte" },
   { id: "bestand", titel: "Bestand und Kontakte" },
   { id: "dokumente", titel: "Dokumente und Abrechnungen" },
-  { id: "finanzen", titel: "Finanzen, Aufgaben und Verträge" },
+  { id: "finanzen", titel: "Finanzen, Aufgaben und Versorger" },
   { id: "mieter", titel: "Mieter" },
   { id: "einrichtung", titel: "Einrichtung und Schnittstellen" },
 ] as const;
