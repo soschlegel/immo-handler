@@ -1,5 +1,6 @@
 // Darstellung der Themen „Überschuss und Rendite“ und „Ausgaben nach Kategorie“ (Paket „auswertungen“). Reine Funktionen.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formatiereDatum } from "@/lib/datum";
 import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
