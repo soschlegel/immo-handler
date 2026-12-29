@@ -6,11 +6,12 @@ import { datumZuEingabe } from "@/lib/datum";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { aendereMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 
 export async function legeSchreibenBeispieleAn(a: Akteur): Promise<void> {
   const mv = await db.mietverhaeltnis.findFirst({
     where: { mieter: { some: { name: "Jonas Wechsel" } }, ende: { not: null } },
-    include: { mieter: { orderBy: { erstelltAm: "asc" } } },
+    include: { mieter: { orderBy: MIETER_REIHENFOLGE } },
   });
   if (!mv || mv.anschriftNachAuszugStrasse) return;
   await aendereMietverhaeltnis(a, mv.id, String(mv.version), {

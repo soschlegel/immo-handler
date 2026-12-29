@@ -12,6 +12,7 @@ import { anWohnungBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, 
 import { db } from "@/server/db";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { eigentumDerEinheiten } from "@/server/eigentum/wirksam";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { grundsteuerGebuchtFuer, ladeAufteilungen } from "./aufteilen";
 
 /** Gemerkte Zuordnungen im Bereich (Recht „ändern“), nur zu Zielen, die es noch gibt. */
@@ -24,7 +25,7 @@ export async function ladeKontext(akteur: Akteur): Promise<Kontext> {
   const s = await ladeSicht(akteur);
   const mvs = await db.mietverhaeltnis.findMany({
     where: undBereich(BESTAND_AN_WOHNUNG, anWohnungBedingung(s, "aendern")),
-    select: { id: true, wohnungId: true, beginn: true, ende: true, kautionCent: true, kaution: { select: { anlage: true } }, mieter: { select: { name: true } } },
+    select: { id: true, wohnungId: true, beginn: true, ende: true, kautionCent: true, kaution: { select: { anlage: true } }, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
   });
   const ids = mvs.map((m) => m.id);
   const [konten, zuordnungen, darlehen, grundsteuern, guthaben, erstattungen, kautionsbewegungen] = await Promise.all([

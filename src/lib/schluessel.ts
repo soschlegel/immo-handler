@@ -7,6 +7,8 @@
 // 2. Jede Art steht einmal (Groß- und Kleinschreibung egal). Zeilen ohne Art und Anzahl entfallen.
 // 3. Die Liste ist ein Vorschlag: Neue Vertragsbedingungen, Mietverträge und Übergabeprotokolle beginnen damit und bleiben für sich änderbar.
 //    Ist an der Einheit etwas gepflegt, geht es dem letzten Vertrag vor.
+// 4. In einem angelegten Vertragsentwurf bietet die App den Stand der Einheit an, solange er abweicht (`schluesselWeichenAb`); übernommen wird er
+//    nur auf Klick.
 
 export const MAX_SCHLUESSEL = 20;
 export const MAX_SCHLUESSEL_ART = 80;
@@ -59,6 +61,16 @@ export function leseSchluesselliste(json: unknown): Schluesselangabe[] {
 /** Zeilen für die Vertragsangaben (`mietsache.schluessel`), dort steht die Anzahl als Text */
 export function alsVertragsschluessel(liste: readonly Schluesselangabe[]): { art: string; anzahl: string }[] {
   return liste.map(({ art, anzahl }) => ({ art, anzahl: String(anzahl) }));
+}
+
+/** Stehen in den Vertragsangaben andere Schlüssel als an der Einheit? Reihenfolge und Schreibweise egal; eine unvollständige Zeile zählt als Abweichung. */
+export function schluesselWeichenAb(vertrag: readonly { art: string; anzahl: string }[], einheit: readonly { art: string; anzahl: string }[]): boolean {
+  const zeilen = (l: readonly { art: string; anzahl: string }[]) =>
+    l
+      .filter((s) => s.art.trim() || s.anzahl.trim())
+      .map((s) => `${kern(s.art)}|${leseAnzahl(s.anzahl) ?? s.anzahl.trim()}`)
+      .sort();
+  return JSON.stringify(zeilen(vertrag)) !== JSON.stringify(zeilen(einheit));
 }
 
 /** „Haustür: 2, Keller: 1“ */

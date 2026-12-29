@@ -12,6 +12,7 @@ import type { WohnungsZeile } from "@/lib/wohnungs-liste";
 import { aktuelles } from "@/lib/zeitraum";
 import { aktuellBedingung, istDoppelt, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { wohnungAendernSchema, wohnungSchema, type WohnungDaten } from "./schemata";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { pruefeOhneAbschreibung } from "./ohne-abschreibung";
@@ -75,7 +76,7 @@ export async function listeWohnungenMitMietern(akteur: Akteur, status: StatusFil
       mietverhaeltnisse: {
         where: { OR: [{ ende: null }, { ende: { gte: stichtag } }] },
         orderBy: { beginn: "asc" },
-        select: { id: true, beginn: true, ende: true, mieter: { orderBy: { erstelltAm: "asc" }, select: { name: true } } },
+        select: { id: true, beginn: true, ende: true, mieter: { orderBy: MIETER_REIHENFOLGE, select: { name: true } } },
       },
     },
   });
@@ -105,7 +106,7 @@ export async function holeWohnung(akteur: Akteur, id: string) {
       wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true, weg: true, status: true } },
       mietverhaeltnisse: {
         orderBy: { beginn: "desc" },
-        include: { mieter: { orderBy: { erstelltAm: "asc" } } },
+        include: { mieter: { orderBy: MIETER_REIHENFOLGE } },
       },
       selbstnutzungen: { orderBy: { beginn: "desc" } },
     },

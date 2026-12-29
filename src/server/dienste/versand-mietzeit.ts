@@ -8,6 +8,7 @@ import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { darfAmOrt, ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { SPERR_AUSWAHL } from "./buchung-sperre";
 
 type Client = Tx | typeof db;
@@ -77,7 +78,7 @@ export async function vorauszahlungsHinweiseMitBezug(akteur: Akteur, buchungIds:
   if (buchungen.length === 0) return [];
   const abrechnungen = await db.abrechnung.findMany({
     where: vorauszahlungsAbrechnungBedingung([...new Set(buchungen.map((b) => b.mietverhaeltnisId!))]),
-    select: { ...MIETZEIT_AUSWAHL, art: true, mietverhaeltnisId: true, vorauszahlungenCent: true, id: true, wohnungId: true, mietverhaeltnis: { select: { beginn: true, ende: true, mieter: { select: { name: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] } } } },
+    select: { ...MIETZEIT_AUSWAHL, art: true, mietverhaeltnisId: true, vorauszahlungenCent: true, id: true, wohnungId: true, mietverhaeltnis: { select: { beginn: true, ende: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } } },
     orderBy: [{ jahr: "asc" }, { id: "asc" }],
   });
   const aus: (AbrechnungsHinweis & { status: string })[] = [];

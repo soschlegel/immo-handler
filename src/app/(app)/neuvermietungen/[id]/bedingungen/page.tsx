@@ -25,7 +25,7 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: `Neuvermietung ${o.name} · ${b.wohnung.bezeichnung}`, href: `/neuvermietungen/${id}` }, { text: "Vertragsbedingungen" }]} />}
         titel="Vertragsbedingungen"
-        beschreibung="Was schon vor der Übernahme feststeht. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, der Mieter vom Interessenten."
+        beschreibung="Was schon vor der Übernahme feststeht. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, Mieter und Personen bei Einzug vom Interessenten."
       />
       <div className="mb-6 flex flex-col gap-3">
         <Meldung ton="hinweis">

@@ -65,7 +65,7 @@ export function mietsache(k: Kontext): Baustein {
     schluessel.length
       ? {
           text:
-            "Der Mieter erhält folgende Schlüssel. Weitere Schlüssel lässt er nur mit Zustimmung des Vermieters anfertigen; " +
+            "Der Mieter erhält folgende Schlüssel. Weitere Schlüssel lässt er nur mit Zustimmung des Vermieters und auf eigene Kosten anfertigen; " +
             "bei Ende des Mietverhältnisses gibt er alle Schlüssel zurück, auch selbst beschaffte.",
           tabelle: {
             spalten: [
@@ -78,8 +78,18 @@ export function mietsache(k: Kontext): Baustein {
             ]),
           },
         }
-      : { text: "Die übergebenen Schlüssel werden bei der Übergabe schriftlich festgehalten." },
+      : {
+          text:
+            "Die übergebenen Schlüssel werden bei der Übergabe schriftlich festgehalten. Weitere Schlüssel lässt der Mieter nur mit " +
+            "Zustimmung des Vermieters und auf eigene Kosten anfertigen.",
+        },
   );
+  // Vorlage 1.7 (Paket „vertragrest“)
+  absaetze.push({
+    text:
+      `Der Mieter bringt seinen Namen an Klingel, Briefkasten und ${k.haus ? "Haustür" : "Wohnungstür"} an und trägt die Kosten der Schilder. ` +
+      `Gibt ${k.haus ? "der Vermieter" : "der Vermieter oder die Hausgemeinschaft"} eine einheitliche Ausführung vor, hält er sie ein.`,
+  });
   absaetze.push({
     text: "Die Mietsache dient ausschließlich Wohnzwecken. Eine andere Nutzung bedarf der vorherigen Zustimmung des Vermieters.",
   });

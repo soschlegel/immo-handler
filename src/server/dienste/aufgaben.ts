@@ -27,6 +27,7 @@ import {
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { type AufgabenFilter, aufgabenBedingung } from "./aufgaben-filter";
 import { aufgabeSchema, aufgabenStatusSchema, type AufgabeDaten } from "./aufgaben-schemata";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
@@ -45,7 +46,7 @@ export const MELDUNG_EMAIL_UNBEKANNT = "Diese E-Mail gibt es nicht.";
 const MIT_BEZUG = {
   wohnobjekt: { select: { id: true, name: true } },
   wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
-  mietverhaeltnis: { select: { id: true, beginn: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+  mietverhaeltnis: { select: { id: true, beginn: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
   kontakt: { select: { id: true, name: true, firma: true, rolle: true } },
   email: { select: { id: true, betreff: true } },
 } satisfies Prisma.AufgabeInclude;
@@ -275,7 +276,7 @@ export async function aufgabenAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen:
       ? Promise.resolve([])
       : db.mietverhaeltnis.findMany({
           where: undBereich(ort ? { wohnungId: ort.id } : { wohnung: auswahlWohnungBedingung(auch) }, anWohnungBedingung(s)),
-          select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+          select: { id: true, wohnungId: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
           orderBy: { beginn: "desc" },
         }),
     db.kontakt.findMany({

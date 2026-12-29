@@ -11,6 +11,7 @@ import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { kontoKurz, ladeMietkonten, ladeSchonfrist, speichereSchonfrist, type KontoKurz } from "@/server/mietkonto/laden";
 import { pruefe } from "./gemeinsam";
 import { mietbuchungenOhneMietverhaeltnis } from "./mietkonto-zuordnen";
@@ -67,7 +68,7 @@ export async function listeMietrueckstaende(akteur: Akteur) {
     select: {
       id: true,
       wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } } },
-      mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+      mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
     },
   });
   const konten = await ladeMietkonten(mvs.map((m) => m.id));

@@ -16,7 +16,7 @@ import { leseBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { einheitText } from "@/lib/nutzung";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
-import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
+import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
@@ -29,9 +29,10 @@ import { mietangebotPdf } from "@/server/pdf/mietangebot";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
 import type { EingesetzteUnterschrift, UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { raeumeDateiAuf, sperreDatei } from "./dokument-ablage";
-import { pruefe } from "./gemeinsam";
+import { pruefe, pruefeVersion } from "./gemeinsam";
 import { MELDUNG_NEUVERMIETUNG_ZU, UNBEKANNT_INTERESSENT, verlangeInteressent } from "./interessenten";
 import { MELDUNG_VERMIETER_FEHLT } from "./interessenten-links";
+import { vertragsentwurfSchema } from "./interessenten-schemata";
 import { MELDUNG_HAUSHALTSSTROM, vertragsentwurfPdf } from "./mietvertraege";
 import { datumOpt } from "./schemata";
 
@@ -39,7 +40,6 @@ export const MELDUNG_ZU_FRUEH = "Mietangebot und Vertragsentwurf gibt es ab dem 
 export const MELDUNG_KEINE_MIETE = "Im Angebot der Neuvermietung fehlt die Kaltmiete. Bitte zuerst dort eintragen.";
 const UNBEKANNT_SCHREIBEN = "Dieses Schreiben gibt es nicht.";
 const angebotSchema = z.object({ gueltigBis: datumOpt() });
-const entwurfSchema = z.object({ haushaltsstromCent: z.coerce.number().int().optional() });
 
 /** Alles Gemeinsame: Rechte, Stand, Angebot, Personen. */
 async function ladeGrundlage(akteur: Akteur, id: string) {
@@ -77,13 +77,18 @@ async function ladeGrundlage(akteur: Akteur, id: string) {
   return { ...x, angebot: { ...angebot, kaltmieteCent: angebot.kaltmieteCent }, stromGeregelt: leseBedingungen(x.neuvermietung.vertragsbedingungen)?.strom.aktiv ?? false };
 }
 
-async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: InteressentSchreibenArt, pdf: Buffer, dateiname: string, gueltigBis: Date | null, unterschrift?: EingesetzteUnterschrift): Promise<{ id: string }> {
+async function legeSchreibenAb(akteur: Akteur, interessentId: string, art: InteressentSchreibenArt, pdf: Buffer, dateiname: string, gueltigBis: Date | null, unterschrift?: EingesetzteUnterschrift, haushalt: { version: number; erwachsene: number | null; kinder: number | null } | null = null): Promise<{ id: string }> {
   const hash = sha256(pdf);
   try {
     return await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Interessent" WHERE id = ${interessentId} FOR UPDATE`;
       const x = await verlangeInteressent(tx, akteur, interessentId);
       if (!phaseErlaubt("ANMIETUNG", x.stand)) throw new RegelFehler(MELDUNG_ZU_FRUEH);
+      if (haushalt) {
+        if (x.version !== haushalt.version) throw new KonfliktFehler();
+        await tx.interessent.update({ where: { id: interessentId }, data: { erwachsene: haushalt.erwachsene, kinder: haushalt.kinder, version: { increment: 1 } } });
+        await auditEintrag(tx, akteur, "aendern", "Interessent", interessentId, { felder: ["erwachsene", "kinder"] });
+      }
       await sperreDatei(tx, hash);
       await legeDateiAb(pdf);
       const s = await tx.interessentSchreiben.create({ data: { interessentId, art, dateiname: bereinigeDateiname(dateiname.replace(/[\\/:*?<>|]/g, "-")), groesse: pdf.length, sha256: hash, gueltigBis }, select: { id: true } });
@@ -131,20 +136,27 @@ export async function erzeugeMietangebot(akteur: Akteur, id: string, eingabe: un
  * Erzeugt den Mietvertrag als gekennzeichneten Entwurf ohne Unterschriftsfelder; ein Mietverhältnis entsteht nicht. Grundlage sind Angebot und
  * Vertragsbedingungen der Neuvermietung. Steht Haushaltsstrom im Angebot und regeln die Bedingungen ihn nicht (Schalter aus Paket „hausstrom“), fehlt er
  * im Entwurf: Der Dialog weist darauf hin und schickt den gezeigten Betrag mit (`haushaltsstromCent`).
+ *
+ * „Personen bei Einzug“ (Paket „vertragrest“): Die Zahl hängt am Interessenten (Erwachsene und Kinder), nicht an den Vertragsbedingungen. Der Dialog
+ * zeigt sie änderbar; was dort steht, wird am Interessenten gespeichert und geht so in Mietangebot, Übernahme und Mietvertrag mit.
  */
 export async function erzeugeVertragsentwurf(akteur: Akteur, id: string, eingabe: unknown = {}): Promise<{ id: string }> {
   const g = await ladeGrundlage(akteur, id);
   const a = g.angebot;
-  const { haushaltsstromCent } = pruefe(entwurfSchema, eingabe);
+  const { haushaltsstromCent, ...eingegeben } = pruefe(vertragsentwurfSchema, eingabe);
+  const erwachsene = eingegeben.erwachsene === undefined ? g.erwachsene : eingegeben.erwachsene;
+  const kinder = eingegeben.kinder === undefined ? g.kinder : eingegeben.kinder;
+  const geaendert = erwachsene !== g.erwachsene || kinder !== g.kinder;
+  const version = geaendert ? pruefeVersion((eingabe as Record<string, unknown> | null)?.baseVersion) : null;
   if (!g.stromGeregelt && a.haushaltsstromCent && haushaltsstromCent !== a.haushaltsstromCent) throw new RegelFehler(MELDUNG_HAUSHALTSSTROM);
   const pdf = await vertragsentwurfPdf(
     akteur,
     g.wohnungId,
-    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, haushaltsstromCent: a.haushaltsstromCent, kautionCent: a.kautionCent, personen: g.erwachsene === null ? null : g.erwachsene + (g.kinder ?? 0) },
+    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, haushaltsstromCent: a.haushaltsstromCent, kautionCent: a.kautionCent, personen: erwachsene === null ? null : erwachsene + (kinder ?? 0) },
     g.personen.map((p) => ({ name: personName(p), geburtsdatum: datumZuEingabe(p.geburtsdatum), anschrift: p.anschrift ?? "", email: p.email, telefon: p.telefon })),
     g.neuvermietung?.vertragsbedingungen,
   );
-  return legeSchreibenAb(akteur, id, "VERTRAGSENTWURF", pdf, `Mietvertrag Entwurf ${g.wohnung.bezeichnung} ${datumZuEingabe(heute())}.pdf`, null);
+  return legeSchreibenAb(akteur, id, "VERTRAGSENTWURF", pdf, `Mietvertrag Entwurf ${g.wohnung.bezeichnung} ${datumZuEingabe(heute())}.pdf`, null, undefined, version === null ? null : { version, erwachsene, kinder });
 }
 
 async function holeSchreiben(akteur: Akteur, interessentId: string, schreibenId: string) {

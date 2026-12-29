@@ -18,6 +18,7 @@ import {
 import { db } from "@/server/db";
 import { MIT_ORT } from "@/server/dokumente/auswahl-bedingungen";
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen } from "@/server/dokumente/eintrag";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { belegBedingung, type FinanzOrt } from "./finanz-ort";
 
 /** Belege, die gleich mitkommen (neueste zuerst); gibt es mehr, lädt die Dokumentauswahl sie nach (Quelle „beleg:<ort>“). */
@@ -63,7 +64,7 @@ export async function finanzAuswahl(akteur: Akteur, ort?: FinanzOrt, optionen: {
             // Paket „schnell“: Vorbelegung und Warmmiete-Hinweis im Buchungsdialog
             kaltmieteCent: true,
             nebenkostenVorauszahlungCent: true,
-            mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+            mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
           },
           orderBy: { beginn: "desc" },
         }),

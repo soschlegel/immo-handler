@@ -30,6 +30,7 @@ import {
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN, JOB_TEXTERKENNUNG, legeJobAn } from "@/server/jobs/warteschlange";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import {
   bereinigeDateiname,
   dateiVorhanden,
@@ -135,7 +136,7 @@ export async function holeDokument(akteur: Akteur, id: string) {
       mietverhaeltnis: {
         select: {
           id: true,
-          mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+          mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
           wohnung: { select: { id: true, bezeichnung: true } },
         },
       },

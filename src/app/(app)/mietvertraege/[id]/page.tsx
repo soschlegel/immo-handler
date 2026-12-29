@@ -133,13 +133,6 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
         }
       />
 
-      <Meldung ton="hinweis" className="mb-6">
-        Muster der App (Vorlage {e.vorlageVersion}), nicht anwaltlich geprüft – keine Rechtsberatung. Bitte den Vertrag vor der
-        Verwendung prüfen bzw. prüfen lassen; die Rechtslage kann sich ändern. Mehr in der{" "}
-        <Verweis imText href="/hilfe">Hilfe</Verweis>
-        .
-      </Meldung>
-
       {!erzeugt && !e.vermieterVorhanden && (
         <Meldung className="mb-6">
           Dieser Einheit ist kein Eigentümer zugeordnet und es sind keine Angaben des Betreibers hinterlegt; bitte
@@ -244,14 +237,18 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
             </Karte>
           )}
           <Karte>
-            <KarteKopf titel="Vertragstext" beschreibung="Zusammengesetzt aus den gespeicherten Angaben; maßgeblich ist das PDF." />
+            <KarteKopf titel="Vertragstext" beschreibung={
+                e.vorlageVersion === VORLAGE.version
+                  ? "Zusammengesetzt aus den gespeicherten Angaben; maßgeblich ist das PDF."
+                  : `Aus den gespeicherten Angaben mit der heutigen Vorlage ${VORLAGE.version} zusammengesetzt. Der Vertrag entstand mit Vorlage ${e.vorlageVersion}; es gilt der Text im PDF.`
+              } />
             <KarteInhalt>
               <VertragsVorschau vertrag={setzeVertrag(werteAus(e.angaben).werte)} />
             </KarteInhalt>
           </Karte>
         </div>
       ) : (
-        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} bedingungen={e.bedingungen} haushaltsstrom={e.haushaltsstrom} unterschrift={unterschrift} />
+        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} bedingungen={e.bedingungen} haushaltsstrom={e.haushaltsstrom} unterschrift={unterschrift} schluesselDerEinheit={e.schluesselDerEinheit} />
       )}
     </>
   );

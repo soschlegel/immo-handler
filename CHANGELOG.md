@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (vertragrest)
+
+### Neu
+
+- **Mustervertrag 1.7:** Drei feste Ergänzungen ohne Schalter. § Mietsache: Der Mieter bringt seinen Namen an Klingel, Briefkasten und Wohnungstür an und trägt die Kosten der Schilder; weitere Schlüssel gehen auf seine Kosten. § Rückgabe: Mitvermietete Teppichböden gibt er gereinigt zurück. Alle anderen Texte und die Paragraphennummern bleiben gleich. Noch nicht erzeugte Entwürfe bekommen die Sätze beim Erzeugen, schon erzeugte Verträge ändern sich nicht.
+- **Schlüssel der Wohnung übernehmen** gibt es jetzt auch im angelegten Mietvertragsentwurf, solange dort andere Schlüssel stehen als an der Einheit.
+- **PDF öffnet sich nach „Vertrag erzeugen“** in der Dateiansicht; „Zurück“ führt zum Vertrag.
+- **Personen bei Einzug im Vertragsentwurf für Interessenten:** Der Dialog „Vertragsentwurf erzeugen“ zeigt die einziehenden Erwachsenen und Kinder und lässt sie ändern. Die Zahl wird am Interessenten gespeichert und geht in Mietverhältnis und Mietvertrag mit.
+
+### Geändert
+
+- Auf der Seite des Mietvertrags entfällt der Hinweiskasten zum Muster der App. Der Hinweis steht weiter beim Anlegen eines Entwurfs und in der Hilfe.
+- Stammt ein erzeugter Vertrag aus einer älteren Vorlage, sagt die Karte „Vertragstext“, dass sie ihn mit der heutigen Vorlage zusammensetzt und das PDF gilt.
+
+### Behoben
+
+- Gemeinsam angelegte Mieter stehen in Vertrag, Schreiben und Listen immer in derselben Reihenfolge.
+
 ## 0.2.115 – 29.12.2026
 
 ### Neu

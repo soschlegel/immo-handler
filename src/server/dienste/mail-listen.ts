@@ -18,6 +18,7 @@ import { bezugDesDokuments, DOKUMENT_ORT } from "@/server/mail/dokument-bezug";
 import { bekannteAdressen } from "@/server/mail/vorschlaege";
 import { ladeWegwahl, OHNE_BEZUG, ortDerMail, type MailBezug } from "@/server/mail/weg";
 import { MAIL_UNBEKANNT, sichtbareMails, verlangeMail } from "@/server/mail/recht";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 
 export const PRO_SEITE = 25;
 /** „JJJJ-MM-TT“ in deutscher Ortszeit */
@@ -25,7 +26,7 @@ const ORTSTAG = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", ye
 
 const PERSON = { select: { name: true, email: true } } as const;
 const BEZUG = {
-  mietverhaeltnis: { select: { id: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { name: true, email: true }, orderBy: { erstelltAm: "asc" } } } },
+  mietverhaeltnis: { select: { id: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { name: true, email: true }, orderBy: MIETER_REIHENFOLGE } } },
   schaden: { select: { id: true, titel: true, kontaktId: true } },
   email: { select: { id: true, betreff: true, von: true, vonAdresse: true, datum: true } },
   interessent: { select: { id: true, wohnung: { select: { bezeichnung: true } }, personen: { select: { vorname: true, name: true }, orderBy: { reihenfolge: "asc" } } } },

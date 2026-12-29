@@ -8,7 +8,7 @@ import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, waehleDokument } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
 import { beginneVersand } from "./versand-hilfe";
-import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto } from "./hilfen";
+import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag } from "./hilfen";
 
 // Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
 // für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
@@ -27,8 +27,11 @@ test("Mietvertrag: erzeugen, unterschriebenes Exemplar anhängen, Nachtrag, für
   await fuelleMietvertrag(page);
   await page.getByRole("button", { name: "Vertrag erzeugen" }).click();
   await page.getByRole("dialog", { name: "Vertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen" }).click();
-  await expect(page.getByText("Vertrag erzeugt")).toBeVisible();
+  // Paket „vertragrest“: Das PDF geht von selbst auf (ohne neues Fenster), „Zurück“ führt zum erzeugten Vertrag
+  await vomPdfZumVertrag(page, vertragPfad);
+  expect(page.context().pages()).toHaveLength(1);
   await expect(page.getByRole("link", { name: "PDF öffnen (Fassung ohne Unterschrift)" })).toBeVisible();
+  await expect(page.getByText("keine Rechtsberatung")).toHaveCount(0);
 
   // Unterschriebenes Exemplar als Datei
   const karte = page.getByTestId("exemplar-karte");
@@ -157,7 +160,9 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     await frage();
     await expect(haken).not.toBeChecked();
     await haken.check();
+    const vertragPfad = new URL(page.url()).pathname;
     await rueckfrage.getByRole("button", { name: "Vertrag erzeugen", exact: true }).click();
+    await vomPdfZumVertrag(page, vertragPfad);
     const link = page.getByRole("link", { name: "PDF öffnen (mit Unterschriftsbild)" });
     await expect(link).toBeInViewport();
     const href = (await link.getAttribute("href"))!;
@@ -372,9 +377,10 @@ test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
     await expect(page.locator('[id$="-zahlung.iban"]')).toHaveValue("DE89 3704 0044 0532 0130 00");
     await expect(page.locator('[id$="-zahlung.inhaber"]')).toHaveValue("Mietkonto Lindenallee");
     await fuelleMietvertrag(page);
+    const vertragPfad = new URL(page.url()).pathname;
     await page.getByRole("button", { name: "Vertrag erzeugen" }).click();
     await page.getByRole("dialog", { name: "Vertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen" }).click();
-    await expect(page.getByText("Vertrag erzeugt")).toBeVisible();
+    await vomPdfZumVertrag(page, vertragPfad);
     const pdf = await pdfUnter(page, (await page.getByRole("link", { name: "PDF öffnen (Fassung ohne Unterschrift)" }).getAttribute("href"))!);
     expect(pdf.text).toContain("Lindenallee 12, App. 3, 22041 Hamburg");
     expect(pdf.text).toContain("Mietkonto Lindenallee");
@@ -958,10 +964,16 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.getByTestId("vorschlaege")).toHaveCount(0);
   // Vertragsentwurf aus Angebot und Vertragsbedingungen
   await page.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
-  await page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" }).getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  const entwurfDialog = page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" });
+  // Paket „vertragrest“: Personenzahl hier ändern; sie bleibt am Interessenten und geht bis in den Mietvertrag mit
+  await feld(entwurfDialog, "Einziehende Erwachsene").fill("2");
+  await feld(entwurfDialog, "Einziehende Kinder").fill("3");
+  await entwurfDialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
+  await expect(entwurfDialog).toBeHidden();
+  await expect(page.getByTestId("interessent-angaben")).toContainText("2 Erwachsene, 3 Kinder");
   const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Vertragsentwurf/ }).getAttribute("href");
   const entwurfPdf = (await lesePdf(await (await page.request.get(entwurfHref!)).body())).text.replace(/\s+/g, " ");
-  for (const t of ["zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert", "aus einer Anlage des Hauses (Blockheizkraftwerk im Keller)", "eine monatliche Vorauszahlung von 150,00 €", "Monatlich insgesamt 930,00 €"]) expect(entwurfPdf).toContain(t);
+  for (const t of ["von 5 Personen bewohnt", "zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert", "aus einer Anlage des Hauses (Blockheizkraftwerk im Keller)", "eine monatliche Vorauszahlung von 150,00 €", "Monatlich insgesamt 930,00 €"]) expect(entwurfPdf).toContain(t);
   await page.getByRole("link", { name: "Als Mieter übernehmen" }).click();
   const maske = formular(page, "Als Mieter übernehmen");
   const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
@@ -1008,6 +1020,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.getByLabel("Bisherige Anschrift").first()).toHaveValue(`Altweg ${lauf}`);
   await expect(page.getByTestId("abweichungen")).toContainText("stimmt mit ihnen überein");
   await expect(page.getByLabel("Vorauszahlung monatlich")).toHaveValue("150,00");
+  await expect(page.getByLabel("Personen bei Einzug")).toHaveValue("5");
   await page.getByRole("radio", { name: "unrenoviert", exact: true }).check();
   await expect(page.getByTestId("abweichungen")).toContainText("Anders als dort: Zustand bei Übergabe");
 });
@@ -1074,7 +1087,8 @@ test("Schlüssel an der Einheit pflegen; Vertragsbedingungen und Übergabeprotok
   await expect(mv).toBeHidden();
   await page.getByRole("link", { name: `Schlüsselmieter ${lauf}` }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: `Schlüsselmieter ${lauf}` })).toBeVisible();
-  await page.goto(`${new URL(page.url()).pathname}?reiter=vertrag`);
+  const mvPfad = new URL(page.url()).pathname;
+  await page.goto(`${mvPfad}?reiter=vertrag`);
   await page.getByRole("button", { name: "Protokoll aufnehmen" }).first().click();
   await page.getByRole("dialog", { name: "Übergabeprotokoll Einzug" }).getByRole("button", { name: "Aufnahme beginnen" }).click();
   await expect(page).toHaveURL(/\/uebergaben\/[^/?]+/);
@@ -1083,6 +1097,20 @@ test("Schlüssel an der Einheit pflegen; Vertragsbedingungen und Übergabeprotok
   await expect(page.getByLabel("Anzahl Kellerschlüssel")).toHaveText("1");
   await expect(page.getByLabel("Anzahl Wohnungstür")).toHaveText("0");
   await expect(page.getByLabel("Anzahl Haustür", { exact: true })).toHaveCount(0);
+
+  // Paket „vertragrest“: im angelegten Vertragsentwurf angeboten, sobald die Felder von der Wohnung abweichen; gespeichert erst mit dem Formular
+  await page.goto(`${mvPfad}?reiter=vertrag`);
+  await page.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
+  await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
+  await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
+  await page.waitForLoadState("networkidle");
+  const angebot = page.getByTestId("schluessel-der-wohnung");
+  await expect(angebot).toHaveCount(0);
+  await mietsache.getByLabel("Anzahl", { exact: true }).first().fill("5");
+  await expect(angebot).toContainText("Haustürschlüssel: 2, Kellerschlüssel: 1");
+  await angebot.getByRole("button", { name: "Schlüssel der Wohnung übernehmen" }).click();
+  await expect(mietsache.getByLabel("Anzahl", { exact: true }).first()).toHaveValue("2");
+  await expect(angebot).toHaveCount(0);
 });
 
 test("Amt zahlt die Miete: Vermieter lädt den Bescheid selbst hoch, Schritt 2 erledigt, entfernen; die Person lädt ihn über einen schon erzeugten Link hoch, auch im Browser des Vermieters", async ({ page, browser, baseURL }) => {

@@ -35,6 +35,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { amObjektBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt, verlangeZusatzrecht } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { ladeBeteiligung, ladeHauskostenSperre, ladeNachtragHinweis, sperreUndLadeBeteiligung, sperreUndPruefeHauskosten, type HauskostenSperre } from "./abrechnung-fest";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { istDoppelt, pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -233,11 +234,11 @@ export async function holeHauskostenStand(akteur: Akteur, id: string) {
   const mvs = einheiten.flatMap((e) => e.perioden.filter((p) => p.art === "MIETE").map((p) => ({ einheit: e, mietverhaeltnisId: p.mietverhaeltnisId! })));
   const vorhandene = await db.abrechnung.findMany({
     where: { art: "NEBENKOSTEN", jahr: h.jahr, mietverhaeltnisId: { in: mvs.map((m) => m.mietverhaeltnisId) } },
-    select: { id: true, status: true, mietverhaeltnisId: true, ergebnisCent: true, mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } } },
+    select: { id: true, status: true, mietverhaeltnisId: true, ergebnisCent: true, mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } } },
   });
   const mieterNamen = await db.mietverhaeltnis.findMany({
     where: { id: { in: mvs.map((m) => m.mietverhaeltnisId) } },
-    select: { id: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+    select: { id: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
   });
   const abrechnungen = await Promise.all(
     mvs.map(async (m) => {

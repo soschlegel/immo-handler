@@ -5,7 +5,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RAEUME, RAUM_TEXT } from "@/lib/mietvertrag/angaben";
-import { MAX_SCHLUESSEL } from "@/lib/schluessel";
+import { MAX_SCHLUESSEL, schluesselWeichenAb } from "@/lib/schluessel";
 import { Abschnitt, Abweichung, Feld, Meldungen, useFormular, Wahl, Zwischentitel } from "./formular-felder";
 
 /** Knopf zum Entfernen einer Zeile einer Liste. */
@@ -128,9 +128,11 @@ function MietsacheAngaben() {
 }
 
 function RaeumeUndSchluessel() {
-  const { a, setze, gesperrt, schluesselDerEinheit = [] } = useFormular();
-  // Paket „schluessel“: anbieten, solange hier noch keine Anzahl steht; nie still überschreiben.
-  const anbieten = schluesselDerEinheit.length > 0 && a.mietsache.schluessel.every((s) => !s.anzahl.trim());
+  const { a, setze, gesperrt, bedingungen, schluesselDerEinheit = [] } = useFormular();
+  // Nie still überschreiben. Vertragsbedingungen (Paket „schluessel“): anbieten, solange hier noch keine Anzahl steht; im Vertragsentwurf (Paket
+  // „vertragrest“), solange die Felder von der Einheit abweichen.
+  const { schluessel } = a.mietsache;
+  const anbieten = schluesselDerEinheit.length > 0 && (bedingungen ? schluessel.every((s) => !s.anzahl.trim()) : schluesselWeichenAb(schluessel, schluesselDerEinheit));
   const raeume = a.mietsache.raeume;
   return (
     <>
@@ -167,7 +169,7 @@ function RaeumeUndSchluessel() {
       <Zwischentitel>Schlüssel</Zwischentitel>
       {anbieten && (
         <div className="flex flex-col items-start gap-2 rounded-lg border border-rand bg-flaeche-2/40 p-3 text-sm sm:col-span-2" data-testid="schluessel-der-wohnung">
-          <p>An der Wohnung gepflegt: {schluesselDerEinheit.map((s) => `${s.art}: ${s.anzahl}`).join(", ")}</p>
+          <p>An der Wohnung gepflegt: {schluesselDerEinheit.map((s) => `${s.art}: ${s.anzahl}`).join(", ")}{!bedingungen && schluessel.length > 0 && ". Übernehmen ersetzt die Schlüssel unten."}</p>
           <Button variante="sekundaer" groesse="klein" onClick={() => setze("mietsache.schluessel", schluesselDerEinheit)} disabled={gesperrt}>
             Schlüssel der Wohnung übernehmen
           </Button>

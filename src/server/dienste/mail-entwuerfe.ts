@@ -24,6 +24,7 @@ import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { beginne, legeEntwurfAn, offenerEntwurf, pruefeAnhaenge, verlangeWegwahl } from "@/server/mail/entwurf";
 import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { ladeWegwahl, MAIL_BEZUG, ortDerMail } from "@/server/mail/weg";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
 import { finanzOrtFelder, finanzOrtVon } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -52,7 +53,7 @@ export async function entwirfSchreibenMail(akteur: Akteur, dokumentId: string): 
   const { vorbelegtId: versandwegId } = await verlangeWegwahl(akteur, { mietverhaeltnisId: mvId });
   const mv = await db.mietverhaeltnis.findUniqueOrThrow({
     where: { id: mvId },
-    select: { wohnungId: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { ...BRIEF_MIETER_AUSWAHL, email: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] } },
+    select: { wohnungId: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { ...BRIEF_MIETER_AUSWAHL, email: true }, orderBy: MIETER_REIHENFOLGE } },
   });
   const an = leseEmpfaenger(mv.mieter.map((m) => m.email?.trim() ?? "").filter(istMailAdresse).slice(0, 5).join(","));
   const text = schreibenMail({ vorgang, anrede: anredeZeile(mv.mieter), einheit: mv.wohnung.bezeichnung, vermieter: (await vermieterDerEinheit(db, mv.wohnungId)).vermieter });
@@ -86,7 +87,7 @@ export async function entwirfAuftragMail(akteur: Akteur, schadenId: string, eing
   // Ohne Haken werden Name und Telefon des Mieters gar nicht erst geladen.
   const vorOrt =
     d.mieterNennen && x.mietverhaeltnisId
-      ? await db.mieter.findMany({ where: { mietverhaeltnisId: x.mietverhaeltnisId }, select: { name: true, telefon: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] })
+      ? await db.mieter.findMany({ where: { mietverhaeltnisId: x.mietverhaeltnisId }, select: { name: true, telefon: true }, orderBy: MIETER_REIHENFOLGE })
       : null;
   const text = auftragMail({
     ...(await schadenOrtDaten(x)),

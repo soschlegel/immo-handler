@@ -60,6 +60,16 @@ export const Mietvertrag: HilfeAbschnitt = {
         Angehörige aufzunehmen, bleibt. Ältere Entwürfe bekommen den Absatz beim nächsten Erzeugen, ohne Zahl, solange das Feld leer ist.
       </p>
       <p>
+        <strong>Namensschilder, weitere Schlüssel, Teppichböden</strong> (ab Vorlage 1.7, immer im Vertrag): Der Mieter bringt seinen Namen an Klingel,
+        Briefkasten und Wohnungstür an und zahlt die Schilder; eine einheitliche Ausführung hält er ein. Weitere Schlüssel lässt er mit Zustimmung auf eigene
+        Kosten anfertigen. Mitvermietete Teppichböden gibt er gereinigt zurück; eine Fachfirma oder Pauschale verlangt der Vertrag nicht. Entwürfe
+        bekommen die Sätze beim nächsten Erzeugen.
+      </p>
+      <p>
+        <strong>Schlüssel der Wohnung übernehmen:</strong> Sind an der Einheit andere Schlüssel gepflegt, als im Entwurf stehen, bietet der Abschnitt
+        Mietsache sie an. Der Klick ersetzt die Liste im Formular; gespeichert wird wie sonst.
+      </p>
+      <p>
         <strong>Aus einer Neuvermietung:</strong> Entstand das Mietverhältnis über „Als Mieter übernehmen“, ist der Entwurf aus deren Vertragsbedingungen
         vorbelegt. Alles bleibt änderbar; was abweicht, steht oben und am Feld.
       </p>
@@ -85,7 +95,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         <strong>Vertrag erzeugen</strong> legt das PDF als Dokument der Kategorie „Mietvertrag“ am Mietverhältnis ab.
         Es enthält nur den Vertrag und lässt sich so weitergeben. Bei einem unbefristeten Vertrag ohne Staffel- oder Indexmiete setzt
         der Haken <strong>Meine Unterschrift einsetzen</strong> auf Wunsch Ihr hinterlegtes Unterschriftsbild ein (siehe „Unterschriftsbild in
-        Schreiben“). Danach stehen oben <strong>PDF öffnen</strong> und <strong>Per E-Mail senden</strong>: Der Knopf öffnet einen Entwurf an die
+        Schreiben“). Danach öffnet sich das PDF; am Handy tippen Sie dort auf <strong>Anzeigen</strong>. <strong>Zurück</strong> führt zum Vertrag. Oben stehen dort <strong>PDF öffnen</strong> und <strong>Per E-Mail senden</strong>: Der Knopf öffnet einen Entwurf an die
         Mieter mit dem PDF als Anhang; gesendet wird erst, wenn Sie dort auf Senden klicken. Ein erzeugter Vertrag lässt sich nicht
         mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf
         (Anschrift und Konto neu aus der Einheit). Für

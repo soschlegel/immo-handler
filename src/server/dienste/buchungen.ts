@@ -19,6 +19,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
 import { ladeBuchungsSperren, sperreAbrechnungenZuBuchungen, SPERR_AUSWAHL, vermerkeHerkunftsverlust } from "./buchung-sperre";
 import { buchungSchema, type BuchungDaten } from "./finanz-schemata";
@@ -39,7 +40,7 @@ export const MELDUNG_35A_OBJEKT =
 const MIT_BEZUG = {
   wohnobjekt: { select: { id: true, name: true } },
   wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
-  mietverhaeltnis: { select: { id: true, beginn: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+  mietverhaeltnis: { select: { id: true, beginn: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
   dokument: { select: { id: true, titel: true } },
 } satisfies Prisma.BuchungInclude;
 

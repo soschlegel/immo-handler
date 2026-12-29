@@ -14,6 +14,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { aendereFesteInTx, verlangeAbrechnungLoeschbar } from "./abrechnung-fest";
 import { bindendeMietzeit, vorauszahlungsAbweichung } from "@/lib/buchung-sperre";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { ladeStichtagsFunde } from "@/server/nebenkosten/stichtage";
 import { ladeCo2Fund } from "./nebenkosten-kontext";
 import { gezahlteVorauszahlungen, mietzeitBeimVersand } from "./versand-mietzeit";
@@ -34,7 +35,7 @@ export type AbrechnungsFilter = {
 
 const LISTEN_INCLUDE = {
   wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
-  mietverhaeltnis: { select: { id: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" as const } } } },
+  mietverhaeltnis: { select: { id: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
   _count: { select: { posten: true, dokumente: true } },
 } as const;
 
@@ -90,7 +91,7 @@ export async function holeAbrechnung(akteur: Akteur, id: string) {
           // Paket „mietkonto“: Vorschlag der Vorauszahlungen aus den damals gültigen Stufen
           mietstufen: { select: { gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true } },
           mietkontoAnpassungen: { select: { monat: true, nebenkostenVorauszahlungCent: true } },
-          mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+          mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
         },
       },
       grundlage: {
@@ -151,7 +152,7 @@ export async function abrechnungsAuswahl(akteur: Akteur, wohnungId: string) {
   const [mvs, hausgeld] = await Promise.all([
     db.mietverhaeltnis.findMany({
       where: { wohnungId },
-      select: { id: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+      select: { id: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
       orderBy: { beginn: "desc" },
     }),
     db.abrechnung.findMany({

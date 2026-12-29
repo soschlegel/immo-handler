@@ -11,6 +11,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { verlangeOrt } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { ladeUnterschriftStaende } from "@/server/mietvertrag/unterschrift-stand";
 import { listeVertragsdokumente, type Vertragsdokument } from "./vertragsdokumente";
 
@@ -44,7 +45,7 @@ export async function ladeVertragsakte(akteur: Akteur, mietverhaeltnisId: string
   await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
   const mv = await db.mietverhaeltnis.findUnique({
     where: { id: mietverhaeltnisId },
-    select: { wohnungId: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+    select: { wohnungId: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
   });
   if (!mv) throw new NichtGefundenFehler(MV_UNBEKANNT);
   const [eintraege, entwuerfe, vermieter, staende] = await Promise.all([

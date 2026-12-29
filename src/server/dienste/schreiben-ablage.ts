@@ -11,6 +11,7 @@ import { empfaengerAnschrift, mietsacheAnschrift } from "@/lib/schreiben/empfaen
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { legeDateiAb, sha256 } from "@/server/speicher";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { ladeOrtsBank } from "@/server/schreiben/bank";
@@ -57,7 +58,7 @@ export async function briefDaten(mietverhaeltnisId: string, datum: Date) {
       anschriftNachAuszugStrasse: true,
       anschriftNachAuszugPlz: true,
       anschriftNachAuszugOrt: true,
-      mieter: { select: BRIEF_MIETER_AUSWAHL, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
+      mieter: { select: BRIEF_MIETER_AUSWAHL, orderBy: MIETER_REIHENFOLGE },
       wohnung: { select: { art: true, bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { strasse: true, plz: true, ort: true } } } },
     },
   });

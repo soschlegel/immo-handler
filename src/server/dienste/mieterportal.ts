@@ -14,6 +14,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { heute } from "@/lib/datum";
 import { db } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 
 const UNBEKANNT = "Nicht gefunden.";
@@ -96,7 +97,7 @@ export async function holeMeinMietverhaeltnis(akteur: Akteur, mietverhaeltnisId:
       kautionCent: true,
       mietkontoFuerMieter: true,
       wohnung: { select: WOHNUNG_AUSWAHL },
-      mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+      mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
     },
   });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);

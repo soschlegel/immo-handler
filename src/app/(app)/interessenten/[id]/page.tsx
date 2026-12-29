@@ -213,6 +213,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
               {!istBeendet(i.stand) && <LinksKarte id={i.id} stand={i.stand} links={p.links} vorgaben={vorgaben} amtZahlt={p.amt.zahlt} schreibenVorhanden={p.schreiben.length > 0} />}
               <SchreibenKarte
                 id={i.id}
+                version={i.version}
                 stand={i.stand}
                 pruefung={p}
                 heute={heute}

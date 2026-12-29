@@ -21,6 +21,7 @@ import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { setzeMietendeInTx } from "./mietverhaeltnisse";
@@ -81,7 +82,7 @@ export async function holeAufhebungsvertrag(akteur: Akteur, id: string) {
           id: true,
           beginn: true,
           ende: true,
-          mieter: { select: { name: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
+          mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
           wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
         },
       },
@@ -103,7 +104,7 @@ export async function legeAufhebungsvertragAn(akteur: Akteur, mietverhaeltnisId:
       select: {
         beginn: true,
         ende: true,
-        mieter: { select: { name: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
+        mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
         wohnung: { select: { id: true, art: true, bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { strasse: true, plz: true, ort: true } } } },
       },
     });

@@ -6,7 +6,8 @@
 //
 // Regeln:
 // 1. Zu den Bedingungen gehören nur die Pfade in `BEDINGUNGEN`. Vermieter, Mieter, Anschrift, Flächen und alle Beträge aus dem Angebot
-//    (Grundmiete, Vorauszahlungen, Kaution) stehen nie darin; `nurBedingungen` leert sie vor dem Speichern.
+//    (Grundmiete, Vorauszahlungen, Kaution) stehen nie darin; `nurBedingungen` leert sie vor dem Speichern. Auch die Personen bei Einzug nicht:
+//    Die Bedingungen gelten für jeden Interessenten der Neuvermietung, die Personenzahl steht an ihm (Erwachsene und Kinder).
 // 2. „Beginn“ und Konto leer = wie im Angebot („frei ab“) bzw. wie an der Einheit hinterlegt. Sie werden nur gespeichert, wenn sie davon abweichen;
 //    ein Ersatzwert ist keine Wahl.
 // 3. Heizung: Ob Heizkosten getrennt vorausgezahlt werden, sagt das Angebot. Nur „Mieter zahlt direkt“ kommt aus den Bedingungen.

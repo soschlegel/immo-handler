@@ -16,6 +16,7 @@ import { verteileHausposten, type HausEinheit, type HausPosten } from "@/lib/neb
 import type { Umlageschluessel } from "@/lib/nebenkosten/schluessel";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import type { db, Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 
 type Client = Tx | typeof db;
 
@@ -87,7 +88,7 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
   const mietverhaeltnis = mvKopf
     ? {
         ...mvKopf,
-        mieter: await client.mieter.findMany({ where: { mietverhaeltnisId: mvKopf.id }, select: BRIEF_MIETER_AUSWAHL, orderBy: { erstelltAm: "asc" } }),
+        mieter: await client.mieter.findMany({ where: { mietverhaeltnisId: mvKopf.id }, select: BRIEF_MIETER_AUSWAHL, orderBy: MIETER_REIHENFOLGE }),
         mietstufen: await client.mietstufe.findMany({
           where: { mietverhaeltnisId: mvKopf.id },
           select: { id: true, gueltigAb: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, grund: true },
@@ -106,7 +107,7 @@ export async function ladeNebenkostenKontext(client: Client, abrechnungId: strin
           wohnobjekt: { ...wohnobjekt, _count: { wohnungen: await client.wohnung.count({ where: { wohnobjektId: wohnobjekt.id } }) } },
           mietverhaeltnisse: await client.mietverhaeltnis.findMany({
             where: { wohnungId: wKopf.id },
-            select: { id: true, beginn: true, ende: true, personen: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+            select: { id: true, beginn: true, ende: true, personen: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
           }),
           selbstnutzungen: await client.selbstnutzung.findMany({ where: { wohnungId: wKopf.id }, select: { id: true, beginn: true, ende: true } }),
         }

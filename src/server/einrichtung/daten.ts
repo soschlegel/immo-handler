@@ -34,6 +34,7 @@ import { db } from "@/server/db";
 import type { WirksameAnteile } from "@/lib/eigentum";
 import { bankFuerSchreiben, type OrtsBank } from "@/lib/schreiben/bankverbindung";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { adminEmails } from "@/server/umgebung";
 import { anteileDerObjekte, betreiberAngaben, eigentumDerEinheiten, vermieterAus, type EigentuemerAngaben, type WirksamerAnteil } from "@/server/eigentum/wirksam";
 import { ladeOrtsBanken } from "@/server/schreiben/bank";
@@ -92,7 +93,7 @@ export async function ladeEinrichtungsDaten(akteur: Akteur, heute: Date): Promis
             kautionCent: true,
             personen: true,
             kontoAb: true,
-            mieter: { select: { name: true, email: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] },
+            mieter: { select: { name: true, email: true }, orderBy: MIETER_REIHENFOLGE },
           },
           orderBy: [{ beginn: "asc" }, { id: "asc" }],
         },

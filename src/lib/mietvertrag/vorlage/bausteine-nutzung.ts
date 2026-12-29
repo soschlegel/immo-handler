@@ -221,8 +221,8 @@ export function rueckgabe(): Baustein {
     absaetze: [
       {
         text:
-          "Bei Ende des Mietverhältnisses gibt der Mieter die Mietsache geräumt mit allen Schlüsseln zurück. Den Zustand halten " +
-          "die Parteien gemeinsam in einem Protokoll fest.",
+          "Bei Ende des Mietverhältnisses gibt der Mieter die Mietsache geräumt mit allen Schlüsseln zurück. Soweit " +
+          "Teppichböden mitvermietet sind, gibt er sie gereinigt zurück. Den Zustand halten die Parteien gemeinsam in einem Protokoll fest.",
       },
       {
         text:

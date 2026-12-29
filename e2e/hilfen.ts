@@ -168,6 +168,15 @@ export async function fuelleMietvertrag(page: Page) {
   await page.getByRole("group", { name: "Zustand bei Übergabe" }).getByRole("radio", { name: "unrenoviert" }).check();
 }
 
+/** Paket „vertragrest“: Nach „Vertrag erzeugen“ steht die Dateiansicht mit dem PDF offen; „Zurück“ führt zum erzeugten Vertrag. */
+export async function vomPdfZumVertrag(page: Page, vertragPfad: string) {
+  await expect(page).toHaveURL(/\/datei\/dokument\/[^/]+$/);
+  await expect(page.getByRole("heading", { level: 1, name: /^Mietvertrag.*\.pdf$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${vertragPfad}$`));
+  await expect(page.getByText("Vertrag erzeugt")).toBeVisible();
+}
+
 // Paket „fotos“: mehrere Fotos → ein PDF. Die drei Bilder unterscheiden sich im Format, damit die Reihenfolge der
 // Seiten im PDF erkennbar ist (quer, hoch, klein und quer).
 export const fotoDatei = (name: string, breite: number, hoehe: number) => ({ name, mimeType: "image/png", buffer: testPng(breite, hoehe) });

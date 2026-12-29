@@ -106,6 +106,34 @@ describe.skipIf(!hatTestDatenbank)("Vertragsbedingungen (Datenbank)", () => {
     expect(abweichungen(neu.angaben, neu.bedingungen!.angaben).map((x) => x.pfad)).toEqual(["zustand.art", "schoenheitsreparaturen"]);
   });
 
+  it("Personen bei Einzug: im Dialog des Vertragsentwurfs änderbar, am Interessenten gespeichert, bis in den Mietvertrag (Paket „vertragrest“)", async () => {
+    const { ed, w1 } = await bestand();
+    const id = await neuerInteressent(ed, w1.id, "WILL_ANMIETEN");
+    const haushalt = () => db.interessent.findUniqueOrThrow({ where: { id }, select: { erwachsene: true, kinder: true, version: true } });
+    const start = await haushalt();
+    // Ohne die Felder bleibt alles, auch die Version.
+    await entwurfText(ed, id);
+    expect(await haushalt()).toEqual(start);
+
+    const mit = (erwachsene: string, kinder: string, baseVersion = start.version) => ({ erwachsene, kinder, baseVersion: String(baseVersion) });
+    expect(await entwurfText(ed, id, mit("2", "1"))).toContain("von 3 Personen bewohnt");
+    expect(await haushalt()).toEqual({ erwachsene: 2, kinder: 1, version: start.version + 1 });
+    // Unverändert abgeschickt: nichts gespeichert; veralteter Stand mit anderer Zahl: Konflikt und kein Schreiben.
+    expect(await entwurfText(ed, id, mit("2", "1", 0))).toContain("von 3 Personen bewohnt");
+    const zahl = await db.interessentSchreiben.count();
+    await expect(erzeugeVertragsentwurf(ed, id, mit("4", "1"))).rejects.toBeInstanceOf(KonfliktFehler);
+    await expect(erzeugeVertragsentwurf(ed, id, mit("", "1", start.version + 1))).rejects.toMatchObject({ feldFehler: { erwachsene: expect.any(String) } });
+    await expect(erzeugeVertragsentwurf(ed, id, mit("15", "6", start.version + 1))).rejects.toMatchObject({ feldFehler: { kinder: expect.any(String) } });
+    expect(await db.interessentSchreiben.count()).toBe(zahl);
+    expect(await haushalt()).toMatchObject({ erwachsene: 2, kinder: 1 });
+
+    const { personen } = await uebernahmeVorgaben(ed, id);
+    expect(personen).toBe(3);
+    await setzeInteressentStand(ed, id, await version(id), { stand: "AUSGEWAEHLT" });
+    const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, await version(id), { beginn: "2099-03-01", kaltmiete: "600", nebenkostenVorauszahlung: "200", personen: String(personen), mieter: [{ name: "Mara Muster" }] });
+    expect((await holeMietvertragsentwurf(ed, (await legeMietvertragsentwurfAn(ed, mietverhaeltnisId)).id)).angaben.mietsache.personen).toBe("3");
+  });
+
   it("Rechte, Konflikt, falsche Eingabe und abgeschlossene Neuvermietung", async () => {
     const { ed, nv } = await bestand();
     const key: Akteur = { art: "key", nutzer: ed.nutzer, scope: "WRITE", keyPraefix: "immo_x" };

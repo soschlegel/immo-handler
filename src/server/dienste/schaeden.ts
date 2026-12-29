@@ -22,6 +22,7 @@ import { kontaktBedingung, ladeSicht, objektOderWohnungBedingung, undBereich, ve
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { neueZuordnungen, waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { seitenLage } from "./blatt";
 import { raeumeDateiAuf } from "./dokument-ablage";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, verlangeFinanzOrt, type FinanzOrt } from "./finanz-ort";
@@ -45,7 +46,7 @@ const ORT_AUSWAHL = {
 } as const;
 const MIT_BEZUG = {
   ...ORT_AUSWAHL,
-  mietverhaeltnis: { select: { id: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+  mietverhaeltnis: { select: { id: true, beginn: true, ende: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
   kontakt: { select: { id: true, name: true, firma: true, telefon: true, mobil: true, email: true } },
   versicherungVertrag: { select: { id: true, name: true, anbieter: true } },
   _count: { select: { fotos: true } },

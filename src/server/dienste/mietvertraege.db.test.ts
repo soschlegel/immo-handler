@@ -20,7 +20,7 @@ import {
   listeMietvertraege,
   verwerfeMietvertragsentwurf,
 } from "./mietvertraege";
-import { legeMietverhaeltnisAn, loescheMietverhaeltnis } from "./mietverhaeltnisse";
+import { holeMietverhaeltnis, legeMietverhaeltnisAn, listeMietverhaeltnisse, loescheMietverhaeltnis } from "./mietverhaeltnisse";
 import { admin, adminKey, akteur, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
 import {
   aendereVermieterangaben,
@@ -31,6 +31,7 @@ import {
 } from "./vermieterangaben";
 import { setzeBankverbindungAmOrt } from "./bankverbindung";
 import { legeEigentuemerAn } from "./eigentuemer";
+import { briefDaten } from "./schreiben-ablage";
 import { setzeEigentumsanteile } from "./eigentum";
 import { legeWohnobjektAn } from "./wohnobjekte";
 import { legeWohnungAn } from "./wohnungen";
@@ -117,6 +118,19 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
     expect(await personen()).toBe("2");
     await db.mietverhaeltnis.update({ where: { id: mv.id }, data: { personen: 4 } });
     expect(await personen()).toBe("4");
+  });
+
+  it("Mieter mit demselben Zeitpunkt behalten überall ihre Reihenfolge (Paket „vertragrest“)", async () => {
+    const { mv, wohnung } = await bestand();
+    await db.mieter.deleteMany({ where: { mietverhaeltnisId: mv.id } });
+    // Id und Reihenfolge in der Tabelle laufen gegeneinander; ohne die Id als zweites Merkmal stünde „Zweite“ vorn.
+    for (const [id, name] of [["b-mieter", "Zweite Person"], ["a-mieter", "Erste Person"]]) await db.mieter.create({ data: { id, name, mietverhaeltnisId: mv.id, erstelltAm: new Date("2027-01-01T10:00:00Z") } });
+    const soll = ["Erste Person", "Zweite Person"];
+    const namen = (l: { name: string }[]) => l.map((m) => m.name);
+    expect(namen((await holeMietvertragsentwurf(editor, (await legeMietvertragsentwurfAn(editor, mv.id)).id)).angaben.mieter)).toEqual(soll);
+    expect(namen((await holeMietverhaeltnis(editor, mv.id)).mieter)).toEqual(soll);
+    expect(namen((await listeMietverhaeltnisse(editor, { wohnungId: wohnung.id }))[0].mieter)).toEqual(soll);
+    expect(namen((await briefDaten(mv.id, new Date("2027-03-01"))).mieter)).toEqual(soll);
   });
 
   it("E-Mail und Telefon der Mieter: neu vorbelegt, alter Entwurf bleibt leer, die Kopie nimmt sie mit (Paket „mieterkontakt“)", async () => {

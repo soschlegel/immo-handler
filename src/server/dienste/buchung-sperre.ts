@@ -21,6 +21,7 @@ import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { darfAmOrt, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 
 type Client = Tx | typeof db;
 
@@ -64,7 +65,7 @@ export async function ladeBuchungsSperren(client: Client, akteur: Akteur, buchun
         versandMietzeitBis: true,
         mietverhaeltnisId: true,
         vorauszahlungGrundlage: true,
-        mietverhaeltnis: { select: { beginn: true, ende: true, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+        mietverhaeltnis: { select: { beginn: true, ende: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
       },
       orderBy: [{ jahr: "desc" }, { id: "asc" }],
     });

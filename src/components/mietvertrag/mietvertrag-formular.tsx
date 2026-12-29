@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
+import { ansichtZu } from "@/lib/datei-ansicht";
 import { leseDatum } from "@/lib/datum";
 import { werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { abweichungen } from "@/lib/mietvertrag/bedingungen";
@@ -25,7 +26,9 @@ import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./ab
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
 import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
+import { merkeWegInAnsicht } from "@/components/datei/rueckweg";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
+import { useWaechter } from "@/components/formular/ungespeichert";
 import { HaushaltsstromHinweis } from "./haushaltsstrom-hinweis";
 import { VertragsVorschau } from "./vorschau";
 
@@ -41,6 +44,7 @@ export function MietvertragFormular({
   bedingungen = null,
   haushaltsstrom = null,
   unterschrift: wahl = null,
+  schluesselDerEinheit,
 }: {
   id: string;
   version: number;
@@ -57,7 +61,9 @@ export function MietvertragFormular({
   haushaltsstrom?: { cent: number; abgezogen: boolean } | null;
   /** Paket „vertragpdf“: wessen Unterschriftsbild sich einsetzen ließe; null = kein Haken */
   unterschrift?: UnterschriftWahl | null;
+  schluesselDerEinheit?: FormularKontext["schluesselDerEinheit"];
 }) {
+  const waechter = useWaechter();
   const router = useRouter();
   const [a, setA] = useState(start);
   const [gespeichert, setGespeichert] = useState(() => JSON.stringify(start));
@@ -108,8 +114,8 @@ export function MietvertragFormular({
 
   const anders = useMemo(() => (bedingungen ? abweichungen(a, bedingungen.angaben) : []), [a, bedingungen]);
   const kontext: FormularKontext = useMemo(
-    () => ({ a, setze, meldungen, gesperrt: laeuft, konten, abweichend: new Set(anders.map((x) => x.pfad)) }),
-    [a, setze, meldungen, laeuft, konten, anders],
+    () => ({ a, setze, meldungen, gesperrt: laeuft, konten, abweichend: new Set(anders.map((x) => x.pfad)), schluesselDerEinheit }),
+    [a, setze, meldungen, laeuft, konten, anders, schluesselDerEinheit],
   );
 
   // Warnung beim Verlassen mit ungespeicherten Änderungen.
@@ -150,16 +156,23 @@ export function MietvertragFormular({
       const v = geaendert ? await speichern() : version;
       if (v === null) return;
       const r = await erzeugeMietvertragAktion(id, v, schonUnterschrieben, haushaltsstrom?.cent ?? null, unterschrift.werte);
-      if (r.status === "fehler") {
-        setServerFehler(r.feldFehler ?? {});
-        setMeldung({ ton: "fehler", text: r.meldung });
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      if (r.status !== "erzeugt") {
+        if (r.status === "fehler") {
+          setServerFehler(r.feldFehler ?? {});
+          setMeldung({ ton: "fehler", text: r.meldung });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
         return;
       }
       setGespeichert(JSON.stringify(a));
-      // Oben stehen danach „PDF öffnen“ und „Per E-Mail senden“.
+      // Paket „vertragrest“: Das PDF geht in der Dateiansicht auf. Ein neues Fenster würde der Browser hier sperren (nach dem Warten auf den Server
+      // zählt der Klick nicht mehr). „Zurück“ führt zum Vertrag, oben bei „PDF öffnen“ und „Per E-Mail senden“.
       window.scrollTo({ top: 0 });
-      router.refresh();
+      const ansicht = ansichtZu(`/api/dokumente/${r.dokumentId}/datei`)!;
+      waechter.frage(() => {
+        merkeWegInAnsicht();
+        router.push(ansicht);
+      });
     });
   }
 
@@ -247,7 +260,7 @@ export function MietvertragFormular({
         <div className="space-y-3 text-sm">
           <p>
             Der Vertrag wird als PDF erzeugt und als Dokument „Mietvertrag“ am Mietverhältnis abgelegt. Danach lässt sich
-            dieser Entwurf nicht mehr ändern; für Änderungen kopieren Sie ihn als neuen Entwurf.
+            dieser Entwurf nicht mehr ändern; für Änderungen kopieren Sie ihn als neuen Entwurf. Danach öffnet sich das PDF.
           </p>
           {schonUnterschrieben && (
             <Meldung>

@@ -10,6 +10,7 @@ import { anWohnungBedingung, ladeSicht, undBereich, verlangeOrt, verlangeZusatzr
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { markiereEmailHerkunft } from "@/server/gmail/adress-herkunft";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { pruefeBelegung } from "./belegung";
 import { listeKontakte } from "./kontakte";
 import { fuehreMieteNach, gleicheStufenMitMietverhaeltnisAb } from "./mietstufen";
@@ -48,7 +49,7 @@ export async function listeMietverhaeltnisse(
     ...blattAbfrage(blatt),
     include: {
       wohnung: { select: { id: true, art: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
-      mieter: { orderBy: { erstelltAm: "asc" } },
+      mieter: { orderBy: MIETER_REIHENFOLGE },
       mietstufen: { orderBy: { gueltigAb: "asc" } },
       mietanpassung: true,
     },
@@ -63,7 +64,7 @@ export async function holeMietverhaeltnis(akteur: Akteur, id: string) {
     where: { id },
     include: {
       wohnung: { select: { id: true, art: true, bezeichnung: true, anschriftStrasse: true, anschriftZusatz: true, wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } } } },
-      mieter: { orderBy: { erstelltAm: "asc" } },
+      mieter: { orderBy: MIETER_REIHENFOLGE },
       mietstufen: { orderBy: { gueltigAb: "asc" } },
       mietanpassung: true,
     },

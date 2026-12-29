@@ -23,6 +23,7 @@ import { leseVermerke, vermerkGrundOhneTitel, type AnhangVermerk } from "@/lib/e
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN } from "@/server/jobs/warteschlange";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { raeumeDateiAuf } from "./dokumente";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { ortExistiert } from "./finanz-ort";
@@ -40,7 +41,7 @@ const ORT_AUSWAHL = {
     select: {
       id: true,
       wohnung: { select: { id: true, bezeichnung: true } },
-      mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+      mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
     },
   },
   abrechnung: { select: { id: true, art: true, jahr: true, wohnung: { select: { bezeichnung: true } } } },

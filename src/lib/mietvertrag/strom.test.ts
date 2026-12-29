@@ -11,21 +11,23 @@ import { vorbelegung } from "./vorbelegung";
 import { setzeVertrag } from "./zusammenbau";
 
 const VARIANTEN: [string, (a: Angaben) => void, string][] = [
-  ["Wohnung, Vorauszahlung", () => {}, "424cd772bb82f93e"],
-  ["Heizkosten getrennt, Umlage je Kostenart, neue Kosten", (a) => Object.assign(a.betriebskosten, { heizung: "GETRENNT", heizBetrag: "80", jeKostenart: [{ nr: 8, schluessel: "EINHEITEN" }], neueKosten: true, sonstige: "Dachrinnenreinigung" }), "d52fa78968522d40"],
-  ["Pauschale, Staffelmiete, Lastschrift", (a) => (Object.assign(a.betriebskosten, { art: "PAUSCHALE" }), Object.assign(a.miete, { erhoehung: "STAFFEL", staffeln: [{ ab: "2028-02-01", betrag: "820" }] }), (a.zahlung.lastschrift = true)), "68e35a9a34a00b80"],
-  ["Haus, Indexmiete", (a) => ((a.mietsache.art = "HAUS"), (a.miete.erhoehung = "INDEX")), "83d043990f6397b7"],
+  ["Wohnung, Vorauszahlung", () => {}, "a98ac5ea99ac6e43"],
+  ["Heizkosten getrennt, Umlage je Kostenart, neue Kosten", (a) => Object.assign(a.betriebskosten, { heizung: "GETRENNT", heizBetrag: "80", jeKostenart: [{ nr: 8, schluessel: "EINHEITEN" }], neueKosten: true, sonstige: "Dachrinnenreinigung" }), "d8f2cbbbd2f0e04b"],
+  ["Pauschale, Staffelmiete, Lastschrift", (a) => (Object.assign(a.betriebskosten, { art: "PAUSCHALE" }), Object.assign(a.miete, { erhoehung: "STAFFEL", staffeln: [{ ab: "2028-02-01", betrag: "820" }] }), (a.zahlung.lastschrift = true)), "c56b821dd12153f5"],
+  ["Haus, Indexmiete", (a) => ((a.mietsache.art = "HAUS"), (a.miete.erhoehung = "INDEX")), "44db2b92f80da847"],
 ];
+/** Absätze, die Vorlage 1.7 ändert oder ergänzt (Wortlaut: ./vorlage17.test.ts) */
+const NEU_IN_17: Record<string, RegExp> = { mietsache: /^(Der Mieter erhält folgende Schlüssel|Die übergebenen Schlüssel werden|Der Mieter bringt seinen Namen)/, rueckgabe: /^Bei Ende des Mietverhältnisses/ };
 const hash = (a: Angaben) =>
   createHash("sha256")
-    .update(JSON.stringify(setzeVertrag(werte(a)).paragraphen.map((p) => (p.id === "nutzung" ? p.absaetze.slice(-2) : p))))
+    .update(JSON.stringify(setzeVertrag(werte(a)).paragraphen.map((p) => ({ ...p, absaetze: p.absaetze.filter((x) => !NEU_IN_17[p.id]?.test(x.text)) }))))
     .digest("hex")
     .slice(0, 16);
 
 describe("Schalter aus", () => {
-  // Prüfsummen des Vertragstexts, vor Vorlage 1.6 erzeugt; seit 1.4 gleich. Ausgenommen ist, was 1.6 ändert: Titel und Anfang von § Nutzung
-  // (./belegung.test.ts), dort zählen nur die Absätze zu Tieren und baulichen Veränderungen.
-  it.each(VARIANTEN)("wortgleich zu 1.4: %s", (_, aendern, summe) => {
+  // Prüfsummen des Vertragstexts, aus Vorlage 1.6 erzeugt, bevor 1.7 ihn änderte. Ausgenommen sind nur die drei Absätze, die 1.7 ändert oder
+  // ergänzt; Titel, Nummern und alle übrigen Absätze zählen. (Bis 1.6 galten Summen aus 1.4, siehe Verlauf dieser Datei.)
+  it.each(VARIANTEN)("wortgleich zu 1.6: %s", (_, aendern, summe) => {
     expect(hash(vollstaendig(aendern))).toBe(summe);
   });
 

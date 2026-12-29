@@ -91,6 +91,18 @@ describe.skipIf(!hatTestDatenbank)("Schlüssel der Einheit (Datenbank)", () => {
     expect(b.angaben.mietsache.schluessel).toEqual([]);
   });
 
+  it("angelegter Vertragsentwurf: bekommt später gepflegte Schlüssel angeboten, aber nie von selbst", async () => {
+    const { ed, w } = await bestand();
+    const mv = await mietverhaeltnis(ed, w.id);
+    const { id } = await legeMietvertragsentwurfAn(ed, mv.id);
+    const vorher = await holeMietvertragsentwurf(ed, id);
+    expect(vorher.schluesselDerEinheit).toEqual([]);
+    await aendereWohnung(ed, w.id, 1, { schluessel: SCHLUESSEL });
+    const nachher = await holeMietvertragsentwurf(ed, id);
+    expect(nachher.schluesselDerEinheit).toEqual(ALS_TEXT);
+    expect(nachher.angaben).toEqual(vorher.angaben);
+  });
+
   it("Übergabeprotokoll: Vorschlag der Einheit; per Key ohne Anzahl; angegebene Schlüssel gehen vor", async () => {
     const { ed, w } = await bestand(SCHLUESSEL);
     const mv = await mietverhaeltnis(ed, w.id);

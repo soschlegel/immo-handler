@@ -21,6 +21,7 @@ import { db } from "@/server/db";
 import { amOrtBedingung } from "@/server/dokumente/am-ort";
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen, type EintragRoh } from "@/server/dokumente/eintrag";
 import { titelVorschlaegeFuer } from "@/server/dokumente/titel";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import type { KATEGORIEN } from "./dokument-schemata";
 
 /** Felder für Listen (ohne Text und KI-Ergebnis). */
@@ -210,7 +211,7 @@ export async function listeOrte(akteur: Akteur, optionen: { auchKandidaten?: boo
         id: true,
         beginn: true,
         wohnung: { select: { bezeichnung: true } },
-        mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+        mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
       },
       orderBy: { beginn: "desc" },
     }),

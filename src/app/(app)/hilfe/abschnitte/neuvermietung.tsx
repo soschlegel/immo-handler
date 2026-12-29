@@ -71,7 +71,9 @@ export const Neuvermietung: HilfeAbschnitt = {
         <li>
           <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben oder mit <strong>Per E-Mail senden</strong> verschicken. Beides gibt es ab dem Stand „will anmieten“. Das
           Mietangebot ist eine Seite mit Miete, Bruttokaltmiete, Heizkosten, Kaution und Angaben zur Wohnung; was nicht eingetragen ist, fehlt darin. Der
-          Vertragsentwurf ist auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht.
+          Vertragsentwurf ist auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht. Wie
+          viele Personen einziehen, ändern Sie im Dialog; die Zahl wird am Interessenten gespeichert und geht beim Übernehmen in Mietverhältnis und
+          Mietvertrag mit.
         </li>
         <li>
           Der Bescheid über die Kostenübernahme kommt. Dafür gibt es zwei Wege: Die Person lädt ihn über den Link „Nachweise und Vertragsdaten“ hoch (ab

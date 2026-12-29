@@ -10,6 +10,7 @@ import type { Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, objektEintraegeBedingung, objektOderWohnungBedingung, undBereich, wohnungBedingung } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 
 export interface Verweis {
   id: string;
@@ -40,7 +41,7 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
   const [mvs, dls, ws, os, abrs, bus] = await Promise.all([
     db.mietverhaeltnis.findMany({
       where: undBereich({ id: { in: z("mietverhaeltnisId") } }, anWohnungBedingung(s)),
-      select: { id: true, beginn: true, wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } }, mieter: { select: { name: true } } },
+      select: { id: true, beginn: true, wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } }, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
     }),
     db.darlehen.findMany({ where: undBereich({ id: { in: z("darlehenId") } }, objektOderWohnungBedingung(s)), select: { id: true, bank: true, darlehensnummer: true } }),
     db.wohnung.findMany({ where: undBereich({ id: { in: z("wohnungId") } }, wohnungBedingung(s)), select: { id: true, bezeichnung: true, wohnobjekt: { select: { name: true } } } }),

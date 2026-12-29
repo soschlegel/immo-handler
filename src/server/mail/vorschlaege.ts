@@ -9,6 +9,7 @@ import { personName } from "@/lib/interessenten/regeln";
 import type { Akteur } from "@/server/access/regeln";
 import { hausverwaltungBedingung, kontaktBedingung, ladeSicht, undBereich } from "@/server/access/sicht";
 import { db } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { DOKUMENT_ORT, mietverhaeltnisDesDokuments } from "./dokument-bezug";
 import { ortDerMail, type MailBezug } from "./weg";
 
@@ -34,7 +35,7 @@ async function amOrt(akteur: Akteur, m: Mail): Promise<BekannteAdresse[]> {
   const mvs = ort.wohnungId
     ? await db.mietverhaeltnis.findMany({
         where: { wohnungId: ort.wohnungId, ...(mvIds.length > 0 ? { id: { in: mvIds } } : { beginn: { lte: tag }, OR: [{ ende: null }, { ende: { gte: tag } }] }) },
-        select: { id: true, mieter: { select: { name: true, email: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] } },
+        select: { id: true, mieter: { select: { name: true, email: true }, orderBy: MIETER_REIHENFOLGE } },
         orderBy: [{ beginn: "desc" }, { id: "asc" }],
       })
     : [];

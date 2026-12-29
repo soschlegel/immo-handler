@@ -31,7 +31,7 @@ export interface FormularKontext {
   heizungImAngebot?: "IN_BETRIEBSKOSTEN" | "GETRENNT";
   /** Vorschlag für sonstige Betriebskosten aus der letzten Abrechnung */
   sonstige?: { jahr: number; abrechnungId: string; text: string } | null;
-  /** Nur Vertragsbedingungen: an der Einheit gepflegte Schlüssel (Paket „schluessel“) */
+  /** An der Einheit gepflegte Schlüssel (Pakete „schluessel“, „vertragrest“); leer = nichts gepflegt */
   schluesselDerEinheit?: Angaben["mietsache"]["schluessel"];
   /** Pfade, an denen der Mietvertrag von den Vertragsbedingungen der Neuvermietung abweicht */
   abweichend?: ReadonlySet<string>;

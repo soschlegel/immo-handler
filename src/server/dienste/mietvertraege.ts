@@ -10,6 +10,7 @@ import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietve
 import { leseBedingungen, mitBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { stromHindernis } from "@/lib/mietvertrag/strom";
+import { alsVertragsschluessel, leseSchluesselliste } from "@/lib/schluessel";
 import { ortAus } from "@/lib/schreiben/brief";
 import { istAlleinigerVermieter } from "@/lib/unterschrift/arten";
 import type { VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
@@ -23,6 +24,7 @@ import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { bestandsAngaben, kontenZurWahl, kontoFuer, mietsacheVon, WOHNUNG_AUSWAHL } from "@/server/mietvertrag/bestand";
 import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
 import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
@@ -67,7 +69,7 @@ const MV_AUSWAHL = {
   personen: true,
   // Paket „mietkonto“: der Vertrag gilt ab Mietbeginn – Vorbelegung aus der ersten Mietstufe, nicht der heutigen.
   mietstufen: { select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true }, orderBy: { gueltigAb: "asc" }, take: 1 },
-  mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true, email: true, telefon: true }, orderBy: { erstelltAm: "asc" } },
+  mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true, email: true, telefon: true }, orderBy: MIETER_REIHENFOLGE },
   wohnung: { select: WOHNUNG_AUSWAHL },
 } as const satisfies Prisma.MietverhaeltnisSelect;
 
@@ -164,6 +166,8 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
     /** Paket „bedingungen“: Angaben, wie sie nach den Vertragsbedingungen der Neuvermietung stünden (Hinweis auf Abweichungen); null = keine */
     bedingungen: neu?.neuvermietungId ? { neuvermietungId: neu.neuvermietungId, angaben: neu.angaben } : null,
     haushaltsstrom: neu?.haushaltsstrom ?? null,
+    /** Paket „vertragrest“: an der Einheit gepflegte Schlüssel zum Übernehmen in den Entwurf; leer = nichts gepflegt */
+    schluesselDerEinheit: alsVertragsschluessel(leseSchluesselliste(e.mietverhaeltnis.wohnung.schluessel)),
   };
 }
 

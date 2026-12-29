@@ -14,7 +14,10 @@
 // Ohne den Schalter ist der Text wortgleich zu 1.4 (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht;
 // 1.6 (29.12.2026) Paragraph „Untervermietung, Tierhaltung …“ heißt „Belegung, Untervermietung, Tierhaltung …“ und beginnt mit einem Absatz zur Belegung
 // (auf Wunsch mit der Zahl der Personen bei Einzug); der Satz zur Aufnahme naher Angehöriger ist dorthin gezogen. Alle übrigen Texte und die
-// Paragraphennummern sind gleich (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht.
+// Paragraphennummern sind gleich (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht;
+// 1.7 (29.12.2026) drei feste Ergänzungen ohne Schalter: „Mietsache“ nennt die Namensschilder (eigener Absatz) und sagt, dass weitere Schlüssel auf
+// Kosten des Mieters gehen; „Ende des Mietverhältnisses und Rückgabe“ verlangt mitvermietete Teppichböden gereinigt zurück. Alle übrigen Absätze,
+// Titel und Paragraphennummern sind gleich (Prüfsummen in ../strom.test.ts, Wortlaut in ../vorlage17.test.ts); erzeugte Verträge ändern sich nicht.
 
 import type { Baustein, Kontext } from "../vertrag";
 import { hausUndGrundstueck } from "./bausteine-haus";
@@ -34,7 +37,7 @@ import {
   zustand,
 } from "./bausteine-nutzung";
 
-export const VORLAGE = { version: "1.6", stand: "29.12.2026" } as const;
+export const VORLAGE = { version: "1.7", stand: "29.12.2026" } as const;
 
 /** Reihenfolge der Paragraphen; ein Baustein liefert null, wenn er nach den Angaben entfällt. */
 export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [

@@ -6,6 +6,7 @@ import { datumZuEingabe } from "@/lib/datum";
 import type { AngabenAnmietung, AngabenBesichtigung, AngabenEntscheidung } from "@/lib/interessenten/angaben";
 import { BEENDET, INTERESSENT_STAENDE, LINK_TAGE_MAX, LINK_TAGE_VORGABE, MAX_PERSONEN, NACHWEIS_WAHL, PRUEFDATEN_WOCHEN_MAX } from "@/lib/interessenten/arten";
 import type { LinkEinstellungen } from "@/lib/interessenten/link";
+import { MAX_PERSONEN as MAX_PERSONEN_VERTRAG } from "@/lib/mietvertrag/angaben";
 import { UHRZEIT } from "@/lib/schaeden/regeln";
 import { datumOpt, datumPflicht, euroOpt, ganzzahlOpt, ibanOpt, jaNeinOpt, optEmail, optText, pflichtText } from "./schemata";
 
@@ -50,6 +51,17 @@ export const interessentSchema = z.object({
   amtZahlt: jaNeinOpt(),
 });
 export type InteressentDaten = z.output<typeof interessentSchema>;
+
+/**
+ * Dialog „Vertragsentwurf erzeugen“ (Paket „vertragrest“): die Personenzahl des Interessenten, dort gleich änderbar. Fehlen die Felder, bleibt sie.
+ * Zusammen höchstens so viele, wie der Vertrag nennen kann.
+ */
+export const vertragsentwurfSchema = z
+  .object({ haushaltsstromCent: z.coerce.number().int().optional(), erwachsene: personenzahl(1).optional(), kinder: personenzahl(0).optional() })
+  .superRefine((d, ctx) => {
+    if (d.kinder && d.erwachsene === null) ctx.addIssue({ code: "custom", path: ["erwachsene"], message: "Bitte auch die Zahl der Erwachsenen angeben." });
+    if ((d.erwachsene ?? 0) + (d.kinder ?? 0) > MAX_PERSONEN_VERTRAG) ctx.addIssue({ code: "custom", path: ["kinder"], message: `Zusammen höchstens ${MAX_PERSONEN_VERTRAG} Personen.` });
+  });
 
 /** Stand mit Eintrag im Verlauf; Tag und Uhrzeit nur bei „Besichtigung geplant“. */
 export const standSchema = z

@@ -17,6 +17,7 @@ import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { plaetze } from "@/server/last/plaetze";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { bildFuerPdf, MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { briefAlsPdf, briefSatz, setzeBrief } from "@/server/pdf/brief";
 import { schadenOrtDaten } from "@/server/schreiben/schaden-ort";
@@ -94,7 +95,7 @@ export async function erzeugeHandwerkerauftrag(akteur: Akteur, id: string, einga
   // Name und Telefon des Mieters nur mit ausdrücklichem Haken; ohne ihn werden sie gar nicht erst geladen.
   const vorOrt =
     d.mieterNennen && x.mietverhaeltnisId
-      ? await db.mieter.findMany({ where: { mietverhaeltnisId: x.mietverhaeltnisId }, select: { name: true, telefon: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] })
+      ? await db.mieter.findMany({ where: { mietverhaeltnisId: x.mietverhaeltnisId }, select: { name: true, telefon: true }, orderBy: MIETER_REIHENFOLGE })
       : null;
   const fotos = await ladeAnlagen(id, d.fotoIds);
   const brief = baueAuftrag({

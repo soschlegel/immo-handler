@@ -22,6 +22,7 @@ import type { UnterschriftWahl } from "@/lib/unterschrift/arten";
 import type { MailVermerk } from "@/lib/mail/vermerk";
 import type { InteressentAnsicht } from "@/server/dienste/interessenten";
 import type { MailBereit } from "@/server/dienste/mail-listen";
+import { ANZAHL_FELDER } from "./felder";
 
 const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: "Vertragsentwurf (nicht unterschrieben)" } as const;
 
@@ -64,6 +65,7 @@ function Schrittfolge({ schritte, bescheid }: { schritte: ReturnType<typeof amtS
 /** Mietangebot und Vertragsentwurf erzeugen (ab „will anmieten“); zahlt eine öffentliche Stelle, mit Schrittfolge und solange offen immer zu sehen. */
 export function SchreibenKarte({
   id,
+  version,
   stand,
   pruefung,
   heute,
@@ -78,6 +80,7 @@ export function SchreibenKarte({
   bereit,
 }: {
   id: string;
+  version: number;
   stand: InteressentStand;
   pruefung: NonNullable<InteressentAnsicht["pruefung"]>;
   heute: Date;
@@ -97,7 +100,7 @@ export function SchreibenKarte({
   bereit: MailBereit;
 }) {
   const u = unterschriftTeile(unterschrift, "MIETANGEBOT");
-  const { amt, schreiben, unterlagen } = pruefung;
+  const { amt, schreiben, unterlagen, stamm } = pruefung;
   const erlaubt = phaseErlaubt("ANMIETUNG", stand);
   const offenMitAmt = amt.zahlt && !istBeendet(stand);
   if (!erlaubt && !offenMitAmt && schreiben.length === 0) return null;
@@ -133,14 +136,16 @@ export function SchreibenKarte({
               knopf="Vertragsentwurf erzeugen"
               titel="Vertragsentwurf erzeugen?"
               aktion={erzeugeVertragsentwurfAktion}
-              felder={[]}
-              versteckt={{ id, ...(haushaltsstromCent ? { haushaltsstromCent: String(haushaltsstromCent) } : {}) }}
+              felder={ANZAHL_FELDER}
+              werte={{ erwachsene: stamm.erwachsene?.toString() ?? "", kinder: stamm.kinder?.toString() ?? "" }}
+              versteckt={{ id, baseVersion: String(version), ...(haushaltsstromCent ? { haushaltsstromCent: String(haushaltsstromCent) } : {}) }}
               absenden="PDF erzeugen"
               vorspann={
                 <div className="flex flex-col gap-3">
                   <p className="text-gedaempft">
                     Der Mietvertrag aus Angebot, {bedingungenHref ? <Verweis imText href={bedingungenHref}>Vertragsbedingungen</Verweis> : "Vertragsbedingungen"} und Angaben der Person, auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet und ohne Unterschriftsfelder. Was noch nicht feststeht, steht als offen darin. Ein Mietverhältnis entsteht nicht.
                   </p>
+                  <p className="text-gedaempft">Der Entwurf nennt, wie viele Personen einziehen; ohne Angabe die Zahl der Vertragspartner. Was Sie hier ändern, steht danach auch am Interessenten und geht in Mietverhältnis und Mietvertrag mit.</p>
                   {haushaltsstromCent && <HaushaltsstromHinweis cent={haushaltsstromCent} geregelt={stromGeregelt} />}
                 </div>
               }

@@ -15,6 +15,7 @@ import { NichtGefundenFehler } from "@/server/access/fehler";
 import { BESTAND_AN_WOHNUNG, BESTAND_DOKUMENT, BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
 import { db } from "@/server/db";
 import { jahrBereich } from "@/server/dienste/buchung-filter";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 
 export interface BereichInfo {
   titel: string;
@@ -164,7 +165,7 @@ export async function ladeMappenDaten(b: BereichInfo, jahr: number): Promise<Map
         lohnanteilCent: true,
         wohnobjekt: ORT_OBJEKT,
         wohnung: ORT_WOHNUNG,
-        mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } },
+        mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
         dokument: BELEG_AUSWAHL,
       },
       orderBy: [{ datum: "asc" }, { id: "asc" }],

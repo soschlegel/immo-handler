@@ -11,6 +11,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { normalisiereAdresse } from "@/server/gmail/suche";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { haengeAnhaengeUm } from "./emails";
 import { istDoppelt, pruefeVersion } from "./gemeinsam";
 import { ortExistiert } from "./finanz-ort";
@@ -43,7 +44,7 @@ const MIT_ZIEL = {
     select: {
       id: true,
       wohnung: { select: { bezeichnung: true } },
-      mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+      mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
     },
   },
 } as const;

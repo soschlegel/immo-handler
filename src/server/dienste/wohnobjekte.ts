@@ -21,6 +21,7 @@ import { eigentuemerWahl, gibEigentum } from "@/server/eigentum/neues-objekt";
 import { aktuellBedingung, pruefe, pruefeAktualisiert, pruefeLoeschbar, pruefeVersion } from "./gemeinsam";
 import { listeKontakte } from "./kontakte";
 import { pruefeVergleichsmiete, vergleichsmieteZuPrisma } from "@/server/kaufrechner/vergleichsmiete-pruefung";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { hausSchema, wohnobjektSchema, type WohnobjektDaten } from "./schemata";
 
 const UNBEKANNT = "Dieses Wohnobjekt gibt es nicht.";
@@ -77,7 +78,7 @@ export async function holeWohnobjekt(akteur: Akteur, id: string) {
           mietverhaeltnisse: {
             where: aktuellBedingung(heute()),
             take: 1,
-            include: { mieter: { orderBy: { erstelltAm: "asc" } } },
+            include: { mieter: { orderBy: MIETER_REIHENFOLGE } },
           },
           selbstnutzungen: { where: aktuellBedingung(heute()), take: 1, select: { beginn: true, ende: true } },
         },

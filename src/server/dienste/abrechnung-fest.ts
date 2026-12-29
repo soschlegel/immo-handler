@@ -30,6 +30,7 @@ import { darfAmOrt, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { postenGeaendert } from "./abrechnungs-posten";
 import type { AbrechnungDaten } from "./dokument-schemata";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -48,7 +49,7 @@ type Fest = FesteAbrechnung & { id: string; href: string | null; wohnungId: stri
 async function ladeFeste(client: Tx | typeof db, akteur: Akteur, where: Prisma.AbrechnungWhereInput): Promise<Fest[]> {
   const roh = await client.abrechnung.findMany({
     where: { AND: [bindendeAbrechnungBedingung(), where] },
-    select: { id: true, jahr: true, status: true, wohnungId: true, mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } } } },
+    select: { id: true, jahr: true, status: true, wohnungId: true, mietverhaeltnis: { select: { mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } } },
     orderBy: [{ jahr: "desc" }, { id: "asc" }],
   });
   const aus: Fest[] = [];

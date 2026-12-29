@@ -16,6 +16,7 @@ import { verlangeOrt } from "@/server/access/sicht";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { loescheDokumentInTx } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 import {
@@ -131,7 +132,7 @@ export async function ladeProtokoll(where: Prisma.UebergabeprotokollWhereInput) 
               wohnobjekt: { select: { id: true, name: true, strasse: true, plz: true, ort: true } },
             },
           },
-          mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } },
+          mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
         },
       },
       fotos: {
