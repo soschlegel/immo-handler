@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from "vitest";
 import { db } from "@/server/db";
-import { listeAbrechnungen } from "./abrechnungen";
 import { legeAufgabeAn, listeAufgaben } from "./aufgaben";
 import { listeDokumente } from "./dokumente";
 import { listeEmails } from "./emails";
@@ -23,7 +22,7 @@ describe.skipIf(!hatTestDatenbank)("Reiter am Mietverhältnis (Datenbank)", () =
     const w = await legeWohnungAn(editor, o.id, { bezeichnung: "WE 1" });
     const mv = await legeMietverhaeltnisAn(editor, w.id, { beginn: "2025-01-01", kaltmiete: "500", nebenkostenVorauszahlung: "100", mieter: [{ name: "Mara Muster" }] });
     const id = mv.id;
-    expect(await zaehleMietverhaeltnisReiter(viewer, id)).toEqual({ abrechnungen: 0, dokumenteUndPost: 0, offeneVorgaenge: 0 });
+    expect(await zaehleMietverhaeltnisReiter(viewer, id)).toEqual({ dokumenteUndPost: 0, offeneVorgaenge: 0 });
 
     const zeit = { zeitraumVon: new Date("2024-01-01"), zeitraumBis: new Date("2024-12-31") };
     const nk = await db.abrechnung.create({ data: { art: "NEBENKOSTEN", jahr: 2024, ...zeit, wohnungId: w.id, mietverhaeltnisId: id } });
@@ -51,17 +50,16 @@ describe.skipIf(!hatTestDatenbank)("Reiter am Mietverhältnis (Datenbank)", () =
     await legeAufgabeAn(editor, { titel: "an der Einheit", wohnungId: w.id });
 
     const zahlen = await zaehleMietverhaeltnisReiter(viewer, id);
-    expect(zahlen).toEqual({ abrechnungen: 1, dokumenteUndPost: 4, offeneVorgaenge: 2 });
+    expect(zahlen).toEqual({ dokumenteUndPost: 4, offeneVorgaenge: 2 });
     const ort = { art: "mietverhaeltnis", id } as const;
-    const [abrechnungen, dokumente, emails, mails, schaeden, aufgaben] = await Promise.all([
-      listeAbrechnungen(viewer, { mietverhaeltnisId: id }),
+    const [dokumente, emails, mails, schaeden, aufgaben] = await Promise.all([
       listeDokumente(viewer, ort, { mitSchreiben: true }),
       listeEmails(viewer, { ort }),
       listeMails(viewer, { mietverhaeltnisId: id }),
       listeSchaeden(viewer, { mietverhaeltnisId: id, status: "offen" }),
       listeAufgaben(viewer, { mietverhaeltnisId: id, status: "offen" }),
     ]);
-    expect([abrechnungen.length, dokumente.length + emails.gesamt + mails.gesamt, schaeden.gesamt + aufgaben.gesamt]).toEqual([1, 4, 2]);
+    expect([dokumente.length + emails.gesamt + mails.gesamt, schaeden.gesamt + aufgaben.gesamt]).toEqual([4, 2]);
     expect(aufgaben.eintraege.map((a) => a.titel)).toEqual(["offen"]);
   });
 

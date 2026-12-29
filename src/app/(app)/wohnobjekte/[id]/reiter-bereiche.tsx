@@ -1,4 +1,4 @@
-// Reiter „Einheiten“, „Dokumente“, „Geld“ und „Vorgänge“ des Wohnobjekts (Paket „objektseite“). Beim Kaufkandidaten stehen
+// Abschnitte der Reiter „Einheiten“, „Geld“, „Dokumente & Post“, „Vorgänge“ und „Zähler“ des Wohnobjekts (Paket „objektseite“). Beim Kaufkandidaten stehen
 // dieselben Abschnitte auf der Übersicht.
 
 import { AufgabenAmOrt } from "@/components/aufgaben/aufgaben-am-ort";

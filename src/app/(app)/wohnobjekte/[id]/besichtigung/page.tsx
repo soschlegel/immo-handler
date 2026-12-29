@@ -7,6 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { legeBesichtigungAnAktion } from "@/app/(app)/kaufkandidaten/besichtigung-aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
+import { ObjektBearbeiten } from "@/components/kaufrechner/objekt-bearbeiten";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -66,7 +67,12 @@ export default async function BesichtigungSeite({ params }: PageProps<"/wohnobje
           </span>
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
-        aktionen={neu}
+        aktionen={
+          <>
+            {neu}
+            {rechte.schreiben && <ObjektBearbeiten wohnobjektId={id} seite="besichtigung" />}
+          </>
+        }
       />
       <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="besichtigung" status={objekt.status} />
       {liste.eintraege.length === 0 ? (

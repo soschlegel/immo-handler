@@ -8,6 +8,7 @@ import { rufeAnzeigeAbAktion, starteExposeAuslesenAktion, starteVergleichsmieteA
 import type { FeldDefinition } from "@/components/formular/typen";
 import { UploadDialog } from "@/components/dokumente/upload-dialog";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
+import { ObjektBearbeiten } from "@/components/kaufrechner/objekt-bearbeiten";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { VorschlagListe } from "@/components/kaufrechner/vorschlag-liste";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -68,6 +69,7 @@ export default async function VorschlaegeSeite({ params }: PageProps<"/wohnobjek
           </span>
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
+        aktionen={rechte.schreiben && <ObjektBearbeiten wohnobjektId={id} seite="vorschlaege" />}
       />
       <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="vorschlaege" status={objekt.status} />
       <div className="flex flex-col gap-6">

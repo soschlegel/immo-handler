@@ -7,6 +7,7 @@ import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@
 import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { formatiereEuro } from "@/lib/geld";
 import { RUBRIK_TEXT } from "@/lib/steuer/rubriken";
@@ -84,7 +85,7 @@ function BereichTitel({ b }: { b: Bereich }) {
   return (
     <>
       {b.art === "wohnung" ? (
-        <Verweis href={`/wohnungen/${b.id}?reiter=finanzen`}>{b.titel}</Verweis>
+        <Verweis href={einheitReiterHref(b.id, "geld")}>{b.titel}</Verweis>
       ) : (
         <span className="font-medium">
           {b.titel}

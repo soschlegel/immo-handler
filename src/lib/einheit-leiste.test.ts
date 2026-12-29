@@ -52,7 +52,7 @@ describe("welches Mietverhältnis", () => {
       ["mieter", "/mietverhaeltnisse/a", "bis 31.03.2024"],
       ["mietkonto", "/mietverhaeltnisse/a?reiter=geld", undefined],
     ]);
-    expect(l.alleMieter).toEqual({ anzahl: 2, href: "/wohnungen/w?reiter=mietverhaeltnisse" });
+    expect(l.alleMieter).toEqual({ anzahl: 2, href: "/wohnungen/w?reiter=vermietung" });
   });
 });
 

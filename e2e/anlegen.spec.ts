@@ -5,7 +5,7 @@
 
 import { beobachte, expect, test, waehleDokument } from "./fixtures";
 import { dokumentInhalt, dokumentTitel, hausName, lauf, mieterEmail, mieterName, mieterPasswort, objektName, wohnungName } from "./grundlage";
-import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, feld, formular } from "./hilfen";
+import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, einheitReiter, reiterLeiste, reiterLink, feld, formular } from "./hilfen";
 
 test.describe("Kette: Vom Objekt bis zum Mieter", () => {
   test.describe.configure({ mode: "serial" });
@@ -35,9 +35,9 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await expect(page.getByRole("heading", { level: 1, name: wohnungName, exact: true })).toBeVisible();
     wohnungPfad = new URL(page.url()).pathname;
 
-    await page.getByRole("tab", { name: "Vermietung" }).click();
+    await einheitReiter(page, "Vermietung");
     // Der Reiter steht in der Adresse (Links und „Zurück“ landen dort).
-    await expect(page).toHaveURL(/[?&]reiter=mietverhaeltnisse/);
+    await expect(page).toHaveURL(/[?&]reiter=vermietung/);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
     const mvDialog = formular(page, "Mietverhältnis anlegen");
     await expect(mvDialog).toBeVisible();
@@ -69,7 +69,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await expect(zahlung.locator("[data-aufteilung]")).toContainText(/160,00\s€ Nebenkosten-Vorauszahlung/);
     await zahlung.getByRole("button", { name: "Erfassen", exact: true }).click();
     await expect(zahlung).toBeHidden();
-    await page.goto(`${wohnungPfad}?reiter=finanzen`);
+    await page.goto(`${wohnungPfad}?reiter=geld`);
     await expect(page.getByRole("row").filter({ hasText: "820,00" }).filter({ hasText: "Miete" }).first()).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: "160,00" }).filter({ hasText: "Nebenkosten-Vorauszahlung" }).first()).toBeVisible();
 
@@ -91,13 +91,13 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
     await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2025", Jahresbetrag: "240" }, "Anlegen");
     await expect(page.getByRole("dialog", { name: "Grundsteuer anlegen" })).toBeHidden();
-    await page.goto(`${mietverhaeltnisPfad}?reiter=abrechnungen`);
+    await page.goto(`${mietverhaeltnisPfad}?reiter=geld`);
     // Paket „navigation“: am Mietverhältnis nur noch ein Knopf (geführt); von Hand an der Einheit im Reiter „Geld“
     await expect(page.getByRole("button", { name: "Nebenkostenabrechnung anlegen" })).toHaveCount(0);
     await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
     // Vorschlag: das letzte abgeschlossene Jahr, in dem das Mietverhältnis lief (Beginn 01.03.2025)
     await abrechnungsjahr2025(feld(page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" }), "Abrechnungsjahr"));
-    await page.goto(`${wohnungPfad}?reiter=finanzen`);
+    await page.goto(`${wohnungPfad}?reiter=geld`);
     await page.getByRole("link", { name: "Abrechnung anlegen" }).click();
     const nk = formular(page, "Abrechnung anlegen");
     await feld(nk, "Art").selectOption("NEBENKOSTEN");
@@ -425,7 +425,76 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
 
   // Paket „navigation“: zehn Menüpunkte (passen bei 1280×720 ohne Scrollen), Reiter über den Seiten wechseln zwischen
   // den bisherigen Adressen, frühere Reiter der Einheit führen auf den neuen Reiter mit Abschnitt, Übergabe am Handy.
-  test("Navigation: zehn Menüpunkte, Reiter, frühere Reiter-Adressen der Einheit, Übergabe am Handy bleibt im Schritt", async ({ page }) => {
+  test("Gleiche Reiter an Wohnobjekt, Einheit und Mietverhältnis; frühere Adressen führen ans Ziel, „Bearbeiten“ steht auf jedem Reiter", async ({ page }) => {
+    test.slow();
+    await alsAdmin(page);
+    // Einheit: frühere Reiter-Adressen führen auf den neuen Reiter und springen zum Abschnitt
+    for (const [alt, neu, name] of [
+      ["?reiter=ueberblick", "", "Übersicht"],
+      ["?reiter=mietverhaeltnisse", "?reiter=vermietung", "Vermietung"],
+      ["?reiter=finanzen#buchungen", "?reiter=geld#buchungen", "Geld"],
+      ["?reiter=dokumente#zaehler", "?reiter=zaehler#zaehler", "Zähler"],
+      ["?reiter=ueberblick#aufgaben", "?reiter=vorgaenge#aufgaben", "Vorgänge"],
+      ["?reiter=aufgaben", "?reiter=vorgaenge#aufgaben", "Vorgänge"],
+      ["?reiter=emails", "?reiter=dokumente#emails", "Dokumente & Post"],
+      ["?reiter=abrechnungen", "?reiter=geld#abrechnungen", "Geld"],
+      // Bestand ohne Kaufrechnung: kein Reiter „Kauf“, die Kaufdaten stehen auf der Übersicht
+      ["?reiter=kauf", "#kauf", "Übersicht"],
+    ]) {
+      // Dazwischen eine andere Seite: Ein bloßer Wechsel des Ankers lädt nicht neu.
+      await page.goto("/hilfe");
+      await page.goto(`${wohnungPfad}${alt}`);
+      await expect(page, alt).toHaveURL((u) => u.pathname + u.search + u.hash === `${wohnungPfad}${neu}`);
+      await expect(reiterLink(page, name), alt).toHaveAttribute("aria-current", "page");
+      if (neu.includes("#")) await expect(page.locator(neu.slice(neu.indexOf("#"))), alt).toBeInViewport();
+    }
+    await expect(reiterLink(page, "Kauf")).toHaveCount(0);
+    await expect(page.locator("#kauf").getByText("Kaufpreis")).toBeVisible();
+
+    // Paket „reiter“: Wohnobjekt, Einheit und Mietverhältnis mit denselben Namen in derselben Reihenfolge, „Bearbeiten“ auf jedem Reiter
+    const objektPfad = (await page.getByRole("navigation", { name: /^Seiten zu/ }).locator('xpath=ancestor-or-self::*[.//a[starts-with(@href, "/wohnobjekte/")]][1]').locator('a[href^="/wohnobjekte/"]').first().getAttribute("href"))!;
+    const gemeinsam = ["Geld", "Dokumente & Post", "Vorgänge"];
+    for (const [pfad, thema, weiteres] of [
+      [objektPfad, "Einheiten", ["Zähler", "Zustand"]],
+      [wohnungPfad, "Vermietung", ["Zähler", "Exposé"]],
+      [mietverhaeltnisPfad, "Vertrag", []],
+    ] as const) {
+      await page.goto(pfad);
+      const reiter = reiterLeiste(page).getByRole("link");
+      await expect(reiter).toHaveText(["Übersicht", thema, ...gemeinsam, ...weiteres].map((t) => new RegExp(`^${t}( \\d+)?$`)));
+      for (const adresse of await reiter.evaluateAll((l) => l.map((a) => a.getAttribute("href")!))) {
+        await page.goto(adresse);
+        const bearbeiten = page.locator("[data-kopfaktionen]").getByRole("link", { name: "Bearbeiten", exact: true });
+        await expect(bearbeiten, adresse).toBeVisible();
+        // Danach geht es in denselben Reiter zurück.
+        await expect(bearbeiten, adresse).toHaveAttribute("href", adresse === pfad ? `${pfad}/bearbeiten` : `${pfad}/bearbeiten?von=${encodeURIComponent(adresse)}`);
+      }
+    }
+    // Umgezogene Abschnitte an Wohnobjekt und Mietverhältnis
+    for (const [alt, neu] of [
+      [`${objektPfad}?reiter=geld#vertraege`, `${objektPfad}?reiter=vorgaenge#vertraege`],
+      [`${objektPfad}?reiter=vorgaenge#emails`, `${objektPfad}?reiter=dokumente#emails`],
+      [`${mietverhaeltnisPfad}?reiter=abrechnungen`, `${mietverhaeltnisPfad}?reiter=geld#abrechnungen`],
+    ]) {
+      await page.goto("/hilfe");
+      await page.goto(alt);
+      await expect(page, alt).toHaveURL((u) => u.pathname + u.search + u.hash === neu);
+    }
+    // Am Handy stehen die ersten vier Reiter ohne Wischen im Bild, „Dokumente & Post“ in Kurzform
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const pfad of [objektPfad, wohnungPfad, mietverhaeltnisPfad]) {
+      await page.goto(pfad);
+      for (let i = 0; i < 4; i++) await expect(reiterLeiste(page).getByRole("link").nth(i), `${pfad} ${i}`).toBeInViewport({ ratio: 0.95 });
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // Karte „Kauf“ springt zu ihrem Abschnitt im selben Formular
+    await page.goto(wohnungPfad);
+    await page.getByRole("link", { name: "Kaufdaten bearbeiten" }).click();
+    await expect(formular(page, "Wohnung bearbeiten").getByLabel("Kaufdatum")).toBeFocused();
+  });
+
+  test("Navigation: zehn Menüpunkte, Reiter, Übergabe am Handy bleibt im Schritt", async ({ page }) => {
     await alsAdmin(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     const nav = page.locator("aside").getByRole("navigation", { name: "Hauptnavigation" });
@@ -473,24 +542,8 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await mitte.locator('a[href="/postfach"]').click();
     await expect(reiter.locator('a[href="/eingang"]')).toBeVisible();
 
-    // Einheit: fünf Reiter; frühere Reiter-Adressen führen auf den neuen Reiter und springen zum Abschnitt
-    await page.goto(`${wohnungPfad}?reiter=zaehler`);
-    await expect(page).toHaveURL(/[?&]reiter=dokumente#zaehler$/);
-    await expect(page.getByRole("tab", { name: "Zähler & Dokumente" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("#zaehler")).toBeInViewport();
-    await expect(page.getByRole("tablist").getByRole("tab")).toHaveCount(5);
-    await page.goto(`${wohnungPfad}?reiter=emails`);
-    await expect(page).toHaveURL(/[?&]reiter=dokumente#emails$/);
-    await page.goto(`${wohnungPfad}?reiter=abrechnungen`);
-    await expect(page).toHaveURL(/[?&]reiter=finanzen#abrechnungen$/);
-    await expect(page.getByRole("tab", { name: "Geld" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "Abrechnungen", exact: true })).toBeVisible();
-    // Bestand ohne Kaufrechnung: kein Reiter „Kauf“, die Kaufdaten stehen im Überblick
-    await page.goto(`${wohnungPfad}?reiter=kauf`);
-    await expect(page).toHaveURL(/[?&]reiter=ueberblick#kauf$/);
-    await expect(page.getByRole("tab", { name: "Kauf" })).toHaveCount(0);
-    await expect(page.locator("#kauf").getByText("Kaufpreis")).toBeVisible();
-    await page.getByRole("tab", { name: "Vermietung" }).click();
+    await page.goto(wohnungPfad);
+    await einheitReiter(page, "Vermietung");
     await expect(page.getByRole("heading", { name: "Übergaben" })).toBeVisible();
 
     // Übergabe am Handy: Schritt in der Adresse, Schlüsselarten bleiben nach dem Neuladen, Leiste überdeckt die Unterschrift nicht
@@ -561,7 +614,7 @@ test.describe("Kette: Selbst genutztes Haus", () => {
     await expect(page.getByText(/^Haus · Försterweg 2/)).toBeVisible();
     await expect(page.getByText("720 m²")).toBeVisible();
 
-    await page.getByRole("tab", { name: "Vermietung" }).click();
+    await einheitReiter(page, "Vermietung");
     // Dialog mit Eingaben schließt nicht nebenbei (Escape), nur über „Abbrechen“.
     await page.getByRole("button", { name: "Selbstnutzung eintragen" }).first().click();
     const entwurf = page.getByRole("dialog", { name: "Selbstnutzung eintragen" });
@@ -583,7 +636,7 @@ test.describe("Kette: Selbst genutztes Haus", () => {
 
     // Ein Mietverhältnis im selbst genutzten Zeitraum wird abgelehnt.
     await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-    await page.getByRole("tab", { name: "Vermietung" }).click();
+    await einheitReiter(page, "Vermietung");
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     const mvDialog = formular(page, "Mietverhältnis anlegen");
     await feld(mvDialog, "Beginn").fill("2025-06-01");
@@ -597,7 +650,7 @@ test.describe("Kette: Selbst genutztes Haus", () => {
     await alsAdmin(page);
     await page.goto("/wohnungen?belegung=selbst&art=HAUS");
     await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-    await page.getByRole("tab", { name: "Geld" }).click();
+    await einheitReiter(page, "Geld");
     await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
     await dialog.getByRole("radio", { name: "Ausgabe" }).check();
@@ -658,7 +711,7 @@ test.describe("Kette: Selbst genutztes Haus", () => {
     const lang = `Lange Beschreibung ${lauf}: ${"Gerüst, Dachrinne und Fallrohr erneuert, Material und Arbeitszeit laut Angebot. ".repeat(5)}`.trim();
     await page.goto("/wohnungen?belegung=selbst&art=HAUS");
     await page.getByRole("row").filter({ hasText: hausName }).getByRole("link", { name: "Haus", exact: true }).click();
-    await page.getByRole("tab", { name: "Geld" }).click();
+    await einheitReiter(page, "Geld");
     await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
     await dialog.getByRole("radio", { name: "Ausgabe" }).check();

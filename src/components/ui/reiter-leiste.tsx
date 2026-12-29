@@ -9,6 +9,8 @@ import { reiterKlassen } from "./reiter-stil";
 export interface LeistenReiter {
   id: string;
   text: string;
+  /** kürzerer Name am Handy, mit dem `text` beginnt; vorgelesen wird der ganze */
+  kurz?: string;
   href: string;
   /** Zahl hinter dem Titel; 0 wird nicht gezeigt */
   zahl?: number;
@@ -22,7 +24,7 @@ export function ReiterLeiste({ reiter, aktiv, name }: { reiter: LeistenReiter[];
   const leiste = useRef<HTMLElement>(null);
   const maske = useLeistenRand(leiste, aktiv, (el) => el.querySelector<HTMLElement>('[aria-current="page"]'));
   return (
-    <nav ref={leiste} aria-label={name} className="relative mb-4 flex sm:mb-6 gap-1 overflow-x-auto border-b border-rand [scrollbar-width:thin]" style={{ maskImage: maske }}>
+    <nav ref={leiste} aria-label={name} className="relative mb-4 flex sm:mb-6 sm:gap-1 overflow-x-auto border-b border-rand [scrollbar-width:thin]" style={{ maskImage: maske }}>
       {reiter.map((r) => (
         <Link
           key={r.id}
@@ -33,7 +35,8 @@ export function ReiterLeiste({ reiter, aktiv, name }: { reiter: LeistenReiter[];
           className={reiterKlassen(r.id === aktiv)}
         >
           <Titel>
-            {r.text}
+            {r.kurz ?? r.text}
+            {r.kurz && <span className="max-sm:sr-only">{r.text.slice(r.kurz.length)}</span>}
             {r.zahl ? <span className="font-normal text-gedaempft tabular-nums"> {r.zahl}</span> : null}
           </Titel>
         </Link>

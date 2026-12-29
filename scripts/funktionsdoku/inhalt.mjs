@@ -37,7 +37,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Mehrere Eigentümer, auch für Immobilien Dritter (etwa der Eltern): Anteile in Prozent je Haus oder je Wohnung, die Eigentümer stehen als Vermieter in Mietvertrag, Exposé und Mieterbereich; Listen, Finanzen und Steuer-Report lassen sich je Eigentümer filtern und anteilig rechnen.",
       "Unterschriftsbild je Eigentümer: Beim Erzeugen eines Schreibens setzt ein Haken das hinterlegte Bild über den Namen – nur bei Schreiben ohne gesetzliche Schriftform (im Mietvertrag nur unbefristet und ohne Staffel- oder Indexmiete) und nie von selbst.",
       "Eigener Zugang für Eigentümer und Miteigentümer: Sie sehen und pflegen nur ihre eigenen Objekte und einzeln freigegebene (je Objekt nur lesen oder auch bearbeiten); an eigenen Objekten dürfen sie auch löschen, Mieter-Zugänge einrichten, die KI-Auswertung nutzen und ihr eigenes Gmail-Postfach verbinden. Alles andere bleibt für sie unsichtbar – auch in Suche, Summen und Exporten.",
-      "Ein schlankes Menü mit zehn Punkten (Objekte, Mieter, Kontakte, Buchungen, Abrechnungen, Steuer, Aufgaben, Post, Kaufkandidaten und die Übersicht); Verwandtes wie Wohnobjekte und Einheiten oder Postfach und Eingang liegt als Reiter nebeneinander. Jede Wohnung hat fünf Reiter: Überblick, Vermietung, Geld, Zähler & Dokumente, Exposé. Eine gemeinsame Kopfzeile wechselt mit einem Klick zwischen Wohnung, Mieter, Mietvertrag, Mietkonto und Neuvermietung.",
+      "Ein schlankes Menü mit zehn Punkten (Objekte, Mieter, Kontakte, Buchungen, Abrechnungen, Steuer, Aufgaben, Post, Kaufkandidaten und die Übersicht); Verwandtes wie Wohnobjekte und Einheiten oder Postfach und Eingang liegt als Reiter nebeneinander. Wohnobjekt, Wohnung und Mietverhältnis haben dieselben Reiter in derselben Reihenfolge: Übersicht, dann Einheiten, Vermietung oder Vertrag, Geld, Dokumente & Post, Vorgänge und dahinter, was es nur dort gibt (Zähler, Zustand, Exposé). Eine gemeinsame Kopfzeile wechselt mit einem Klick zwischen Wohnung, Mieter, Mietvertrag, Mietkonto und Neuvermietung.",
     ]);
     s.bild("wohnobjekt", 430);
   });
@@ -45,7 +45,7 @@ export function schreibeInhalt(s, { version, stand }) {
   s.block(() => {
     s.titel("2  Das Mietverhältnis");
     s.absatz(
-      "Die Seite eines Mietverhältnisses zeigt alles, was zu diesem Mieter gehört: Miete, Vorauszahlung und Kaution, die Mieter selbst, Nebenkostenabrechnungen, Vertrag und Schriftverkehr, Übergabeprotokolle und die E-Mails, die mit ihm gewechselt wurden. Sie ist in Reiter geteilt: Übersicht, Geld, Vertrag, Abrechnungen, Dokumente und Post, Vorgänge.",
+      "Die Seite eines Mietverhältnisses zeigt alles, was zu diesem Mieter gehört: Miete, Vorauszahlung und Kaution, die Mieter selbst, Nebenkostenabrechnungen, Vertrag und Schriftverkehr, Übergabeprotokolle und die E-Mails, die mit ihm gewechselt wurden. Sie ist in Reiter geteilt: Übersicht, Vertrag, Geld (mit den Abrechnungen), Dokumente & Post, Vorgänge.",
     );
     s.punkte([
       "Übersicht: was offen ist – Rückstand, Mahnung, Kündigung, fällige Abrechnung, Schäden, Aufgaben – mit Link an die Stelle, dazu Saldo, nächste Fälligkeit und die Mieter mit Kontakt.",

@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (reiter)
+
+### Geändert
+
+- **Überall dieselben Reiter:** Wohnobjekt, Einheit und Mietverhältnis haben dieselben Namen in derselben Reihenfolge: Übersicht, dann Einheiten, Vermietung oder Vertrag, Geld, Dokumente & Post, Vorgänge, dahinter Weiteres (Zähler, Zustand, Exposé, Kauf). Am Handy sind die ersten vier ohne Wischen zu sehen, dafür heißt „Dokumente & Post“ dort kurz „Dokumente“.
+- **Abrechnungen** stehen auch am Mietverhältnis unter „Geld“. **Schäden, Aufgaben und Versorger & Wartung** stehen an Einheit und Wohnobjekt unter „Vorgänge“; die Übersicht nennt unter „Was steht an“, was offen ist, auch Verträge mit nahem Kündigungstermin. **E-Mails** des Wohnobjekts stehen bei den Dokumenten, **Zähler** haben einen eigenen Reiter.
+- **„Bearbeiten“ immer oben:** an Einheit, Wohnobjekt und Mietverhältnis auf jedem Reiter, auch unter Zustand und Kaufrechner; danach geht es in denselben Reiter zurück. Die Kaufdaten der Einheit stehen im selben Formular, die Karte „Kauf“ springt dorthin.
+- **Alte Lesezeichen und E-Mails** führen an die neue Stelle, auch mit Sprung zu einem Abschnitt oder Eintrag.
+
 ## 0.2.126 – 29.12.2026
 
 ### Neu

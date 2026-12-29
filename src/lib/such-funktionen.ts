@@ -6,6 +6,7 @@
 // einen vorhandenen Reiter bzw. ein vorhandenes Formular zeigt.
 
 import { zeigt, type Ansicht, type AnsichtBereich } from "@/lib/ansicht/bereiche";
+import { einheitAbschnittHref, einheitReiterHref } from "@/lib/einheit-reiter";
 import { EINSTELLUNGS_BEREICHE, type BereichId } from "@/lib/einstellungen/bereiche";
 import { SCHLUESSEL_ANKER } from "@/lib/formular/adresse";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
@@ -64,19 +65,19 @@ export const SUCH_FUNKTIONEN: readonly SuchFunktion[] = [
   { id: "buchung", titel: "Buchung erfassen", woerter: "ausgabe einnahme kosten anlegen neu buchen", rolle: "EDITOR", href: "/finanzen?formular=buchung-neu" },
   { id: "aufgabe", titel: "Aufgabe anlegen", woerter: "todo erledigen neu erinnerung", rolle: "EDITOR", href: "/aufgaben?formular=aufgabe-neu" },
   { id: "schaden", titel: "Schaden erfassen", woerter: "mangel reparatur defekt kaputt handwerker melden neu", rolle: "EDITOR", href: "/schaeden?formular=schaden-neu" },
-  { id: "zaehlerstand", titel: "Zählerstand eintragen", woerter: "zähler ablesen ablesung strom gas wasser heizung erfassen", rolle: "EDITOR", ...wohnung("an der Einheit, Zähler & Dokumente", (id) => `/wohnungen/${id}?reiter=dokumente#zaehler`) },
+  { id: "zaehlerstand", titel: "Zählerstand eintragen", woerter: "zähler ablesen ablesung strom gas wasser heizung erfassen", rolle: "EDITOR", ...wohnung("an der Einheit, Zähler", (id) => einheitAbschnittHref(id, "zaehler")) },
   { id: "anfahrt", titel: "Anfahrt erfassen", woerter: "fahrt fahrtkosten kilometer fahrtenbuch", rolle: "EDITOR", bereich: "steuerVermietung", ...wohnung("an der Einheit, Knopf oben", (id) => `/wohnungen/${id}?formular=anfahrt-neu`) },
   { id: "kontakt", titel: "Kontakt anlegen", woerter: "adresse handwerker telefon hausmeister neu adressbuch", rolle: "EDITOR", href: "/kontakte?formular=kontakt-neu" },
   // Wohnung und Haus
-  { id: "schluessel", titel: "Schlüssel eintragen", woerter: "schlüsselzahl haustürschlüssel wohnungsschlüssel anzahl briefkasten", rolle: "EDITOR", ...wohnung("an der Einheit, Überblick", (id) => `/wohnungen/${id}/bearbeiten#${SCHLUESSEL_ANKER}`) },
-  { id: "wohnung-bearbeiten", titel: "Wohnung bearbeiten", woerter: "einheit stammdaten wohnfläche zimmer lage ändern größe", rolle: "EDITOR", ...wohnung("an der Einheit, Überblick", (id) => `/wohnungen/${id}/bearbeiten`) },
-  { id: "wohnung-dokumente", titel: "Dokumente einer Wohnung", woerter: "einheit unterlagen dateien pdf", ...wohnung("an der Einheit, Zähler & Dokumente", (id) => `/wohnungen/${id}?reiter=dokumente#dokumente`) },
-  { id: "expose", titel: "Exposé erstellen", woerter: "anzeige inserat fotos vermieten energieausweis", bereich: "expose", ...wohnung("an der Einheit, Exposé", (id) => `/wohnungen/${id}?reiter=expose`) },
+  { id: "schluessel", titel: "Schlüssel eintragen", woerter: "schlüsselzahl haustürschlüssel wohnungsschlüssel anzahl briefkasten", rolle: "EDITOR", ...wohnung("an der Einheit, Übersicht", (id) => `/wohnungen/${id}/bearbeiten#${SCHLUESSEL_ANKER}`) },
+  { id: "wohnung-bearbeiten", titel: "Wohnung bearbeiten", woerter: "einheit stammdaten wohnfläche zimmer lage ändern größe", rolle: "EDITOR", ...wohnung("an der Einheit, Knopf oben", (id) => `/wohnungen/${id}/bearbeiten`) },
+  { id: "wohnung-dokumente", titel: "Dokumente einer Wohnung", woerter: "einheit unterlagen dateien pdf", ...wohnung("an der Einheit, Dokumente & Post", (id) => einheitAbschnittHref(id, "dokumente")) },
+  { id: "expose", titel: "Exposé erstellen", woerter: "anzeige inserat fotos vermieten energieausweis", bereich: "expose", ...wohnung("an der Einheit, Exposé", (id) => einheitReiterHref(id, "expose")) },
   { id: "wohnobjekt-neu", titel: "Wohnobjekt anlegen", woerter: "haus objekt gebäude neu hinzufügen", rolle: "EDITOR", nurUneingeschraenkt: true, href: "/wohnobjekte/neu" },
   { id: "hauskosten", titel: "Hauskosten eintragen", woerter: "betriebskosten kosten haus umlegen posten", rolle: "EDITOR", bereich: "nebenkosten", ...objekt("am Wohnobjekt, Geld", (id) => `/wohnobjekte/${id}/hauskosten`) },
   { id: "umlageschluessel", titel: "Umlageschlüssel festlegen", woerter: "verteilerschlüssel verteilung wohnfläche personen kostenart", rolle: "EDITOR", bereich: "mietvertraege", ...objekt("am Wohnobjekt, Geld", (id) => `/wohnobjekte/${id}/umlageschluessel`) },
-  { id: "objekt-dokumente", titel: "Dokumente eines Wohnobjekts", woerter: "haus unterlagen teilungserklärung", ...objekt("am Wohnobjekt, Dokumente", (id) => objektReiterHref(id, "dokumente")) },
-  { id: "objekt-zaehler", titel: "Zähler am Haus", woerter: "hauptzähler wohnobjekt hauszähler", ...objekt("am Wohnobjekt, Einheiten", (id) => objektAbschnittHref(id, "zaehler")) },
+  { id: "objekt-dokumente", titel: "Dokumente eines Wohnobjekts", woerter: "haus unterlagen teilungserklärung", ...objekt("am Wohnobjekt, Dokumente & Post", (id) => objektReiterHref(id, "dokumente")) },
+  { id: "objekt-zaehler", titel: "Zähler am Haus", woerter: "hauptzähler wohnobjekt hauszähler", ...objekt("am Wohnobjekt, Zähler", (id) => objektAbschnittHref(id, "zaehler")) },
   // Mieter und Vermietung
   { id: "mietkonto", titel: "Mietkonto ansehen", woerter: "rückstand schulden miete offen saldo zahlungen", bereich: "mietkonto", ...mieter("am Mieter, Geld", (id) => mvAbschnittHref(id, "mietkonto")) },
   { id: "rueckstaende", titel: "Mieter mit Rückstand", woerter: "mietrückstand schulden offene mieten mahnen", bereich: "mietkonto", href: "/mieter?konto=rueckstand" },
@@ -84,7 +85,7 @@ export const SUCH_FUNKTIONEN: readonly SuchFunktion[] = [
   { id: "mietvertrag", titel: "Mietvertrag erstellen", woerter: "vertrag pdf entwurf unterschrift unterschrieben", bereich: "mietvertraege", ...mieter("am Mieter, Vertrag", (id) => mvAbschnittHref(id, "mietvertrag")) },
   { id: "vertragsbedingungen", titel: "Vertragsbedingungen", woerter: "bedingungen mietvertrag klauseln vereinbarungen vertragsentwurf", rolle: "EDITOR", bereich: "interessenten", braucht: "neuvermietung", wo: "an der laufenden Neuvermietung der Einheit", auswahl: "/interessenten", sprung: (o) => o.neuvermietungId && `/neuvermietungen/${o.neuvermietungId}/bedingungen` },
   { id: "bescheid", titel: "Bescheid hochladen", woerter: "jobcenter sozialamt amt öffentliche stelle zahlt kostenübernahme bürgergeld", rolle: "EDITOR", bereich: "interessenten", braucht: "neuvermietung", wo: "am Interessenten der Neuvermietung", auswahl: "/interessenten", sprung: (o) => o.neuvermietungId && `/neuvermietungen/${o.neuvermietungId}` },
-  { id: "neuvermietung", titel: "Neuvermietung beginnen", woerter: "vermieten interessent nachmieter leerstand angebot", bereich: "interessenten", ...wohnung("an der Einheit, Vermietung", (id) => `/wohnungen/${id}?reiter=mietverhaeltnisse`) },
+  { id: "neuvermietung", titel: "Neuvermietung beginnen", woerter: "vermieten interessent nachmieter leerstand angebot", bereich: "interessenten", ...wohnung("an der Einheit, Vermietung", (id) => einheitReiterHref(id, "vermietung")) },
   { id: "interessenten", titel: "Interessenten", woerter: "bewerber selbstauskunft besichtigung mietangebot neuvermietungen", bereich: "interessenten", href: "/interessenten" },
   { id: "einladungslinks", titel: "Offene Links", woerter: "einladungslink interessent selbstauskunft", bereich: "interessenten", href: "/interessenten/links" },
   { id: "kaution", titel: "Kaution", woerter: "mietsicherheit kaution abrechnen rückzahlung einbehalt", bereich: "mietverhaeltnisse", ...mieter("am Mieter, Geld", (id) => mvAbschnittHref(id, "kaution")) },

@@ -70,7 +70,7 @@ describe("Weg an der Neuvermietung", () => {
   it("Belegung: ohne Enddatum gesperrt mit Grund und Weg, sonst nur ein Hinweis", () => {
     const d = { ...D, interessenten: 1, person: person("AUSGEWAEHLT"), bedingungen: { gespeichert: true, luecken: [] } };
     const gesperrt = { ...d, belegung: { art: "selbstnutzung" as const, id: "s", text: "Selbst genutzt.", sperrt: true } };
-    expect(schritt(gesperrt, "uebernahme")).toMatchObject({ zustand: "gesperrt", text: "Selbst genutzt.", aktion: { href: "/wohnungen/w?reiter=mietverhaeltnisse" } });
+    expect(schritt(gesperrt, "uebernahme")).toMatchObject({ zustand: "gesperrt", text: "Selbst genutzt.", aktion: { href: "/wohnungen/w?reiter=vermietung" } });
     expect(weg(gesperrt).aktuell).toBe("uebernahme");
     expect(href({ ...d, belegung: { art: "mietverhaeltnis", id: "alt", text: "x", sperrt: true } }, "uebernahme")).toBe("/mietverhaeltnisse/alt");
     expect(schritt({ ...d, belegung: { art: "mietverhaeltnis", id: "alt", text: "Endet später.", sperrt: false } }, "uebernahme")).toMatchObject({ zustand: "dran", punkte: [{ text: "Hinweis: Endet später.", href: null }] });

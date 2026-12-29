@@ -1,4 +1,5 @@
 import { KurzListe } from "@/components/ui/kurz-liste";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { SICHTBAR, SICHTBAR_HAUPTLISTE } from "@/lib/kurzliste";
 import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
@@ -51,7 +52,7 @@ function ExposeKarte({ x, wohnungId }: { x: ExposeAnsicht; wohnungId: string }) 
       <KarteKopf
         titel="Exposé"
         aktionen={
-          <Link href={`/wohnungen/${wohnungId}?reiter=expose`} className={buttonKlassen("sekundaer", "klein")}>
+          <Link href={einheitReiterHref(wohnungId, "expose")} className={buttonKlassen("sekundaer", "klein")}>
             Zum Exposé
           </Link>
         }

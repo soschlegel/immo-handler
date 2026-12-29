@@ -82,7 +82,7 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht: was erlaubt ist (Date
     expect(o.kontakte.map((k) => k.name)).toEqual(["Hausmeister Misch"]);
     expect(o.hausverwaltung?.name).toBe("HV Misch");
     // Paket „objektseite“: an den Reitern nur die eigene Einheit, keine Zahlen fremder Einträge
-    expect(await zaehleObjektReiter(a, b.eigen.o3.id)).toEqual({ einheiten: 1, dokumente: 0, offeneVorgaenge: 0 });
+    expect(await zaehleObjektReiter(a, b.eigen.o3.id)).toEqual({ einheiten: 1, dokumenteUndPost: 0, offeneVorgaenge: 0, zaehler: 0 });
     expect(await fehlerVon(wohnobjekte.aendereWohnobjekt(a, b.eigen.o3.id, 1, { name: "X", strasse: "X", plz: "12345", ort: "X" }))).toBeInstanceOf(VerbotenFehler);
     expect(await fehlerVon(buchungen.holeBuchung(a, b.fremd.buO3.id))).toBeInstanceOf(NichtGefundenFehler);
     // eigene Einheit in der Hülle ist voll nutzbar

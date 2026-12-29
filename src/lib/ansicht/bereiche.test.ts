@@ -39,7 +39,6 @@ describe("Bereich einer Adresse", () => {
     expect(adresse("/mietverhaeltnisse/abc")).toBe("mietverhaeltnisse");
     expect(adresse("/mietverhaeltnisse/abc?reiter=geld")).toBe("mietkonto");
     expect(adresse("/mietverhaeltnisse/abc?reiter=vertrag")).toBe("mietvertraege");
-    expect(adresse("/mietverhaeltnisse/abc?reiter=abrechnungen")).toBe("nebenkosten");
     expect(adresse("/mietverhaeltnisse/abc?reiter=dokumente")).toBe("mietverhaeltnisse");
     expect(adresse("/interessenten/links?ort=wohnung:x")).toBe("interessenten");
     expect(adresse("/mietvertraege/abc")).toBe("mietvertraege");
@@ -51,7 +50,7 @@ describe("Bereich einer Adresse", () => {
   });
 
   it("gemischte Seiten gehören zu keinem Bereich", () => {
-    for (const a of ["/", "/wohnobjekte/abc", "/wohnungen/abc", "/wohnungen/abc?reiter=mietverhaeltnisse", "/wohnungen/abc/bearbeiten?reiter=expose", "/abrechnungen", "/abrechnungen?art=HAUSGELD", "/abrechnungen/abc", "/finanzen?reiter=report", "/kontakte", "/mieterhaus"]) {
+    for (const a of ["/", "/wohnobjekte/abc", "/wohnungen/abc", "/wohnungen/abc?reiter=vermietung", "/wohnungen/abc/bearbeiten?reiter=expose", "/abrechnungen", "/abrechnungen?art=HAUSGELD", "/abrechnungen/abc", "/finanzen?reiter=report", "/kontakte", "/mieterhaus"]) {
       expect(adresse(a), a).toBeNull();
     }
     expect(adresse("/abrechnungen?art=NEBENKOSTEN")).toBe("nebenkosten");

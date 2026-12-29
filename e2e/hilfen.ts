@@ -33,12 +33,26 @@ export function formular(page: Page, titel: string): Locator {
   return page.getByRole("dialog", { name: titel }).or(page.getByRole("form", { name: titel }));
 }
 
-/** Reiter am offenen Mietverhältnis wechseln (Paket „mietreiter“). */
-export async function mvReiter(page: Page, name: "Übersicht" | "Geld" | "Vertrag" | "Abrechnungen" | "Dokumente & Post" | "Vorgänge") {
-  const link = page.getByRole("navigation", { name: "Bereiche des Mietverhältnisses" }).getByRole("link", { name: new RegExp(`^${name}`) });
+const LEISTE = /^Bereiche de[sr] (Wohnobjekts|Einheit|Mietverhältnisses)$/;
+
+/** Reiterleiste an Wohnobjekt, Einheit und Mietverhältnis (`src/lib/reiter.ts`) */
+export const reiterLeiste = (page: Page, name: string | RegExp = LEISTE): Locator => page.getByRole("navigation", { name });
+
+/** Reiter nach seinem Namen; dahinter kann eine Zahl stehen. */
+export const reiterLink = (page: Page, name: string, leiste?: string): Locator => reiterLeiste(page, leiste).getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) });
+
+/** Nur in der Leiste der genannten Seite: Die Namen sind überall gleich, und beim Seitenwechsel steht die alte Leiste noch einen Moment da. */
+async function wechsle(page: Page, name: string, leiste: string) {
+  const link = reiterLink(page, name, leiste);
   await link.click();
   await expect(link).toHaveAttribute("aria-current", "page");
 }
+
+/** Reiter am offenen Mietverhältnis wechseln (Paket „mietreiter“). */
+export const mvReiter = (page: Page, name: "Übersicht" | "Vertrag" | "Geld" | "Dokumente & Post" | "Vorgänge") => wechsle(page, name, "Bereiche des Mietverhältnisses");
+
+/** Reiter an der offenen Einheit wechseln (Paket „reiter“). */
+export const einheitReiter = (page: Page, name: "Übersicht" | "Vermietung" | "Geld" | "Dokumente & Post" | "Vorgänge" | "Zähler" | "Exposé") => wechsle(page, name, "Bereiche der Einheit");
 
 /** Schritt der Schrittleiste (Paket „gefuehrt“) nach seiner Id aus src/lib/neuvermietung/weg.ts */
 export const wegSchritt = (page: Page, id: string): Locator => page.getByTestId("weg-leiste").locator(`[data-schritt="${id}"]`);

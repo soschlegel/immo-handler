@@ -3,7 +3,7 @@
 
 import { expect, test } from "./fixtures";
 import { lauf, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, feld, formular, mvReiter, waehleOrt } from "./hilfen";
+import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, feld, formular, mvReiter, reiterLeiste, waehleOrt } from "./hilfen";
 
 test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Verteilung prüfen, PDF, versendet ins Mietkonto, neue Vorauszahlung als Stufe", async ({ page }) => {
   await alsAdmin(page);
@@ -17,7 +17,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
 
   // Mieterwechsel zum 30.06.2025
   for (const [beginn, ende, name, nk] of [["2024-01-01", "2025-06-30", `Otto Alt${lauf}`, "100"], ["2025-07-01", "", neuName, "120"]]) {
-    await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
+    await page.goto(`${hausPfad}?reiter=vermietung`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill(beginn);
@@ -30,7 +30,7 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   }
 
   // Ausgabe: Gebäudeversicherung 365 € im Jahr
-  await page.goto(`${hausPfad}?reiter=finanzen`);
+  await page.goto(`${hausPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
   await buchung.getByRole("radio", { name: "Ausgabe" }).check();
@@ -42,12 +42,12 @@ test("Nebenkostenabrechnung mit Mieterwechsel erstellen: Kosten übernehmen, Ver
   await expect(buchung).toBeHidden();
 
   // Erstellen am Mietverhältnis der neuen Mieterin
-  await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
-  await expect(page.getByRole("tab", { name: /^Vermietung [1-9]\d*$/ })).toBeVisible();
+  await page.goto(`${hausPfad}?reiter=vermietung`);
+  await expect(reiterLeiste(page).getByRole("link", { name: /^Vermietung [1-9]\d*$/ })).toBeVisible();
   await page.getByRole("link", { name: neuName }).first().click();
   await expect(page).toHaveURL(/\/mietverhaeltnisse\//);
   const mvPfad = new URL(page.url()).pathname;
-  await mvReiter(page, "Abrechnungen");
+  await mvReiter(page, "Geld");
   await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
   const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
   await abrechnungsjahr2025(feld(erstellen, "Abrechnungsjahr"));
@@ -144,7 +144,7 @@ test.describe("Kette: Steuer-Report der Wohnung", () => {
     await expect(page.getByRole("heading", { level: 1, name: sp, exact: true })).toBeVisible();
     const spPfad = new URL(page.url()).pathname;
     const spId = spPfad.split("/").pop() as string;
-    await page.goto(`${spPfad}?reiter=mietverhaeltnisse`);
+    await page.goto(`${spPfad}?reiter=vermietung`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
     const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill("2025-01-01");
@@ -162,9 +162,9 @@ test.describe("Kette: Steuer-Report der Wohnung", () => {
     await expect(gruppe.locator(":scope > p").first()).toContainText("(§ 9 Abs. 1 Satz 3 Nr. 7, § 7 Abs. 4 EStG)");
     await gruppe.locator("summary").click();
     const spEintrag = gruppe.locator("li").filter({ hasText: spBereich });
-    await expect(spEintrag.locator(`a[href="${spPfad}?reiter=finanzen#abschreibung-${spId}"]`)).toHaveText(spBereich);
+    await expect(spEintrag.locator(`a[href="${spPfad}?reiter=geld#abschreibung-${spId}"]`)).toHaveText(spBereich);
     const weId = wohnungPfad.split("/").pop() as string;
-    await expect(gruppe.locator(`a[href="${wohnungPfad}?reiter=finanzen#abschreibung-${weId}"]`)).toBeVisible();
+    await expect(gruppe.locator(`a[href="${wohnungPfad}?reiter=geld#abschreibung-${weId}"]`)).toBeVisible();
 
     // „Bewusst ohne“ direkt im Report (kurze Rückfrage mit Grund)
     await spEintrag.getByRole("button", { name: "Bewusst ohne" }).click();
@@ -175,7 +175,7 @@ test.describe("Kette: Steuer-Report der Wohnung", () => {
     await expect(pruefen.locator('li[data-art="afaFehlt"]').filter({ hasText: `${objektName} · ${wohnungName}` }).first()).toBeAttached();
 
     // Vermerk an der Einheit; zurücknehmen und über den Haken am Abschnitt wieder setzen
-    await page.goto(`${spPfad}?reiter=finanzen`);
+    await page.goto(`${spPfad}?reiter=geld`);
     const vermerk = page.getByTestId("ohne-abschreibung-vermerk");
     await expect(vermerk).toContainText("Bewusst ohne Abschreibung – Stellplatz ohne Gebäudeanteil");
     await vermerk.getByRole("button", { name: "Vermerk ändern" }).click();
@@ -204,7 +204,7 @@ test.describe("Kette: Steuer-Report der Wohnung", () => {
   test("Steuer-Report nach Anlage V: Abschreibung anlegen, Instandhaltung auf drei Jahre verteilen, Zuführung zur Rücklage eintragen; Rubriken, Hausgeld ohne Rücklage, Drittel, Bitte prüfen", async ({ page }) => {
     await alsAdmin(page);
     const bereich = `${objektName} · ${wohnungName}`;
-    await page.goto(`${wohnungPfad}?reiter=finanzen`);
+    await page.goto(`${wohnungPfad}?reiter=geld`);
     await page.getByRole("button", { name: "Abschreibung anlegen" }).first().click();
     const afa = await dialogAbschicken(
       page,
@@ -286,7 +286,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
     const hausPfad = new URL(page.url()).pathname;
     sperrHausPfad = hausPfad;
     const mieterin = `Sina Sperre${lauf}`;
-    await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
+    await page.goto(`${hausPfad}?reiter=vermietung`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill("2024-01-01");
@@ -296,7 +296,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
     await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
     await expect(mv).toBeHidden();
 
-    await page.goto(`${hausPfad}?reiter=finanzen`);
+    await page.goto(`${hausPfad}?reiter=geld`);
     await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
     const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
     await buchung.getByRole("radio", { name: "Ausgabe" }).check();
@@ -309,9 +309,9 @@ test.describe("Kette: Versendete Abrechnung", () => {
     // vor dem Versand: Löschen wird normal angeboten
     await expect(page.getByRole("button", { name: "Versicherung vom 01.02.2025 löschen", exact: true })).toBeVisible();
 
-    await page.goto(`${hausPfad}?reiter=mietverhaeltnisse`);
+    await page.goto(`${hausPfad}?reiter=vermietung`);
     await page.getByRole("link", { name: mieterin }).first().click();
-    await mvReiter(page, "Abrechnungen");
+    await mvReiter(page, "Geld");
     await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
     const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
     await abrechnungsjahr2025(feld(erstellen, "Abrechnungsjahr"));
@@ -328,7 +328,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
     await expect(page.getByText("Die Abrechnung ist versendet. Zum Ändern zuerst „Status ändern“ auf Entwurf", { exact: false }).first()).toBeVisible();
 
     // Liste: Schloss statt Papierkorb, Dialog nennt Grund und Weg
-    await page.goto(`${hausPfad}?reiter=finanzen`);
+    await page.goto(`${hausPfad}?reiter=geld`);
     await expect(page.getByRole("button", { name: "Versicherung vom 01.02.2025 löschen", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Versicherung vom 01.02.2025 löschen – gesperrt" }).click();
     const gesperrt = page.getByRole("dialog", { name: "Buchung lässt sich nicht löschen" });
@@ -379,7 +379,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
     await expect(bearbeiten.getByRole("button", { name: "Posten hinzufügen" })).toBeVisible();
     await bearbeiten.getByRole("button", { name: "Abbrechen", exact: true }).click();
 
-    await page.goto(`${sperrHausPfad}?reiter=finanzen`);
+    await page.goto(`${sperrHausPfad}?reiter=geld`);
     await page.getByRole("button", { name: "Versicherung vom 01.02.2025 löschen", exact: true }).click();
     const loeschen = page.getByRole("dialog", { name: "Buchung löschen?" });
     await expect(loeschen.getByText(/Daraus stammt der Posten „[^“]+“ der Nebenkostenabrechnung 2025 \(Entwurf\)/)).toBeVisible();
@@ -390,7 +390,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
   // Felder); Aktenzeichen bleibt frei. Baut auf dem Haus der Blöcke „sperre“ auf (Abrechnung steht dort auf Entwurf).
   test("Grundsteuer in versendeter Abrechnung: Löschen erklärt, Jahr und Betrag ausgegraut, Aktenzeichen frei", async ({ page }) => {
     await alsAdmin(page);
-    await page.goto(`${sperrHausPfad}?reiter=finanzen`);
+    await page.goto(`${sperrHausPfad}?reiter=geld`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
     await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: "2025", Jahresbetrag: "300" }, "Anlegen")).toBeHidden();
     await expect(page.getByRole("button", { name: "Grundsteuer 2025 Haus löschen", exact: true })).toBeVisible();
@@ -405,7 +405,7 @@ test.describe("Kette: Versendete Abrechnung", () => {
     await status.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(status).toBeHidden();
 
-    await page.goto(`${sperrHausPfad}?reiter=finanzen`);
+    await page.goto(`${sperrHausPfad}?reiter=geld`);
     await expect(page.getByRole("button", { name: "Grundsteuer 2025 Haus löschen", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Grundsteuer 2025 Haus löschen – gesperrt" }).click();
     const gesperrt = page.getByRole("dialog", { name: "Grundsteuer lässt sich nicht löschen" });
@@ -443,7 +443,7 @@ test.describe("Kette: Hauskosten", () => {
       await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "80" }, "Anlegen")).toBeHidden();
       await page.getByRole("link", { name: einheit, exact: true }).first().click();
       await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
-      await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
+      await page.goto(`${new URL(page.url()).pathname}?reiter=vermietung`);
       await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
       await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2024-01-01", "Kaltmiete (€ im Monat)": "800", Name: mieter }, "Anlegen")).toBeHidden();
     }
@@ -566,7 +566,7 @@ test.describe("Kette: Kaution und Mietende nach der Abrechnung", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
     kaution2.pfadHaus = new URL(page.url()).pathname;
     for (const [name, beginn, ende] of [[kaution2.alt, "2023-01-01", "2023-12-31"], [kaution2.neu, "2024-01-01", ""]]) {
-      await page.goto(`${kaution2.pfadHaus}?reiter=mietverhaeltnisse`);
+      await page.goto(`${kaution2.pfadHaus}?reiter=vermietung`);
       await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
       const mv = formular(page, "Mietverhältnis anlegen");
       await feld(mv, "Beginn").fill(beginn);
@@ -602,7 +602,7 @@ test.describe("Kette: Kaution und Mietende nach der Abrechnung", () => {
   test("Mietende ändern fragt bei versendeter Abrechnung nach; nachgetragene Vorauszahlung gibt einen Hinweis", async ({ page }) => {
     await alsAdmin(page);
     const vorauszahlung = async (datum: string) => {
-      await page.goto(`${kaution2.pfadHaus}?reiter=finanzen`);
+      await page.goto(`${kaution2.pfadHaus}?reiter=geld`);
       await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
       const b = page.getByRole("dialog", { name: "Buchung anlegen" });
       await b.getByRole("radio", { name: "Einnahme" }).check();
@@ -616,11 +616,11 @@ test.describe("Kette: Kaution und Mietende nach der Abrechnung", () => {
     };
     await vorauszahlung("2025-05-03");
     await vorauszahlung("2025-10-03");
-    await page.goto(`${kaution2.pfadHaus}?reiter=mietverhaeltnisse`);
+    await page.goto(`${kaution2.pfadHaus}?reiter=vermietung`);
     await page.getByRole("link", { name: kaution2.neu }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(kaution2.neu) })).toBeVisible();
     const mvPfad = new URL(page.url()).pathname;
-    await mvReiter(page, "Abrechnungen");
+    await mvReiter(page, "Geld");
     await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
     await dialogAbschicken(page, "Nebenkostenabrechnung erstellen", { Abrechnungsjahr: "2025" }, "Erstellen");
     await expect(page).toHaveURL(/\/abrechnungen\/[^/]+\/nebenkosten/);
@@ -665,7 +665,7 @@ test.describe("Kette: Kaution und Mietende nach der Abrechnung", () => {
     await expect(beenden).toBeHidden();
 
     // Die Zahlung vom Oktober bleibt gebunden, obwohl das Mietverhältnis jetzt im August endet
-    await page.goto(`${kaution2.pfadHaus}?reiter=finanzen`);
+    await page.goto(`${kaution2.pfadHaus}?reiter=geld`);
     await expect(page.getByRole("button", { name: "Nebenkosten-Vorauszahlung vom 03.10.2025 löschen – gesperrt" })).toBeVisible();
     await page.goto(kaution2.abrechnung);
     await expect(page.getByText("abgerechnet wurde gegen", { exact: false })).toHaveCount(0);
@@ -679,7 +679,7 @@ test.describe("Kette: Kaution und Mietende nach der Abrechnung", () => {
   // Paket „nacharbeit3“: am Haus aus „Kaution eines beendeten Mietverhältnisses“ (Abrechnung 2025 gegen 200 € versendet)
   test("Kontoauszug: automatisch gebuchte Miete passt nicht zur versendeten Abrechnung – Hinweis mit Link in der Zusammenfassung", async ({ page }) => {
     await alsAdmin(page);
-    await page.goto(`${kaution2.pfadHaus}?reiter=mietverhaeltnisse`);
+    await page.goto(`${kaution2.pfadHaus}?reiter=vermietung`);
     await page.getByRole("link", { name: kaution2.neu }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(kaution2.neu) })).toBeVisible();
     const mvId = new URL(page.url()).pathname.split("/").pop();

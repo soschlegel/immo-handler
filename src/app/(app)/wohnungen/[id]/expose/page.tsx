@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AngabenFormular } from "@/components/expose/angaben-formular";
 import { AngebotAnzeige } from "@/components/expose/angebot-anzeige";
 import { EXPOSE_ANGEBOT_FELDER, EXPOSE_TEXT_FELDER, exposeWerte } from "@/components/expose/felder";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -24,7 +25,7 @@ export default async function ExposeBearbeitenSeite({ params, searchParams }: Pa
     <AngabenFormular
       key={angebot ? "angebot" : "texte"}
       titel={angebot ? "Angebot und Kontakt" : "Beschreibung und Ausstattung"}
-      zurueck={ruecksprung(s.von, `/wohnungen/${id}?reiter=expose`)}
+      zurueck={ruecksprung(s.von, einheitReiterHref(id, "expose"))}
       wohnungId={id}
       version={x.angaben.version}
       felder={angebot ? EXPOSE_ANGEBOT_FELDER : EXPOSE_TEXT_FELDER}

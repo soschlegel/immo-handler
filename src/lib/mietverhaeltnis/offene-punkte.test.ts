@@ -38,7 +38,7 @@ describe("Was steht an am Mietverhältnis", () => {
     );
     expect(p.map((x) => [x.schluessel, x.ton, x.href.replace("/mietverhaeltnisse/m?reiter=", "")])).toEqual([
       ["rueckstand", "fehler", "geld#mietkonto"],
-      ["nebenkosten", "fehler", "abrechnungen#abrechnungen"],
+      ["nebenkosten", "fehler", "geld#abrechnungen"],
       ["wohnungsgeber", "fehler", "vertrag#wohnungsgeber"],
       ["mahnung", "warnung", "geld#mahnungen"],
       ["kuendigung-MIETER", "warnung", "vertrag#kuendigung"],

@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /** Aussehen eines Reiters (Knopf oder Link). */
 export function reiterKlassen(aktiv: boolean): string {
   return cn(
-    "-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors",
+    "-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3",
     aktiv ? "border-akzent text-text" : "border-transparent text-gedaempft hover:border-rand-stark hover:text-text",
   );
 }

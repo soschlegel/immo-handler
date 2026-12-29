@@ -1,6 +1,7 @@
 // Reiter „Übersicht“ des Wohnobjekts (Paket „objektseite“): Stammdaten, Eigentümer, Einheiten in Kürze, was offen ist, Kontakte.
 
 import type { ReactNode } from "react";
+import { OffeneVorgaengeKarte } from "@/components/aufgaben/offene-vorgaenge-karte";
 import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
 import { ObjektVersandwegKarte } from "@/components/eigentuemer/objekt-versandweg-karte";
@@ -8,23 +9,15 @@ import { WerSiehtKarte } from "@/components/einstellungen/zugriff-karten";
 import { EnergieausweisAmObjekt } from "@/components/expose/energieausweis-am-objekt";
 import { VergleichsmieteObjektKarte } from "@/components/kaufrechner/vergleichsmiete-karten";
 import { KontaktListe } from "@/components/kontakte/kontakt-liste";
-import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { Verweis } from "@/components/ui/verweis";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
-import { istUeberfaellig } from "@/lib/aufgaben";
-import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
 import { feldAnker } from "@/lib/formular/adresse";
 import { kilometerText } from "@/lib/fahrten/anfahrt";
 import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
-import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
-import { objektAbschnittHref } from "@/lib/objekt-reiter";
-import { SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
-import { listeAufgaben } from "@/server/dienste/aufgaben";
 import { listeAuslesevorschlaege } from "@/server/dienste/auslesevorschlaege";
 import { listeDokumenteGefiltert } from "@/server/dienste/dokumente";
-import { listeSchaeden } from "@/server/dienste/schaeden";
 import { EinheitenKarte } from "./einheiten";
 import type { ObjektAngaben } from "./objekt";
 
@@ -48,51 +41,6 @@ function Stammdaten({ objekt, rechte }: Pick<ObjektAngaben, "objekt" | "rechte">
           ]}
         />
       </KarteInhalt>
-    </Karte>
-  );
-}
-
-/** Die nächsten offenen Aufgaben und Schäden in Kürze; alles im Reiter „Vorgänge“. */
-async function WasStehtAn({ akteur, objekt }: ObjektAngaben) {
-  const ort = { art: "wohnobjekt", id: objekt.id } as const;
-  const [aufgaben, schaeden] = await Promise.all([
-    listeAufgaben(akteur, { ort, status: "offen", proSeite: SICHTBAR_IN_KARTE }),
-    listeSchaeden(akteur, { ort, status: "offen", proSeite: SICHTBAR_IN_KARTE }),
-  ]);
-  const heute = heuteBerechnen();
-  const gesamt = aufgaben.gesamt + schaeden.gesamt;
-  return (
-    <Karte data-testid="objekt-steht-an">
-      <KarteKopf titel={gesamt > 0 ? `Was steht an (${gesamt})` : "Was steht an"} />
-      {gesamt === 0 ? (
-        <KarteInhalt className="text-sm text-gedaempft">Keine offenen Aufgaben und Schäden.</KarteInhalt>
-      ) : (
-        <ul className="divide-y divide-rand text-sm">
-          {schaeden.eintraege.map((s) => (
-            <li key={s.id} data-linkzeile className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-2.5">
-              <span className="min-w-0">
-                <ZeilenLink href={`/schaeden/${s.id}`}>{s.titel}</ZeilenLink>
-                <span className="block text-xs text-gedaempft">Schaden{s.wohnung && ` · ${s.wohnung.bezeichnung}`} · gemeldet {formatiereDatum(s.gemeldetAm)}</span>
-              </span>
-              <Abzeichen>{SCHADEN_STATUS_TEXT[s.status]}</Abzeichen>
-            </li>
-          ))}
-          {aufgaben.eintraege.map((a) => (
-            <li key={a.id} data-linkzeile className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-2.5">
-              <span className="min-w-0">
-                <ZeilenLink href={objektAbschnittHref(objekt.id, "aufgaben")}>{a.titel}</ZeilenLink>
-                <span className="block text-xs text-gedaempft">Aufgabe{a.faelligAm && ` · fällig ${formatiereDatum(a.faelligAm)}`}</span>
-              </span>
-              {istUeberfaellig(a, heute) && <Abzeichen ton="fehler">überfällig</Abzeichen>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {gesamt > schaeden.eintraege.length + aufgaben.eintraege.length && (
-        <p className="border-t border-rand px-5 py-3 text-sm">
-          <Verweis href={objektAbschnittHref(objekt.id, "schaeden")}>Alle Vorgänge</Verweis>
-        </p>
-      )}
     </Karte>
   );
 }
@@ -160,7 +108,7 @@ export async function ReiterUebersicht({ hauptteil, ...angaben }: ObjektAngaben 
         {hauptteil ?? (
           <div className="raster-karte items-start">
             <EinheitenKarte {...angaben} />
-            {eintraege && <WasStehtAn {...angaben} />}
+            {eintraege && <OffeneVorgaengeKarte akteur={akteur} ort={{ art: "wohnobjekt", id: objekt.id }} />}
           </div>
         )}
       </div>

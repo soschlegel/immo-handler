@@ -16,7 +16,7 @@ import { formularSeite } from "@/lib/formular/adresse";
 import { aendereSelbstnutzungAktion, legeSelbstnutzungAnAktion, loescheSelbstnutzungAktion } from "../aktionen";
 import { type Einheit, type ReiterAngaben } from "./einheit";
 
-/** Weg zur Formularseite „Mietverhältnis anlegen“ (auch im Überblick als „Jetzt vermieten“). */
+/** Weg zur Formularseite „Mietverhältnis anlegen“ (auch auf der Übersicht als „Jetzt vermieten“). */
 export function MietverhaeltnisAnlegen({ w, knopf = "Mietverhältnis anlegen", primaer = false }: { w: Einheit; knopf?: string; primaer?: boolean }) {
   return (
     <FormularLink href={formularSeite("/mietverhaeltnisse/neu", { wohnung: w.id })} variante={primaer ? "primaer" : undefined} icon="plus">

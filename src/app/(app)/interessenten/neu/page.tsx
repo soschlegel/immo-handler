@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ANLAGE_STAND_FELDER, ANZAHL_FELDER, NOTIZ_FELD } from "@/components/interessenten/felder";
 import { InteressentFormular } from "@/components/interessenten/interessent-formular";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -22,7 +23,7 @@ export default async function InteressentNeuSeite({ searchParams }: PageProps<"/
   const w = await oder404(holeWohnung(akteur, wohnungId));
   if (!(await rechteAmOrt(akteur, { wohnungId: w.id })).schreiben) notFound();
   const { offen } = await neuvermietungAnEinheit(akteur, w.id);
-  const zurueck = `/wohnungen/${w.id}?reiter=mietverhaeltnisse`;
+  const zurueck = einheitReiterHref(w.id, "vermietung");
   return (
     <InteressentFormular
       titel="Interessent anlegen"

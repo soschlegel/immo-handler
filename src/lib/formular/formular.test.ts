@@ -41,7 +41,7 @@ describe("Adresse des Detailfelds", () => {
 
 describe("Herkunft der Formularseiten", () => {
   it("nimmt nur Adressen innerhalb der App", () => {
-    expect(interneAdresse("/wohnungen/1?reiter=finanzen#x")).toBe("/wohnungen/1?reiter=finanzen#x");
+    expect(interneAdresse("/wohnungen/1?reiter=geld#x")).toBe("/wohnungen/1?reiter=geld#x");
     for (const boese of ["https://boese.example", "//boese.example", "/\\boese.example", "javascript:alert(1)", "", "x", "/a\nb", "/./%09//b\\", "/.//boese.example", "/api/dateien/1"]) {
       expect(interneAdresse(boese), boese).toBeNull();
     }
@@ -53,8 +53,8 @@ describe("Herkunft der Formularseiten", () => {
     expect(ruecksprung("/mieter", "/wohnobjekte")).toBe("/mieter");
   });
   it("baut die Adresse mit Parametern und Herkunft", () => {
-    expect(formularSeite("/mietverhaeltnisse/neu", { wohnung: "w1", leer: null }, "/wohnungen/w1?reiter=mietverhaeltnisse")).toBe(
-      "/mietverhaeltnisse/neu?wohnung=w1&von=%2Fwohnungen%2Fw1%3Freiter%3Dmietverhaeltnisse",
+    expect(formularSeite("/mietverhaeltnisse/neu", { wohnung: "w1", leer: null }, "/wohnungen/w1?reiter=vermietung")).toBe(
+      "/mietverhaeltnisse/neu?wohnung=w1&von=%2Fwohnungen%2Fw1%3Freiter%3Dvermietung",
     );
     expect(formularSeite("/wohnobjekte/neu")).toBe("/wohnobjekte/neu");
   });

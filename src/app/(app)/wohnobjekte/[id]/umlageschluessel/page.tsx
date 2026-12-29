@@ -7,6 +7,7 @@ import { Verweis } from "@/components/ui/verweis";
 import { KOSTENART_SCHLUESSEL, SCHLUESSEL_KOSTENARTEN, UMLAGESCHLUESSEL } from "@/lib/mietvertrag/angaben";
 import { UMLAGE_TEXT } from "@/lib/mietvertrag/umlage";
 import { kostenartText } from "@/lib/nebenkosten/kostenarten";
+import { objektReiterHref } from "@/lib/objekt-reiter";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
@@ -52,7 +53,7 @@ export default async function UmlageschluesselSeite({ params }: PageProps<"/wohn
         { text: "Wohnobjekte", href: "/wohnobjekte" },
         { text: u.name, href: `/wohnobjekte/${id}` },
       ]}
-      zurueck={`/wohnobjekte/${id}?reiter=geld`}
+      zurueck={objektReiterHref(id, "geld")}
       aktion={setzeUmlagevorgabeAktion}
       felder={felder}
       werte={{ schluessel: start.schluessel, ...Object.fromEntries(start.jeKostenart.map((x) => [`nr${x.nr}`, x.schluessel])) }}

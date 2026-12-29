@@ -56,6 +56,7 @@
 //     (Kostenarten 4–6), dessen Prüfpunkt „Verbrauchserfassung fernablesbar?“ nicht mit „ja“ oder „nicht nötig“ beantwortet ist
 //     (`fernablesungOffen`). Ein vermietetes Haus allein zählt nicht: ohne umgelegte Heizkosten gibt es nichts zu verteilen (empfohlen).
 
+import { einheitAbschnittHref, einheitReiterHref } from "@/lib/einheit-reiter";
 import { objektAbschnittHref, objektReiterHref } from "@/lib/objekt-reiter";
 import { mvAbschnittHref, mvReiterHref, type MvAbschnitt } from "@/lib/mietverhaeltnis-reiter";
 import { plusJahre } from "@/lib/datum";
@@ -221,7 +222,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
         .map((o) => ({ art: "wohnobjekt", id: o.id, titel: o.name, href: `/wohnobjekte/${o.id}`, wohnobjektId: o.id }));
       const haeuser = d.einheiten
         .filter((w) => w.art === "HAUS" && !w.energieausweis && !objekt.get(w.wohnobjektId)?.energieausweis)
-        .map((w) => einheitEintrag(w, `/wohnungen/${w.id}?reiter=expose`));
+        .map((w) => einheitEintrag(w, einheitReiterHref(w.id, "expose")));
       return [...objekte, ...haeuser];
     },
   },
@@ -392,7 +393,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
       const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
       return steuerPunkte(d, d.heute.getUTCFullYear(), new Map())
         .filter((p) => p.art === "afaFehlt" && p.wohnungId && einheit.has(p.wohnungId))
-        .map((p) => einheitEintrag(einheit.get(p.wohnungId!)!, `/wohnungen/${p.wohnungId}?reiter=finanzen`));
+        .map((p) => einheitEintrag(einheit.get(p.wohnungId!)!, einheitReiterHref(p.wohnungId!, "geld")));
     },
   },
   {
@@ -410,7 +411,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
       const einheit = new Map(d.einheiten.map((w) => [w.id, w]));
       return steuerPunkte(d, jahr, ruecklage)
         .filter((p) => p.art === "ruecklageUnbekannt" && p.wohnungId && einheit.has(p.wohnungId))
-        .map((p) => einheitEintrag(einheit.get(p.wohnungId!)!, `/wohnungen/${p.wohnungId}?reiter=abrechnungen`, `Hausgeld ${jahr}`));
+        .map((p) => einheitEintrag(einheit.get(p.wohnungId!)!, einheitAbschnittHref(p.wohnungId!, "abrechnungen"), `Hausgeld ${jahr}`));
     },
   },
   {
@@ -420,7 +421,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
     erledigt: "Zähler bei allen Wohnungen und Häusern",
     wichtigkeit: "empfohlen",
     nutzen: "Zähler mit Ständen braucht die Verteilung nach Verbrauch, das Übergabeprotokoll und der Auszug.",
-    finde: (d) => d.einheiten.filter((w) => w.art !== "STELLPLATZ" && w.zaehler === 0).map((w) => einheitEintrag(w, `/wohnungen/${w.id}?reiter=zaehler`)),
+    finde: (d) => d.einheiten.filter((w) => w.art !== "STELLPLATZ" && w.zaehler === 0).map((w) => einheitEintrag(w, einheitReiterHref(w.id, "zaehler"))),
   },
   {
     id: "zaehlerstand",
@@ -440,7 +441,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
           const w = z.wohnungId ? einheit.get(z.wohnungId) : undefined;
           const o = z.wohnobjektId ? objekt.get(z.wohnobjektId) : undefined;
           const zusatz = z.letzterStand ? `letzter Stand ${monat.format(z.letzterStand)}` : "noch kein Stand";
-          if (w) return [{ art: "zaehler", id: z.id, titel: `${einheitTitel(w)} · ${art} ${z.nummer}`, href: `/wohnungen/${w.id}?reiter=zaehler`, wohnobjektId: w.wohnobjektId, zusatz }];
+          if (w) return [{ art: "zaehler", id: z.id, titel: `${einheitTitel(w)} · ${art} ${z.nummer}`, href: einheitReiterHref(w.id, "zaehler"), wohnobjektId: w.wohnobjektId, zusatz }];
           if (o) return [{ art: "zaehler", id: z.id, titel: `${o.name} · ${art} ${z.nummer}`, href: objektAbschnittHref(o.id, "zaehler"), wohnobjektId: o.id, zusatz }];
           return [];
         });

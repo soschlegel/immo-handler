@@ -1,18 +1,19 @@
-// Reiter „Überblick“ und „Kauf“ der Einheit (Paket „navigation“: ohne Reiter „Kauf“ steht die Kaufkarte im Überblick).
+// Reiter „Übersicht“ und „Kauf“ der Einheit (Paket „navigation“: ohne Reiter „Kauf“ steht die Kaufkarte auf der Übersicht).
 
+import { OffeneVorgaengeKarte } from "@/components/aufgaben/offene-vorgaenge-karte";
 import { BankverbindungKarte } from "@/components/eigentuemer/bankverbindung-karte";
 import { EigentumKarte } from "@/components/eigentuemer/eigentum-karte";
-import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { MieteImVergleichKarte } from "@/components/kaufrechner/vergleichsmiete-karten";
 import { KAUF_FELDER } from "@/components/stammdaten/felder";
-import { dezimal, kaufWerte } from "@/components/stammdaten/werte";
+import { dezimal } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { formatiereDatum } from "@/lib/datum";
+import { EINHEIT_SEITE } from "@/lib/einheit-reiter";
 import { feldAnker, SCHLUESSEL_ANKER } from "@/lib/formular/adresse";
 import { formatiereEuro } from "@/lib/geld";
 import { istEinheitArt, nutzungAm } from "@/lib/nutzung";
@@ -21,12 +22,11 @@ import { aktuelles } from "@/lib/zeitraum";
 import { mietsacheAnschrift } from "@/lib/schreiben/empfaenger";
 import { listeDokumenteGefiltert } from "@/server/dienste/dokumente";
 import { holeMieteImVergleich } from "@/server/dienste/vergleichsmiete";
-import { aendereWohnungAktion } from "../aktionen";
 import { einheitSatzanfang, wasText, type ReiterAngaben } from "./einheit";
 import { MietverhaeltnisAnlegen, SelbstnutzungEintragen } from "./reiter-nutzung";
 
-/** Karten des Überblicks; die Seite legt sie in ausgeglichene Spalten. */
-export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngaben) {
+/** Karten der Übersicht; die Seite legt sie in ausgeglichene Spalten. */
+export async function ReiterUebersicht({ akteur, w, rechte, heute }: ReiterAngaben) {
   const schreiben = rechte.schreiben;
   const was = wasText(w);
   const stellplatz = w.art === "STELLPLATZ";
@@ -48,54 +48,8 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
 
   return (
     <>
-      <Karte>
-        <KarteKopf
-          titel="Stammdaten"
-          aktionen={
-            schreiben && (
-              <FormularLink href={formular} icon="stift">
-                Bearbeiten
-              </FormularLink>
-            )
-          }
-        />
-        <KarteInhalt>
-          <Datenliste
-            eintraege={[
-              { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
-              { titel: "Lage", wert: w.lage, eintragen: eintragen("lage") },
-              ...((w.anschriftStrasse || w.anschriftZusatz) && sichtbar("mietverhaeltnisse") ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
-              // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
-              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : null, eintragen: eintragen("wohnflaecheQm") }]),
-              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer ? dezimal(w.zimmer) : null, eintragen: eintragen("zimmer") }]),
-              ...(w.art === "HAUS" || w.grundstuecksflaecheQm
-                ? [{ titel: "Grundstücksfläche", wert: w.grundstuecksflaecheQm && `${dezimal(w.grundstuecksflaecheQm)} m²`, eintragen: eintragen("grundstuecksflaecheQm") }]
-                : []),
-              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer, eintragen: eintragen("wegNummer") }] : []),
-              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil, eintragen: eintragen("miteigentumsanteil") }] : []),
-              {
-                titel: "Schlüssel",
-                wert: schluessel && (
-                  <>
-                    {schluessel}
-                    {schreiben && (
-                      <>
-                        {" · "}
-                        <Verweis imText href={`${formular}#${SCHLUESSEL_ANKER}`} aria-label="Schlüssel ändern">
-                          ändern
-                        </Verweis>
-                      </>
-                    )}
-                  </>
-                ),
-                breit: true,
-                eintragen: schreiben && `${formular}#${SCHLUESSEL_ANKER}`,
-              },
-              { titel: "Notiz", wert: w.notiz, aufklappbar: true },
-            ]}
-          />
-        </KarteInhalt>
-      </Karte>
+      {/* Zuerst, was sich ändert, wie auf der Übersicht von Wohnobjekt und Mietverhältnis. */}
+      <OffeneVorgaengeKarte akteur={akteur} ort={{ art: "wohnung", id: w.id }} />
       <Karte>
         <KarteKopf titel="Nutzung heute" />
         <KarteInhalt>
@@ -140,6 +94,45 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
           )}
         </KarteInhalt>
       </Karte>
+      <Karte>
+        <KarteKopf titel="Stammdaten" />
+        <KarteInhalt>
+          <Datenliste
+            eintraege={[
+              { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
+              { titel: "Lage", wert: w.lage, eintragen: eintragen("lage") },
+              ...((w.anschriftStrasse || w.anschriftZusatz) && sichtbar("mietverhaeltnisse") ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
+              // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
+              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : null, eintragen: eintragen("wohnflaecheQm") }]),
+              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer ? dezimal(w.zimmer) : null, eintragen: eintragen("zimmer") }]),
+              ...(w.art === "HAUS" || w.grundstuecksflaecheQm
+                ? [{ titel: "Grundstücksfläche", wert: w.grundstuecksflaecheQm && `${dezimal(w.grundstuecksflaecheQm)} m²`, eintragen: eintragen("grundstuecksflaecheQm") }]
+                : []),
+              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer, eintragen: eintragen("wegNummer") }] : []),
+              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil, eintragen: eintragen("miteigentumsanteil") }] : []),
+              {
+                titel: "Schlüssel",
+                wert: schluessel && (
+                  <>
+                    {schluessel}
+                    {schreiben && (
+                      <>
+                        {" · "}
+                        <Verweis imText href={`${formular}#${SCHLUESSEL_ANKER}`} aria-label="Schlüssel ändern">
+                          ändern
+                        </Verweis>
+                      </>
+                    )}
+                  </>
+                ),
+                breit: true,
+                eintragen: schreiben && `${formular}#${SCHLUESSEL_ANKER}`,
+              },
+              { titel: "Notiz", wert: w.notiz, aufklappbar: true },
+            ]}
+          />
+        </KarteInhalt>
+      </Karte>
       <EigentumKarte akteur={akteur} ort={{ wohnungId: w.id }} />
       {w.wohnobjekt.status === "BESTAND" && sichtbar("mietbank") && <BankverbindungKarte akteur={akteur} ort={{ wohnungId: w.id }} />}
       {mieteVergleich && <MieteImVergleichKarte m={mieteVergleich} schreiben={schreiben} mietspiegel={mietspiegelDoks} />}
@@ -147,22 +140,17 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
   );
 }
 
-export function ReiterKauf({ w, rechte }: Pick<ReiterAngaben, "w" | "rechte">) {
+/** `reiter`: wo die Karte steht; dorthin geht es nach dem Bearbeiten zurück. */
+export function ReiterKauf({ w, rechte, reiter }: Pick<ReiterAngaben, "w" | "rechte"> & { reiter: "uebersicht" | "kauf" }) {
   return (
     <Karte>
       <KarteKopf
         titel="Kauf"
         aktionen={
           rechte.schreiben && (
-            <FormularDialog
-              knopf="Bearbeiten"
-              icon="stift"
-              titel="Kaufdaten bearbeiten"
-              aktion={aendereWohnungAktion}
-              felder={KAUF_FELDER}
-              werte={kaufWerte(w)}
-              versteckt={{ id: w.id, baseVersion: String(w.version) }}
-            />
+            <FormularLink href={`${EINHEIT_SEITE.bearbeitenHref(w.id, reiter)}#${feldAnker(KAUF_FELDER[0].name)}`} icon="stift" name="Kaufdaten bearbeiten">
+              Bearbeiten
+            </FormularLink>
           )
         }
       />

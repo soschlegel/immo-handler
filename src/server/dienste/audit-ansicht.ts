@@ -1,6 +1,7 @@
 // AuditLog lesen (nur ADMIN über die Web-Sitzung). Kein Ändern, kein Löschen.
 
 import { verlangeVerwalten } from "@/server/access/pruefen";
+import { einheitReiterHref, type EinheitReiter } from "@/lib/einheit-reiter";
 import { mvAbschnittHref, type MvAbschnitt } from "@/lib/mietverhaeltnis-reiter";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
@@ -30,9 +31,9 @@ function sammelSeite(pfad: string, finde: (ids: string[]) => Promise<{ id: strin
 }
 
 /** Seite des Orts: Mietverhältnis vor Wohnung vor Wohnobjekt. */
-function ortSeite(o: { mietverhaeltnisId?: string | null; wohnungId?: string | null; wohnobjektId?: string | null }, reiter?: string) {
+function ortSeite(o: { mietverhaeltnisId?: string | null; wohnungId?: string | null; wohnobjektId?: string | null }, reiter: EinheitReiter = "uebersicht") {
   if (o.mietverhaeltnisId) return `/mietverhaeltnisse/${o.mietverhaeltnisId}`;
-  if (o.wohnungId) return `/wohnungen/${o.wohnungId}${reiter ? `?reiter=${reiter}` : ""}`;
+  if (o.wohnungId) return einheitReiterHref(o.wohnungId, reiter);
   if (o.wohnobjektId) return `/wohnobjekte/${o.wohnobjektId}`;
   return null;
 }
@@ -74,7 +75,7 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
   // Paket „Exposé“: Angaben am Reiter „Exposé“ der Einheit, Energieausweis an seinem Gebäude.
   Expose: async (ids) => {
     const e = await db.expose.findMany({ ...wo(ids), select: { id: true, wohnungId: true } });
-    return new Map(e.map((x) => [x.id, `/wohnungen/${x.wohnungId}?reiter=expose`]));
+    return new Map(e.map((x) => [x.id, einheitReiterHref(x.wohnungId, "expose")]));
   },
   Energieausweis: async (ids) => {
     const e = await db.energieausweis.findMany({ ...wo(ids), select: { id: true, wohnobjektId: true, wohnungId: true } });

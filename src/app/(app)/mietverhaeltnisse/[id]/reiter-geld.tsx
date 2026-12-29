@@ -1,5 +1,5 @@
-// Reiter „Geld“ des Mietverhältnisses (Paket „mietreiter“): Mietkonto, Mahnungen und Mietanpassung, daneben Miete (Stufen), Kaution und das
-// Konto des Mieters für Guthaben und Rückzahlung.
+// Reiter „Geld“ des Mietverhältnisses (Paket „mietreiter“): Mietkonto, Mahnungen, Abrechnungen und Mietanpassung, daneben Miete (Stufen),
+// Kaution und das Konto des Mieters für Guthaben und Rückzahlung.
 
 import { KautionBereich } from "@/components/kaution/kaution-bereich";
 import { MahnBereich } from "@/components/kaution/mahn-bereich";
@@ -17,8 +17,10 @@ import { holeMietanpassung } from "@/server/dienste/mietanpassung";
 import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { anschriftHinweis } from "./anschrift";
 import type { MvAngaben } from "./mietverhaeltnis";
+import { Abrechnungen } from "./reiter-weitere";
 
-export async function ReiterGeld({ akteur, mv, rechte, mensch, heute, mietkonto }: MvAngaben) {
+export async function ReiterGeld(a: MvAngaben) {
+  const { akteur, mv, rechte, mensch, heute, mietkonto } = a;
   const bearbeiten = rechte.schreiben && mensch;
   const [kaution, mahnStand, mietanpassung, mieterhoehungen, mieterBank, unterschrift] = await Promise.all([
     holeKaution(akteur, mv.id),
@@ -52,6 +54,7 @@ export async function ReiterGeld({ akteur, mv, rechte, mensch, heute, mietkonto 
         <Abschnitt id="mahnungen" className="empty:hidden">
           <MahnBereich stand={mahnStand} mietverhaeltnisId={mv.id} heute={heute} schreiben={rechte.schreiben} mensch={mensch} anschriftHinweis={anschriftHinweis(mv, heute)} mail={mail} unterschrift={unterschrift} />
         </Abschnitt>
+        <Abrechnungen {...a} />
         {mietkonto.konto && (
           <Abschnitt id="mietanpassung">
             <MietanpassungBereich stand={mietanpassung} schreiben={mieterhoehungen} heute={heute} bearbeiten={bearbeiten} mail={mail} />

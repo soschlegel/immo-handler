@@ -5,7 +5,7 @@ import type { Locator } from "@playwright/test";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
 import { expect, test } from "./fixtures";
 import { lauf, objektName, wohnungPfad } from "./grundlage";
-import { abMietbeginn, alsAdmin, dialogAbschicken, feld, formular, laufIban, legeInDenEingang, mvReiter, PNG, verwerfen, waehleOrt } from "./hilfen";
+import { abMietbeginn, alsAdmin, dialogAbschicken, einheitReiter, feld, formular, laufIban, legeInDenEingang, mvReiter, PNG, verwerfen, waehleOrt } from "./hilfen";
 
 // Paket „beleg“: Beleg beim Buchen hochladen, „Beleg hinzufügen“ an einer Buchung ohne Beleg (Filter „ohne Beleg“),
 // eine Datei aus dem Eingang „als Beleg buchen“. Geprüft an der Wohnung dieses Laufs (Filter auf den Ort).
@@ -22,7 +22,7 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   };
 
   // 1. Buchung mit hochgeladener Datei: Beleg ist verknüpft und öffnet sich.
-  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.goto(`${wohnungPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
   await buchungAusgabe(dialog, `Maler ${lauf}`, "480");
@@ -35,7 +35,7 @@ test("Beleg beim Buchen hochladen und öffnen; Beleg nachträglich hinzufügen (
   await expect(page.getByText("Rechnung vom 14.03.2025")).toBeVisible();
 
   // 2. Buchung ohne Beleg: der Filter „ohne Beleg“ zeigt nur sie; „Beleg hinzufügen“ öffnet den Dialog am Dateifeld.
-  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.goto(`${wohnungPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
   await buchungAusgabe(dialog, `Dachrinne ${lauf}`, "95");
@@ -92,7 +92,7 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: `KE ${lauf}` }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: `KE ${lauf}`, exact: true }).click();
-  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await einheitReiter(page, "Vermietung");
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(iso(vormonat));
@@ -235,7 +235,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   await page.getByRole("link", { name: einheit, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
   const einheitPfad = new URL(page.url()).pathname;
-  await page.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
+  await page.goto(`${einheitPfad}?reiter=vermietung`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(tag(beginn));
@@ -361,7 +361,7 @@ test("Schreiben stimmig: Mahnung während der Frist der Erinnerung nur mit Best�
   await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit, "Wohnfläche (m²)": "40" }, "Anlegen");
   await page.getByRole("link", { name: einheit, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
-  await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
+  await page.goto(`${new URL(page.url()).pathname}?reiter=vermietung`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   const mvDialog = formular(page, "Mietverhältnis anlegen");
   await feld(mvDialog, "Beginn").fill(tag(new Date(jetzt.getFullYear(), jetzt.getMonth() - 3, 1)));
@@ -440,7 +440,7 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
     await page.getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
     einheiten[name] = new URL(page.url()).pathname;
-    await page.goto(`${einheiten[name]}?reiter=finanzen`);
+    await page.goto(`${einheiten[name]}?reiter=geld`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
     await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: betrag }, "Anlegen")).toBeHidden();
     await page.goto(`${objektPfad}?reiter=einheiten`);
@@ -490,7 +490,7 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   await expect(gemerkt).toContainText("nach erfasster Jahres-Grundsteuer");
 
   // 2. Handbuchung bei GB im August (Grundsteuer 18,24 €)
-  await page.goto(`${einheiten[gb]}?reiter=finanzen`);
+  await page.goto(`${einheiten[gb]}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
   await dialog.getByRole("radio", { name: "Ausgabe" }).check();
@@ -561,13 +561,13 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
     await page.getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
     einheiten[name] = new URL(page.url()).pathname;
-    await page.goto(`${einheiten[name]}?reiter=finanzen`);
+    await page.goto(`${einheiten[name]}?reiter=geld`);
     await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
     await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: euro(cent) }, "Anlegen")).toBeHidden();
     await page.goto(`${objektPfad}?reiter=einheiten`);
   }
   // Handbuchung der Rate von KB im Februar (wird beim Aufteilen verknüpft)
-  await page.goto(`${einheiten[wb]}?reiter=finanzen`);
+  await page.goto(`${einheiten[wb]}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Buchung anlegen" });
   await dialog.getByRole("radio", { name: "Ausgabe" }).check();
@@ -627,9 +627,9 @@ test("Kontoabgleich: gemeinsame Lastschrift kommt mit Vorschlag, aufteilen, zur�
   const wieder = page.locator("[data-umsatz]").filter({ hasText: `${objekt} · ${wa}` });
   await expect(wieder).toHaveCount(1);
   await expect(wieder).toContainText("Buchung zurückgenommen");
-  await page.goto(`${einheiten[wa]}?reiter=finanzen`);
+  await page.goto(`${einheiten[wa]}?reiter=geld`);
   await expect(page.getByRole("main")).not.toContainText(new RegExp(`${euro(viertelA)}\\s€`));
-  await page.goto(`${einheiten[wb]}?reiter=finanzen`);
+  await page.goto(`${einheiten[wb]}?reiter=geld`);
   await expect(page.getByRole("main")).toContainText(new RegExp(`${euro(viertelB)}\\s€`));
   await page.goto("/kontoabgleich?reiter=zuordnungen");
   await expect(page.locator("[data-aufteilung]").filter({ hasText: wa })).toHaveCount(0);
@@ -696,7 +696,7 @@ test.describe("Kette: Wirtschaftsgut und Anfahrten", () => {
     await expect(page.getByRole("heading", { level: 1, name: steuer2.a, exact: true })).toBeVisible();
     steuer2.pfadA = new URL(page.url()).pathname;
 
-    await page.goto(`${steuer2.pfadA}?reiter=finanzen`);
+    await page.goto(`${steuer2.pfadA}?reiter=geld`);
     await page.getByRole("button", { name: "Wirtschaftsgut anlegen" }).click();
     const gut = page.getByRole("dialog", { name: "Wirtschaftsgut anlegen" });
     await expect(gut).toHaveAttribute("data-detailfeld", "neben");
@@ -771,7 +771,7 @@ test.describe("Kette: Wirtschaftsgut und Anfahrten", () => {
     await page.goto(`${steuer2.pfadObjekt}?reiter=einheiten`);
     await page.getByRole("link", { name: steuer2.b, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: steuer2.b, exact: true })).toBeVisible();
-    await page.goto(`${new URL(page.url()).pathname}?reiter=finanzen`);
+    await page.goto(`${new URL(page.url()).pathname}?reiter=geld`);
     await expect(page.getByRole("main").getByRole("row").filter({ hasText: "Anfahrt: Zählerablesung" })).toContainText(/6,90\s€/);
   });
 

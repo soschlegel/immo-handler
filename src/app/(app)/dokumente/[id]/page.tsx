@@ -1,4 +1,5 @@
 import { ortOptionen } from "@/components/emails/optionen";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import type { OrtsOption } from "@/lib/orts-optionen";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
@@ -66,11 +67,11 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
   else if (d.wohnung) {
     pfad = [
       { text: d.wohnung.wohnobjekt.name, href: `/wohnobjekte/${d.wohnung.wohnobjekt.id}` },
-      { text: d.wohnung.bezeichnung, href: `/wohnungen/${d.wohnung.id}?reiter=dokumente` },
+      { text: d.wohnung.bezeichnung, href: einheitReiterHref(d.wohnung.id, "dokumente") },
     ];
   } else if (d.mietverhaeltnis) {
     pfad = [
-      { text: d.mietverhaeltnis.wohnung.bezeichnung, href: `/wohnungen/${d.mietverhaeltnis.wohnung.id}?reiter=mietverhaeltnisse` },
+      { text: d.mietverhaeltnis.wohnung.bezeichnung, href: einheitReiterHref(d.mietverhaeltnis.wohnung.id, "vermietung") },
       { text: d.mietverhaeltnis.mieter.map((m) => m.name).join(", ") || "Mietverhältnis", href: mvReiterHref(d.mietverhaeltnis.id, "dokumente") },
     ];
   } else if (d.abrechnung) {

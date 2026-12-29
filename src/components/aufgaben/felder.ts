@@ -1,6 +1,7 @@
 // Auswahl-Optionen, Vorbelegungen und Anzeige-Helfer der Aufgaben (Namen wie in
 // src/server/dienste/aufgaben-schemata.ts).
 
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { ortOptionen } from "@/components/finanzen/felder";
 import type { AuswahlOption } from "@/components/ui/auswahl";
@@ -94,7 +95,7 @@ export function aufgabeWerte(a: {
   };
 }
 
-/** Link zum Ort einer Aufgabe bzw. eines Vertrags. */
-export function ortHref(x: { wohnobjektId: string | null; wohnungId: string | null }, reiter = "aufgaben"): string {
-  return x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=${reiter}` : objektAbschnittHref(x.wohnobjektId!, "aufgaben");
+/** Link zu den Aufgaben am Ort einer Aufgabe. */
+export function ortHref(x: { wohnobjektId: string | null; wohnungId: string | null }): string {
+  return x.wohnungId ? einheitAbschnittHref(x.wohnungId, "aufgaben") : objektAbschnittHref(x.wohnobjektId!, "aufgaben");
 }

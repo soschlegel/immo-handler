@@ -1,4 +1,4 @@
-// Reiter „Abrechnungen“, „Dokumente & Post“ und „Vorgänge“ des Mietverhältnisses (Paket „mietreiter“).
+// Abschnitt „Abrechnungen“ (Reiter „Geld“) und Reiter „Dokumente & Post“ und „Vorgänge“ des Mietverhältnisses (Paket „mietreiter“).
 
 import { Receipt } from "lucide-react";
 import Link from "next/link";
@@ -24,20 +24,19 @@ import { listeMails, versandVermerke } from "@/server/dienste/mail-listen";
 import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
 import type { MvAngaben } from "./mietverhaeltnis";
 
-export async function ReiterAbrechnungen({ akteur, mv, rechte, heute }: MvAngaben) {
+export async function Abrechnungen({ akteur, mv, rechte, heute }: MvAngaben) {
   const abrechnungen = await listeAbrechnungen(akteur, { mietverhaeltnisId: mv.id });
   // Paket „navigation“: ein Knopf – „erstellen“ bzw. „weiter“, wenn für das vorgeschlagene Jahr ein Entwurf besteht (Regel
   // `nebenkostenKnopf`); von Hand anlegen geht an der Einheit im Reiter „Geld“ und unter Abrechnungen.
   const jahr = abrechnungsjahrVorschlag(mv, heute);
   const knopf = nebenkostenKnopf(abrechnungen.find((a) => a.art === "NEBENKOSTEN" && a.jahr === jahr && a.status === "ENTWURF")?.id ?? null);
   const aktion = !rechte.schreiben ? null : knopf.art === "weiter" ? (
-    <Link href={knopf.href} className={buttonKlassen("primaer", "normal")}>
+    <Link href={knopf.href} className={buttonKlassen("sekundaer", "klein")}>
       Nebenkostenabrechnung {jahr} weiter
     </Link>
   ) : (
     <FormularDialog
       knopf="Nebenkostenabrechnung erstellen"
-      knopfVariante="primaer"
       icon="plus"
       titel="Nebenkostenabrechnung erstellen"
       beschreibung="Geführt in fünf Schritten: Zeitraum, Kosten, Verteilung, Vorauszahlungen, Ergebnis und Schreiben. Gibt es für das Jahr schon eine, öffnet sie sich."
@@ -51,7 +50,7 @@ export async function ReiterAbrechnungen({ akteur, mv, rechte, heute }: MvAngabe
   return (
     <Abschnitt id="abrechnungen">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="text-base font-semibold tracking-tight">Abrechnungen an den Mieter</h2>
+        <h2 className="text-base font-semibold tracking-tight">Abrechnungen an den Mieter{abrechnungen.length > 0 && ` (${abrechnungen.length})`}</h2>
         {abrechnungen.length > 0 && aktion}
       </div>
       {abrechnungen.length === 0 ? (

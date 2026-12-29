@@ -2,6 +2,7 @@
 // und der Knopf „Bewusst ohne“ in der Liste „Bitte prüfen“ des Steuer-Reports. Server-Komponenten; die Dialoge sind
 // Client-Komponenten mit der Server Action `setzeOhneAbschreibungAktion` (Dienst `src/server/dienste/ohne-abschreibung.ts`).
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { setzeOhneAbschreibungAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
@@ -18,7 +19,7 @@ const WIRKUNG =
   "Der Steuer-Report weist für diese Einheit dann nicht mehr auf eine fehlende Abschreibung hin. Wird später doch eine Abschreibungsreihe angelegt, setzt die App den Vermerk zurück. Überschlag, keine Steuerberatung.";
 
 export function linkZurAbschreibung(wohnungId: string): string {
-  return `/wohnungen/${wohnungId}?reiter=finanzen#abschreibung-${wohnungId}`;
+  return `${einheitReiterHref(wohnungId, "geld")}#abschreibung-${wohnungId}`;
 }
 
 /** Vermerk und Haken an der Einheit; ohne Reihe an der Einheit. */

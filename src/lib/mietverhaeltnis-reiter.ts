@@ -1,28 +1,11 @@
-// Reiter am Mietverhältnis (Seite /mietverhaeltnisse/[id], Paket „mietreiter“) und wohin frühere Adressen führen: Übersicht | Geld |
-// Vertrag | Abrechnungen | Dokumente & Post | Vorgänge (`?reiter=`). Bis 0.2.99 stand alles auf einer Seite. Mechanik wie am Wohnobjekt
-// (`detail-reiter.ts`). Reine Funktionen, auch für Links.
+// Reiter am Mietverhältnis (Seite /mietverhaeltnisse/[id], Paket „mietreiter“) und wohin frühere Adressen führen. Namen und Reihenfolge:
+// `reiter.ts`. Bis 0.2.99 stand alles auf einer Seite. Mechanik wie am Wohnobjekt (`detail-reiter.ts`). Reine Funktionen, auch für Links.
 
 import { detailReiter } from "./detail-reiter";
+import { FRUEHERE_REITER, reiterVon, UMGEZOGEN, type ReiterVon } from "./reiter";
 
-export const MV_REITER = [
-  // Ein Reiter je Zeile. Ids nie umbenennen (AGENTS.md, „Reiter-Ids nie umbenennen“).
-  "uebersicht",
-  "geld",
-  "vertrag",
-  "abrechnungen",
-  "dokumente",
-  "vorgaenge",
-] as const;
-export type MvBereich = (typeof MV_REITER)[number];
-
-export const MV_REITER_TITEL: Record<MvBereich, string> = {
-  uebersicht: "Übersicht",
-  geld: "Geld",
-  vertrag: "Vertrag",
-  abrechnungen: "Abrechnungen",
-  dokumente: "Dokumente & Post",
-  vorgaenge: "Vorgänge",
-};
+export type MvBereich = ReiterVon<"mietverhaeltnis">;
+export const MV_REITER = reiterVon("mietverhaeltnis");
 
 /** Abschnitte mit Anker (`#kaution`) und ihr Reiter. */
 export const MV_ABSCHNITTE = {
@@ -36,7 +19,7 @@ export const MV_ABSCHNITTE = {
   kuendigung: "vertrag",
   uebergaben: "vertrag",
   wohnungsgeber: "vertrag",
-  abrechnungen: "abrechnungen",
+  abrechnungen: "geld",
   dokumente: "dokumente",
   emails: "dokumente",
   gesendet: "dokumente",
@@ -48,6 +31,11 @@ export type MvAbschnitt = keyof typeof MV_ABSCHNITTE;
 /** Anker bis 0.2.99, die anders beginnen als ihr Abschnitt; „mietkonto-titel“, „kaution-titel“ usw. erkennt der Kern am Anfang. */
 const FRUEHERE_ANKER: Record<string, MvAbschnitt> = {
   aufhebung: "kuendigung",
+};
+
+/** Einzelne Einträge (`#aufgabe-<id>`). */
+const EINTRAGS_ANKER: Record<string, MvAbschnitt> = {
+  aufgabe: "aufgaben",
 };
 
 /** Formulare im Detailfeld (`?formular=mietstufe:<id>`) und ihr Abschnitt; die übrigen (weitere Kontakte) stehen auf der Übersicht. */
@@ -72,6 +60,9 @@ export const MV_SEITE = detailReiter<MvBereich, MvAbschnitt>({
   reiter: MV_REITER,
   abschnitte: MV_ABSCHNITTE,
   fruehereAnker: FRUEHERE_ANKER,
+  eintragsAnker: EINTRAGS_ANKER,
+  fruehereReiter: FRUEHERE_REITER.mietverhaeltnis,
+  umgezogen: UMGEZOGEN.mietverhaeltnis,
   formulare: MV_FORMULARE,
 });
 

@@ -1,5 +1,6 @@
-// Abschnitte „Abrechnungen“ (Reiter „Geld“), „Dokumente“ und „E-Mails“ (Reiter „Zähler & Dokumente“) der Einheit.
+// Abschnitte „Abrechnungen“ (Reiter „Geld“), „Dokumente“ und „E-Mails“ (Reiter „Dokumente & Post“) der Einheit.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { SICHTBAR } from "@/lib/kurzliste";
 import { Receipt } from "lucide-react";
 import { FormularLink } from "@/components/formular/formular-link";
@@ -59,7 +60,7 @@ export async function ReiterDokumente({ akteur, w, rechte }: Omit<ReiterAngaben,
       {dokumente.some((d) => d.kategorie === "FOTO") && (
         <p className="mt-3 text-sm text-gedaempft">
           Fotos der Einheit stehen im Reiter{" "}
-          <Verweis imText href={`/wohnungen/${w.id}?reiter=expose`} scroll={false}>Exposé</Verweis>
+          <Verweis imText href={einheitReiterHref(w.id, "expose")} scroll={false}>Exposé</Verweis>
           .
         </p>
       )}

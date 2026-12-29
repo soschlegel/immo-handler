@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import {
@@ -37,5 +38,5 @@ export async function beendeMietverhaeltnisAktion(_: AktionsErgebnis, daten: For
 export async function loescheMietverhaeltnisAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => loescheMietverhaeltnis(akteur, text(daten, "id")));
   if (!a.ok) return a.ergebnis;
-  redirect(`/wohnungen/${a.wert.wohnungId}?reiter=mietverhaeltnisse`);
+  redirect(einheitReiterHref(a.wert.wohnungId, "vermietung"));
 }

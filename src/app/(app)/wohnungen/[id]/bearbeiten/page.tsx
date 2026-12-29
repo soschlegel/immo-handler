@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { einheitFelder } from "@/components/stammdaten/felder";
+import { einheitFelder, KAUF_FELDER } from "@/components/stammdaten/felder";
 import { EinheitFormularSeite } from "@/components/stammdaten/schluessel-felder";
-import { wohnungWerte } from "@/components/stammdaten/werte";
+import { kaufWerte, wohnungWerte } from "@/components/stammdaten/werte";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { einheitText } from "@/lib/nutzung";
@@ -36,8 +36,8 @@ export default async function EinheitBearbeitenSeite({ params, searchParams }: P
       titel={`${einheitText(w.art)} bearbeiten`}
       zurueck={ruecksprung(von, `/wohnungen/${w.id}`)}
       aktion={aendereWohnungAktion}
-      felder={einheitFelder(w.wohnobjekt.weg)}
-      werte={wohnungWerte(w)}
+      felder={[...einheitFelder(w.wohnobjekt.weg), ...KAUF_FELDER]}
+      werte={{ ...wohnungWerte(w), ...kaufWerte(w) }}
       versteckt={{ id: w.id, baseVersion: String(w.version) }}
     />
   );

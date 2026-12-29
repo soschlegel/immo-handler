@@ -3,6 +3,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { formatiereZeitpunkt } from "@/lib/datum";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { personName } from "@/lib/interessenten/regeln";
 import { absenderAnzeige } from "@/lib/mail/absender";
 import { mailZustand, NUR_MIT_ANHANG } from "@/lib/mail/regeln";
@@ -45,7 +46,7 @@ function bezugVon(m: Pick<Zeile, keyof typeof BEZUG>): { text: string; href: str
   if (m.mietverhaeltnis) return { text: `${m.mietverhaeltnis.wohnung.bezeichnung} · ${m.mietverhaeltnis.mieter.map((x) => x.name).join(", ") || "Mietverhältnis"}`, href: `/mietverhaeltnisse/${m.mietverhaeltnis.id}` };
   if (m.schaden) return { text: m.schaden.titel, href: `/schaeden/${m.schaden.id}` };
   if (m.interessent) return { text: `${m.interessent.wohnung.bezeichnung} · ${m.interessent.personen.map(personName).join(", ") || "Interessent"}`, href: `/interessenten/${m.interessent.id}` };
-  if (m.wohnung) return { text: `${m.wohnung.wohnobjekt.name} · ${m.wohnung.bezeichnung}`, href: `/wohnungen/${m.wohnung.id}?reiter=dokumente` };
+  if (m.wohnung) return { text: `${m.wohnung.wohnobjekt.name} · ${m.wohnung.bezeichnung}`, href: einheitReiterHref(m.wohnung.id, "dokumente") };
   if (m.wohnobjekt) return { text: m.wohnobjekt.name, href: objektAbschnittHref(m.wohnobjekt.id, "dokumente") };
   return m.email && { text: m.email.betreff || "(ohne Betreff)", href: `/postfach/${m.email.id}` };
 }

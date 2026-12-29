@@ -1,6 +1,7 @@
 import { Landmark } from "lucide-react";
 import { aendereGrundsteuerAktion, loescheGrundsteuerAktion } from "@/app/(app)/finanzen/aktionen";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formularName } from "@/lib/formular/adresse";
 import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
 import { Klapptext } from "@/components/ui/klapptext";
@@ -85,7 +86,7 @@ export function GrundsteuerListe({
               </Zelle>
               {mitWohnung && (
                 <Zelle className={cn(KARTE_UNTEN, "w-full max-w-0 align-top")}>
-                  <Verweis kurz href={`/wohnungen/${g.wohnungId}?reiter=finanzen`}>
+                  <Verweis kurz href={einheitReiterHref(g.wohnungId, "geld")}>
                     <OrtName objekt={g.wohnung.wohnobjekt.name} einheit={g.wohnung.bezeichnung} />
                   </Verweis>
                   {unten}

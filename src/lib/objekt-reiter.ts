@@ -1,41 +1,40 @@
-// Reiter am Wohnobjekt (Seite /wohnobjekte/[id], Paket „objektseite“) und wohin alte Adressen führen. Im Bestand:
-// Übersicht | Einheiten | Dokumente | Geld | Vorgänge (`?reiter=`), dazu die eigenen Seiten Zustand, Kaufrechner …
+// Reiter am Wohnobjekt (Seite /wohnobjekte/[id], Paket „objektseite“) und wohin alte Adressen führen. Namen und Reihenfolge: `reiter.ts`.
 // Kaufkandidaten und verworfene Objekte haben wenig Einträge und schon sechs Reiter: Dort bleibt alles auf der Übersicht
 // (`gefaltet`), dieselben Adressen springen zum Abschnitt. Reine Funktionen, auch für Links.
 
 import { detailReiter } from "./detail-reiter";
+import { FRUEHERE_REITER, reiterVon, UMGEZOGEN, type ReiterVon } from "./reiter";
 
-export const OBJEKT_REITER = [
-  // Ein Reiter je Zeile. Ids nie umbenennen (AGENTS.md, „Reiter-Ids nie umbenennen“).
-  "uebersicht",
-  "einheiten",
-  "dokumente",
-  "geld",
-  "vorgaenge",
-] as const;
-export type ObjektBereich = (typeof OBJEKT_REITER)[number];
+export type ObjektBereich = ReiterVon<"wohnobjekt">;
+export const OBJEKT_REITER = reiterVon("wohnobjekt");
 
 /** Abschnitte mit Anker (`#zaehler`) und ihr Reiter. */
 export const OBJEKT_ABSCHNITTE = {
   einheiten: "einheiten",
-  zaehler: "einheiten",
-  dokumente: "dokumente",
   buchungen: "geld",
-  vertraege: "geld",
   // nach den Buchungen: Der erste Abschnitt eines Reiters ist das Sprungziel ohne Anker (Kaufkandidat)
   verbrauchserfassung: "geld",
+  dokumente: "dokumente",
+  emails: "dokumente",
   schaeden: "vorgaenge",
   aufgaben: "vorgaenge",
-  emails: "vorgaenge",
+  vertraege: "vorgaenge",
+  zaehler: "zaehler",
 } as const satisfies Record<string, ObjektBereich>;
 export type ObjektAbschnitt = keyof typeof OBJEKT_ABSCHNITTE;
 
 /** Anker der Objektseite bis 0.2.96 (Überschriften, teils mit angehängter Id: „vertraege-<id>“). */
 const FRUEHERE_ANKER: Record<string, ObjektAbschnitt> = {
   "wohnungen-titel": "einheiten",
+};
+
+/** Einzelne Einträge und Teile des Abschnitts Buchungen (`#aufgabe-<id>`, `#darlehen-<id>`). */
+const EINTRAGS_ANKER: Record<string, ObjektAbschnitt> = {
   darlehen: "buchungen",
   abschreibung: "buchungen",
   wirtschaftsgueter: "buchungen",
+  aufgabe: "aufgaben",
+  vertrag: "vertraege",
 };
 
 /** Formulare im Detailfeld (`?formular=buchung:<id>`) und der Abschnitt, in dem ihr Knopf steht; die übrigen stehen auf der Übersicht. */
@@ -47,6 +46,7 @@ const FORMULAR_ABSCHNITT: Record<string, ObjektAbschnitt> = {
   verbrauchserfassung: "verbrauchserfassung",
   "verbrauchserfassung-aufgabe": "verbrauchserfassung",
   buchung: "buchungen",
+  beleg: "buchungen",
   darlehen: "buchungen",
   abschreibung: "buchungen",
   wirtschaftsgut: "buchungen",
@@ -61,6 +61,9 @@ export const OBJEKT_SEITE = detailReiter<ObjektBereich, ObjektAbschnitt>({
   reiter: OBJEKT_REITER,
   abschnitte: OBJEKT_ABSCHNITTE,
   fruehereAnker: FRUEHERE_ANKER,
+  eintragsAnker: EINTRAGS_ANKER,
+  fruehereReiter: FRUEHERE_REITER.wohnobjekt,
+  umgezogen: UMGEZOGEN.wohnobjekt,
   formulare: FORMULAR_ABSCHNITT,
 });
 

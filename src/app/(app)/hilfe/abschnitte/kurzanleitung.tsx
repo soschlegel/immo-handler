@@ -32,19 +32,23 @@ export const Kurzanleitung: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Reiter</strong> (z. B. an einer Einheit oder unter Buchungen) stehen in der Adresse: Ein Lesezeichen
-        oder „Zurück“ aus einem Dokument führt wieder auf denselben Reiter. An der Einheit lädt jeder Reiter erst beim
-        Öffnen. Die Einheit hat fünf Reiter: <strong>Überblick</strong> (mit Versorger &amp; Wartung und Aufgaben),{" "}
-        <strong>Vermietung</strong> (Mietverhältnisse, Selbstnutzung, Übergaben), <strong>Geld</strong> (Buchungen,
-        Darlehen, Grundsteuer, Abschreibung, Abrechnungen), <strong>Zähler &amp; Dokumente</strong> (mit E-Mails) und{" "}
-        <strong>Exposé</strong>; bei Kaufkandidaten und gekauften Einheiten mit Kaufrechnung dazu{" "}
-        <strong>Kauf</strong>. Ältere Lesezeichen auf frühere Reiter (z. B. „Zähler“) führen an die passende Stelle.
+        oder „Zurück“ aus einem Dokument führt wieder auf denselben Reiter, und jeder Reiter lädt erst beim Öffnen.
       </p>
       <p>
-        <strong>Mietverhältnis:</strong> Die Seite hat sechs Reiter. <strong>Übersicht</strong> zeigt, was offen ist (Rückstand, Mahnung, Kündigung,
+        <strong>Überall dieselbe Ordnung:</strong> Wohnobjekt, Einheit und Mietverhältnis haben dieselben Reiter in derselben Reihenfolge:{" "}
+        <strong>Übersicht</strong> (das Wichtigste und was offen ist), dann das Thema der Seite – <strong>Einheiten</strong> am Wohnobjekt,{" "}
+        <strong>Vermietung</strong> an der Einheit, <strong>Vertrag</strong> am Mietverhältnis –, <strong>Geld</strong> (immer mit den
+        Abrechnungen), <strong>Dokumente &amp; Post</strong> (Dokumente und E-Mails, am Handy kurz „Dokumente“) und <strong>Vorgänge</strong>{" "}
+        (Schäden, Aufgaben, Versorger &amp; Wartung). Dahinter steht, was es nur an einer Seite gibt: <strong>Zähler</strong> an Wohnobjekt und
+        Einheit, <strong>Zustand</strong> am Wohnobjekt, <strong>Exposé</strong> und – bei Kaufkandidaten und gekauften Einheiten mit
+        Kaufrechnung – <strong>Kauf</strong> an der Einheit. <strong>Bearbeiten</strong> steht auf jedem Reiter oben. Am Handy wischen Sie die
+        Leiste zur Seite. Ältere Lesezeichen und Links führen an die passende Stelle.
+      </p>
+      <p>
+        <strong>Mietverhältnis:</strong> Die <strong>Übersicht</strong> zeigt, was offen ist (Rückstand, Mahnung, Kündigung,
         Abrechnung, Schäden, Aufgaben; jede Zeile führt an ihre Stelle), Saldo und nächste Fälligkeit, dazu Mieter, Vertragsdaten und weitere
-        Kontakte. <strong>Geld</strong>: Mietkonto, Mahnungen, Mietanpassung, Miete, Kaution und Bankverbindung. <strong>Vertrag</strong>: Mietvertrag,
-        Übergaben, Kündigung und Auszug, Wohnungsgeberbestätigung. Dazu <strong>Abrechnungen</strong>, <strong>Dokumente &amp; Post</strong> und{" "}
-        <strong>Vorgänge</strong> (Schäden, Aufgaben). Am Handy wischen Sie die Leiste zur Seite. Ältere Links führen auf den passenden Reiter.
+        Kontakte. <strong>Vertrag</strong>: Mietvertrag, Übergaben, Kündigung und Auszug, Wohnungsgeberbestätigung. <strong>Geld</strong>:
+        Mietkonto, Mahnungen, Abrechnungen, Mietanpassung, Miete, Kaution und Bankverbindung.
       </p>
       <p>
         <strong>Kopfzeile je Wohnung:</strong> Über allen Seiten zu einer Einheit steht dieselbe Leiste: oben Einheit und Wohnobjekt, darunter{" "}

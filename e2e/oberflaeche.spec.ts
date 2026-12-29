@@ -10,7 +10,7 @@ import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument } from "./fixtures";
 import { lauf, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
+import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
 import { beginneVersand, type Post } from "./versand-hilfe";
 
@@ -27,13 +27,13 @@ test("Admin lädt ein Foto hoch, trägt Angaben und Energieausweis ein und erzeu
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toHaveAttribute("src", /\/datei\?klein=1$/);
 
   // Link auf einen Reiter derselben Seite: Dokumente → „Exposé“.
-  await page.getByRole("tab", { name: "Zähler & Dokumente" }).click();
-  await page.getByRole("link", { name: "Exposé", exact: true }).click();
-  await expect(page.getByRole("tab", { name: "Exposé" })).toHaveAttribute("aria-selected", "true");
+  await einheitReiter(page, "Dokumente & Post");
+  await page.getByRole("main").getByText("Fotos der Einheit stehen im Reiter").getByRole("link", { name: "Exposé", exact: true }).click();
+  await expect(reiterLink(page, "Exposé")).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("img", { name: "wohnzimmer" })).toBeVisible();
 
   // Miete, Kaution und „frei ab“ sind hier nur zu sehen: Sie stehen am Angebot der Neuvermietung.
-  await page.getByRole("link", { name: "Bearbeiten" }).first().click();
+  await page.getByRole("link", { name: "Angaben", exact: true }).click();
   await expect(formular(page, "Angebot und Kontakt").getByTestId("expose-angebot")).toContainText("(Vorschlag)");
   const angebot = await dialogAbschicken(page, "Angebot und Kontakt", { "Link zum 3D-Rundgang": "https://rundgang.example.com/durchlauf" }, "Speichern");
   await expect(angebot).toBeHidden();
@@ -214,7 +214,7 @@ test("Detailfeld neben der Liste: Adresse, Neuladen, Zurück, Rückfrage bei Än
 
 test("Formularseite: eigene Adresse mit Abschnitten, Fehler am Feld, Rückfrage beim Verlassen, danach zurück zum Eintrag", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(`${wohnungPfad}?reiter=mietverhaeltnisse`);
+  await page.goto(`${wohnungPfad}?reiter=vermietung`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
   await expect(page).toHaveURL(new RegExp(`/mietverhaeltnisse/neu\\?wohnung=${wohnungPfad.split("/").pop()}$`));
   await expect(page.getByRole("navigation", { name: "Abschnitte" }).getByRole("button", { name: "Mieter", exact: true })).toHaveCount(1);
@@ -227,7 +227,7 @@ test("Formularseite: eigene Adresse mit Abschnitten, Fehler am Feld, Rückfrage 
   await expect(neu).toBeVisible();
   // Ohne Eingaben führt „Abbrechen“ ohne Rückfrage zurück.
   await neu.getByRole("button", { name: "Abbrechen", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=mietverhaeltnisse$`));
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=vermietung$`));
 
   await page.goto(mietverhaeltnisPfad);
   await page.getByRole("link", { name: "Bearbeiten", exact: true }).click();
@@ -261,7 +261,7 @@ test.describe("Kette: Fotos am Mietverhältnis", () => {
     await page.getByRole("link", { name: "Haus anlegen" }).first().click();
     await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: `Haus Fotos ${lauf}`, "Straße und Hausnummer": "Fotoweg 1", PLZ: "04109", Ort: "Leipzig" }, "Anlegen");
     await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
-    await page.goto(`${new URL(page.url()).pathname}?reiter=mietverhaeltnisse`);
+    await page.goto(`${new URL(page.url()).pathname}?reiter=vermietung`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill("2024-01-01");
@@ -496,7 +496,7 @@ test("Eingang: Fotos als ein PDF ablegen; einzeln abgelegte Fotos nachträglich 
 // Fotos im Detailfeld: Beleg an der Buchung. Allein gewählte Fotos (ohne andere Eingabe) zählen als Änderung.
 test("Buchung mit Beleg aus drei Fotos im Detailfeld: Auswahl geht nicht still verloren, Abschicken, drei Seiten", async ({ page }) => {
   await alsAdmin(page);
-  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.goto(`${wohnungPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
   await expect(buchung).toHaveAttribute("data-detailfeld", "neben");
@@ -729,7 +729,7 @@ test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit 
   await expect(titel).toBeHidden();
 
   // Beleg einer Buchung über die Auswahl: Blatt von unten, suchen, wählen, speichern
-  await page.goto(`${wohnungPfad}?reiter=finanzen`);
+  await page.goto(`${wohnungPfad}?reiter=geld`);
   await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
   const buchung = page.getByRole("dialog", { name: "Buchung anlegen" });
   await buchung.getByRole("radio", { name: "Ausgabe" }).check();
@@ -785,8 +785,8 @@ test("Ansicht: „Eigenheim“ blendet Vermietung aus, Seiten bleiben erreichbar
     await expect(zeile).not.toContainText(mieterName);
     await zeile.click(); // Mitte der Zeile, nicht der Titel
     await expect(page).toHaveURL((u) => u.pathname === wohnungPfad.split("?")[0]);
-    await expect(page.getByRole("tab", { name: "Nutzung" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Exposé" })).toHaveCount(0);
+    await expect(reiterLink(page, "Nutzung")).toBeVisible();
+    await expect(reiterLink(page, "Exposé")).toHaveCount(0);
 
     // Zurück auf „Beides“ über den Hinweis
     await page.goto("/mieter");
@@ -863,7 +863,7 @@ test("E-Mail-Versand: Versandwege am Eigentümer, Standard am Objekt, Schreiben 
     await page.getByRole("link", { name: einheit, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
     const einheitPfad = new URL(page.url()).pathname;
-    await page.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
+    await page.goto(`${einheitPfad}?reiter=vermietung`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
     const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill(`${jetzt.getFullYear() - 1}-01-01`);
@@ -1179,7 +1179,7 @@ test("Suche: „/“ öffnet Vorschläge, die Wohnung steht zuerst mit Schnellzi
   await expect(eingabe).toHaveValue("");
   await eingabe.fill("Schlüssel");
   await expect(vorschlaege.first()).toHaveAttribute("data-vorschlag", "funktion-schluessel");
-  await expect(vorschlaege.first()).toContainText("an der Einheit, Überblick");
+  await expect(vorschlaege.first()).toContainText("an der Einheit, Übersicht");
   await eingabe.fill(`Schlüssel ${wohnungName}`);
   const sprung = vorschlaege.first().locator(`a[href="${wohnungPfad}/bearbeiten#schluessel"]`);
   await sprung.click();
@@ -1244,8 +1244,8 @@ test("Leiste am Handy: Start, Wohnungen, Hinzufügen, Suche, Menü; weicht vor k
   const suche = page.locator("[data-schnellsuche]");
   await expect(suche.locator('[data-vorschlag="funktion-zaehlerstand"]')).toBeVisible();
   await suche.getByRole("combobox").fill(`Zählerstand ${wohnungName}`);
-  await suche.locator(`a[href="${wohnungPfad}?reiter=dokumente#zaehler"]`).click();
-  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=dokumente#zaehler$`));
+  await suche.locator(`a[href="${wohnungPfad}?reiter=zaehler#zaehler"]`).click();
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=zaehler#zaehler$`));
 
   await leiste.getByRole("button", { name: "Suche" }).click();
   await expect(suche.getByRole("combobox")).toBeFocused();

@@ -19,9 +19,9 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         Priorität, <strong>überfällige</strong> und <strong>bald fällige</strong> Aufgaben (in den nächsten sieben
         Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
         Postfach legt <strong>Aufgabe aus dieser E-Mail</strong> eine Aufgabe mit Betreff und Ort der E-Mail an; die
-        Aufgabe verweist dann auf die E-Mail. Aufgaben stehen auch im Reiter <strong>Überblick</strong> einer Einheit
-        (Abschnitt Aufgaben) und im Reiter <strong>Vorgänge</strong> des Wohnobjekts. Laufende Verträge stehen im Reiter{" "}
-        <strong>Versorger &amp; Wartung</strong> neben den Aufgaben.
+        Aufgabe verweist dann auf die E-Mail. Aufgaben stehen auch im Reiter <strong>Vorgänge</strong> an
+        Wohnobjekt, Einheit und Mietverhältnis; was dort offen ist, nennt „Was steht an“ auf der Übersicht. Laufende Verträge stehen im
+        selben Reiter von Wohnobjekt und Einheit und gesammelt unter <strong>Versorger &amp; Wartung</strong> neben den Aufgaben.
       </p>
       <p>
         Unter <strong>Versorger &amp; Wartung</strong> (früher „Verträge“) erfassen Sie Versicherungen, Versorger, Wartungs- und Verwaltungsverträge mit

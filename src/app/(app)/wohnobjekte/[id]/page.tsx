@@ -33,21 +33,9 @@ export const metadata: Metadata = { title: "Wohnobjekt" };
 function Inhalt({ reiter, ...a }: ObjektAngaben & { reiter: ObjektBereich }) {
   switch (reiter) {
     case "uebersicht":
-      return (
-        <>
-          <AlterAnker seite="wohnobjekt" id={a.objekt.id} />
-          <ReiterUebersicht {...a} />
-        </>
-      );
+      return <ReiterUebersicht {...a} />;
     case "einheiten":
-      return (
-        <div className="flex flex-col gap-8">
-          <Einheiten {...a} />
-          {a.eintraege && <Allgemeinzaehler {...a} />}
-        </div>
-      );
-    case "dokumente":
-      return <Dokumente {...a} />;
+      return <Einheiten {...a} />;
     case "geld":
       return (
         <div className="flex flex-col gap-8">
@@ -58,17 +46,25 @@ function Inhalt({ reiter, ...a }: ObjektAngaben & { reiter: ObjektBereich }) {
             <Fernablesung {...a} />
           </div>
           <Finanzen {...a} />
-          <Vertraege {...a} />
+        </div>
+      );
+    case "dokumente":
+      return (
+        <div className="raster-liste items-start">
+          <Dokumente {...a} />
+          <Emails {...a} />
         </div>
       );
     case "vorgaenge":
       return (
-        <div className="spalten-liste">
+        <div className="raster-liste items-start">
           <Schaeden {...a} />
           <Aufgaben {...a} />
-          <Emails {...a} />
+          <Vertraege {...a} />
         </div>
       );
+    case "zaehler":
+      return <Allgemeinzaehler {...a} />;
   }
 }
 
@@ -136,7 +132,7 @@ export default async function WohnobjektSeite({ params, searchParams }: PageProp
               Jahresmappe
             </Link>
             {rechte.schreiben && (
-              <FormularLink href={`/wohnobjekte/${objekt.id}/bearbeiten`} icon="stift">
+              <FormularLink href={OBJEKT_SEITE.bearbeitenHref(objekt.id, wahl.reiter)} icon="stift">
                 Bearbeiten
               </FormularLink>
             )}
@@ -145,6 +141,7 @@ export default async function WohnobjektSeite({ params, searchParams }: PageProp
         }
       />
 
+      {!kandidat && <AlterAnker seite="wohnobjekt" id={objekt.id} offen={wahl.reiter} />}
       <ObjektReiter akteur={akteur} wohnobjektId={objekt.id} aktiv={wahl.reiter} eintraege={eintraege} status={objekt.status} />
       {kandidat && (
         <KandidatLeiste

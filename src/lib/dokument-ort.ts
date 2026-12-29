@@ -1,5 +1,6 @@
 // Ort eines Dokuments: genau eines von Wohnobjekt, Wohnung, Mietverhältnis, Abrechnung. Reine Funktionen.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { objektReiterHref } from "@/lib/objekt-reiter";
 import { mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 
@@ -108,7 +109,7 @@ export function ortPfad(ort: Ort): string {
     case "wohnobjekt":
       return objektReiterHref(ort.id, "dokumente");
     case "wohnung":
-      return `/wohnungen/${ort.id}?reiter=dokumente`;
+      return einheitReiterHref(ort.id, "dokumente");
     case "mietverhaeltnis":
       return mvReiterHref(ort.id, "dokumente");
     case "abrechnung":

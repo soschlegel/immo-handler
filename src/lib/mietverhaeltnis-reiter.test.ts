@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MV_ABSCHNITTE, MV_REITER, MV_REITER_TITEL, MV_SEITE, mvAbschnittHref, mvReiterHref } from "./mietverhaeltnis-reiter";
+import { MV_ABSCHNITTE, MV_REITER, MV_SEITE, mvAbschnittHref, mvReiterHref } from "./mietverhaeltnis-reiter";
 
 const wahl = (reiter?: string | string[], formular?: string) => MV_SEITE.waehle(reiter, { formular });
 
@@ -12,11 +12,10 @@ describe("Reiter am Mietverhältnis", () => {
     expect(wahl(["vertrag", "geld"]).reiter).toBe("vertrag");
   });
 
-  it("jeder Reiter außer der Übersicht hat einen Abschnitt, höchstens sechs Reiter", () => {
+  it("jeder Reiter außer der Übersicht hat einen Abschnitt, höchstens fünf Reiter", () => {
     const mitInhalt = new Set<string>(Object.values(MV_ABSCHNITTE));
     expect(MV_REITER.filter((r) => r !== "uebersicht" && !mitInhalt.has(r))).toEqual([]);
-    expect(MV_REITER.length).toBeLessThanOrEqual(6);
-    expect(Object.keys(MV_REITER_TITEL)).toEqual([...MV_REITER]);
+    expect(MV_REITER.length).toBeLessThanOrEqual(5);
   });
 
   it("frühere Anker der langen Seite", () => {
@@ -31,7 +30,7 @@ describe("Reiter am Mietverhältnis", () => {
     expect(ziel("#mietvertrag-titel")).toBe("/mietverhaeltnisse/m?reiter=vertrag#mietvertrag");
     expect(ziel("#kuendigung")).toBe("/mietverhaeltnisse/m?reiter=vertrag#kuendigung");
     expect(ziel("#aufhebung-titel")).toBe("/mietverhaeltnisse/m?reiter=vertrag#kuendigung");
-    expect(ziel("#abrechnungen-titel")).toBe("/mietverhaeltnisse/m?reiter=abrechnungen#abrechnungen");
+    expect(ziel("#abrechnungen-titel")).toBe("/mietverhaeltnisse/m?reiter=geld#abrechnungen");
     expect(ziel("#schaeden-cmy4ou77v")).toBe("/mietverhaeltnisse/m?reiter=vorgaenge#schaeden");
     for (const a of ["", "#", "#kontakte", "#constructor"]) expect(ziel(a)).toBeNull();
   });

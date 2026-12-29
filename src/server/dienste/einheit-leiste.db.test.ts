@@ -28,7 +28,7 @@ describe.skipIf(!hatTestDatenbank)("Kopfzeile je Wohnung (Datenbank)", () => {
   it("von der Anfrage bis zum Vertrag: von jeder Seite aus dieselben Ziele", async () => {
     const ed = n.editor.sitzung;
     const { w1 } = await interessentenBestand(n.admin.sitzung);
-    expect(await ziele(ed, "wohnungen", w1.id)).toEqual({ wohnung: `/wohnungen/${w1.id}`, neuvermietung: `/wohnungen/${w1.id}?reiter=mietverhaeltnisse&formular=neuvermietung-neu` });
+    expect(await ziele(ed, "wohnungen", w1.id)).toEqual({ wohnung: `/wohnungen/${w1.id}`, neuvermietung: `/wohnungen/${w1.id}?reiter=vermietung&formular=neuvermietung-neu` });
 
     const i = await neuerInteressent(ed, w1.id, "AUSGEWAEHLT");
     const nv = (await db.interessent.findUniqueOrThrow({ where: { id: i } })).neuvermietungId!;

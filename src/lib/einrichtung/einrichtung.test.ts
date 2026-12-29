@@ -132,7 +132,7 @@ describe("Erster Tag", () => {
     expect(ersteSchritte({ objektId: null, wohnungId: null, selbstnutzung: false, mietverhaeltnisId: null, mietzahlung: false }).naechster).toMatchObject({ id: "objekt", href: "/wohnobjekte" });
     expect(ersteSchritte({ objektId: "o", wohnungId: "w", selbstnutzung: false, mietverhaeltnisId: null, mietzahlung: false }).naechster).toMatchObject({
       id: "nutzung",
-      href: "/wohnungen/w?reiter=mietverhaeltnisse",
+      href: "/wohnungen/w?reiter=vermietung",
     });
     expect(ersteSchritte({ objektId: "o", wohnungId: "w", selbstnutzung: false, mietverhaeltnisId: "m", mietzahlung: false }).naechster).toMatchObject({
       id: "mietzahlung",

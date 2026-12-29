@@ -5,6 +5,7 @@ import { kopiereSzenarioAktion, legeSzenarioAnAktion, loescheSzenarioAktion, set
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { KandidatLeiste } from "@/components/kaufrechner/kandidat-leiste";
+import { ObjektBearbeiten } from "@/components/kaufrechner/objekt-bearbeiten";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { Rechner } from "@/components/kaufrechner/rechner";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
@@ -103,6 +104,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
           </span>
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
+        aktionen={rechte.schreiben && <ObjektBearbeiten wohnobjektId={id} seite="rechner" />}
       />
       <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="rechner" status={objekt.status} />
       {kandidat && (

@@ -44,7 +44,7 @@ export interface FunktionsVorschlag {
   titel: string;
   /** Seite der Funktion bzw. Liste, in der man den Ort wählt */
   link: string;
-  /** wo die Funktion steht, wenn sie einen Ort braucht („an der Einheit, Überblick“) */
+  /** wo die Funktion steht, wenn sie einen Ort braucht („an der Einheit, Übersicht“) */
   wo: string | null;
   /** direkter Sprung an Orte, die zur Eingabe passen */
   orte: Schnellziel[];

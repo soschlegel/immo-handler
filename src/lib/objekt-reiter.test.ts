@@ -13,7 +13,7 @@ describe("Reiter am Wohnobjekt", () => {
   it("alte Adressen mit Formular öffnen den Reiter, in dem der Knopf steht", () => {
     const wahl = (formular: string) => waehleObjektReiter(undefined, { ...bestand, formular });
     expect(wahl("buchung:abc")).toEqual({ reiter: "geld", abschnitt: "buchungen", umleiten: true });
-    expect(wahl("zaehlerstand-neu.abc")).toEqual({ reiter: "einheiten", abschnitt: "zaehler", umleiten: true });
+    expect(wahl("zaehlerstand-neu.abc")).toEqual({ reiter: "zaehler", abschnitt: "zaehler", umleiten: true });
     expect(wahl("vergleichsmiete")).toEqual({ reiter: "uebersicht", abschnitt: null, umleiten: false });
     // Steht der Reiter dabei, gilt er.
     expect(waehleObjektReiter("dokumente", { ...bestand, formular: "buchung-neu" }).umleiten).toBe(false);

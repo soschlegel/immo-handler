@@ -4,6 +4,7 @@
 // Überschrift zählt Fälle, nicht Zeilen. Bei „keine Abschreibung erfasst“ je Einheit „Bewusst ohne“.
 // Server-Komponente; die Dialoge sind Client-Komponenten mit Server Actions.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { TriangleAlert } from "lucide-react";
 import { setzeRuecklagenplanAktion, setzeVerteilungsRestAktion } from "@/app/(app)/finanzen/aktionen";
@@ -17,7 +18,7 @@ import type { PruefPunkt } from "@/lib/steuer/pruefen";
 import { BewusstOhneKnopf, linkZurAbschreibung } from "./ohne-abschreibung";
 
 function ortHref(p: PruefPunkt): string | null {
-  if (p.wohnungId) return p.art === "afaFehlt" ? linkZurAbschreibung(p.wohnungId) : `/wohnungen/${p.wohnungId}?reiter=finanzen`;
+  if (p.wohnungId) return p.art === "afaFehlt" ? linkZurAbschreibung(p.wohnungId) : einheitReiterHref(p.wohnungId, "geld");
   if (p.wohnobjektId) return objektAbschnittHref(p.wohnobjektId, "buchungen");
   return null;
 }

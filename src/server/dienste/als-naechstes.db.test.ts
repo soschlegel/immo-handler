@@ -58,7 +58,7 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
       ["1 E-Mail ohne Ort", "E-Mails zuordnen"],
     ]);
     expect(a.zeilen[0].ziel).toBe(`/mietverhaeltnisse/${mv.id}?reiter=geld#mietkonto`);
-    expect(a.zeilen[1]).toMatchObject({ ziel: `/wohnungen/${w1.id}?reiter=ueberblick#aufgabe-${alt.id}`, aufgabe: { id: alt.id, version: 1, status: "OFFEN" } });
+    expect(a.zeilen[1]).toMatchObject({ ziel: `/wohnungen/${w1.id}?reiter=vorgaenge#aufgabe-${alt.id}`, aufgabe: { id: alt.id, version: 1, status: "OFFEN" } });
     expect(a.zeilen[2].ziel).toContain(`/wohnobjekte/${objekt.id}`);
     expect(a.zeilen[2].ziel).toContain(`#aufgabe-${bald.id}`);
     expect(a.zeilen[3].ziel).toBe("/kontoabgleich");

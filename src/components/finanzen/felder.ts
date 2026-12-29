@@ -1,5 +1,6 @@
 // Formularfelder und Auswahl-Optionen der Finanzen (Namen wie in src/server/dienste/finanz-schemata.ts).
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
@@ -240,5 +241,5 @@ export function ortTeile(x: Parameters<typeof ortText>[0]): { objekt: string; ei
 }
 
 export function ortHref(x: { wohnobjektId: string | null; wohnungId: string | null }): string {
-  return x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=finanzen` : objektAbschnittHref(x.wohnobjektId!, "buchungen");
+  return x.wohnungId ? einheitReiterHref(x.wohnungId, "geld") : objektAbschnittHref(x.wohnobjektId!, "buchungen");
 }

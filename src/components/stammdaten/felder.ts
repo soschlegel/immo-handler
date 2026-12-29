@@ -139,7 +139,7 @@ export const SELBSTNUTZUNG_FELDER: FeldDefinition[] = [
 ];
 
 export const KAUF_FELDER: FeldDefinition[] = [
-  { name: "kaufdatum", beschriftung: "Kaufdatum", typ: "datum" },
+  { name: "kaufdatum", beschriftung: "Kaufdatum", typ: "datum", abschnitt: "Kauf" },
   { name: "kaufpreis", beschriftung: "Kaufpreis (€)", typ: "euro" },
   { name: "notar", beschriftung: "Notar", breit: true },
   { name: "grundbuch", beschriftung: "Grundbuch", typ: "textbereich", hinweis: "Amtsgericht, Blatt, Flurstück", breit: true },

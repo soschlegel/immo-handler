@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { starteSanierungsVorschlagAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
+import { ObjektBearbeiten } from "@/components/kaufrechner/objekt-bearbeiten";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { VorschlagListe } from "@/components/kaufrechner/vorschlag-liste";
 import { SchaetzungSumme } from "@/components/sanierung/schaetzung-summe";
@@ -92,6 +93,7 @@ export default async function ZustandSeite({ params }: PageProps<"/wohnobjekte/[
           </span>
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
+        aktionen={rechte.schreiben && <ObjektBearbeiten wohnobjektId={id} seite="zustand" />}
       />
       <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="zustand" status={objekt.status} />
       <div className="flex flex-col gap-6">

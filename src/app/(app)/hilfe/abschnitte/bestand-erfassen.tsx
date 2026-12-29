@@ -25,18 +25,18 @@ export const BestandErfassen: HilfeAbschnitt = {
         </li>
         <li>
           Am Wohnobjekt im Reiter <strong>Einheiten</strong> mit <strong>Einheit anlegen</strong> jede eigene Wohnung, jedes Haus und jeden
-          Stellplatz erfassen. Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der Einheit im{" "}
-          <strong>Überblick</strong> (bei Kaufkandidaten und mit Kaufrechnung im Reiter <strong>Kauf</strong>).
+          Stellplatz erfassen. Kaufdatum, Kaufpreis, Notar und Grundbuch stehen auf der{" "}
+          <strong>Übersicht</strong> der Einheit (bei Kaufkandidaten und mit Kaufrechnung im Reiter <strong>Kauf</strong>).
         </li>
         <li>
-          Welche <strong>Schlüssel</strong> es zur Einheit gibt (Art und Anzahl), tragen Sie im <strong>Überblick</strong> mit{" "}
+          Welche <strong>Schlüssel</strong> es zur Einheit gibt (Art und Anzahl), tragen Sie auf der <strong>Übersicht</strong> mit{" "}
           <strong>Schlüssel eintragen</strong> ein (später <strong>ändern</strong>); der Verweis springt im Formular gleich an die Stelle. Ebenso führt
           „eintragen“ bei Lage, Wohnfläche oder Zimmern zum passenden Feld. Neue Vertragsbedingungen, Mietverträge und Übergabeprotokolle beginnen damit und bleiben dort änderbar. Ist noch nichts
           eingetragen, bietet das Formular die Schlüssel aus dem letzten abgeschlossenen Übergabeprotokoll oder dem letzten von der App erzeugten
           Mietvertrag an.
         </li>
         <li>
-          Im Reiter <strong>Vermietung</strong> der Einheit (bei leerer Einheit auch im Überblick mit <strong>Jetzt vermieten</strong>) jedes Mietverhältnis mit Beginn, Miete
+          Im Reiter <strong>Vermietung</strong> der Einheit (bei leerer Einheit auch auf der Übersicht mit <strong>Jetzt vermieten</strong>) jedes Mietverhältnis mit Beginn, Miete
           und mindestens einem Mieter anlegen, auch frühere; selbst genutzte Zeiten mit{" "}
           <strong>Selbstnutzung eintragen</strong>. Zeiträume dürfen sich nicht überschneiden; ein leeres Ende heißt
           unbefristet bzw. offen. Zeiten ohne beides erscheinen als Leerstand.

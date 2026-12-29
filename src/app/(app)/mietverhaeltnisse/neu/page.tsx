@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MietverhaeltnisFormular } from "@/components/formular/mietverhaeltnis-formular";
 import { MIETVERHAELTNIS_FELDER } from "@/components/stammdaten/felder";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { ruecksprung } from "@/lib/formular/adresse";
 import { parameter, type Suchparameter } from "@/lib/listen";
 import { einheitText } from "@/lib/nutzung";
@@ -27,9 +28,9 @@ export default async function MietverhaeltnisNeuSeite({ searchParams }: PageProp
       beschreibung={`für ${einheitText(w.art)} ${w.bezeichnung}`}
       pfad={[
         { text: w.wohnobjekt.name, href: `/wohnobjekte/${w.wohnobjekt.id}` },
-        { text: w.bezeichnung, href: `/wohnungen/${w.id}?reiter=mietverhaeltnisse` },
+        { text: w.bezeichnung, href: einheitReiterHref(w.id, "vermietung") },
       ]}
-      zurueck={ruecksprung(s.von, `/wohnungen/${w.id}?reiter=mietverhaeltnisse`)}
+      zurueck={ruecksprung(s.von, einheitReiterHref(w.id, "vermietung"))}
       aktion={legeMietverhaeltnisAnAktion}
       felder={MIETVERHAELTNIS_FELDER}
       versteckt={{ wohnungId: w.id }}

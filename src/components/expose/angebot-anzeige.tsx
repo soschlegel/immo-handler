@@ -3,6 +3,7 @@ import { angebotHref } from "@/components/interessenten/angebot-hinweis";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { euroText } from "@/lib/geld";
 import { aufgeteilt } from "@/lib/neuvermietung/angebot";
 import type { ExposeAnsicht } from "@/server/dienste/expose";
@@ -35,7 +36,7 @@ export function AngebotAnzeige({ angebot: a, wohnungId, beginnen }: { angebot: E
           {a.quelle === "offen" && a.neuvermietungId ? (
             <Verweis imText href={angebotHref(a.neuvermietungId)}>Angebot ändern</Verweis>
           ) : (
-            !beginnen && <Verweis imText href={`/wohnungen/${wohnungId}?reiter=mietverhaeltnisse`}>Zur Neuvermietung</Verweis>
+            !beginnen && <Verweis imText href={einheitReiterHref(wohnungId, "vermietung")}>Zur Neuvermietung</Verweis>
           )}
         </p>
         {beginnen}

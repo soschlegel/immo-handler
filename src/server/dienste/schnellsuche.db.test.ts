@@ -76,7 +76,7 @@ describe.skipIf(!hatTestDatenbank)("Schnellsuche (Datenbank)", () => {
     const b = await bestand();
     const v = await schlageVor(editor, "Schlüssel");
     expect(v.funktionenZuerst).toBe(true);
-    expect(v.funktionen[0]).toMatchObject({ id: "schluessel", wo: "an der Einheit, Überblick", link: "/wohnungen", weitere: false });
+    expect(v.funktionen[0]).toMatchObject({ id: "schluessel", wo: "an der Einheit, Übersicht", link: "/wohnungen", weitere: false });
     expect(v.funktionen[0].orte).toHaveLength(3);
 
     const direkt = (await schlageVor(editor, "Schlüssel WE 1")).funktionen[0];

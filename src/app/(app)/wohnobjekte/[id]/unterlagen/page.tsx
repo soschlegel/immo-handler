@@ -7,6 +7,7 @@ import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { starteWegPruefungAktion } from "@/app/(app)/kaufkandidaten/sanierung-aktionen";
 import { UploadDialog } from "@/components/dokumente/upload-dialog";
 import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
+import { ObjektBearbeiten } from "@/components/kaufrechner/objekt-bearbeiten";
 import { ObjektReiter } from "@/components/kaufrechner/objekt-reiter";
 import { VorschlagListe } from "@/components/kaufrechner/vorschlag-liste";
 import { HinweisListe } from "@/components/sanierung/hinweis-liste";
@@ -69,6 +70,7 @@ export default async function UnterlagenSeite({ params }: PageProps<"/wohnobjekt
           </span>
         }
         beschreibung={`${objekt.strasse}, ${objekt.plz} ${objekt.ort}`}
+        aktionen={rechte.schreiben && <ObjektBearbeiten wohnobjektId={id} seite="unterlagen" />}
       />
       <ObjektReiter akteur={akteur} wohnobjektId={id} aktiv="unterlagen" status={objekt.status} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

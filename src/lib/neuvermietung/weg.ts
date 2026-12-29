@@ -15,6 +15,7 @@
 // „Dran“ ist der erste offene Schritt, der nicht freiwillig ist. Sind Mietvertrag und Übergabe erledigt, gibt es keinen Weg mehr (null).
 
 import { formatiereDatum } from "@/lib/datum";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formularName, formularSeite, mitFormular, SCHLUESSEL_ANKER } from "@/lib/formular/adresse";
 import { protokollPasst } from "@/lib/hervorhebung";
 import { amtSchritte } from "@/lib/interessenten/amt";
@@ -138,7 +139,7 @@ function baueAngebot(d: WegDaten): Bau {
     kaltmiete: { text: "Kaltmiete", href: angebot },
     nebenkosten: { text: "Nebenkosten", href: angebot },
     aufteilung: { text: "Aufteilung prüfen: Stecken Heizkosten in den Nebenkosten?", href: angebot },
-    expose: { text: "Exposé ist noch leer (freiwillig)", href: `/wohnungen/${d.einheit.id}?reiter=expose` },
+    expose: { text: "Exposé ist noch leer (freiwillig)", href: einheitReiterHref(d.einheit.id, "expose") },
   };
   const punkte = fehlt.map((f) => TEXT[f]);
   for (const l of d.bedingungen.luecken) if (AM_ANGEBOT.has(l.feld) && !fehlt.includes("nebenkosten")) punkte.push({ text: l.text, href: angebot });
@@ -212,7 +213,7 @@ function baueUebernahme(d: WegDaten): Bau {
   const p = d.person;
   if (!p && d.interessenten === 0) return { id, zustand: "gesperrt", text: "Dafür braucht es zuerst einen Interessenten." };
   const b = d.belegung;
-  if (b?.sperrt) return { id, zustand: "gesperrt", text: b.text, aktion: b.art === "selbstnutzung" ? link("Zur Selbstnutzung", `/wohnungen/${d.einheit.id}?reiter=mietverhaeltnisse`) : link("Zum Mietverhältnis", `/mietverhaeltnisse/${b.id}`) };
+  if (b?.sperrt) return { id, zustand: "gesperrt", text: b.text, aktion: b.art === "selbstnutzung" ? link("Zur Selbstnutzung", einheitReiterHref(d.einheit.id, "vermietung")) : link("Zum Mietverhältnis", `/mietverhaeltnisse/${b.id}`) };
   const punkte = b ? [{ text: `Hinweis: ${b.text}`, href: null }] : [];
   if (!p) return { id, zustand: "offen", punkte, text: `${d.interessenten} Interessenten sind offen. Öffnen Sie die Person, für die Sie sich entscheiden.`, aktion: link("Person auswählen", `${nv}#interessenten`) };
   if (p.stand === "AUSGEWAEHLT") return { id, zustand: "offen", punkte, text: `${p.name} ist ausgewählt. In der Prüfmaske entsteht das Mietverhältnis.`, aktion: link("Als Mieter übernehmen", `/interessenten/${p.id}/uebernehmen`) };

@@ -14,12 +14,12 @@ import { ReiterLeiste } from "@/components/ui/reiter-leiste";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
-import { formularSeite } from "@/lib/formular/adresse";
 import { centZuEingabe } from "@/lib/geld";
 import { mietzahlungPasst } from "@/lib/hervorhebung";
 import { stichtagBisEnde } from "@/lib/mieterhoehung/mietende";
 import { stufeAm } from "@/lib/mietkonto/stufen";
-import { MV_REITER, MV_REITER_TITEL, MV_SEITE, mvReiterHref, type MvBereich } from "@/lib/mietverhaeltnis-reiter";
+import { MV_REITER, MV_SEITE, mvReiterHref, type MvBereich } from "@/lib/mietverhaeltnis-reiter";
+import { reiterText } from "@/lib/reiter";
 import { istAktuell } from "@/lib/zeitraum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
@@ -35,7 +35,7 @@ import type { MvAngaben } from "./mietverhaeltnis";
 import { ReiterGeld } from "./reiter-geld";
 import { ReiterUebersicht } from "./reiter-uebersicht";
 import { ReiterVertrag } from "./reiter-vertrag";
-import { ReiterAbrechnungen, ReiterDokumente, ReiterVorgaenge } from "./reiter-weitere";
+import { ReiterDokumente, ReiterVorgaenge } from "./reiter-weitere";
 
 export const metadata: Metadata = { title: "Mietverhältnis" };
 
@@ -43,18 +43,11 @@ export const metadata: Metadata = { title: "Mietverhältnis" };
 function Inhalt({ reiter, ...a }: MvAngaben & { reiter: MvBereich }) {
   switch (reiter) {
     case "uebersicht":
-      return (
-        <>
-          <AlterAnker seite="mietverhaeltnis" id={a.mv.id} />
-          <ReiterUebersicht {...a} />
-        </>
-      );
-    case "geld":
-      return <ReiterGeld {...a} />;
+      return <ReiterUebersicht {...a} />;
     case "vertrag":
       return <ReiterVertrag {...a} />;
-    case "abrechnungen":
-      return <ReiterAbrechnungen {...a} />;
+    case "geld":
+      return <ReiterGeld {...a} />;
     case "dokumente":
       return <ReiterDokumente {...a} />;
     case "vorgaenge":
@@ -62,7 +55,7 @@ function Inhalt({ reiter, ...a }: MvAngaben & { reiter: MvBereich }) {
   }
 }
 
-const zahlAn = (z: MvZahlen): Partial<Record<MvBereich, number>> => ({ abrechnungen: z.abrechnungen, dokumente: z.dokumenteUndPost, vorgaenge: z.offeneVorgaenge });
+const zahlAn = (z: MvZahlen): Partial<Record<MvBereich, number>> => ({ dokumente: z.dokumenteUndPost, vorgaenge: z.offeneVorgaenge });
 
 export default async function MietverhaeltnisSeite({ params, searchParams }: PageProps<"/mietverhaeltnisse/[id]">) {
   const { id } = await params;
@@ -106,7 +99,7 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
           <>
             {schreiben && mietkonto.konto && <MietzahlungDialog mietverhaeltnisId={mv.id} mieter={namen} datum={datumZuEingabe(heute)} betrag={centZuEingabe(vorbelegung)} hervorgehoben={mietzahlungPasst(mv, mietkonto.konto.saldoCent, heute)} />}
             {schreiben && (
-              <FormularLink href={formularSeite(`/mietverhaeltnisse/${mv.id}/bearbeiten`, {}, wahl.reiter === "uebersicht" ? undefined : mvReiterHref(mv.id, wahl.reiter))} icon="stift">
+              <FormularLink href={MV_SEITE.bearbeitenHref(mv.id, wahl.reiter)} icon="stift">
                 Bearbeiten
               </FormularLink>
             )}
@@ -127,7 +120,8 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
           </>
         }
       />
-      <ReiterLeiste name="Bereiche des Mietverhältnisses" aktiv={wahl.reiter} reiter={MV_REITER.map((r) => ({ id: r, text: MV_REITER_TITEL[r], href: mvReiterHref(mv.id, r), zahl: zahl[r] }))} />
+      <AlterAnker seite="mietverhaeltnis" id={mv.id} offen={wahl.reiter} />
+      <ReiterLeiste name="Bereiche des Mietverhältnisses" aktiv={wahl.reiter} reiter={MV_REITER.map((r) => ({ id: r, ...reiterText(r), href: mvReiterHref(mv.id, r), zahl: zahl[r] }))} />
       {weg && <WegLeiste weg={weg} />}
       <Inhalt reiter={wahl.reiter} akteur={akteur} mv={mv} rechte={rechte} mensch={mensch} heute={heute} mietkonto={mietkonto} herkunft={herkunft} imWeg={weg !== null} />
     </>

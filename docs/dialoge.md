@@ -10,7 +10,7 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 
 | Formular | Ort im Code | Vorkommen | Felder | Adresse | Stand |
 |---|---|---|---|---|---|
-| Mietverhältnis anlegen | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Einheit (Überblick, Vermietung) | 10 + 5 je Mieter (mit Anrede) + Mietkonto-Rückfrage | `/mietverhaeltnisse/neu?wohnung=…` | umgestellt |
+| Mietverhältnis anlegen | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Einheit (Übersicht, Vermietung) | 10 + 5 je Mieter (mit Anrede) + Mietkonto-Rückfrage | `/mietverhaeltnisse/neu?wohnung=…` | umgestellt |
 | Mietverhältnis bearbeiten | `formular/mietverhaeltnis-formular.tsx`, Mieter in `formular/mieter-liste-felder.tsx` | Mietverhältnis | 10 + 5 je Mieter (mit Anrede) | `/mietverhaeltnisse/[id]/bearbeiten` | umgestellt |
 | Interessent anlegen, bearbeiten (Paket „interessenten“) | `interessenten/interessent-formular.tsx`, Personen in `interessenten/personen-felder.tsx` | Einheit, Interessent | 3–8 + 6–7 je Person | `/interessenten/neu?wohnung=…`, `/interessenten/[id]/bearbeiten` | neu |
 | Nebenkosten aus der letzten Abrechnung ermitteln (Paket „neuvermietung“) | `neuvermietung/ermittlung-formular.tsx`, Rechenweg in `neuvermietung/ermittlung-ansicht.tsx` | Neuvermietung | 3 + 1 je Posten | `/neuvermietungen/[id]/ermittlung` | neu |
@@ -20,9 +20,9 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Öffentliche Formulare für Interessenten (ohne Anmeldung) | `interessenten/oeffentliches-formular.tsx`, `interessenten/nachweise-formular.tsx`, PIN-Abfrage `interessenten/pin-formular.tsx` | `/angaben/[token]` | je Zeitpunkt | eigene Seite | neu |
 | Wohnobjekt anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 10 | `/wohnobjekte/neu` | umgestellt |
 | Selbstständiges Haus anlegen | `app/wohnobjekte/neu/page.tsx` | Wohnobjekte (Kopf, leere Liste) | 11 | `/wohnobjekte/neu?art=haus` | umgestellt |
-| Wohnobjekt bearbeiten | `app/wohnobjekte/[id]/bearbeiten/page.tsx` | Wohnobjekt | 11 | `/wohnobjekte/[id]/bearbeiten` | umgestellt |
+| Wohnobjekt bearbeiten | `app/wohnobjekte/[id]/bearbeiten/page.tsx` | Wohnobjekt (Kopf, jeder Reiter) | 11 | `/wohnobjekte/[id]/bearbeiten` | umgestellt |
 | Einheit anlegen | `app/wohnungen/neu/page.tsx` | Wohnobjekt | 11 | `/wohnungen/neu?wohnobjekt=…` | umgestellt |
-| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx`, Schlüssel in `stammdaten/schluessel-felder.tsx` | Einheit (Überblick) | 11 + 2 je Schlüsselart | `/wohnungen/[id]/bearbeiten` | umgestellt |
+| Einheit bearbeiten | `app/wohnungen/[id]/bearbeiten/page.tsx`, Schlüssel in `stammdaten/schluessel-felder.tsx` | Einheit (Kopf, jeder Reiter; Karte Kauf mit Sprung zum Abschnitt „Kauf“) | 15 + 2 je Schlüsselart | `/wohnungen/[id]/bearbeiten` | umgestellt |
 | Abrechnung anlegen | `abrechnungen/abrechnung-formular.tsx` | Abrechnungen, Einheit (Geld) | 16 + 4 CO2 + 6 je Posten | `/abrechnungen/neu`, `…?wohnung=…` | umgestellt |
 | Abrechnung bearbeiten | `abrechnungen/abrechnung-formular.tsx` | Abrechnung | 14 + 4 CO2 + 6 je Posten | `/abrechnungen/[id]/bearbeiten` | umgestellt |
 | KI-Vorschlag übernehmen | `abrechnungen/ki-uebernehmen-formular.tsx` | Abrechnung | Vorschau als Tabelle + 2 Haken | `/abrechnungen/[id]/vorschlag/[dokumentId]` | umgestellt |
@@ -147,7 +147,6 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Art der Mietanpassung, Versand und Zugang, Zustimmung bzw. Übernahme, abgelehnt, zurückgezogen, Ergebnis zurücknehmen (Paket „mieterhoehung“) | `mieterhoehung/mietanpassung-bereich.tsx` | 0–4 |
 | Selbstnutzung eintragen, bearbeiten | `app/wohnungen/[id]/reiter-nutzung.tsx` | 3 |
 | Abweichendes Konto für Mietzahlungen (Paket „schreiben2“) | `eigentuemer/bankverbindung-karte.tsx` (Objekt, Einheit) | 3 |
-| Kaufdaten der Einheit | `app/wohnungen/[id]/reiter-ueberblick.tsx` | 4 |
 | Datei im Eingang als Kaufkandidat anlegen (Bestätigung) | `app/eingang/page.tsx` | 0 |
 | Kandidat verwerfen | `kaufrechner/kandidat-leiste.tsx` | 1 |
 | Szenario neu, kopieren, Hauptszenario, PDF für die Bank | `app/wohnobjekte/[id]/rechner/page.tsx` | 0–2 |

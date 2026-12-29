@@ -1,6 +1,8 @@
-// Gemeinsamer Kern der Reiter auf Detailseiten (Wohnobjekt: `objekt-reiter.ts`, Mietverhältnis: `mietverhaeltnis-reiter.ts`):
-// `?reiter=` in der Adresse, Abschnitte mit Anker, Weiterleitung früherer Anker und Formular-Adressen (`?formular=…`), Adressen für
-// Links. Je Seite gibt es nur eine Tabelle. Reine Funktionen.
+// Gemeinsamer Kern der Reiter auf Detailseiten (Wohnobjekt: `objekt-reiter.ts`, Einheit: `einheit-reiter.ts`, Mietverhältnis:
+// `mietverhaeltnis-reiter.ts`): `?reiter=` in der Adresse, Abschnitte mit Anker, Weiterleitung früherer Reiter, Anker und Formular-Adressen
+// (`?formular=…`), Adressen für Links. Namen und Reihenfolge kommen aus `reiter.ts`. Je Seite gibt es nur eine Tabelle. Reine Funktionen.
+
+import { formularSeite } from "./formular/adresse";
 
 export interface ReiterTabelle<R extends string, A extends string> {
   /** Seite ohne Id, z. B. „/wohnobjekte“ */
@@ -11,6 +13,12 @@ export interface ReiterTabelle<R extends string, A extends string> {
   abschnitte: Readonly<Record<A, R>>;
   /** frühere Anker, die nicht mit dem Namen eines Abschnitts beginnen */
   fruehereAnker?: Readonly<Record<string, A>>;
+  /** Anker einzelner Einträge („aufgabe-<id>“) und ihr Abschnitt; der Sprung geht weiter zum Eintrag */
+  eintragsAnker?: Readonly<Record<string, A>>;
+  /** frühere Reiter (`FRUEHERE_REITER` in `reiter.ts`) */
+  fruehereReiter?: Readonly<Record<string, { reiter: R; abschnitt?: A }>>;
+  /** Abschnitte, die früher in diesem Reiter standen (`UMGEZOGEN` in `reiter.ts`) */
+  umgezogen?: Readonly<Partial<Record<R, readonly A[]>>>;
   /** Formulare im Detailfeld (`?formular=buchung:<id>`) und der Abschnitt mit ihrem Knopf; die übrigen stehen auf der Übersicht */
   formulare: Readonly<Record<string, A>>;
 }
@@ -41,7 +49,7 @@ export function detailReiter<R extends string, A extends string>(t: ReiterTabell
   function abschnittZuAnker(anker: string): A | null {
     const a = anker.replace(/^#/, "");
     for (const name of [a, a.split("-")[0]]) {
-      const treffer = namen.find((x) => x === name) ?? aus<A>(t.fruehereAnker ?? {}, name);
+      const treffer = namen.find((x) => x === name) ?? aus<A>(t.fruehereAnker ?? {}, name) ?? aus<A>(t.eintragsAnker ?? {}, name);
       if (treffer) return treffer;
     }
     return null;
@@ -52,18 +60,28 @@ export function detailReiter<R extends string, A extends string>(t: ReiterTabell
     return aus<A>(t.formulare, name.replace(/[:.].*$/, "").replace(/-neu$/, ""));
   }
 
+  /** Adresse, zu der ein Anker im offenen Reiter gehört; null: Er steht hier richtig oder ist unbekannt. */
+  function ankerHref(id: string, anker: string, offen: R): string | null {
+    const abschnitt = abschnittZuAnker(anker);
+    if (!abschnitt || t.abschnitte[abschnitt] === offen) return null;
+    const a = anker.replace(/^#/, "");
+    return Object.hasOwn(t.eintragsAnker ?? {}, a.split("-")[0]) ? `${reiterHref(id, t.abschnitte[abschnitt])}#${a}` : abschnittHref(id, abschnitt);
+  }
+
   /** Welcher Reiter offen ist; `umleiten`: Die Adresse meint einen anderen Reiter oder einen Abschnitt. */
   function waehle(roh: string | string[] | undefined, o: WahlAngaben<R> = {}): DetailReiterWahl<R, A> {
     const wert = erster(roh);
     const formular = erster(o.formular);
     const bleibt = { reiter: uebersicht, abschnitt: null, umleiten: false };
     const da = (r: R) => !o.nur || o.nur.includes(r);
-    if (!wert && formular && !o.gefaltet) {
-      const abschnitt = abschnittZuFormular(formular);
-      return abschnitt && da(t.abschnitte[abschnitt]) ? { reiter: t.abschnitte[abschnitt], abschnitt, umleiten: true } : bleibt;
-    }
+    const zumFormular = formular && !o.gefaltet ? abschnittZuFormular(formular) : null;
+    const formularWahl = zumFormular && da(t.abschnitte[zumFormular]) ? { reiter: t.abschnitte[zumFormular], abschnitt: zumFormular, umleiten: true } : null;
+    if (!wert && formular && !o.gefaltet) return formularWahl ?? bleibt;
+    const frueher = wert ? aus(t.fruehereReiter ?? {}, wert) : null;
+    if (frueher) return formularWahl ?? { reiter: frueher.reiter, abschnitt: frueher.abschnitt ?? null, umleiten: true };
     const reiter = t.reiter.find((r) => r === wert);
     if (!reiter || reiter === uebersicht) return bleibt;
+    if (formularWahl && t.umgezogen?.[reiter]?.includes(formularWahl.abschnitt)) return formularWahl;
     if (o.gefaltet) return { reiter: uebersicht, abschnitt: namen.find((a) => t.abschnitte[a] === reiter) ?? null, umleiten: true };
     if (!da(reiter)) return { reiter: uebersicht, abschnitt: null, umleiten: true };
     return { reiter, abschnitt: null, umleiten: false };
@@ -74,6 +92,9 @@ export function detailReiter<R extends string, A extends string>(t: ReiterTabell
   /** Adresse eines Reiters mit Sprung zum Abschnitt. */
   const abschnittHref = (id: string, abschnitt: A): string => `${reiterHref(id, t.abschnitte[abschnitt])}#${abschnitt}`;
 
+  /** Formularseite „Bearbeiten“ im Seitenkopf; nach dem Speichern geht es zurück in den offenen Reiter. */
+  const bearbeitenHref = (id: string, offen: R): string => formularSeite(`${t.pfad}/${id}/bearbeiten`, {}, offen === uebersicht ? undefined : reiterHref(id, offen));
+
   /** Ziel einer Weiterleitung; die übrigen Suchparameter (z. B. `formular`) bleiben. */
   function umleitung(id: string, suche: Record<string, string | string[] | undefined>, wahl: DetailReiterWahl<R, A>): string {
     const p = new URLSearchParams();
@@ -82,5 +103,5 @@ export function detailReiter<R extends string, A extends string>(t: ReiterTabell
     return `${t.pfad}/${id}${p.size > 0 ? `?${p.toString()}` : ""}${wahl.abschnitt ? `#${wahl.abschnitt}` : ""}`;
   }
 
-  return { abschnittZuAnker, abschnittZuFormular, waehle, reiterHref, abschnittHref, umleitung };
+  return { abschnittZuAnker, abschnittZuFormular, ankerHref, waehle, reiterHref, abschnittHref, bearbeitenHref, umleitung };
 }

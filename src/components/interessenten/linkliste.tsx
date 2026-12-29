@@ -8,6 +8,7 @@ import { KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formularName, mitFormular } from "@/lib/formular/adresse";
 import { PHASE_TEXT } from "@/lib/interessenten/arten";
 import { ablaufText } from "@/lib/interessenten/link";
@@ -20,7 +21,7 @@ const STATUS: Record<Exclude<LinkStatus, "gueltig">, string> = { abgelaufen: "ab
 const zeit = (d: Date) => `${formatiereZeitpunkt(d)} Uhr`;
 
 /** Wo der Link entstanden ist: Dort lässt er sich neu erzeugen. */
-const vorgang = (l: LinkZeile) => (l.neuvermietungId ? `/neuvermietungen/${l.neuvermietungId}` : `/wohnungen/${l.wohnungId}?reiter=mietverhaeltnisse`);
+const vorgang = (l: LinkZeile) => (l.neuvermietungId ? `/neuvermietungen/${l.neuvermietungId}` : einheitReiterHref(l.wohnungId, "vermietung"));
 const herkunft = (l: LinkZeile) => (l.interessentId ? `/interessenten/${l.interessentId}` : vorgang(l));
 const neuErzeugen = (l: LinkZeile) =>
   l.interessentId ? `/interessenten/${l.interessentId}${mitFormular("", formularName(`interessentenlink-${l.phase.toLowerCase()}`))}` : `/neuvermietungen/${l.neuvermietungId}${mitFormular("", "offenerlink-neu")}`;

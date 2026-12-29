@@ -1,5 +1,5 @@
-// Abschnitt eines Reiters an Einheit und Wohnobjekt (Pakete „navigation“, „objektseite“): Anker für frühere Adressen
-// (`?reiter=zaehler` → `?reiter=dokumente#zaehler`), Abstand zur festen Kopfzeile am Handy, optional mit Überschrift.
+// Abschnitt eines Reiters an Einheit, Wohnobjekt und Mietverhältnis (Pakete „navigation“, „objektseite“): Anker für Verweise und frühere
+// Adressen (`?reiter=emails` → `?reiter=dokumente#emails`), Abstand zur festen Kopfzeile am Handy, optional mit Überschrift.
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";

@@ -14,7 +14,7 @@ test("Als Nächstes: dringende Aufgabe oben, Sprung mit Hervorhebung, Erledigt u
   await alsAdmin(page);
   // Zeilen über der Grenze der Kurzliste: Das Ziel des Sprungs ist zuerst eingeklappt.
   for (const [name, faellig] of [[titel, tag(-3)], ...Array.from({ length: 6 }, (_, i) => [`Später ${i} ${lauf}`, tag(40 + i)])]) {
-    await page.goto(`${wohnungPfad}?reiter=ueberblick`);
+    await page.goto(`${wohnungPfad}?reiter=vorgaenge`);
     await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Aufgabe anlegen" });
     await feld(dialog, "Titel").fill(name);
@@ -36,14 +36,14 @@ test("Als Nächstes: dringende Aufgabe oben, Sprung mit Hervorhebung, Erledigt u
 
   // Der Knopf führt zum Eintrag: im Bild, über der Leiste unten und hervorgehoben
   await zeile.getByRole("link", { name: /^Aufgabe öffnen/ }).click();
-  await expect(page).toHaveURL(/\?reiter=ueberblick#aufgabe-/);
+  await expect(page).toHaveURL(/\?reiter=vorgaenge#aufgabe-/);
   const eintrag = page.locator("[id^=aufgabe-]").filter({ hasText: titel });
   await expect(eintrag).toBeInViewport({ ratio: 1 });
   await expect.poll(() => eintrag.evaluate((el) => el.getAnimations().some((a) => a.id === "ziel"))).toBe(true);
   // Eingeklapptes klappt der Sprung auf
   const letzte = page.locator("[id^=aufgabe-]").filter({ hasText: `Später 5 ${lauf}` });
   await expect(letzte).toBeHidden();
-  await page.goto(`${wohnungPfad}?reiter=ueberblick#${await letzte.getAttribute("id")}`);
+  await page.goto(`${wohnungPfad}?reiter=vorgaenge#${await letzte.getAttribute("id")}`);
   await expect(letzte).toBeInViewport();
 
   // Erledigen und zurück
@@ -119,7 +119,7 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     const titel = `Durchlauf-Erinnerung ${lauf}`;
     const gestern = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
     await alsAdmin(page);
-    await page.goto(`${wohnungPfad}?reiter=aufgaben`);
+    await page.goto(`${wohnungPfad}?reiter=vorgaenge`);
     await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Aufgabe anlegen" });
     await feld(dialog, "Titel").fill(titel);
@@ -134,7 +134,7 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     await glocke.click();
     await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
     const eintrag = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
-    await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", new RegExp(`^${wohnungPfad}\\?reiter=ueberblick#aufgabe-`));
+    await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", new RegExp(`^${wohnungPfad}\\?reiter=vorgaenge#aufgabe-`));
     await eintrag.getByRole("button", { name: "Als gelesen" }).click();
     await expect(eintrag.getByRole("button", { name: "Als gelesen" })).toHaveCount(0);
     // Paket „einstieg“: „Rückgängig machen“ in der Rückmeldung setzt den Hinweis wieder auf ungelesen
@@ -170,7 +170,7 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     await kontext.close();
 
     // Aufgabe erledigen → nach dem nächsten Lauf ist der Hinweis weg.
-    await page.goto(`${wohnungPfad}?reiter=aufgaben`);
+    await page.goto(`${wohnungPfad}?reiter=vorgaenge`);
     await page.getByLabel(`Status von „${titel}“`).selectOption("ERLEDIGT");
     await expect(page.getByLabel(`Status von „${titel}“`)).toHaveCount(0);
     erinnerungslauf();
@@ -367,7 +367,7 @@ test.describe("Kette: Nachgetragenes Mietverhältnis", () => {
     const zweiStellen = (z: number) => String(z).padStart(2, "0");
     const beginn = `${jetzt.getFullYear() - 2}-${zweiStellen(jetzt.getMonth() + 1)}-01`;
     const vorgabe = `${jetzt.getFullYear()}-${zweiStellen(jetzt.getMonth() + 1)}-01`;
-    await person.goto(`${einheitPfad}?reiter=mietverhaeltnisse`);
+    await person.goto(`${einheitPfad}?reiter=vermietung`);
     await person.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     const mvDialog = formular(person, "Mietverhältnis anlegen");
     await feld(mvDialog, "Beginn").fill(`${jetzt.getFullYear()}-${zweiStellen(jetzt.getMonth() + 1)}-01`);
@@ -482,7 +482,7 @@ test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis
   const gestern = new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
   const email = `nachzug-${lauf}@example.com`;
   await alsAdmin(page);
-  await page.goto(`${wohnungPfad}?reiter=ueberblick`);
+  await page.goto(`${wohnungPfad}?reiter=vorgaenge`);
   await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
   const aufgabe = page.getByRole("dialog", { name: "Aufgabe anlegen" });
   await feld(aufgabe, "Titel").fill(titel);

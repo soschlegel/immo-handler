@@ -107,7 +107,7 @@ export async function ExposeReiter({ akteur, wohnungId, rechte: rechteVorab }: {
           aktionen={
             schreiben && (
               <FormularLink href={formularSeite(`/wohnungen/${x.wohnung.id}/expose`, { teil: "angebot" })} icon="stift">
-                Bearbeiten
+                Angaben
               </FormularLink>
             )
           }

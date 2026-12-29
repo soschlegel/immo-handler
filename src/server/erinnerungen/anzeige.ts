@@ -14,7 +14,7 @@ import { BESTAND_AN_WOHNUNG, BESTAND_DOKUMENT, BESTAND_OBJEKT, BESTAND_OBJEKT_OD
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, dokumentBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { einheitAbschnittHref } from "@/lib/einheit-reiter";
+import { einheitAbschnittHref, einheitReiterHref } from "@/lib/einheit-reiter";
 import { tagVon } from "@/lib/mietvertrag/unterschrift";
 import { darfSchreiben } from "@/server/access/regeln";
 import { wochenHinweise, wochenZahlen, zaehleEingang } from "./woche";
@@ -169,7 +169,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
       }
       case "energieausweis": {
         const x = e.get(b);
-        if (x) t = { titel: `Energieausweis gültig bis ${datum}`, text: ortText(x), ziel: x.wohnungId ? `/wohnungen/${x.wohnungId}?reiter=expose` : `/wohnobjekte/${x.wohnobjektId}` };
+        if (x) t = { titel: `Energieausweis gültig bis ${datum}`, text: ortText(x), ziel: x.wohnungId ? einheitReiterHref(x.wohnungId, "expose") : `/wohnobjekte/${x.wohnobjektId}` };
         break;
       }
       case "rueckstand":

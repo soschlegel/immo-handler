@@ -9,13 +9,16 @@ import { ExposeReiter } from "@/components/expose/expose-reiter";
 import { AnfahrtDialog } from "@/components/finanzen/anfahrt-dialog";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
+import { FormularLink } from "@/components/formular/formular-link";
+import { AlterAnker } from "@/components/ui/alter-anker";
 import { buttonKlassen } from "@/components/ui/button";
-import { LinkReiter } from "@/components/ui/link-reiter";
+import { ReiterLeiste } from "@/components/ui/reiter-leiste";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { VertraegeAmOrt } from "@/components/vertraege/vertraege-am-ort";
 import { ZaehlerAmOrt } from "@/components/zaehler/zaehler-am-ort";
 import { ansichtVon, sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
+import { EINHEIT_SEITE, einheitReiterHref, einheitReiterText, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter, type EinheitReiter } from "@/lib/einheit-reiter";
 import { EINHEIT_ART_TEXT, istEinheitArt } from "@/lib/nutzung";
 import { istKandidat } from "@/lib/objekt-status";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -27,59 +30,32 @@ import { zaehleEinheitReiter, type EinheitZahlen } from "@/server/dienste/einhei
 import { kaufInhaltAmObjekt } from "@/server/dienste/kauf-reiter";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { loescheWohnungAktion } from "../aktionen";
-import {
-  einheitReiterTitel,
-  sichtbareEinheitReiter,
-  waehleEinheitReiter,
-  wasText,
-  zeigtKaufReiter,
-  type EinheitReiter,
-  type ReiterAngaben,
-} from "./einheit";
+import { wasText, type ReiterAngaben } from "./einheit";
 import { Abschnitt } from "@/components/ui/abschnitt";
 import { ReiterAbrechnungen, ReiterDokumente, ReiterEmails } from "./reiter-belege";
 import { ReiterNutzung, UebergabenDerEinheit } from "./reiter-nutzung";
-import { KaufrechnungLink, ReiterKauf, ReiterUeberblick } from "./reiter-ueberblick";
+import { KaufrechnungLink, ReiterKauf, ReiterUebersicht } from "./reiter-uebersicht";
 
 export const metadata: Metadata = { title: "Einheit" };
 
-/**
- * Inhalt des geöffneten Reiters; nur er wird geladen. Paket „navigation“: fünf Reiter, zusammengefasste Inhalte als
- * Abschnitte mit Überschrift und Anker (`#aufgaben`, `#abrechnungen`, `#zaehler`, `#dokumente`, `#emails`, `#kauf`).
- */
+/** Inhalt des offenen Reiters; nur er wird geladen. Welcher Abschnitt wo steht: `EINHEIT_ABSCHNITTE` in `src/lib/einheit-reiter.ts`. */
 function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: ReiterAngaben; kauf: { reiter: boolean; rechner: boolean } }) {
   const { akteur, w, rechte } = angaben;
   const ort = { art: "wohnung" as const, id: w.id };
   const sichtbar = sichtbarFuer(akteur);
   switch (reiter) {
-    case "ueberblick":
+    case "uebersicht":
       return (
-        <div className="flex flex-col gap-6">
-          <div className="spalten-karte">
-            <ReiterUeberblick {...angaben} />
-            {!kauf.reiter && (
-              <Abschnitt id="kauf">
-                <ReiterKauf w={w} rechte={rechte} />
-              </Abschnitt>
-            )}
-          </div>
-          <div className="spalten-liste">
-          <VertraegeAmOrt akteur={akteur} ort={ort} rechte={rechte} />
-          <SchaedenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Schäden" />
-          <Abschnitt id="aufgaben">
-            <AufgabenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Aufgaben" />
-          </Abschnitt>
-          </div>
+        <div className="spalten-karte">
+          <ReiterUebersicht {...angaben} />
+          {!kauf.reiter && (
+            <Abschnitt id="kauf">
+              <ReiterKauf w={w} rechte={rechte} reiter="uebersicht" />
+            </Abschnitt>
+          )}
         </div>
       );
-    case "kauf":
-      return (
-        <div className="flex max-w-2xl flex-col gap-4">
-          <ReiterKauf w={w} rechte={rechte} />
-          {kauf.rechner && <KaufrechnungLink wohnobjektId={w.wohnobjekt.id} />}
-        </div>
-      );
-    case "mietverhaeltnisse":
+    case "vermietung":
       return (
         <div className="raster-breit">
           <ReiterNutzung {...angaben} />
@@ -91,7 +67,7 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
           )}
         </div>
       );
-    case "finanzen":
+    case "geld":
       return (
         <div className="flex flex-col gap-8">
           <Abschnitt id="buchungen" titel="Buchungen, Darlehen und Grundsteuer">
@@ -104,26 +80,48 @@ function Inhalt({ reiter, angaben, kauf }: { reiter: EinheitReiter; angaben: Rei
       );
     case "dokumente":
       return (
-        <div className="flex flex-col gap-8">
-          <Abschnitt id="zaehler">
-            <ZaehlerAmOrt akteur={akteur} ort={ort} rechte={rechte} />
-          </Abschnitt>
-          <div className="spalten-liste">
+        <div className="raster-liste items-start">
           <Abschnitt id="dokumente">
             <ReiterDokumente akteur={akteur} w={w} rechte={rechte} />
           </Abschnitt>
           <Abschnitt id="emails">
             <ReiterEmails akteur={akteur} w={w} />
           </Abschnitt>
-          </div>
         </div>
+      );
+    case "vorgaenge":
+      return (
+        <div className="raster-liste items-start">
+          <Abschnitt id="schaeden">
+            <SchaedenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Schäden" />
+          </Abschnitt>
+          <Abschnitt id="aufgaben">
+            <AufgabenAmOrt akteur={akteur} ort={ort} rechte={rechte} ueberschrift="Aufgaben" />
+          </Abschnitt>
+          <Abschnitt id="vertraege" className="empty:hidden">
+            <VertraegeAmOrt akteur={akteur} ort={ort} rechte={rechte} />
+          </Abschnitt>
+        </div>
+      );
+    case "zaehler":
+      return (
+        <Abschnitt id="zaehler">
+          <ZaehlerAmOrt akteur={akteur} ort={ort} rechte={rechte} />
+        </Abschnitt>
       );
     case "expose":
       return <ExposeReiter akteur={akteur} wohnungId={w.id} rechte={rechte} />;
+    case "kauf":
+      return (
+        <div className="flex max-w-2xl flex-col gap-4">
+          <ReiterKauf w={w} rechte={rechte} reiter="kauf" />
+          {kauf.rechner && <KaufrechnungLink wohnobjektId={w.wohnobjekt.id} />}
+        </div>
+      );
   }
 }
 
-const zahlAn = (z: EinheitZahlen): Partial<Record<EinheitReiter, number>> => ({ mietverhaeltnisse: z.nutzungen, dokumente: z.zaehlerUndDokumente });
+const zahlAn = (z: EinheitZahlen): Partial<Record<EinheitReiter, number>> => ({ vermietung: z.nutzungen, dokumente: z.dokumenteUndPost, vorgaenge: z.offeneVorgaenge, zaehler: z.zaehler });
 
 /** Gibt es am Objekt eine Kaufrechnung? Ohne Leserecht an den Einträgen des Objekts: nein (wie der Reiter am Objekt). */
 async function hatKaufrechnung(akteur: ReiterAngaben["akteur"], wohnobjektId: string): Promise<boolean> {
@@ -143,14 +141,9 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   const kandidat = istKandidat(w.wohnobjekt.status);
   const [rechte, rechner] = await Promise.all([rechteAmOrt(akteur, { wohnungId: w.id }), hatKaufrechnung(akteur, w.wohnobjekt.id)]);
   const kauf = { reiter: zeigtKaufReiter(kandidat, rechner, w.wohnobjekt.status), rechner };
-  // Paket „navigation“: frühere Reiter (z. B. ?reiter=zaehler) führen auf den neuen Reiter mit Sprung zum Abschnitt.
-  const wahl = waehleEinheitReiter(suche.reiter, kauf.reiter);
-  if (wahl.umleiten) {
-    const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(suche)) if (typeof v === "string" && k !== "reiter") p.set(k, v);
-    p.set("reiter", wahl.reiter);
-    redirect(`/wohnungen/${w.id}?${p.toString()}${wahl.abschnitt ? `#${wahl.abschnitt}` : ""}`);
-  }
+  // Frühere Reiter (z. B. ?reiter=finanzen) führen auf den neuen, wo nötig mit Sprung zum Abschnitt.
+  const wahl = waehleEinheitReiter(suche.reiter, { kauf: kauf.reiter, formular: suche.formular });
+  if (wahl.umleiten) redirect(EINHEIT_SEITE.umleitung(w.id, suche, wahl));
   const reiter = wahl.reiter;
   const ansicht = ansichtVon(akteur);
   const angaben: ReiterAngaben = { akteur, w, rechte, heute: heuteBerechnen() };
@@ -170,13 +163,22 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
               <FolderArchive aria-hidden />
               Jahresmappe
             </Link>
+            {rechte.schreiben && (
+              <FormularLink href={EINHEIT_SEITE.bearbeitenHref(w.id, reiter)} icon="stift">
+                Bearbeiten
+              </FormularLink>
+            )}
             {rechte.verwalten && <LoeschenDialog aktion={loescheWohnungAktion} id={w.id} was={wasText(w)} sperre />}
           </>
         }
       />
-      <LinkReiter aktiv={reiter} vorgabe="ueberblick" reiter={sichtbareEinheitReiter(kauf.reiter, ansicht, reiter).map((r) => ({ id: r, titel: einheitReiterTitel(r, ansicht), zahl: zahl[r] }))}>
-        <Inhalt reiter={reiter} angaben={angaben} kauf={kauf} />
-      </LinkReiter>
+      <AlterAnker seite="wohnung" id={w.id} offen={reiter} />
+      <ReiterLeiste
+        name="Bereiche der Einheit"
+        aktiv={reiter}
+        reiter={sichtbareEinheitReiter(kauf.reiter, ansicht, reiter).map((r) => ({ id: r, ...einheitReiterText(r, ansicht), href: einheitReiterHref(w.id, r), zahl: zahl[r] }))}
+      />
+      <Inhalt reiter={reiter} angaben={angaben} kauf={kauf} />
     </>
   );
 }

@@ -9,7 +9,7 @@ import { kamerabild, lesePdf, testPng, ZETTEL } from "../src/server/pdf/test-hil
 import { beobachte, expect, test, waehleDokument, warteAufHydrierung } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
 import { beginneVersand } from "./versand-hilfe";
-import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag, wegSchritt } from "./hilfen";
+import { alsAdmin, bilderImPdf, dialogAbschicken, einheitReiter, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag, wegSchritt } from "./hilfen";
 
 // Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
 // für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
@@ -320,7 +320,7 @@ test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
     await expect(konto.getByText("DE89 3704 0044 0532 0130 00")).toBeVisible();
 
     // Mietverhältnis mit Anrede: Vorschau im Formular
-    await page.goto(`${einheit}?reiter=mietverhaeltnisse`);
+    await page.goto(`${einheit}?reiter=vermietung`);
     await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
     const mv = formular(page, "Mietverhältnis anlegen");
     await feld(mv, "Beginn").fill("2025-03-01");
@@ -337,7 +337,7 @@ test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
     const mvPfad = new URL(page.url()).pathname;
 
     // Abrechnung mit einem Posten und der Abrechnung des Messdienstes (vier Seiten)
-    await mvReiter(page, "Abrechnungen");
+    await mvReiter(page, "Geld");
     await page.getByRole("button", { name: "Nebenkostenabrechnung erstellen" }).first().click();
     const erstellen = page.getByRole("dialog", { name: "Nebenkostenabrechnung erstellen" });
     await feld(erstellen, "Abrechnungsjahr").fill("2025");
@@ -512,7 +512,7 @@ test("Mieterhöhung prüfen, Verlangen als PDF, Zustimmung legt die Stufe an; In
   await dialogAbschicken(page, "Selbstständiges Haus anlegen", { Name: `Haus Miete ${lauf}`, "Straße und Hausnummer": "Mietweg 5", PLZ: "04109", Ort: "Leipzig", "Wohnfläche (m²)": "80" }, "Anlegen");
   await expect(page.getByRole("heading", { level: 1, name: "Haus", exact: true })).toBeVisible();
   const einheit = new URL(page.url()).pathname;
-  await page.goto(`${einheit}?reiter=mietverhaeltnisse`);
+  await page.goto(`${einheit}?reiter=vermietung`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).first().click();
   const anlegen = formular(page, "Mietverhältnis anlegen");
   await feld(anlegen, "Beginn").fill("2020-01-01");
@@ -643,7 +643,7 @@ test("Kündigung erfassen, bestätigen, Schreiben und Aufgaben, zurücknehmen; A
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: "Whg. links" }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: "Whg. links", exact: true }).click();
-  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await einheitReiter(page, "Vermietung");
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   const anlegen = await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2026-01-01", "Kaltmiete (€ im Monat)": "700", "Kaution (€)": "2100", Name: mieter }, "Anlegen");
   await expect(anlegen).toBeHidden();
@@ -754,7 +754,7 @@ test("Kündigungen beider Seiten: das frühere Ende gilt, beim Zurücknehmen das
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: "Whg. rechts" }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: "Whg. rechts", exact: true }).click();
-  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await einheitReiter(page, "Vermietung");
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2026-01-01", "Kaltmiete (€ im Monat)": "700", Name: mieter }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: mieter }).first().click();
@@ -853,7 +853,7 @@ test("Überholte Bestätigung einer Kündigung: Hinweis in der Karte, neu erzeug
   await page.getByRole("link", { name: "Einheit anlegen" }).click();
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: "Whg. links" }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: "Whg. links", exact: true }).click();
-  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await einheitReiter(page, "Vermietung");
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   await expect(await dialogAbschicken(page, "Mietverhältnis anlegen", { Beginn: "2026-01-01", "Kaltmiete (€ im Monat)": "700", Name: mieter }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: mieter }).first().click();
@@ -917,7 +917,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit }, "Anlegen")).toBeHidden();
   await page.getByRole("link", { name: einheit, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: einheit, exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "Vermietung" }).click();
+  await einheitReiter(page, "Vermietung");
   await page.getByRole("button", { name: "Neuvermietung beginnen" }).click();
   await dialogAbschicken(page, "Neuvermietung beginnen", { "Kaltmiete im Monat": "700", "Kalte Nebenkosten im Monat": "120", "Heizkosten im Monat": "80", Kaution: "2100" }, "Beginnen");
   await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
@@ -1206,7 +1206,7 @@ test("Schlüssel an der Einheit pflegen; Vertragsbedingungen und Übergabeprotok
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // Vertragsbedingungen: Vorschlag; nach dem Leeren bietet der Knopf ihn wieder an
-  await page.goto(`${pfad}?reiter=mietverhaeltnisse`);
+  await page.goto(`${pfad}?reiter=vermietung`);
   await page.getByRole("button", { name: "Neuvermietung beginnen" }).click();
   await dialogAbschicken(page, "Neuvermietung beginnen", { "Kaltmiete im Monat": "700" }, "Beginnen");
   await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
@@ -1225,7 +1225,7 @@ test("Schlüssel an der Einheit pflegen; Vertragsbedingungen und Übergabeprotok
   await expect(page.getByText("Alles gespeichert")).toBeVisible();
 
   // Übergabeprotokoll: Arten und Anzahl vorbelegt, „Haustür“ steht nicht doppelt da
-  await page.goto(`${pfad}?reiter=mietverhaeltnisse`);
+  await page.goto(`${pfad}?reiter=vermietung`);
   await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
   const mv = formular(page, "Mietverhältnis anlegen");
   await feld(mv, "Beginn").fill("2026-01-01");

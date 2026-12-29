@@ -1,3 +1,4 @@
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { SICHTBAR } from "@/lib/kurzliste";
 import { BeginnenDialog } from "@/components/neuvermietung/beginnen-dialog";
 import { NeuvermietungenListe } from "@/components/neuvermietung/neuvermietungen-liste";
@@ -33,7 +34,7 @@ export async function InteressentenAmOrt({ akteur, wohnungId, rechte, nutzungen 
             </Verweis>
           )}
           {web && (
-            <FormularLink href={formularSeite("/interessenten/neu", { wohnung: wohnungId }, `/wohnungen/${wohnungId}?reiter=mietverhaeltnisse`)} icon="plus">
+            <FormularLink href={formularSeite("/interessenten/neu", { wohnung: wohnungId }, einheitReiterHref(wohnungId, "vermietung"))} icon="plus">
               Interessent anlegen
             </FormularLink>
           )}

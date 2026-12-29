@@ -3,6 +3,7 @@
 // Abfrage für alle Treffer zusammen.
 
 import type { AnsichtBereich } from "@/lib/ansicht/bereiche";
+import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Sprungort } from "@/lib/such-funktionen";
 import { mietStatus } from "@/lib/zeitraum";
@@ -103,7 +104,7 @@ export function schnellzieleDerEinheit(o: Ortsstand, heute: Date, sichtbar: Sich
   return [
     ...(mv ? [{ text: "Mieter", href: `/mietverhaeltnisse/${mv.id}` }, ...mvZiele(mv, o, sichtbar)] : []),
     ...(!mv && o.neuvermietungId && sichtbar("interessenten") ? [{ text: "Neuvermietung", href: `/neuvermietungen/${o.neuvermietungId}` }] : []),
-    { text: "Dokumente", href: `/wohnungen/${o.wohnungId}?reiter=dokumente#dokumente` },
+    { text: "Dokumente", href: einheitAbschnittHref(o.wohnungId, "dokumente") },
   ];
 }
 

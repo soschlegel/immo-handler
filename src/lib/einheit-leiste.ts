@@ -6,6 +6,7 @@
 // - Ein Ziel, das es nicht gibt, zeigt den nächsten Schritt, wenn er zum Stand passt und die Person ihn gehen darf; sonst fehlt es.
 // - Außerhalb des Bestands (Kaufkandidat, verworfen) gibt es kein Mietkonto und keine Schritte zum Anlegen.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { zeigt, type Ansicht } from "./ansicht/bereiche";
 import { formatiereDatum } from "./datum";
 import { neuvermietungPasst } from "./hervorhebung";
@@ -114,7 +115,7 @@ function neuvermietungsZiel(a: LeistenAngaben, mv: LeistenMietverhaeltnis | null
   if (a.hier.neuvermietung) return zu(a.hier.neuvermietung.id, a.hier.neuvermietung.offen);
   if (a.offeneNeuvermietung) return zu(a.offeneNeuvermietung.id, true);
   if (a.bearbeiten && a.bestand && neuvermietungPasst([...a.mietverhaeltnisse, ...a.selbstnutzungen]))
-    return { id: "neuvermietung", text: "Neuvermietung beginnen", href: `/wohnungen/${a.einheit.id}?reiter=mietverhaeltnisse&formular=neuvermietung-neu`, neu: true };
+    return { id: "neuvermietung", text: "Neuvermietung beginnen", href: `${einheitReiterHref(a.einheit.id, "vermietung")}&formular=neuvermietung-neu`, neu: true };
   return mv?.herkunft ? zu(mv.herkunft.id, false) : null;
 }
 
@@ -136,7 +137,7 @@ export function baueEinheitLeiste(a: LeistenAngaben, ansicht: Ansicht, heute: Da
     einheit: { id: a.einheit.id, bezeichnung: a.einheit.bezeichnung },
     objekt: a.objekt,
     ziele: ziele.filter((z) => z !== null),
-    alleMieter: weitere ? { anzahl: a.mietverhaeltnisse.length, href: `/wohnungen/${a.einheit.id}?reiter=mietverhaeltnisse` } : null,
+    alleMieter: weitere ? { anzahl: a.mietverhaeltnisse.length, href: einheitReiterHref(a.einheit.id, "vermietung") } : null,
   };
 }
 
