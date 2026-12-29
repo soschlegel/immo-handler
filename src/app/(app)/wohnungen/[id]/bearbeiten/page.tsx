@@ -34,11 +34,6 @@ export default async function EinheitBearbeitenSeite({ params, searchParams }: P
         }
       }
       titel={`${einheitText(w.art)} bearbeiten`}
-      pfad={[
-        { text: "Wohnobjekte", href: "/wohnobjekte" },
-        { text: w.wohnobjekt.name, href: `/wohnobjekte/${w.wohnobjekt.id}` },
-        { text: w.bezeichnung, href: `/wohnungen/${w.id}` },
-      ]}
       zurueck={ruecksprung(von, `/wohnungen/${w.id}`)}
       aktion={aendereWohnungAktion}
       felder={einheitFelder(w.wohnobjekt.weg)}

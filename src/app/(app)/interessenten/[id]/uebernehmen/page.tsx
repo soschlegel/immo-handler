@@ -49,10 +49,6 @@ export default async function UebernehmenSeite({ params }: PageProps<"/interesse
     <MietverhaeltnisFormular
       titel="Als Mieter übernehmen"
       beschreibung={`für ${einheitText(v.wohnung.art)} ${v.wohnung.bezeichnung}. Miete, Vorauszahlung, Kaution und Beginn sind aus dem Angebot vorbelegt. Bitte alles prüfen: Mit dem Absenden entsteht das Mietverhältnis, und die Neuvermietung ist abgeschlossen.${offen ? ` Achtung: ${offen === 1 ? "Eine Angabe" : `${offen} Angaben`} aus den Links ${offen === 1 ? "ist" : "sind"} noch nicht übernommen und ${offen === 1 ? "fehlt" : "fehlen"} hier.` : ""}`}
-      pfad={[
-        { text: "Interessenten", href: "/interessenten" },
-        { text: v.mieter.map((m) => m.name).join(", "), href: `/interessenten/${id}` },
-      ]}
       zurueck={`/interessenten/${id}`}
       aktion={uebernimmAlsMieterAktion}
       felder={[...MIETVERHAELTNIS_FELDER.filter((f) => !f.name.startsWith("anschriftNachAuszug")).map((f) => (f.name === "nebenkostenVorauszahlung" && v.stromImVertrag ? { ...f, hinweis: HINWEIS_STROM } : f)), ...ZUSATZ, ...(v.nachweise.length ? [FRIST] : [])]}

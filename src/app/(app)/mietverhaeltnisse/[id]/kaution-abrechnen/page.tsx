@@ -35,11 +35,6 @@ export default async function KautionAbrechnenSeite({ params, searchParams }: Pa
     <KautionsabrechnungFormular
       kopf={{
         titel: "Kaution abrechnen",
-        pfad: [
-          { text: o.name, href: `/wohnobjekte/${o.id}` },
-          { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-          { text: mieter || "Mietverhältnis", href: `/mietverhaeltnisse/${mv.id}` },
-        ],
         zurueck,
       }}
       mietverhaeltnisId={mv.id}

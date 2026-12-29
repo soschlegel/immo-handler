@@ -15,6 +15,7 @@ import * as abrechnungGrundsteuer from "./abrechnung-grundsteuer";
 import * as abrechnungKi from "./abrechnung-ki";
 import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
+import * as einheitLeiste from "./einheit-leiste";
 import * as mietverhaeltnisHerkunft from "./mietverhaeltnis-herkunft";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
@@ -710,6 +711,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeNeuvermietung", (a) => neuvermietungen.holeNeuvermietung(a, neuvermietung.id)],
       ["neuvermietungAnEinheit", (a) => neuvermietungen.neuvermietungAnEinheit(a, b.wohnungA.id)],
       ["neuvermietungAmMietverhaeltnis", (a) => neuvermietungen.neuvermietungAmMietverhaeltnis(a, b.mvA.id)],
+      ["holeEinheitLeiste", (a) => einheitLeiste.holeEinheitLeiste(a, "mietverhaeltnisse", b.mvA.id)],
       ["holeHerkunft", (a) => mietverhaeltnisHerkunft.holeHerkunft(a, b.mvA.id)],
       ["bedingungenAdresse", (a) => mietverhaeltnisHerkunft.bedingungenAdresse(a, neuvermietung.id)],
       ["mietvertragFehlt", (a) => mietverhaeltnisHerkunft.mietvertragFehlt(a, b.mvA.id)],

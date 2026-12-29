@@ -22,11 +22,6 @@ export default async function MietverhaeltnisBearbeitenSeite({ params, searchPar
   return (
     <MietverhaeltnisFormular
       titel="Mietverhältnis bearbeiten"
-      pfad={[
-        { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
-        { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-        { text: mv.mieter.map((m) => m.name).join(", ") || "Mietverhältnis", href: `/mietverhaeltnisse/${mv.id}` },
-      ]}
       zurueck={ruecksprung(von, `/mietverhaeltnisse/${mv.id}`)}
       aktion={aendereMietverhaeltnisAktion}
       felder={MIETVERHAELTNIS_FELDER}

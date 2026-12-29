@@ -11,7 +11,6 @@ import { LinksKarte } from "@/components/interessenten/links-karte";
 import { SchreibenKarte } from "@/components/interessenten/schreiben-karte";
 import { VorschlaegeFormular } from "@/components/interessenten/vorschlaege-formular";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
@@ -133,12 +132,10 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   // Paket „pdfversand“
   const [bereit, vermerke] = await Promise.all([p?.schreiben.length ? holeMailBereit(akteur, { interessentId: i.id }) : null, schreibenVermerke(akteur, p?.schreiben.map((x) => x.id) ?? [])]);
   const bedingungenHref = i.neuvermietungId ? await bedingungenAdresse(akteur, i.neuvermietungId) : null;
-  const ortName = `${i.wohnung.wohnobjekt.name} · ${i.wohnung.bezeichnung}`;
   const versteckt = { id: i.id, baseVersion: String(i.version) };
   return (
     <>
       <Seitenkopf
-        vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: `Neuvermietung ${ortName}`, href: i.neuvermietungId ? `/neuvermietungen/${i.neuvermietungId}` : `/wohnungen/${i.wohnungId}?reiter=mietverhaeltnisse` }, { text: "Interessent" }]} />}
         titel={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="min-w-0 break-words">{interessentName(i.personen)}</span>
@@ -148,10 +145,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
         }
         beschreibung={
           <>
-            <Verweis imText href={`/wohnungen/${i.wohnungId}?reiter=mietverhaeltnisse`} aria-label={`Zur Einheit ${ortName}`}>
-              {ortName}
-            </Verweis>
-            {` · seit ${formatiereDatum(i.standSeit)}`}
+            {`seit ${formatiereDatum(i.standSeit)}`}
             {bedingungenHref && (
               <>
                 {" · "}

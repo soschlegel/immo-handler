@@ -217,7 +217,7 @@ test("Kaution in Raten (Hinweis „nicht vollständig“), Zahlungserinnerung un
   const einheit = `Kaution ${lauf}`;
 
   // Eigene Einheit mit Mietverhältnis seit vier Monaten, Kaution 1.800 €, noch keine Miete gezahlt
-  // Objekt über die Brotkrumen der Einheit aus dem ersten Schritt (die Objektliste zeigt nicht alle Läufe)
+  // Objekt über die Kopfzeile der Einheit aus dem ersten Schritt (die Objektliste zeigt nicht alle Läufe)
   await page.goto(wohnungPfad);
   await page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: objektName, exact: true })).toBeVisible();

@@ -97,8 +97,8 @@ describe("Hauptnavigation", () => {
     expect(aktiverPunkt("/abrechnungen/abc/nebenkosten", { schritt: "kosten" })).toBe("abrechnungen");
     expect(aktiverPunkt("/eingang")).toBe("post");
     expect(aktiverPunkt("/postfach/regeln")).toBe("post");
-    expect(aktiverPunkt("/mietverhaeltnisse/abc")).toBe("mieter");
-    expect(aktiverPunkt("/uebergaben/abc")).toBe("mieter");
+    expect(aktiverPunkt("/mietverhaeltnisse/abc")).toBe("objekte");
+    expect(aktiverPunkt("/uebergaben/abc")).toBe("objekte");
     expect(aktiverPunkt("/")).toBe("uebersicht");
     expect(aktiverPunkt("/konto")).toBe("einstellungen");
     expect(aktiverPunkt("/mein")).toBeNull();

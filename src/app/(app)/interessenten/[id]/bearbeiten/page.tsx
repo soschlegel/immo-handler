@@ -4,7 +4,7 @@ import { AMT_FELD, ANZAHL_FELDER, NOTIZ_FELD, VERTRAG_FELDER } from "@/component
 import { InteressentFormular } from "@/components/interessenten/interessent-formular";
 import { datumZuEingabe } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
-import { interessentName, phaseErlaubt } from "@/lib/interessenten/regeln";
+import { phaseErlaubt } from "@/lib/interessenten/regeln";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { oder404 } from "@/server/aktion";
 import { holeInteressent } from "@/server/dienste/interessenten";
@@ -25,10 +25,6 @@ export default async function InteressentBearbeitenSeite({ params }: PageProps<"
   return (
     <InteressentFormular
       titel="Interessent bearbeiten"
-      pfad={[
-        { text: "Interessenten", href: "/interessenten" },
-        { text: interessentName(personen), href: `/interessenten/${id}` },
-      ]}
       zurueck={`/interessenten/${id}`}
       aktion={aendereInteressentAktion}
       felder={[...ANZAHL_FELDER, ...(mitAmt ? [AMT_FELD] : []), ...(mitVertrag ? VERTRAG_FELDER : []), NOTIZ_FELD]}

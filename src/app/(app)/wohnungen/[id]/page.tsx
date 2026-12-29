@@ -9,7 +9,6 @@ import { ExposeReiter } from "@/components/expose/expose-reiter";
 import { AnfahrtDialog } from "@/components/finanzen/anfahrt-dialog";
 import { FinanzenAmOrt } from "@/components/finanzen/finanzen-am-ort";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { LinkReiter } from "@/components/ui/link-reiter";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
@@ -162,15 +161,6 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
   return (
     <>
       <Seitenkopf
-        vorzeile={
-          <Brotkrumen
-            pfad={[
-              { text: "Wohnobjekte", href: "/wohnobjekte" },
-              { text: w.wohnobjekt.name, href: `/wohnobjekte/${w.wohnobjekt.id}` },
-              { text: w.bezeichnung },
-            ]}
-          />
-        }
         titel={w.bezeichnung}
         beschreibung={`${EINHEIT_ART_TEXT[istEinheitArt(w.art) ? w.art : "WOHNUNG"]} · ${w.wohnobjekt.strasse}, ${w.wohnobjekt.plz} ${w.wohnobjekt.ort}`}
         aktionen={
