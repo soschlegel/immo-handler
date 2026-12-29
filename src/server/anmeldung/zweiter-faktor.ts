@@ -4,7 +4,7 @@
 import { istMieterImage } from "@/lib/mieter-image";
 import { db, type Tx } from "@/server/db";
 import { entschluesseln } from "@/server/secret-box";
-import { anmeldeBegrenzung } from "./begrenzung";
+import { zweiterFaktorGrenzen } from "./begrenzung";
 import { sitzungsSchluessel } from "./sitzung";
 import { hashWiederherstellungsCode, pruefeTotp, siehtAusWieWiederherstellungsCode } from "./totp";
 
@@ -100,8 +100,9 @@ export async function bestaetigeSitzung(
   if (istMieterImage() && sitzung.user.rolle !== "MIETER") return { status: "keine" };
   if (sitzung.zweiterFaktorBestaetigtAm || !sitzung.user.totpAktivSeit) return { status: "ok" };
 
-  const jeSitzung = anmeldeBegrenzung.zweiterFaktorJeSitzung.pruefe(sitzungsSchluessel(sessionToken), jetzt.getTime());
-  const jeNutzer = anmeldeBegrenzung.zweiterFaktorJeNutzer.pruefe(sitzung.userId, jetzt.getTime());
+  const grenzen = zweiterFaktorGrenzen(sitzung.user.rolle);
+  const jeSitzung = await grenzen.jeSitzung.pruefe(sitzungsSchluessel(sessionToken));
+  const jeNutzer = await grenzen.jeNutzer.pruefe(sitzung.userId);
   if (!jeSitzung.erlaubt || !jeNutzer.erlaubt) {
     await db.$transaction(async (tx) => {
       await tx.session.deleteMany({ where: { sessionToken } });

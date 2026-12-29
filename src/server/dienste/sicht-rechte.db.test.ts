@@ -472,6 +472,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, f.mieter2.id)],
     ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, f.mieter2.id)],
     ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, f.mieter2.id)],
+    ["setzeZweitenFaktorZurueck", (a) => mieterZugang.setzeZweitenFaktorZurueck(a, f.mieter2.id)],
     ["entferneMieterZugang", (a) => mieterZugang.entferneMieterZugang(a, f.mieter2.id)],
     // Finanzen
     ["listeDarlehen", (a) => darlehen.listeDarlehen(a, { ort: { art: "wohnung", id: f.w2.id } })],

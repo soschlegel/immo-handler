@@ -1,6 +1,6 @@
 // Passwort-Anmeldung der Mieter. Nur Nutzer mit Rolle MIETER und aktivem Zugang. Immer dieselbe Meldung,
 // immer ein Hash (auch bei unbekannter Adresse), Sperre je Konto nach 5 Fehlversuchen, Begrenzung je Adresse
-// und je Absender im Speicher. AuditLog ohne Passwort. Mit gesetzter Mieter-Adresse lehnt die Verwaltung jede Anmeldung so ab.
+// und je Absender (begrenzung.ts). AuditLog ohne Passwort. Mit gesetzter Mieter-Adresse lehnt die Verwaltung jede Anmeldung so ab.
 
 import type { Prisma } from "@/generated/prisma/client";
 import { mieterwegeHier } from "@/lib/mieter-image";
@@ -30,8 +30,8 @@ export async function meldeMieterAn(
 ): Promise<AnmeldeErgebnis> {
   const email = normalisiereEmail(String(eingabe.email ?? "")).slice(0, 254);
   const passwort = String(eingabe.passwort ?? "").slice(0, PASSWORT_MAX * 4);
-  const proAdresse = anmeldeBegrenzung.anmeldungJeAdresse.pruefe(email, jetzt.getTime());
-  const proAbsender = anmeldeBegrenzung.anmeldungJeAbsender.pruefe(absender, jetzt.getTime());
+  const proAdresse = await anmeldeBegrenzung.anmeldungJeAdresse.pruefe(email);
+  const proAbsender = await anmeldeBegrenzung.anmeldungJeAbsender.pruefe(absender);
   if (!proAdresse.erlaubt || !proAbsender.erlaubt) return { ok: false, meldung: MELDUNG_ZU_VIELE };
 
   const nutzer = email

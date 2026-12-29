@@ -79,8 +79,8 @@ Die Zeilenregeln an den Tabellen bleiben stehen; sie wirken nur auf Rollen, die 
 Er wird mit dem Geheimnis des Images verschlüsselt, in dem er eingerichtet wurde. Nach der Umstellung gelten die Codes der App
 von früher deshalb nicht mehr. **Verlangt wird der zweite Faktor trotzdem weiter**, niemand kommt nur mit dem Passwort
 hinein. Der Mieter gibt einen Wiederherstellungscode ein, schaltet den Faktor unter „Konto“ mit einem weiteren ab und richtet
-ihn neu ein. Hat er keine Codes, erzeugen Sie am Mietverhältnis „Passwort zurücksetzen“ mit dem Haken „Zweiten Faktor
-entfernen“. Wen es betrifft, steht unter **Einstellungen › Mieter-Adresse**.
+ihn neu ein. Hat er keine Codes, wählen Sie am Mietverhältnis „Zweiten Faktor zurücksetzen“; Passwort und Zugang
+bleiben. Wen es betrifft, steht unter **Einstellungen › Mieter-Adresse**.
 
 ## Datenbank-Rolle
 
@@ -91,6 +91,7 @@ abschließende Liste steht in `rechte.ts`:
   Gmail und KI, API-Keys, Bankverbindungen, Steuer-IDs, das Unterschriftsbild, Notizen und das AuditLog.
 - **Zeilen:** Konten, Sitzungen und Geräte nur von Mietern, nur freigegebene Dokumente, nur abgeschlossene Protokolle und
   versendete Abrechnungen. Einen Verwalter oder eine Sitzung für ihn kann es nicht anlegen.
+- **Funktionen:** Anmeldeversuche zählt es über die Datenbank-Funktion `zaehle_anmeldeversuch`, ohne Recht an der Tabelle dahinter.
 - **Neue Tabellen und Spalten** bekommt die Rolle nie von selbst. Im Repository verlangt ein Test für jede neue einen Eintrag
   in `rechte.ts`; im Betrieb ist nach einer Migration nichts zu tun.
 - Voraussetzung: Der Datenbank-Benutzer der Verwaltung darf Rollen anlegen und ist Eigentümer der Tabellen (im Stack so). Bei
@@ -101,6 +102,11 @@ abschließende Liste steht in `rechte.ts`:
 **Was das nicht schützt:** Mieter-Image und Verwaltung teilen sich den Dateiordner. Wer das Mieter-Image vollständig übernimmt,
 könnte alle abgelegten Dateien lesen (ohne Titel und Zuordnung), verändern oder löschen. Auch die Daten aller
 Mietverhältnisse in den freigegebenen Spalten wären lesbar, nicht nur die eines Mieters.
+
+**Versuchsgrenzen:** Die gemeinsamen Zähler kann ein übernommenes Mieter-Image weder lesen noch zurücksetzen oder löschen, und die für
+Konten der Verwaltung kann es nicht hochzählen. Es könnte aber die Zähler der Mieterwege hochtreiben und so Mieter oder Absender, deren
+Adresse es kennt, für jeweils bis zu 15 Minuten aussperren, auch in der Verwaltung, solange dort noch Mieter arbeiten. Selbst an die Grenzen halten
+muss es sich nicht, und die Sperre des Kontos nach fünf falschen Passwörtern (Spalten am Konto) kann es weiterhin aufheben.
 
 ## Variablen
 
@@ -122,8 +128,10 @@ Voraussetzungen: dieselbe Datenbank und derselbe Datenordner wie die Verwaltung.
 Container läuft von Anfang an als uid 1001 und ändert keine Rechte; fehlt `files/`, startet er nicht. Der Worker muss laufen:
 Er meldet Notfälle, räumt entfernte Dateien weg und löscht Einladungen, die nicht mehr zulässig sind.
 
-**Versuchsgrenzen** (Anmeldung, Einladung, Formulare je Absender) zählt jeder Container für sich im Speicher; ein Neustart
-setzt sie zurück. In der Datenbank liegen und damit überall gelten: die Sperre des Kontos nach fünf falschen Passwörtern, die
+**Versuchsgrenzen** (Anmeldung, Einladung, zweiter Faktor, Formulare je Absender) zählen Verwaltung und Mieter-Image gemeinsam in der Datenbank; ein
+Neustart setzt sie nicht zurück. Lässt sich ein Versuch nicht zählen, wird er abgelehnt (Fehlerseite), nie durchgelassen. Im Log steht dann etwa „permission
+denied for function zaehle_anmeldeversuch“: Der Worker hat die Rechte der Rolle noch nicht gesetzt, also Worker neu starten und dessen Log ansehen. Ebenfalls überall
+gelten die Sperre des Kontos nach fünf falschen Passwörtern, die
 Sperre eines Links nach falschen PINs und die Tagesgrenzen für Meldungen und Speicherungen.
 
 ## Reverse Proxy
@@ -269,3 +277,68 @@ Welche Seiten und Routen enthalten sind, steht abschließend in `mieter-image/in
 anderes hineingerät. Seiten der Verwaltung, `/api/v1` und `/api/mcp` ergeben 404. Wer sich mit einem Konto der Verwaltung
 anmelden will, bekommt dieselbe Meldung wie bei einer unbekannten Adresse; auch eine mitgebrachte Sitzung der Verwaltung gilt
 hier nicht.
+
+## Prüfliste für die Umstellung
+
+Zum Abhaken, in dieser Reihenfolge. Die Einzelheiten stehen in den Abschnitten oben. Bis „Umschalten“ läuft für Mieter alles wie bisher.
+
+**Vorbereiten**
+
+- [ ] Sicherung gemacht ([sicherung.md](sicherung.md)).
+- [ ] DNS-Eintrag für `mieter.example.org` zeigt auf den Reverse Proxy. Eigener Rechnername, nicht nur ein anderer Port.
+- [ ] Image `…-mieter` ist für den Host erreichbar (Paket öffentlich oder Registry mit Token) und hat denselben Stand wie das volle.
+- [ ] Variablen des Stacks gesetzt: `COMPOSE_PROFILES=mieter`, `MIETER_URL=https://mieter.example.org`, `MIETER_AUTH_SECRET` und
+  `MIETER_DB_PASSWORT` (beide neu erzeugt, nicht die der Verwaltung), bei Bedarf `MIETER_BIND` und `MIETER_PORT` (Standard
+  `127.0.0.1` und `3001`; läuft der Proxy auf einem anderen Rechner oder in einem Container, die LAN-Adresse des Hosts).
+- [ ] `MIETER_UMGESTELLT` ist noch **leer**.
+- [ ] Stack neu gestartet. Log des Workers: „Datenbank-Rolle „immo_mieter“ für das Mieter-Image eingerichtet.“
+- [ ] In Portainer läuft der Dienst `mieter` und ist gesund. Fehlt er, kennt diese Portainer-Version `COMPOSE_PROFILES` nicht
+  (in Portainer nicht geprüft); dann den Stack mit `docker compose` auf der Kommandozeile starten.
+- [ ] Reverse Proxy leitet `mieter.example.org` auf Port 3001 (bzw. `MIETER_PORT`), 30 MB je Anfrage, Pfade mit Token nicht im
+  Protokoll, `X-Forwarded-For` wie bei der App ([reverse-proxy.md](reverse-proxy.md)).
+
+**Prüfen vor dem Umschalten**
+
+- [ ] `https://mieter.example.org/api/health` antwortet mit 200.
+- [ ] `https://mieter.example.org/anmelden` zeigt nur die Anmeldung für Mieter, `https://mieter.example.org/wohnobjekte` nicht die Verwaltung.
+- [ ] `https://mieter.example.org/datenschutz` und `/impressum` zeigen die eigenen Angaben.
+
+Den Knopf „Mieterbereich ansehen“ gibt es erst nach dem Umschalten, weil die Verwaltung die Mieter-Adresse vorher nicht kennt. Wer den Bereich
+vorher sehen will, meldet sich unter der neuen Adresse mit einem Mieter-Zugang an, dessen Passwort er kennt (z. B. ein eigener Test-Mieter).
+
+**Umschalten**
+
+- [ ] `MIETER_UMGESTELLT=ja` gesetzt und neu gestartet.
+- [ ] Am Mietverhältnis „Mieterbereich ansehen“ geöffnet: Bereich, ein Dokument und ein Foto sind zu sehen.
+- [ ] `https://verwaltung.example.org/mein` zeigt den Hinweis mit dem Verweis auf die neue Adresse.
+- [ ] Unter **Einstellungen › Mieter-Adresse** jeden offenen Einladungs- und Interessenten-Link neu erzeugt und verschickt.
+- [ ] Mieter informiert: neue Adresse, E-Mail und Passwort bleiben, App vom Startbildschirm entfernen und neu hinzufügen, Mitteilungen neu
+  einschalten, zweiten Faktor neu einrichten (Wiederherstellungscode bereithalten).
+
+**Am echten Handy**, je einmal mit Android (Chrome) und iPhone (Safari); das ist bisher nicht geprüft
+
+- [ ] Anmeldung mit E-Mail und Passwort; nach Schließen und Öffnen des Browsers weiter angemeldet.
+- [ ] Zweiter Faktor unter „Konto“ eingerichtet, abgemeldet, mit Code wieder angemeldet.
+- [ ] Mit einem früher eingerichteten zweiten Faktor: Der Wiederherstellungscode geht; ohne Codes hilft „Zweiten Faktor zurücksetzen“ am Mietverhältnis.
+- [ ] Als App auf den Startbildschirm gelegt und dort angemeldet.
+- [ ] Dokument geöffnet und einen Schaden mit Foto gemeldet; er erscheint in der Verwaltung.
+- [ ] Mitteilungen unter „Konto“ neu eingeschaltet (auf dem iPhone nur in der App vom Startbildschirm). In der Verwaltung den Status der Meldung
+  geändert: Die Mitteilung kommt an, nachts erst nach der Ruhezeit.
+
+**Client-Zertifikate für die Verwaltung (mTLS)**, erst wenn alles oben läuft
+
+- [ ] Zertifikat auf jedem eigenen Gerät installiert, auch am Handy.
+- [ ] Proxy eingerichtet ([oben](#verwaltung-hinter-client-zertifikaten-mtls)): `curl -sI https://verwaltung.example.org/anmelden` ohne Zertifikat ergibt 403,
+  im Browser mit Zertifikat geht die Anmeldung.
+- [ ] KI-Assistent oder REST-Programme, falls genutzt: Zugriff über die Ausnahme geht noch.
+- [ ] Mieter-Adresse von einem Gerät **ohne** Zertifikat geöffnet: Anmeldung und ein Interessenten-Link gehen ohne Nachfrage.
+- [ ] `APP_BIND` steht auf `127.0.0.1`, oder die Firewall lässt Port 3000 nur für den Proxy zu.
+- [ ] In der Google-Konsole die Rechtsseiten auf die Mieter-Adresse umgestellt; Überwachung von außen auf `https://mieter.example.org/api/health`.
+
+**Rückweg bei Problemen**
+
+- [ ] Client-Zertifikate im Proxy wieder abschalten, damit Mieter die Verwaltung erreichen.
+- [ ] `MIETER_UMGESTELLT` leeren und neu starten; Mieterbereich und Links laufen wieder in der Verwaltung ([Zurück](#zurück)).
+- [ ] Links, die auf die Mieter-Adresse zeigen, gelten dort weiter, solange der Dienst `mieter` läuft; sonst neu erzeugen.
+- [ ] Mieter, die ihren zweiten Faktor schon unter der Mieter-Adresse eingerichtet haben: Wiederherstellungscode oder „Zweiten Faktor zurücksetzen“.
+- [ ] Mieter über die alte Adresse informieren; Mitteilungen dort neu einschalten.

@@ -16,8 +16,8 @@ import { finanzOrtFelder, leseFinanzOrt, type FinanzOrt } from "./finanz-ort";
 export const FAELLIG_WERTE = ["ueberfaellig", "bald"] as const;
 export type FaelligFilter = (typeof FAELLIG_WERTE)[number];
 
-/** Kennzeichen einer von der App angelegten Aufgabe; `faelligAm` engt auf genau diesen Termin ein. */
-export type AufgabenAnlass = ({ einzugSchritt: string } | { auszugSchritt: string }) & { faelligAm?: Date };
+/** Kennzeichen einer von der App angelegten Aufgabe; `faelligAm` engt auf genau diesen Termin ein, `mietverhaeltnisId` auf dieses Mietverhältnis. */
+export type AufgabenAnlass = ({ einzugSchritt: string } | { auszugSchritt: string }) & { faelligAm?: Date; mietverhaeltnisId?: string };
 
 export interface AufgabenFilter {
   /** „offen“ = OFFEN, IN_ARBEIT und WARTET */
@@ -29,7 +29,7 @@ export interface AufgabenFilter {
   mietverhaeltnisId?: string;
   /** „ueberfaellig“: fällig vor heute; „bald“: fällig heute bis heute + 7 Tage (beides nur nicht erledigte) */
   faellig?: FaelligFilter;
-  /** ohne Aufgaben zu diesen Anlässen, weil sie daneben schon als Frist stehen (nur Übersicht des Mietverhältnisses) */
+  /** ohne Aufgaben zu diesen Anlässen, weil sie daneben schon als Frist stehen (Übersicht des Mietverhältnisses, Startseite) */
   ohneAnlaesse?: readonly AufgabenAnlass[];
   seite?: number;
   proSeite?: number;
@@ -59,7 +59,13 @@ export function zuAnlass(a: AufgabenAnlass): Prisma.AufgabeWhereInput {
 function nichtZuAnlass(a: AufgabenAnlass): Prisma.AufgabeWhereInput {
   const schritt: Prisma.AufgabeWhereInput[] =
     "einzugSchritt" in a ? [{ einzugSchritt: null }, { einzugSchritt: { not: a.einzugSchritt } }] : [{ auszugSchritt: null }, { auszugSchritt: { not: a.auszugSchritt } }];
-  return { OR: [...schritt, ...(a.faelligAm ? [{ faelligAm: null }, { faelligAm: { not: a.faelligAm } }] : [])] };
+  return {
+    OR: [
+      ...schritt,
+      ...(a.faelligAm ? [{ faelligAm: null }, { faelligAm: { not: a.faelligAm } }] : []),
+      ...(a.mietverhaeltnisId ? [{ mietverhaeltnisId: null }, { mietverhaeltnisId: { not: a.mietverhaeltnisId } }] : []),
+    ],
+  };
 }
 
 /**

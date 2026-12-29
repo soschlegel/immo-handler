@@ -10,7 +10,7 @@ import { MELDUNG_ZU_VIELE } from "@/server/anmeldung/passwort-anmeldung";
 import { loeseAnsichtEin } from "@/server/mieteransicht";
 
 export async function oeffneAnsichtAktion(token: string): Promise<AktionsErgebnis> {
-  if (!anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender()).erlaubt) return { status: "fehler", meldung: MELDUNG_ZU_VIELE };
+  if (!(await anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender())).erlaubt) return { status: "fehler", meldung: MELDUNG_ZU_VIELE };
   const a = await loeseAnsichtEin(String(token));
   if (!a) return { status: "fehler", meldung: "Dieser Link ist abgelaufen oder schon benutzt. Bitte in der Verwaltung neu öffnen." };
   await setzeAnsichtCookie(a.sitzung, a.bis);

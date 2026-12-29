@@ -6,6 +6,7 @@ import {
   entferneZugangAktion,
   entsperreZugangAktion,
   erzeugeEinladungAktion,
+  setzeZweitenFaktorZurueckAktion,
   sperreZugangAktion,
   type LinkErgebnis,
 } from "@/app/(app)/mietverhaeltnisse/zugang-aktionen";
@@ -200,6 +201,16 @@ export function ZugangSteuerung({
               gefahr
             />
           </>
+        )}
+        {(zugang.art === "aktiv" || zugang.art === "gesperrt") && zugang.zweiterFaktor && (
+          <Rueckfrage
+            mieterId={mieterId}
+            knopf="Zweiten Faktor zurücksetzen"
+            titel={`Zweiten Faktor von ${name} zurücksetzen?`}
+            text="Nur wenn der Mieter selbst darum bittet, etwa weil Authenticator-App und Wiederherstellungscodes weg sind. Bitte prüfen Sie vorher, dass die Anfrage wirklich von ihm kommt: Danach genügt sein Passwort, bis er unter „Konto“ einen neuen zweiten Faktor einrichtet. Das Passwort bleibt gleich. Er wird überall abgemeldet und schaltet Mitteilungen aufs Gerät neu ein."
+            aktion={setzeZweitenFaktorZurueckAktion}
+            gefahr
+          />
         )}
         {zugang.art === "gesperrt" && (
           <>

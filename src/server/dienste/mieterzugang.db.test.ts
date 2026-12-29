@@ -213,7 +213,7 @@ describe.skipIf(!hatTestDatenbank)("Mieterzugang (Datenbank)", () => {
       expect((await meldeMieterAn({ email: EMAIL_A, passwort: PASSWORT_A }, "t", nachher)).ok).toBe(true);
     });
 
-    it("Begrenzung je Adresse im Speicher (auch für unbekannte Adressen)", async () => {
+    it("Begrenzung je Adresse (auch für unbekannte Adressen)", async () => {
       for (let i = 0; i < 10; i++) await meldeMieterAn({ email: "x@example.com", passwort: "egal-egal-egal" }, `ip${i}`);
       const r = await meldeMieterAn({ email: "x@example.com", passwort: "egal-egal-egal" }, "neu");
       expect(r).toMatchObject({ ok: false, meldung: expect.stringMatching(/Zu viele/) });

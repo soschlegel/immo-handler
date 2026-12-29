@@ -1,5 +1,5 @@
 // Mieter-Zugang verwalten (Paket „Mieterzugang“): Einladungslink erzeugen, Passwort zurücksetzen (= neuer Link),
-// sperren, entsperren, entfernen. Nur ADMIN über die Web-Sitzung; eingeschränkte Bearbeiter an eigenen Orten
+// sperren, entsperren, entfernen, zweiten Faktor zurücksetzen. Nur ADMIN über die Web-Sitzung; eingeschränkte Bearbeiter an eigenen Orten
 // (Zusatzrecht „Mieter-Zugänge einrichten“, Paket „zugang“). Es wird keine E-Mail verschickt; der Link geht
 // genau einmal an die anlegende Person zurück und steht weder im AuditLog noch in Logs.
 
@@ -55,11 +55,11 @@ async function verlangeMieterRecht(akteur: Akteur, mieterId: string) {
  * Hat das Konto Zugänge zu Mietverhältnissen außerhalb der eigenen Orte, erzeugt den Link nur ein Administrator –
  * sonst ließe sich über eine geänderte Mieter-Adresse ein fremdes Mieter-Konto übernehmen.
  */
-async function verlangeKeineFremdenZugaenge(tx: Tx, akteur: Akteur, email: string) {
+async function verlangeKeineFremdenZugaenge(tx: Tx, akteur: Akteur, email: string, wer = "Den Link erzeugt ein Administrator.") {
   const b = (await ladeSicht(akteur)).bereich;
   if (!b) return;
   if (await hatFremdeZugaenge(tx, b, email)) {
-    throw new RegelFehler("Zu dieser Adresse gibt es ein Mieter-Konto mit weiteren Zugängen. Den Link erzeugt ein Administrator.");
+    throw new RegelFehler(`Zu dieser Adresse gibt es ein Mieter-Konto mit weiteren Zugängen. ${wer}`);
   }
 }
 
@@ -157,7 +157,7 @@ async function sperreMieter(tx: Tx, mieterId: string) {
 /**
  * Entfernt den zweiten Faktor eines Mieter-Kontos (Entscheidung des Eigentümers vom 18.12.2026): TOTP-Geheimnis
  * und Wiederherstellungscodes löschen, alle Sitzungen beenden. Nur in der Transaktion von
- * `erzeugeMieterEinladung` (Passwort zurücksetzen), nie für Verwalter-Konten. AuditLog ohne Geheimnisse.
+ * `erzeugeMieterEinladung` (Passwort zurücksetzen) und `setzeZweitenFaktorZurueck`, nie für Verwalter-Konten. AuditLog ohne Geheimnisse.
  */
 async function entferneZweitenFaktor(tx: Tx, akteur: Akteur, mieterId: string, userId: string) {
   const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { rolle: true, totpAktivSeit: true } });
@@ -216,6 +216,24 @@ export async function erzeugeMieterEinladung(
       laeuftAbAm: laeuftAbAm.toISOString(),
     });
     return { pfad: einladungsPfad(token), laeuftAbAm, email };
+  });
+}
+
+/**
+ * Setzt nur den zweiten Faktor zurück (Paket „luecken2“); Passwort und Zugang bleiben. Danach meldet sich der Mieter mit seinem Passwort an und
+ * richtet den Faktor unter „Konto“ neu ein, wenn er möchte. Alle Sitzungen und die Mitteilungen aufs Gerät enden wie beim Sperren.
+ * Nur in der Web-Oberfläche, nicht über REST oder MCP.
+ */
+export async function setzeZweitenFaktorZurueck(akteur: Akteur, mieterId: string) {
+  await verlangeMieterRecht(akteur, mieterId);
+  return db.$transaction(async (tx) => {
+    const m = await sperreMieter(tx, mieterId);
+    if (!m.zugang) throw new RegelFehler("Dieser Mieter hat keinen Zugang.");
+    const { email } = await tx.user.findUniqueOrThrow({ where: { id: m.zugang.userId }, select: { email: true } });
+    // Das Konto kann weitere Mietverhältnisse haben; wer nur einzelne Objekte sieht, schwächt nicht die Anmeldung für fremde.
+    await verlangeKeineFremdenZugaenge(tx, akteur, email, "Den zweiten Faktor setzt ein Administrator zurück.");
+    await entferneZweitenFaktor(tx, akteur, m.id, m.zugang.userId);
+    await loescheMieterAbosInTx(tx, m.zugang.userId);
   });
 }
 

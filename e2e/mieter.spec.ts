@@ -2,6 +2,7 @@
 // Image läuft, nicht als Entwicklungsserver. Was die Verwaltung sonst anlegt (Links, Einladung), kommt aus e2e/mieter-daten.ts.
 
 import type { Page } from "@playwright/test";
+import { base32Dekodieren, hotp, zeitschritt } from "../src/server/anmeldung/totp";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
@@ -196,4 +197,40 @@ test("Verwaltung mit Mieter-Adresse: Mieterbereich ansehen – nur lesen, einmal
   await expect(liste.getByRole("listitem").filter({ hasText: mieterName })).toContainText("Passwort zurücksetzen");
   await liste.getByRole("listitem").filter({ hasText: mieterName }).getByRole("button", { name: "Neuen Link erzeugen" }).click();
   expect((await feldMitLink.inputValue()).startsWith(`${MIETER}/einladung/`)).toBe(true);
+});
+
+// Paket „luecken2“: Der Faktor entsteht mit dem Geheimnis des Mieter-Images; die Verwaltung kann ihn nicht lesen, aber zurücksetzen.
+test("Zweiten Faktor zurücksetzen: Mieter richtet ihn ein, die Verwaltung setzt ihn mit Rückfrage zurück, danach genügt das Passwort", async ({ page }) => {
+  await alsAdminInDerVerwaltung(page);
+  const knopf = page.getByRole("button", { name: "Zweiten Faktor zurücksetzen" });
+  await page.goto(`${VERWALTUNG}${mietverhaeltnisPfad}`);
+  await expect(page.getByRole("button", { name: "Passwort zurücksetzen" })).toBeVisible();
+  await expect(knopf).toHaveCount(0);
+
+  await meldeAn(page, mieterEmail, mieterPasswort);
+  await expect(page).toHaveURL(/\/mein\/[^/]+$/);
+  await page.goto("/mein/konto");
+  await page.getByRole("button", { name: "Zweiten Faktor einrichten" }).click();
+  const geheimnis = await page.locator("p.font-mono").innerText();
+  await feld(page, "Code aus der App").fill(hotp(base32Dekodieren(geheimnis), zeitschritt()));
+  await page.getByRole("button", { name: "Bestätigen und aktivieren" }).click();
+  await expect(page.getByText("Der zweite Faktor ist eingerichtet.", { exact: false })).toBeVisible();
+
+  await page.goto(`${VERWALTUNG}${mietverhaeltnisPfad}`);
+  const dialog = page.getByRole("dialog", { name: `Zweiten Faktor von ${mieterName} zurücksetzen?` });
+  await knopf.click();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog).toBeHidden();
+  await knopf.click();
+  await dialog.getByRole("button", { name: "Zweiten Faktor zurücksetzen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(knopf).toHaveCount(0);
+
+  // Die Sitzung ist beendet; das Passwort gilt weiter, ein Code wird nicht mehr verlangt.
+  await page.goto(`${MIETER}/mein/konto`);
+  await expect(page).toHaveURL(/\/anmelden$/);
+  await meldeAn(page, mieterEmail, mieterPasswort);
+  await expect(page).toHaveURL(/\/mein\/[^/]+$/);
+  await page.goto("/mein/konto");
+  await expect(page.getByRole("button", { name: "Zweiten Faktor einrichten" })).toBeVisible();
 });

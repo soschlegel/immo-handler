@@ -1,5 +1,5 @@
 // Einfache Anfrage-Begrenzung je Schlüssel (API-Key, Adresse, Absender) im Speicher (feste Minutenfenster). Bei mehreren Instanzen
-// gilt die Grenze je Instanz; für eine Instanz mit wenigen Nutzern reicht das.
+// gilt die Grenze je Instanz; für eine Instanz mit wenigen Nutzern reicht das. Anmeldeversuche zählt die Datenbank (anmeldung/begrenzung.ts).
 
 export const ANFRAGEN_JE_MINUTE = 120;
 const FENSTER_MS = 60_000;

@@ -23,11 +23,16 @@ export const MieterZugang: HilfeAbschnitt = {
         einmal angezeigt; kopieren und dem Mieter selbst schicken. Er gilt 7 Tage und einmal; ein neuer Link macht
         ältere ungültig. Über den Link legt der Mieter sein Passwort fest und meldet sich danach auf der
         Anmeldeseite unter <strong>Als Mieter anmelden</strong> an. Passwort vergessen: <strong>Passwort
-        zurücksetzen</strong> erzeugt einen neuen Link und meldet den Mieter überall ab. Hat der Mieter einen
-        zweiten Faktor eingerichtet und keinen Zugriff mehr darauf, setzen Sie im Dialog den Haken{" "}
-        <strong>Zweiten Faktor entfernen</strong>: Geheimnis und Wiederherstellungscodes werden gelöscht, alle
-        Sitzungen enden, und nach dem Einlösen des Links meldet sich der Mieter nur mit dem Passwort an. Das gibt es nur
-        für Mieter-Konten, nicht für Verwalter.
+        zurücksetzen</strong> erzeugt einen neuen Link und meldet den Mieter überall ab. Nach wiederholt falschen Eingaben ist die Anmeldung für einige
+        Minuten gesperrt; ein Neustart der App hebt das nicht auf.
+      </p>
+      <p>
+        <strong>Zweiten Faktor zurücksetzen:</strong> Hat der Mieter einen zweiten Faktor eingerichtet und keinen Zugriff mehr
+        auf Authenticator-App und Wiederherstellungscodes, wählen Sie am Mieter diesen Knopf. Passwort und Zugang bleiben. Geheimnis und
+        Wiederherstellungscodes werden gelöscht, der Mieter wird überall abgemeldet und meldet sich danach nur mit dem Passwort an, bis er unter{" "}
+        <strong>Konto</strong> einen neuen zweiten Faktor einrichtet. Mitteilungen aufs Gerät schaltet er neu ein. Prüfen Sie vorher, dass die Bitte wirklich vom
+        Mieter kommt. Braucht er auch ein neues Passwort, setzen Sie stattdessen bei <strong>Passwort zurücksetzen</strong> den Haken{" "}
+        <strong>Zweiten Faktor entfernen</strong>. Beides gibt es nur für Mieter-Konten, nicht für Verwalter.
       </p>
       <p>
         <strong>Sperren</strong> beendet sofort alle Sitzungen des Mieters; <strong>Entsperren</strong> gibt den

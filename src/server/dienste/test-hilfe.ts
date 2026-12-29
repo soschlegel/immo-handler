@@ -45,6 +45,7 @@ const TABELLEN = [
   "KontoRegel",
   "KontoProfil",
   "KilometersatzAnpassung",
+  "Anmeldeversuch",
 ];
 
 /** Leert die Fachtabellen vor jedem Test und trennt am Ende die Verbindung. */

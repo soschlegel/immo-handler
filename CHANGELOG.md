@@ -2,6 +2,25 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (luecken2)
+
+### Neu
+
+- **Zweiten Faktor zurücksetzen:** Eigener Knopf am Mieter, wenn er einen zweiten Faktor eingerichtet hat. Passwort und Zugang bleiben; Wiederherstellungscodes, Sitzungen und Mitteilungen aufs Gerät enden, und der Mieter richtet den Faktor unter „Konto“ neu ein. Nur in der Web-Oberfläche, mit Rückfrage und Eintrag im AuditLog.
+
+### Sicherheit
+
+- **Anmeldeversuche zählt die Datenbank:** Verwaltung und Mieter-Image zählen gemeinsam, ein Neustart setzt nichts zurück. Grenzen, Wartezeiten und Meldungen bleiben gleich. Lässt sich ein Versuch nicht zählen, wird er abgelehnt. Gespeichert werden nur Prüfwerte, höchstens etwa 16 Minuten. Das Mieter-Image kann Zähler nur erhöhen, und nie die für Konten der Verwaltung. Datenschutzerklärung angepasst (Fassung 33).
+
+### Behoben
+
+- **Übersicht:** Steht eine Nebenkostenabrechnung unter „Nebenkostenabrechnungen offen“, erscheint die Aufgabe der App dazu nicht mehr zusätzlich unter „Offene Aufgaben“. Die Zahl dort passt zur Liste; in der Aufgabenliste bleibt die Aufgabe.
+
+### Intern
+
+- Betriebsdoku: Prüfliste für die Umstellung auf die Mieter-Adresse (docs/betrieb/mieter-image.md).
+- Migration `luecken2`: Tabelle `Anmeldeversuch` und Datenbank-Funktion `zaehle_anmeldeversuch`.
+
 ## 0.2.119 – 29.12.2026
 
 ### Neu

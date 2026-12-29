@@ -19,7 +19,7 @@ export default async function AnsichtSeite({ params }: PageProps<"/ansicht/[toke
   // In der Verwaltung gibt es keine Ansicht.
   if (!istMieterImage()) notFound();
   const { token } = await params;
-  const gilt = anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender()).erlaubt && (await ansichtLinkGilt(token));
+  const gilt = (await anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender())).erlaubt && (await ansichtLinkGilt(token));
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">

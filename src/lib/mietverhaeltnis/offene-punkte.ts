@@ -92,7 +92,7 @@ export interface AnlassDaten {
  * mit der gerechneten Frist hat Vorrang; die Aufgabe bleibt in der Aufgabenliste. Ist die Zeile weg (z. B. Frist nicht mehr bekannt),
  * steht die Aufgabe wieder da. Bei den Nebenkosten nur mit demselben Termin: Sonst geht es um ein anderes Jahr.
  * Einzige Stelle für diese Zuordnung; auch die Seite „Was steht an“, die Glocke und die Wochenübersicht fragen sie
- * (`src/server/erinnerungen/doppelte.ts`).
+ * (`src/server/erinnerungen/doppelte.ts`), die Startseite über `doppelteZuFristen`.
  */
 export function doppelteAufgaben(d: AnlassDaten): (({ einzugSchritt: string } | { auszugSchritt: AuszugSchritt }) & { faelligAm?: Date })[] {
   return [
@@ -100,6 +100,11 @@ export function doppelteAufgaben(d: AnlassDaten): (({ einzugSchritt: string } | 
     ...(d.kaution.nochAbzurechnen ? [{ auszugSchritt: "KAUTION" as const }] : []),
     ...(d.frist ? [{ auszugSchritt: "NEBENKOSTEN" as const, faelligAm: d.frist.frist }] : []),
   ];
+}
+
+/** Dasselbe für eine Liste von Nebenkostenfristen mehrerer Mietverhältnisse (Startseite: Karte der Fristen neben der Karte der Aufgaben). */
+export function doppelteZuFristen(fristen: readonly { mietverhaeltnisId: string; frist: Date }[]) {
+  return fristen.flatMap(({ mietverhaeltnisId, frist }) => doppelteAufgaben({ wohnungsgeberFrist: null, kaution: { nochAbzurechnen: false }, frist: { frist } }).map((a) => ({ ...a, mietverhaeltnisId })));
 }
 
 const RANG: Record<PunktTon, number> = { fehler: 0, warnung: 1, neutral: 2 };

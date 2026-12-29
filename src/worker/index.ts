@@ -41,6 +41,7 @@ const { planeErinnerungen } = await import("@/server/jobs/arten/erinnerungen");
 const { sendeMieterMitteilungen } = await import("@/server/erinnerungen/mieter-lauf");
 const { fuehreMieterImageAngabenNach } = await import("@/server/mieter-image-angaben-nachfuehren");
 const { raeumeEinladungenAuf } = await import("@/server/dienste/mieter-zugang");
+const { raeumeAnmeldeversucheAuf } = await import("@/server/wartung/anmeldeversuche");
 const { richteMieterRolleBeimStartEin } = await import("@/server/mieter-rolle/einrichten");
 
 registriereAlleJobArten();
@@ -124,6 +125,12 @@ while (laeuft) {
       if (n > 0) console.log(`Unzulässige Einladungslinks gelöscht (${n}).`);
     } catch (fehler) {
       console.error("Angaben für das Mieter-Image nachführen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
+    }
+    try {
+      // Paket „luecken2“: abgelaufene Zähler für Anmeldeversuche.
+      await raeumeAnmeldeversucheAuf();
+    } catch (fehler) {
+      console.error("Zähler für Anmeldeversuche aufräumen fehlgeschlagen:", fehler instanceof Error ? fehler.message : fehler);
     }
     try {
       // Paket „nacharbeit7“: Mieter, die es eingeschaltet haben, über Neues zu ihrer Schadensmeldung benachrichtigen.

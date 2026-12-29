@@ -8,6 +8,7 @@ import {
   entferneMieterZugang,
   entsperreMieterZugang,
   erzeugeMieterEinladung,
+  setzeZweitenFaktorZurueck,
   sperreMieterZugang,
 } from "@/server/dienste/mieter-zugang";
 
@@ -27,6 +28,10 @@ export type AnsichtErgebnis = AktionsErgebnis | { status: "ansicht"; url: string
 export async function erzeugeAnsichtAktion(_: AnsichtErgebnis, daten: FormData): Promise<AnsichtErgebnis> {
   const a = await fuehreAus((akteur) => erzeugeMieterAnsicht(akteur, text(daten, "mieterId")));
   return a.ok ? { status: "ansicht", url: a.wert.url, laeuftAbAm: a.wert.laeuftAbAm.getTime() } : a.ergebnis;
+}
+
+export async function setzeZweitenFaktorZurueckAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => setzeZweitenFaktorZurueck(akteur, text(daten, "mieterId"))));
 }
 
 export async function sperreZugangAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

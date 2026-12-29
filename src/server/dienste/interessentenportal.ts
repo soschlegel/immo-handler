@@ -75,8 +75,8 @@ export class LinkGesperrtFehler extends RegelFehler {
   }
 }
 
-function begrenzeAbsender(absender: string): void {
-  const r = anmeldeBegrenzung.interessentenJeAbsender.pruefe(absender);
+async function begrenzeAbsender(absender: string): Promise<void> {
+  const r = await anmeldeBegrenzung.interessentenJeAbsender.pruefe(absender);
   if (!r.erlaubt) throw new ZuVieleAnfragenFehler(r.wartenSekunden, MELDUNG_ZU_VIELE_ABSENDER);
 }
 
@@ -162,7 +162,7 @@ export interface LinkAnsicht {
 
 /** Was die Seite zeigt; null bei jedem ungültigen Link. Mit PIN ohne Freigabe: `PinNoetigFehler` bzw. `LinkGesperrtFehler`. */
 export async function oeffneLink(token: unknown, absender: string, freigabe: unknown = null): Promise<LinkAnsicht | null> {
-  begrenzeAbsender(absender);
+  await begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l) return null;
   const vermieter = await vermieterOhneBank(db, l.wohnungId);
@@ -195,7 +195,7 @@ export async function oeffneLink(token: unknown, absender: string, freigabe: unk
  * Sperre, die ein anderer Versuch gesetzt hat. Bricht der Ablauf dazwischen ab, bleibt der Versuch gezählt.
  */
 export async function pruefeLinkPin(token: unknown, absender: string, eingabe: unknown): Promise<Freigabe | null> {
-  begrenzeAbsender(absender);
+  await begrenzeAbsender(absender);
   const vorher = await ladeGueltigen(db, token);
   if (!vorher || !vermieterVollstaendig(await vermieterOhneBank(db, vorher.wohnungId))) throw new LinkUngueltigFehler();
   if (vorher.pinHash === null) return null;
@@ -236,7 +236,7 @@ export async function pruefeLinkPin(token: unknown, absender: string, eingabe: u
  * Verlängert eine noch gültige Freigabe (gleitend, solange jemand das Formular ausfüllt); null bei Links ohne PIN. `absender` null: Der
  * Aufruf ist schon gezählt (direkt nach einer erfolgreichen Speicherung). */
 export async function verlaengereFreigabe(token: unknown, absender: string | null, freigabe: unknown): Promise<Freigabe | null> {
-  if (absender !== null) begrenzeAbsender(absender);
+  if (absender !== null) await begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l) throw new LinkUngueltigFehler();
   if (l.pinHash === null) return null;
@@ -277,7 +277,7 @@ async function inTx(tx: Tx, token: unknown, freigabe: unknown, vorher: Gueltiger
 
 /** Prüfungen vor jeder Speicherung: Absender, Link, Vermieterangaben, PIN-Freigabe, Begrenzung. */
 async function vorab(token: unknown, absender: string, freigabe: unknown): Promise<GueltigerLink> {
-  begrenzeAbsender(absender);
+  await begrenzeAbsender(absender);
   const l = await ladeGueltigen(db, token);
   if (!l || !vermieterVollstaendig(await vermieterOhneBank(db, l.wohnungId))) throw new LinkUngueltigFehler();
   verlangeFreigabe(l, freigabe);

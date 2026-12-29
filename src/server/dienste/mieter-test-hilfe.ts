@@ -2,7 +2,7 @@
 
 import { beforeEach } from "vitest";
 import type { Akteur } from "@/server/access/regeln";
-import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
+import { anmeldeBegrenzung, neueBegrenzungen } from "@/server/anmeldung/begrenzung";
 import { loeseMieterEinladungEin } from "@/server/anmeldung/mieter-einladung";
 import { erstelleSitzung } from "@/server/anmeldung/sitzung";
 import { MIETER_SITZUNG_MS } from "@/server/anmeldung/sitzungs-stand";
@@ -11,7 +11,6 @@ import { TOTP_ZWECK } from "@/server/anmeldung/zweiter-faktor";
 import { db } from "@/server/db";
 import { entschluesseln } from "@/server/secret-box";
 import { bestaetigeTotpEinrichtung, starteTotpEinrichtung } from "./konto";
-import { Begrenzung } from "@/server/schnittstellen/begrenzung";
 import { erzeugeMieterEinladung } from "./mieter-zugang";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { legeWohnobjektAn } from "./wohnobjekte";
@@ -21,17 +20,11 @@ export const PASSWORT_A = "Anna wohnt gern im Haus";
 export const EMAIL_A = "anna@mieter.test";
 export const EMAIL_B = "bernd@mieter.test";
 
-/** Setzt die Begrenzungen im Speicher vor jedem Test zurück. */
+/** Setzt Zähler und Grenzen der Anmeldeversuche vor jedem Test zurück. */
 export function mitFrischenBegrenzungen(): void {
-  beforeEach(() => {
-    const f = 15 * 60 * 1000;
-    anmeldeBegrenzung.anmeldungJeAdresse = new Begrenzung(10, f);
-    anmeldeBegrenzung.anmeldungJeAbsender = new Begrenzung(30, f);
-    anmeldeBegrenzung.einladungJeAbsender = new Begrenzung(30, f);
-    anmeldeBegrenzung.zweiterFaktorJeSitzung = new Begrenzung(5, f);
-    anmeldeBegrenzung.zweiterFaktorJeNutzer = new Begrenzung(10, f);
-    anmeldeBegrenzung.passwortAendernJeNutzer = new Begrenzung(5, f);
-    anmeldeBegrenzung.interessentenJeAbsender = new Begrenzung(60, f);
+  beforeEach(async () => {
+    Object.assign(anmeldeBegrenzung, neueBegrenzungen());
+    await db.anmeldeversuch.deleteMany();
   });
 }
 

@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Zugang einrichten", referrer: "no-re
 
 export default async function EinladungSeite({ params }: PageProps<"/einladung/[token]">) {
   const { token } = await params;
-  const begrenzt = !anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender()).erlaubt;
+  const begrenzt = !(await anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender())).erlaubt;
   const einladung = begrenzt ? null : await pruefeMieterEinladung(token);
 
   return (

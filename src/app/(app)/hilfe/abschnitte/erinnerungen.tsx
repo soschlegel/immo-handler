@@ -23,6 +23,7 @@ export const Erinnerungen: HilfeAbschnitt = {
         <li>
           <strong>Aufgaben</strong> ab dem Fälligkeitstag, bis sie erledigt sind. Hat die App eine Aufgabe zum Auszug selbst angelegt („Kaution abrechnen“,
           Nebenkosten) und steht die Frist dazu schon da, erscheint nur die Frist; die Aufgabe bleibt in der Aufgabenliste.
+          Ebenso auf der Übersicht: Steht die Abrechnung unter „Nebenkostenabrechnungen offen“, fehlt ihre Aufgabe unter „Offene Aufgaben“ und zählt dort nicht mit.
         </li>
         <li>
           <strong>Kündigungstermine von Verträgen</strong> – Vorlauf 30 Tage, einstellbar bis 90.

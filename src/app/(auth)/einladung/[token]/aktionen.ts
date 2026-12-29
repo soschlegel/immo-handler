@@ -10,7 +10,7 @@ import { text } from "@/server/aktion";
 
 /** Passwort setzen und den Link einlösen. Das Token kommt gebunden aus der Seite (steht ohnehin in der Adresse). */
 export async function loeseEinladungEinAktion(token: string, _: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  if (!anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender()).erlaubt) {
+  if (!(await anmeldeBegrenzung.einladungJeAbsender.pruefe(await absender())).erlaubt) {
     return { status: "fehler", meldung: MELDUNG_ZU_VIELE };
   }
   const r = await loeseMieterEinladungEin(token, text(daten, "passwort"), text(daten, "wiederholung"));

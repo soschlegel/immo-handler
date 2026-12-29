@@ -530,6 +530,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["erzeugeMieterEinladung", (a) => mieterZugang.erzeugeMieterEinladung(a, b.mieterB.id)],
       ["sperreMieterZugang", (a) => mieterZugang.sperreMieterZugang(a, b.mieterA.id)],
       ["entsperreMieterZugang", (a) => mieterZugang.entsperreMieterZugang(a, b.mieterA.id)],
+      ["setzeZweitenFaktorZurueck", (a) => mieterZugang.setzeZweitenFaktorZurueck(a, b.mieterA.id)],
       ["entferneMieterZugang", (a) => mieterZugang.entferneMieterZugang(a, b.mieterA.id)],
       ["listeDarlehen", (a) => darlehen.listeDarlehen(a, { ort: { art: "wohnung", id: b.wohnungA.id } })],
       ["holeDarlehen", (a) => darlehen.holeDarlehen(a, dl.id)],

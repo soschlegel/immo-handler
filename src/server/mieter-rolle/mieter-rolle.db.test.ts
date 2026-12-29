@@ -17,6 +17,7 @@ import { meldeMieterAn } from "@/server/anmeldung/passwort-anmeldung";
 import { erstelleSitzung } from "@/server/anmeldung/sitzung";
 import { sitzungsStandFuerToken } from "@/server/anmeldung/sitzungs-stand";
 import { bestaetigeSitzung, faktorFremd } from "@/server/anmeldung/zweiter-faktor";
+import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
 import { ladeMeineDateiAngaben } from "@/server/datei-ansicht-mieter";
 import { db } from "@/server/db";
 import { legeAbrechnungAn, setzeAbrechnungsStatus } from "@/server/dienste/abrechnungen";
@@ -50,7 +51,7 @@ import { testPng } from "@/server/pdf/test-hilfe";
 import { ladeRechtlichenKontext } from "@/server/rechtliches";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { richteMieterRolleEin } from "./einrichten";
-import { OHNE_ZUGRIFF, RECHTE } from "./rechte";
+import { FUNKTIONEN, OHNE_ZUGRIFF, RECHTE } from "./rechte";
 import { alsMieterImage, trenneMieterImage, verbindeMieterImage } from "./test-hilfe";
 
 vi.mock("@/server/db", () => import("./test-hilfe"));
@@ -291,6 +292,30 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
     // Die Verwaltung sieht weiter alles: Zeilenregeln gelten nicht für den Eigentümer der Tabellen.
     expect(await db.user.count()).toBe(4);
     expect(await db.dokument.count({ where: { fuerMieter: false } })).toBeGreaterThan(0);
+  });
+
+  it("Anmeldeversuche: zählt mit der Verwaltung gemeinsam, nur aufwärts und nie für Konten der Verwaltung", async () => {
+    const adresse = anmeldeBegrenzung.anmeldungJeAdresse;
+    for (let i = 0; i < 5; i++) expect((await adresse.pruefe("x@example.com")).erlaubt).toBe(true);
+    await alsMieterImage(async () => {
+      for (let i = 0; i < 5; i++) expect((await adresse.pruefe("x@example.com")).erlaubt).toBe(true);
+      expect((await adresse.pruefe("x@example.com")).erlaubt).toBe(false);
+      await expect(anmeldeBegrenzung.zweiterFaktorVerwaltung.jeNutzer.pruefe(n.admin.id)).rejects.toThrow();
+    });
+    expect((await adresse.pruefe("x@example.com")).erlaubt).toBe(false);
+    expect((await anmeldeBegrenzung.zweiterFaktorVerwaltung.jeNutzer.pruefe(n.admin.id)).erlaubt).toBe(true);
+
+    const code = async (sql: string) => ((await fehlerVon(roh.query(sql))) as { code?: string } | null)?.code;
+    for (const sql of [
+      `SELECT anzahl FROM "Anmeldeversuch"`,
+      `UPDATE "Anmeldeversuch" SET anzahl = 0`,
+      `DELETE FROM "Anmeldeversuch"`,
+      `INSERT INTO "Anmeldeversuch" VALUES ('mieter-x', 'x', now(), 0)`,
+      `SELECT * FROM zaehle_anmeldeversuch('verwaltung-faktor-nutzer', '${"a".repeat(64)}')`,
+    ]) expect(await code(sql), sql).toBe("42501");
+    // Funktionen mit den Rechten des Eigentümers umgehen jede Zeilenregel: Es gibt für die Rolle nur die genannten.
+    const { rows } = await roh.query(`SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS f FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND has_function_privilege(p.oid, 'EXECUTE')`);
+    expect(rows.map((r: { f: string }) => r.f.replace(/p_\w+ /g, ""))).toEqual([...FUNKTIONEN]);
   });
 
   it("eine neue Tabelle bekommt nichts von selbst; das Einrichten nimmt zu viel Vergebenes zurück und rührt fremde Rollen nicht an", async () => {

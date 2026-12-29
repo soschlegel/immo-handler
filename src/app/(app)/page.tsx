@@ -23,6 +23,7 @@ import { neuesteEmails } from "@/server/dienste/emails";
 import { ladeKennzahlen } from "@/server/dienste/uebersicht";
 import { AufgabenVertraegeKarten } from "@/components/aufgaben/uebersicht-karten";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { doppelteZuFristen } from "@/lib/mietverhaeltnis/offene-punkte";
 import { listeAufgaben } from "@/server/dienste/aufgaben";
 import { listeVertraege } from "@/server/dienste/vertraege";
 import { Meldung } from "@/components/ui/meldung";
@@ -50,15 +51,17 @@ export default async function UebersichtSeite() {
   const sichtbar = sichtbarFuer(akteur);
   const mitMiete = sichtbar("mietkonto");
   const mitNebenkosten = sichtbar("nebenkosten");
+  // Was als Frist in der Karte daneben steht, erscheint nicht noch einmal als Aufgabe (und zählt dort nicht mit).
+  const ladeFristen = mitNebenkosten ? nebenkostenFristen(akteur) : Promise.resolve([]);
   const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste] = await Promise.all([
     ladeKennzahlen(akteur),
     listeOffeneAbrechnungen(akteur, undefined, { nurHausgeld: !mitNebenkosten }),
     neuesteEmails(akteur, 5),
-    listeAufgaben(akteur, { status: "offen", proSeite: 5 }),
+    ladeFristen.then((f) => listeAufgaben(akteur, { status: "offen", proSeite: 5, ohneAnlaesse: doppelteZuFristen(f) })),
     listeVertraege(akteur, { handeln: true, proSeite: 5 }),
     admin ? listeUnbestaetigteEmails(akteur) : [],
     mitMiete ? listeMietrueckstaende(akteur) : [],
-    mitNebenkosten ? nebenkostenFristen(akteur) : [],
+    ladeFristen,
     // Paket „einstieg“: Karte „Einrichten“, solange Nötiges fehlt; ohne Wohnobjekt der geführte Einstieg
     einrichtungsKarte(akteur, { ohne: ohnePruefung(akteur) }),
     ladeErsteSchritte(akteur),

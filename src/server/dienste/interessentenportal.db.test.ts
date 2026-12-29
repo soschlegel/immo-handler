@@ -9,10 +9,9 @@ import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MAX_OFFEN_JE_TAG, MAX_SPEICHERN_JE_STUNDE, MAX_SPEICHERN_JE_TAG, MAX_UNTERLAGE_BYTES, MAX_UNTERLAGEN } from "@/lib/interessenten/arten";
 import { EingabeFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
-import { anmeldeBegrenzung } from "@/server/anmeldung/begrenzung";
+import { anmeldeBegrenzung, Versuchsgrenze } from "@/server/anmeldung/begrenzung";
 import { db } from "@/server/db";
 import { riesenPng, testPng } from "@/server/pdf/test-hilfe";
-import { Begrenzung } from "@/server/schnittstellen/begrenzung";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { hashLinkToken } from "@/server/interessenten/token";
@@ -82,8 +81,8 @@ describe.skipIf(!hatTestDatenbank)("Öffentlicher Weg der Interessenten (Datenba
     const lese = vi.fn(async () => new Uint8Array(testPdf("x")));
     for (const t of [ersetzt, gueltig, c, a, "x".repeat(43), "", "../..", gueltig.slice(0, 42), hashLinkToken(gueltig), undefined, { a: 1 }]) {
       expect(await oeffneLink(t, IP)).toBeNull();
-      for (const p of [speichereAngaben(t, IP, A), ladeNachweisHoch(t, IP, "EINKOMMEN", [{ name: "x", groesse: 5, lese }]), entferneNachweis(t, IP, "x")]) {
-        const f = await fehlerVon(p);
+      for (const p of [() => speichereAngaben(t, IP, A), () => ladeNachweisHoch(t, IP, "EINKOMMEN", [{ name: "x", groesse: 5, lese }]), () => entferneNachweis(t, IP, "x")]) {
+        const f = await fehlerVon(p());
         expect(f).toBeInstanceOf(LinkUngueltigFehler);
         expect((f as Error).message).toBe(LINK_UNGUELTIG);
       }
@@ -160,7 +159,7 @@ describe.skipIf(!hatTestDatenbank)("Öffentlicher Weg der Interessenten (Datenba
     await db.interessentEingang.createMany({ data: Array.from({ length: MAX_SPEICHERN_JE_TAG }, () => ({ linkId, erstelltAm: new Date(Date.now() - 5 * 3_600_000) })) });
     expect(await fehlerVon(speichereAngaben(t, IP, A))).toBeInstanceOf(ZuVieleAnfragenFehler);
     // je Absender vor allem anderen, gleich ob der Link gilt
-    anmeldeBegrenzung.interessentenJeAbsender = new Begrenzung(2, 60_000);
+    anmeldeBegrenzung.interessentenJeAbsender = new Versuchsgrenze("mieter-interessenten-absender", 2);
     await oeffneLink("x".repeat(43), "192.0.2.1");
     await oeffneLink(t, "192.0.2.1");
     const [f1, f2] = [await fehlerVon(oeffneLink(t, "192.0.2.1")), await fehlerVon(oeffneLink("y".repeat(43), "192.0.2.1"))] as Error[];

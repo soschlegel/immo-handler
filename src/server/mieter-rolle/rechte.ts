@@ -288,7 +288,15 @@ export const OHNE_ZUGRIFF: readonly string[] = [
   "AusgehendeMail",
   "AusgehenderAnhang",
   "WissenNotiz",
+  // zählt nur über die Funktion unten, damit sich kein Zähler lesen, zurücksetzen oder löschen lässt
+  "Anmeldeversuch",
 ];
+
+/**
+ * Datenbank-Funktionen, die das Mieter-Image aufrufen darf. Sie laufen mit den Rechten des Eigentümers (SECURITY DEFINER) und prüfen selbst,
+ * was die Rolle damit darf: `zaehle_anmeldeversuch` zählt nur aufwärts und für sie nur Bereiche mit der Vorsilbe „mieter-“.
+ */
+export const FUNKTIONEN: readonly string[] = ["zaehle_anmeldeversuch(text, text)"];
 
 const spalten = (liste: readonly string[]) => liste.map((x) => `"${x}"`).join(", ");
 
@@ -304,5 +312,7 @@ export function rechteBefehle(rolle: string): string[] {
       befehle.push(`ALTER TABLE "${tabelle}" ENABLE ROW LEVEL SECURITY`, `DROP POLICY IF EXISTS mieter_image ON "${tabelle}"`, `CREATE POLICY mieter_image ON "${tabelle}" USING (${r.zeilen}) WITH CHECK (${r.zeilen})`);
     }
   }
+  // PUBLIC jedes Mal neu entziehen: Ein eingespielter Dump enthält keine Rechte, und dann dürfte jede Rolle.
+  for (const f of FUNKTIONEN) befehle.push(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC`, `GRANT EXECUTE ON FUNCTION public.${f} TO ${rolle}`);
   return befehle;
 }

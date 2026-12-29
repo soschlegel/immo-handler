@@ -75,7 +75,7 @@ export default async function MieterAdresseEinstellungen() {
         <Abschnitt
           id="zweiter-faktor"
           titel={`Zweiter Faktor von früher (${alteFaktoren.length})`}
-          beschreibung="Diese Mieter haben ihren zweiten Faktor noch unter der alten Adresse eingerichtet. Unter der Mieter-Adresse gelten nur noch ihre Wiederherstellungscodes; danach richten sie ihn neu ein. Hat jemand keine Codes mehr, hilft am Mietverhältnis „Passwort zurücksetzen“ mit dem Haken „Zweiten Faktor entfernen“."
+          beschreibung="Diese Mieter haben ihren zweiten Faktor noch unter der alten Adresse eingerichtet. Unter der Mieter-Adresse gelten nur noch ihre Wiederherstellungscodes; danach richten sie ihn neu ein. Hat jemand keine Codes mehr, hilft am Mietverhältnis „Zweiten Faktor zurücksetzen“."
         >
           <ul className={LISTE} aria-label="Zweiter Faktor von früher">
             {alteFaktoren.map((m) => (

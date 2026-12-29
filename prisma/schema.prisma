@@ -737,6 +737,20 @@ model MieterImageAngaben {
   geaendertAm      DateTime @updatedAt
 }
 
+/// Paket „luecken2“: Zähler für Anmeldeversuche, gemeinsam für Verwaltung und Mieter-Image. Gezählt wird nur über die Datenbank-Funktion
+/// `zaehle_anmeldeversuch` (Migration luecken2); Regeln in src/server/anmeldung/begrenzung.ts. Zeilen leben höchstens etwa 16 Minuten.
+model Anmeldeversuch {
+  /// Weg und Art des Schlüssels; das Mieter-Image darf nur „mieter-…“ zählen
+  bereich    String
+  /// SHA-256 aus Bereich und Wert (E-Mail-Adresse, IP-Adresse, Nutzer, Sitzung), nie im Klartext
+  schluessel String
+  beginn     DateTime
+  anzahl     Int
+
+  @@id([bereich, schluessel])
+  @@index([beginn])
+}
+
 // ---------------------------------------------------------------------------
 // Kontakte (Paket „Kontakte“): Ansprechpartner am Wohnobjekt oder am Mietverhältnis
 // ---------------------------------------------------------------------------
