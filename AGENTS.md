@@ -273,6 +273,10 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Optionaler Verweis, Löschwege prüfen:** Wird ein Verweis mit `onDelete: Cascade` optional, alle Löschwege prüfen, die sich auf das Mitlöschen verlassen.
 - **Schlüssel nur über `schluessel.ts`:** Form, Grenzen und Lesen von Schlüssellisten der Einheit nur über `src/lib/schluessel.ts`.
 - **Per Key keine Zählwerte:** Was ein Mensch vor Ort zählt (z. B. übergebene Schlüssel), belegt die App bei Einträgen per API-Key nie mit einer Zahl vor.
+- **Parteien im Vertrag vergleichen:** Die Parteien eines Vertragsentwurfs sind frei änderbar. Wer etwas im Namen des Vermieters in einen Vertrag setzt (z. B. das Unterschriftsbild), vergleicht sie mit dem Eigentümer der Einheit (`istAlleinigerVermieter` in `src/lib/unterschrift/arten.ts`).
+- **Fassung nur über `fassungText`:** Wie das erzeugte Vertrags-PDF heißt („ohne Unterschrift“, „mit Unterschriftsbild“), kommt aus `fassungText` in `src/lib/mietvertrag/unterschrift.ts`; nie fest ausschreiben.
+- **Fassungswechsel mit Prüfsummen:** Vor einer Textänderung am Mustervertrag die Prüfsummen aus dem alten Text bilden und nur den geänderten Paragraphen ausnehmen; nie Summen aus dem neuen Text übernehmen.
+- **Vorlagen-Version in Tests:** Die Fassung des Mustertexts immer über `VORLAGE.version` vergleichen, nie als feste Zahl.
 
 ## Sparsam mit Kontext arbeiten
 
