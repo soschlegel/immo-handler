@@ -9,6 +9,7 @@
 //
 // Nutzt sharp: nicht aus Dateien importieren, die der Worker lädt (AGENTS.md).
 
+import { istMieterImage } from "@/lib/mieter-image";
 import { FOTO_KANTE, FOTO_QUALITAET, FOTO_TYPEN, MAX_FOTOS_EINGABE, meldungFotosZuGross } from "@/lib/fotos-dokument";
 import { MAX_FOTOS_MIETER, MAX_FOTOS_SCHADEN } from "@/lib/schaeden/arten";
 import { EingabeFehler, RegelFehler } from "@/server/access/fehler";
@@ -78,7 +79,7 @@ export async function legeFotosAbInTx(tx: Tx, schadenId: string, fotos: readonly
   for (const f of fotos) {
     nr += 1;
     await legeDateiAb(f.inhalt);
-    await tx.schadenFoto.create({ data: { schadenId, vomMieter, dateiname: `foto-${nr}.jpg`, mimeTyp: "image/jpeg", groesse: f.inhalt.length, sha256: f.hash, reihenfolge: nr }, select: { id: true } });
+    await tx.schadenFoto.create({ data: { schadenId, vomMieter, dateiname: `foto-${nr}.jpg`, mimeTyp: "image/jpeg", groesse: f.inhalt.length, sha256: f.hash, reihenfolge: nr, imEingang: istMieterImage() }, select: { id: true } });
   }
 }
 

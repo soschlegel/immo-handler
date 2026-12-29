@@ -11,7 +11,7 @@
 // Nutzt sharp (über bilder.ts): nicht aus Dateien importieren, die der Worker lädt.
 
 import { FOTO_QUALITAET, FOTO_TYPEN } from "@/lib/fotos-dokument";
-import { MAX_UNTERLAGE_BYTES, MAX_UNTERLAGE_FOTO_BYTES, MAX_UNTERLAGE_SEITEN, UNTERLAGE_TEXT, type UnterlageArt } from "@/lib/interessenten/arten";
+import { MAX_UNTERLAGE_BYTES, MAX_UNTERLAGE_FOTO_BYTES, MAX_UNTERLAGE_SEITEN } from "@/lib/interessenten/arten";
 import { EingabeFehler } from "@/server/access/fehler";
 import { flaecheErlaubt, FOTO_MAX_PIXEL, masseAmInhalt, ORIGINAL_MAX_PIXEL } from "@/server/bildmasse";
 import { plaetze } from "@/server/last/plaetze";
@@ -57,9 +57,4 @@ export async function bereiteUnterlageAuf(quelle: DateiQuelle, grosseFotos = fal
     if (!bild.daten) throw fehler("Das Bild ist beschädigt oder nicht lesbar.");
     return { inhalt: bild.daten, hash: sha256(bild.daten), mimeTyp: "image/jpeg" };
   });
-}
-
-/** „Einkommensnachweis-2.pdf“ */
-export function unterlageName(art: UnterlageArt, nr: number, mimeTyp: string): string {
-  return `${UNTERLAGE_TEXT[art].replace(/\s+/g, "-")}-${nr}.${mimeTyp === "application/pdf" ? "pdf" : "jpg"}`;
 }

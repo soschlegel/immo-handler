@@ -47,14 +47,14 @@ interface Verweis {
   hash: string;
 }
 
-/** Alle Verweise auf Dateien (je Zeile und Spalte). */
+/** Alle Verweise auf Dateien (je Zeile und Spalte); ohne Uploads, die noch im Eingang des Mieter-Images liegen. */
 async function ladeVerweise(): Promise<Verweis[]> {
   const [dokumente, eingang, fotos, schadenFotos, unterlagen, protokolle, unterschriftsbilder, schreiben] = await Promise.all([
     db.dokument.findMany({ select: { id: true, sha256: true } }),
     db.eingangsDatei.findMany({ select: { id: true, sha256: true } }),
     db.protokollFoto.findMany({ select: { id: true, sha256: true } }),
-    db.schadenFoto.findMany({ select: { id: true, sha256: true } }),
-    db.interessentUnterlage.findMany({ select: { id: true, sha256: true } }),
+    db.schadenFoto.findMany({ where: { imEingang: false }, select: { id: true, sha256: true } }),
+    db.interessentUnterlage.findMany({ where: { imEingang: false }, select: { id: true, sha256: true } }),
     db.uebergabeprotokoll.findMany({
       where: { OR: [{ unterschriftVermieterSha: { not: null } }, { unterschriftMieterSha: { not: null } }] },
       select: { id: true, unterschriftVermieterSha: true, unterschriftMieterSha: true },

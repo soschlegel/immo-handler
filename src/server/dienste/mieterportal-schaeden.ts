@@ -21,6 +21,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { heute } from "@/lib/datum";
 import { ABGESCHLOSSEN, MAX_ERGAENZUNGEN_JE_TAG, MAX_FOTOS_MELDUNG, MAX_MELDUNGEN_JE_TAG } from "@/lib/schaeden/arten";
+import { istMieterImage } from "@/lib/mieter-image";
 import { istAbgeschlossen } from "@/lib/schaeden/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
 import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
@@ -29,11 +30,12 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { planeSofortlauf } from "@/server/jobs/sofortlauf";
 import { plaetze } from "@/server/last/plaetze";
+import { sichtbarerSchaden as sichtbar, sichtbaresDokument, sichtbaresSchadenFoto } from "@/server/mieter-sicht";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { bereiteFotosAuf, legeFotosAbInTx, mitFotos, pruefeFotoAuswahl } from "@/server/schaden-fotos";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { aktuellBedingung, pruefe } from "./gemeinsam";
-import { erlaubteMietverhaeltnisse, sichtbaresDokument } from "./mieterportal";
+import { erlaubteMietverhaeltnisse } from "./mieterportal";
 import { ergaenzungSchema, meldungSchema } from "./schaeden-schemata";
 
 const UNBEKANNT = "Nicht gefunden.";
@@ -42,9 +44,6 @@ export const MELDUNG_ABGESCHLOSSEN = "Diese Meldung ist abgeschlossen. Bitte mel
 export const MELDUNG_ZU_VIELE = `Heute sind schon ${MAX_MELDUNGEN_JE_TAG} Meldungen eingegangen. Bitte wenden Sie sich direkt an Ihren Vermieter.`;
 const MELDUNG_ZU_VIELE_ERGAENZUNGEN = "Heute sind schon viele Ergänzungen eingegangen. Bitte wenden Sie sich direkt an Ihren Vermieter.";
 const TAG_S = 24 * 60 * 60;
-
-/** Nur Meldungen aus dem Mieterbereich an den erlaubten Mietverhältnissen. */
-const sichtbar = (mvIds: string[]) => ({ gemeldetVon: "MIETERBEREICH", mietverhaeltnisId: { in: mvIds } }) satisfies Prisma.SchadenWhereInput;
 
 async function verlangeEigenes(akteur: Akteur, mietverhaeltnisId: string): Promise<void> {
   if (!(await erlaubteMietverhaeltnisse(akteur)).includes(mietverhaeltnisId)) throw new NichtGefundenFehler(UNBEKANNT);
@@ -213,11 +212,14 @@ export async function holeMeinenSchaden(akteur: Akteur, mietverhaeltnisId: strin
   return { ...meldung, neuBis: ungesehen({ neuesFuerMieterAm, gesehen }), dokumente };
 }
 
+/** In der Verwaltung liegt ein Upload aus dem Mieter-Image erst nach der Übernahme. */
+const NUR_UEBERNOMMEN = { imEingang: false };
+
 /** Prüfung vor jedem Abruf: eigenes Foto einer eigenen Meldung (über alle eigenen Mietverhältnisse), Fotos der Verwaltung ergeben 404. Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
 export async function meinSchadenFotoAngaben(akteur: Akteur, schadenId: string, fotoId: string) {
   const ids = await erlaubteMietverhaeltnisse(akteur);
   const f = await db.schadenFoto.findFirst({
-    where: { id: fotoId, schadenId, vomMieter: true, schaden: sichtbar(ids) },
+    where: { id: fotoId, schadenId, ...sichtbaresSchadenFoto(ids), ...(istMieterImage() ? {} : NUR_UEBERNOMMEN) },
     select: { sha256: true, mimeTyp: true, dateiname: true },
   });
   if (!f || !(await dateiVorhanden(f.sha256))) throw new NichtGefundenFehler(UNBEKANNT);

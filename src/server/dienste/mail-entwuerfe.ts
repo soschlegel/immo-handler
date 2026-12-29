@@ -6,6 +6,7 @@
 
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
+import { MELDUNG_IM_EINGANG } from "@/lib/im-eingang";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { absenderAnzeige } from "@/lib/mail/absender";
 import { antwortBetreff, antwortKopf, hatSteuerzeichen, istMailAdresse, leseEmpfaenger, mailZustand, MAX_ANHAENGE, MAX_BETREFF, MAX_TEXT } from "@/lib/mail/regeln";
@@ -82,8 +83,9 @@ export async function entwirfAuftragMail(akteur: Akteur, schadenId: string, eing
   if (!x.kontakt) throw new RegelFehler("Bitte zuerst am Schaden unter „Handwerker und Termin“ einen Handwerker wählen.");
   const { vorbelegtId: versandwegId } = await verlangeWegwahl(akteur, { schadenId });
   const ids = [...new Set(d.fotoIds)];
-  const fotos = ids.length ? await db.schadenFoto.findMany({ where: { schadenId, id: { in: ids } }, select: { id: true, mimeTyp: true, groesse: true }, orderBy: { reihenfolge: "asc" } }) : [];
+  const fotos = ids.length ? await db.schadenFoto.findMany({ where: { schadenId, id: { in: ids } }, select: { id: true, mimeTyp: true, groesse: true, imEingang: true }, orderBy: { reihenfolge: "asc" } }) : [];
   if (fotos.length !== ids.length) throw new EingabeFehler({ fotoIds: "Mindestens eines der Fotos gibt es nicht mehr. Bitte die Seite neu laden." });
+  if (fotos.some((f) => f.imEingang)) throw new EingabeFehler({ fotoIds: MELDUNG_IM_EINGANG });
   // Ohne Haken werden Name und Telefon des Mieters gar nicht erst geladen.
   const vorOrt =
     d.mieterNennen && x.mietverhaeltnisId

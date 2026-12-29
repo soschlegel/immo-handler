@@ -21,6 +21,23 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - Betriebsdoku: Prüfliste für die Umstellung auf die Mieter-Adresse (docs/betrieb/mieter-image.md).
 - Migration `luecken2`: Tabelle `Anmeldeversuch` und Datenbank-Funktion `zaehle_anmeldeversuch`.
 
+## 0.2.120 – 29.12.2026
+
+### Sicherheit
+
+- **Mieter-Image und Verwaltung haben getrennte Dateien.** Das Mieter-Image bindet den Datenordner der Verwaltung nicht mehr ein. Es sieht nur noch Kopien dessen, was Mieter ansehen dürfen (`DATA_ROOT/mieter/freigabe`, nur lesend), und legt Uploads in einen eigenen Ordner (`DATA_ROOT/mieter/eingang`). Unterschriftsbild, Bankauszüge und Dokumente ohne Freigabe sind dort nicht vorhanden, Dateien der Verwaltung lassen sich von dort nicht ändern.
+- Der neue Dienst `mieter-dateien` (startet nur mit `COMPOSE_PROFILES=mieter`, gleiches Image wie der Worker) gleicht beide Seiten nach jeder Änderung binnen Sekunden ab. Uploads prüft er noch einmal: Größe, Typ, Hash, PDFs ohne aktive Inhalte.
+
+### Geändert
+
+- Fotos und Nachweise aus dem Mieter-Image erscheinen in der Verwaltung nach wenigen Sekunden; bis dahin steht dort „wird übernommen“.
+- Ohne Mieter-Image ändert sich nichts: kein neuer Ordner, kein neuer Dienst. Wer das Mieter-Image schon nutzt, aktualisiert den Stack; die Ordner entstehen beim Start.
+
+### Intern
+
+- Migration `ablage`: `SchadenFoto.imEingang`, `InteressentUnterlage.imEingang` (rein ergänzend).
+- `node scripts/pruefe-mieter-ablage.mjs` belegt die Trennung am laufenden Container.
+
 ## 0.2.119 – 29.12.2026
 
 ### Neu

@@ -61,7 +61,7 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit, unter
             {k ? (
               <AuftragDialog
                 schadenId={s.id}
-                fotoIds={s.fotos.map((f) => f.id)}
+                fotoIds={s.fotos.filter((f) => !f.imEingang).map((f) => f.id)}
                 mitMieter={s.mietverhaeltnisId !== null}
                 werte={{ beschreibung: s.beschreibung || s.titel, datum: datumZuEingabe(heute()), kostenArt: "OHNE", rechnungAn, wunschtermin: terminText(s) }}
                 aktion={erzeugeHandwerkerauftragAktion}
@@ -74,7 +74,7 @@ export function VorgangKarte({ s, auswahl, mensch, rechnungAn, mailBereit, unter
             {k && mailBereit.schreibbar && !mailBereit.grund && (
               <AuftragMailDialog
                 schadenId={s.id}
-                fotoIds={s.fotos.map((f) => f.id)}
+                fotoIds={s.fotos.filter((f) => !f.imEingang).map((f) => f.id)}
                 mitMieter={s.mietverhaeltnisId !== null}
                 an={k.email}
                 werte={{ beschreibung: s.beschreibung || s.titel, wunschtermin: terminText(s), angebot: "nein", mieterNennen: "nein" }}

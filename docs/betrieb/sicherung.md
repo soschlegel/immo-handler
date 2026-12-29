@@ -39,6 +39,10 @@ Ohne SSH geht das in Portainer: **Containers** → `immo-backup-1` → **Console
 `touch`-Befehl eingeben. Im Log erscheinen „Sicherung angefordert (request-hand)“ und „Datenbank gesichert (…
 Bytes)“.
 
+Mit dem Mieter-Image kommt **`${DATA_ROOT}/mieter/eingang`** dazu: Dort liegen Uploads von Mietern und Interessenten, bis sie nach
+wenigen Sekunden übernommen sind, meist also nichts. `${DATA_ROOT}/mieter/freigabe` nicht sichern: Das sind Kopien, die der Dienst
+`mieter-dateien` beim Start neu anlegt.
+
 Den Datenordner kopiert der Stack **nicht** (er läge auf demselben Datenträger). Er gehört in die Sicherung des
 Hosts (Synology Hyper Backup, restic, …): **`${DATA_ROOT}/backups` und `${DATA_ROOT}/app` gemeinsam**, mit
 Versionierung, zeitlich **nach** dem Dump (z. B. Dump alle 24 h ab Start, Host-Sicherung täglich nachts).
@@ -53,6 +57,8 @@ Seit haertung2 sieht jeder Dienst nur seinen Teil von `${DATA_ROOT}`:
 | `db` | `postgres/` (als PGDATA) | `postgres` (uid 70 des Images) |
 | `backup` | `backups/` und `app/` (für `app/.backup/`) | uid 1001 |
 | `app`, `worker` | nur `app/` | uid 1001 |
+| `mieter-dateien` (nur mit Mieter-Image) | `app/`, `mieter/freigabe/`, `mieter/eingang/` | uid 1001 |
+| `mieter` (nur mit Mieter-Image) | `mieter/freigabe/` (nur lesend), `mieter/eingang/` | uid 1001 |
 
 - `backups/` hat die Rechte 700, jeder Dump 600 (umask 077). `app` und `worker` haben `backups/` und `postgres/` nicht
   eingebunden; ein Fehler in der App kann die Dumps weder lesen noch löschen.
@@ -120,7 +126,11 @@ rsync -a --delete /volume1/restore/immo/app/ /volume1/docker/immo/app/
 docker start immo-app-1 immo-worker-1
 ```
 
-Nutzen Sie das Mieter-Image, setzt der Worker beim Start auch die Rechte seiner Datenbank-Rolle neu (sie stehen nicht im Dump).
+Nutzen Sie das Mieter-Image: Vor Schritt 2 auch `immo-mieter-1` und `immo-mieter-dateien-1` anhalten und in Schritt 3
+`mieter/eingang/` zurückkopieren, wenn etwas darin lag. Danach in dieser Reihenfolge starten: `immo-app-1`, `immo-worker-1` (setzt auch
+die Rechte der Datenbank-Rolle neu, sie stehen nicht im Dump), `immo-mieter-dateien-1` (baut `mieter/freigabe/` neu auf), `immo-mieter-1`.
+Zeigt die Verwaltung an einem Foto oder Nachweis „konnte nicht übernommen werden“, war die Datei zum Zeitpunkt der Sicherung gerade unterwegs:
+erneut hochladen lassen.
 
 Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok"}`, anmelden, einige Dokumente öffnen.
 Sitzungen und API-Keys aus dem Dump gelten weiter. Benutzer, Datenbankname und Container-Namen ggf. an die eigenen

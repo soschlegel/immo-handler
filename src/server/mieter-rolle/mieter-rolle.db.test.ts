@@ -50,6 +50,8 @@ import { erzeugeMieterAnsicht } from "@/server/dienste/mieteransicht";
 import { testPng } from "@/server/pdf/test-hilfe";
 import { ladeRechtlichenKontext } from "@/server/rechtliches";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
+import { gleicheMieterDateienAb } from "@/server/mieter-ablage/durchgang";
+import { legeMieterOrdnerAn } from "@/server/mieter-ablage/ordner";
 import { richteMieterRolleEin } from "./einrichten";
 import { FUNKTIONEN, OHNE_ZUGRIFF, RECHTE } from "./rechte";
 import { alsMieterImage, trenneMieterImage, verbindeMieterImage } from "./test-hilfe";
@@ -78,7 +80,9 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
   beforeAll(async () => {
     process.env.AUTH_SECRET ||= "test-auth-secret-mit-genug-zeichen-1234";
     ablage = await mkdtemp(join(tmpdir(), "immo-mieter-rolle-"));
-    process.env.DATA_DIR = ablage;
+    process.env.DATA_DIR = join(ablage, "app");
+    process.env.MIETER_DATA_DIR = join(ablage, "mieter");
+    await legeMieterOrdnerAn(process.env.MIETER_DATA_DIR);
     await richteMieterRolleEin(process.env.DATABASE_URL!, rolle, PASSWORT);
     // Zweimal: jeder Start des Workers setzt die Rechte neu.
     await richteMieterRolleEin(process.env.DATABASE_URL!, rolle, PASSWORT);
@@ -98,6 +102,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
     await c.query(`DROP OWNED BY "${rolle}"`);
     await c.query(`DROP ROLE "${rolle}"`);
     await c.end();
+    delete process.env.MIETER_DATA_DIR;
     await rm(ablage, { recursive: true, force: true });
   });
 
@@ -145,6 +150,8 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
       if (stand.stand !== "ok") throw new Error(stand.stand);
       return stand.akteur;
     });
+    // Der Dienst „mieter-dateien“: Das Mieter-Image sieht nur seine beiden Ordner.
+    await gleicheMieterDateienAb(process.env.MIETER_DATA_DIR!);
     const mv = b.mvA.id;
     const schadenId = await alsMieterImage(async () => {
       expect(await datenbankErreichbar()).toBe(true);
@@ -172,6 +179,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
     // Der Notfall hat einen Lauf eingeplant (Job), die Dateien liegen in der Ablage.
     expect(await db.job.count({ where: { typ: "erinnerungen" } })).toBe(1);
     const s = await db.schaden.findUniqueOrThrow({ where: { id: schadenId }, select: { version: true } });
+    expect(await gleicheMieterDateienAb(process.env.MIETER_DATA_DIR!)).toMatchObject({ uebernommen: 2, abgelehnt: 0, neu: 2 });
     await aendereSchaden(n.admin.sitzung, schadenId, s.version, { verlauf: { mitteilung: "Handwerker kommt" } });
     await alsMieterImage(async () => {
       expect((await schaeden.mietverhaeltnisseMitNeuem(anna)).get(mv)).toHaveLength(1);
@@ -285,7 +293,17 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
     await verweigert(`INSERT INTO "Session" ("sessionToken", "userId", expires, "createdAt", "updatedAt") VALUES ('x', $1, now(), now(), now())`, [n.admin.id]);
     await verweigert(`INSERT INTO "Job" (id, typ, nutzlast, "geaendertAm") VALUES ('x', 'ki-auswertung', '{}', now())`);
     await verweigert(`INSERT INTO "AuditLog" (id, "nutzerId", kanal, aktion, "objektArt", "objektId") VALUES ('x', $1, 'WEB', 'anlegen', 'Hausverwaltung', 'y')`, [n.editor.id]);
-    for (const t of ["User", "Dokument", "Schaden", "Mieter", "AuditLog"]) await verweigert(`DELETE FROM "${t}"`);
+    // Uploads nur als „im Eingang“: Sonst zeigte eine erfundene Zeile auf eine Datei der Verwaltung, und die käme in die Freigabe.
+    const { id: schadenId } = await db.schaden.create({ data: { titel: "x", beschreibung: "x", gemeldetAm: heute(), gemeldetVon: "MIETERBEREICH", mietverhaeltnisId: b.mvA.id, wohnungId: b.wohnungA.id } });
+    const foto = `INSERT INTO "SchadenFoto" (id, "schadenId", "vomMieter", dateiname, "mimeTyp", groesse, sha256, reihenfolge, "imEingang") VALUES ($1, $2, $3, 'x', 'x', 1, 'x', 1, $4)`;
+    await verweigert(foto, ["f1", schadenId, true, false]);
+    await verweigert(foto, ["f2", schadenId, false, true]);
+    await verweigert(`INSERT INTO "SchadenFoto" (id, "schadenId", "vomMieter", dateiname, "mimeTyp", groesse, sha256, reihenfolge) VALUES ('f3', $1, true, 'x', 'x', 1, 'x', 1)`, [schadenId]);
+    expect((await roh.query(foto, ["f4", schadenId, true, true])).rowCount).toBe(1);
+    await verweigert(`UPDATE "SchadenFoto" SET "imEingang" = false`);
+    await verweigert(`UPDATE "SchadenFoto" SET sha256 = 'y'`);
+    await verweigert(`UPDATE "InteressentUnterlage" SET "imEingang" = false`);
+    for (const t of ["User", "Dokument", "Schaden", "Mieter", "AuditLog", "SchadenFoto"]) await verweigert(`DELETE FROM "${t}"`);
     await verweigert(`CREATE TABLE fremd (id int)`);
     expect((await roh.query(`UPDATE "User" SET fehlversuche = 9 WHERE id = $1`, [n.admin.id])).rowCount).toBe(0);
     expect((await roh.query(`DELETE FROM "Session" WHERE "userId" = $1`, [n.admin.id])).rowCount).toBe(0);

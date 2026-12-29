@@ -29,9 +29,9 @@ describe("docker-compose.yml (Portainer-Git-Stack)", () => {
     expect(compose).not.toMatch(/^\s*-\s*\.{1,2}\//m);
   });
 
-  it("nimmt für app und worker dasselbe Image von ghcr.io", () => {
+  it("nimmt für app, worker und mieter-dateien dasselbe Image von ghcr.io", () => {
     const image = "image: ${IMAGE_REPO:-ghcr.io/soschlegel/immo-handler}:${IMAGE_TAG:-latest}";
-    expect(compose.split(image).length - 1).toBe(2);
+    expect(compose.split(image).length - 1).toBe(3);
   });
 
   it("bricht ohne Pflichtvariablen mit Meldung ab", () => {
@@ -101,8 +101,8 @@ describe("Mieter-Image (zweites Image)", () => {
   it("docker build ohne --target ergibt weiter das volle Image", () => {
     const stages = [...dockerfile.matchAll(/^FROM .* AS (\S+)$/gm)].map((m) => m[1]);
     expect(stages.at(-1)).toBe("laufzeit");
-    expect(stage("laufzeit")).not.toContain("mieter");
-    expect(stage("laufzeit")).toContain("--from=bau /app/dist/worker.mjs");
+    expect(stage("laufzeit")).not.toContain("bau-mieter");
+    expect(stage("laufzeit")).toContain("--from=bau /app/dist/worker.mjs /app/dist/mieter-dateien.mjs ./");
   });
 
   it("enthält nur den eigenen Build: kein Worker, keine Prisma-CLI, keine Texterkennung, nie root", () => {
@@ -149,10 +149,26 @@ describe("Mieter-Image (zweites Image)", () => {
     expect(dienst).not.toMatch(/\*app-env|\*haertung|cap_add|GEHEIMNIS|GMAIL|GITHUB|GOOGLE|ANTHROPIC|ADMIN_EMAILS/);
     expect(dienst).toMatch(/cap_drop:\n\s+- ALL/);
     expect(dienst).toContain("read_only: true");
-    expect(dienst).toContain("/srv/data/app/.backup:ro");
+    // Vom Dateisystem nur die beiden eigenen Ordner, die Freigabe nur lesend; der Datenordner der Verwaltung nie.
+    const ordner = /volumes:\n((?: {6}.*\n)+)/.exec(dienst)![1];
+    expect([...ordner.matchAll(/^ {6}- (.*)$/gm)].map((m) => m[1])).toEqual(["${DATA_ROOT}/mieter/freigabe:/srv/data/mieter/freigabe:ro", "${DATA_ROOT}/mieter/eingang:/srv/data/mieter/eingang"]);
+    expect(dienst).not.toContain("/app:");
     // Eigenes Netz: app ist von dort aus nicht erreichbar.
     expect(dienst).toMatch(/networks:\n\s+- mieter\n/);
     expect(dienst).not.toMatch(/- default/);
+  });
+
+  it("ohne das Profil bleibt der Stack, wie er war: nur die beiden wahlweisen Dienste kennen die Ordner des Mieter-Images", () => {
+    const dienste = compose.replaceAll("\r\n", "\n").split(/^(?= {2}[a-z-]+:\n)/m).map((d) => d.replace(/^\s*#.*\n/gm, ""));
+    const mitOrdnern = dienste.filter((d) => /DATA_ROOT\}\/mieter|MIETER_DATA_DIR/.test(d));
+    expect(mitOrdnern.map((d) => /^ {2}([a-z-]+):/.exec(d)![1])).toEqual(["mieter-dateien", "mieter"]);
+    for (const d of mitOrdnern) expect(d).toMatch(/profiles:\n\s+- mieter\n/);
+    expect(mitOrdnern[0]).not.toMatch(/ports:|AUTH_SECRET|GEHEIMNIS|app-env/);
+  });
+
+  it("das Mieter-Image startet nicht mit dem Datenordner der Verwaltung und nicht mit beschreibbarer Freigabe", () => {
+    expect(startMieterImage).toContain('if [ -e "$DATA_DIR/files" ]; then');
+    expect(startMieterImage).toContain('if probe=$(mktemp "$DATA_DIR/freigabe/.schreibtest.XXXXXX" 2>/dev/null); then');
   });
 
   it("die Umstellung hat einen eigenen Schalter, die Sicherung nimmt keine Rechte der Rolle mit", () => {

@@ -15,7 +15,7 @@ Die Beispiele unten nutzen `verwaltung.example.org` und `mieter.example.org`.
 | Adresse | `AUTH_URL` | `MIETER_URL` |
 | Geheimnis | `AUTH_SECRET`, `GEHEIMNIS_SCHLUESSEL` | eigenes `MIETER_AUTH_SECRET`, kennt keines der Verwaltung |
 | Datenbank | Eigentümer der Tabellen | Rolle `immo_mieter` mit wenigen Rechten |
-| Dateien | `DATA_ROOT/app` | derselbe Ordner, schreibt nur nach `files/` |
+| Dateien | `DATA_ROOT/app` | nur `DATA_ROOT/mieter/freigabe` (lesend) und `DATA_ROOT/mieter/eingang` ([unten](#dateien)) |
 
 - **Links** (Einladungen, Selbstauskunft, Nachweise) legt weiter die Verwaltung an; sie zeigen nach der Umstellung auf
   die Mieter-Adresse. Alte Links gelten dort auch: Ihre Gültigkeit hängt nicht an der Adresse, es genügt, den
@@ -44,8 +44,8 @@ Vorher eine Sicherung machen ([sicherung.md](sicherung.md)). Schritt 1 bis 4 st�
    MIETER_DB_PASSWORT=…   # openssl rand -hex 32
    ```
 
-   Der Worker legt beim Start die Datenbank-Rolle `immo_mieter` an (Log: „Datenbank-Rolle … eingerichtet“), danach
-   startet `mieter` auf `127.0.0.1:3001` (`MIETER_BIND`, `MIETER_PORT`). Kennt Ihre Portainer-Version
+   Der Worker legt beim Start die Datenbank-Rolle `immo_mieter` an (Log: „Datenbank-Rolle … eingerichtet“), der Dienst
+   `mieter-dateien` füllt die Freigabe (Log: „Mieter-Dateien bereit“), danach startet `mieter` auf `127.0.0.1:3001` (`MIETER_BIND`, `MIETER_PORT`). Kennt Ihre Portainer-Version
    `COMPOSE_PROFILES` nicht, startet der Dienst nicht mit; geprüft ist es mit `docker compose` auf der Kommandozeile, nicht
    in Portainer.
 4. **Reverse Proxy** für die Mieter-Adresse einrichten ([unten](#reverse-proxy)) und ausprobieren:
@@ -65,8 +65,9 @@ Vorher eine Sicherung machen ([sicherung.md](sicherung.md)). Schritt 1 bis 4 st�
 
 `MIETER_UMGESTELLT` entfernen und neu starten: Mieterbereich und Links laufen wieder in der Verwaltung (die dann für Mieter
 erreichbar sein muss). Zweite Faktoren, die inzwischen unter der Mieter-Adresse eingerichtet wurden, kann die Verwaltung nicht
-lesen: Dort helfen Wiederherstellungscodes oder das Zurücksetzen am Mieter. Der Dienst `mieter` kann weiterlaufen;
-ganz weg ist er ohne `COMPOSE_PROFILES`. Rolle entfernen:
+lesen: Dort helfen Wiederherstellungscodes oder das Zurücksetzen am Mieter. Die Dienste `mieter` und
+`mieter-dateien` können weiterlaufen; ganz weg sind sie ohne `COMPOSE_PROFILES`. Vorher muss `DATA_ROOT/mieter/eingang` leer sein,
+danach kann `DATA_ROOT/mieter` gelöscht werden. Rolle entfernen:
 
 ```sh
 docker exec immo-db-1 psql -U immo -d immo -c 'DROP OWNED BY immo_mieter; DROP ROLE immo_mieter;'
@@ -99,9 +100,50 @@ abschließende Liste steht in `rechte.ts`:
   Datenbank.
 - Nach dem Einspielen eines Dumps den Worker neu starten: Dumps enthalten die Rechte der Rolle nicht.
 
-**Was das nicht schützt:** Mieter-Image und Verwaltung teilen sich den Dateiordner. Wer das Mieter-Image vollständig übernimmt,
-könnte alle abgelegten Dateien lesen (ohne Titel und Zuordnung), verändern oder löschen. Auch die Daten aller
-Mietverhältnisse in den freigegebenen Spalten wären lesbar, nicht nur die eines Mieters.
+## Dateien
+
+Das Mieter-Image hat den Datenordner der Verwaltung nicht. Der Dienst `mieter-dateien` (gleiches Image wie `app` und `worker`, kein
+Port) sieht als einziger beide Seiten:
+
+| Ordner | Inhalt | `mieter` | `mieter-dateien` |
+|---|---|---|---|
+| `DATA_ROOT/mieter/freigabe` | Kopien dessen, was Mieter ansehen dürfen | nur lesen | schreibt |
+| `DATA_ROOT/mieter/eingang` | Uploads, bis sie übernommen sind | schreibt | holt ab |
+| `DATA_ROOT/app` | alles andere, auch Unterschriftsbild, Bankauszüge, Dokumente ohne Freigabe | nicht eingebunden | schreibt |
+
+- **Freigabe:** für Mieter freigegebene Dokumente (am Mietverhältnis, an versendeten Abrechnungen, am Objekt bei laufendem
+  Mietverhältnis), Fotos und Unterschriften abgeschlossener Übergabeprotokolle und selbst hochgeladene Schadensfotos – jeweils nur
+  für Mietverhältnisse, zu denen es einen nicht gesperrten Zugang oder gerade eine Ansicht der Verwaltung gibt. Jede Änderung in der App löst nach
+  spätestens zwei Sekunden einen Abgleich aus, dazu jede Minute einer; eine zurückgenommene Freigabe verschwindet ebenso.
+- **Eingang:** Schadensfotos und Nachweise von Interessenten. `mieter-dateien` prüft Größe, Typ, Hash und PDFs erneut, folgt
+  keinen Links und schreibt den Inhalt neu in die Ablage. Bis dahin (Sekunden) zeigt die Verwaltung „wird übernommen“. Steht dort
+  nach fünf Minuten „konnte nicht übernommen werden“, ins Log von `mieter-dateien` sehen. Nachweise kommen nie in die Freigabe:
+  Ansehen kann sie im Mieter-Image niemand.
+- **Platz:** Freigegebenes liegt doppelt. Auf btrfs und XFS teilen sich beide Fassungen den Platz, wo der Kernel es über zwei
+  eingebundene Ordner erlaubt; sonst, auch auf getrennten Dateisystemen, ist es eine gewöhnliche Kopie. Hardlinks nutzt der Dienst nie, weil
+  Mieter-Image und Verwaltung dann denselben Inhalt teilten.
+- **Sicherung:** `freigabe/` nicht sichern, der Dienst baut sie jederzeit neu auf. `eingang/` mitnehmen
+  ([sicherung.md](sicherung.md)).
+- **Start verweigert:** Das Mieter-Image startet nicht, wenn in seinem Datenordner `files/` liegt oder `freigabe/` beschreibbar ist.
+
+Lief das Mieter-Image schon mit Version 0.2.118, genügt das Aktualisieren des Stacks: Die Ordner entstehen beim Start, vorhandene
+Uploads liegen schon in der Ablage.
+
+## Bekannte Grenzen
+
+Wer das Mieter-Image **vollständig übernimmt**, kann weiterhin:
+
+- alle Dateien in `freigabe/` lesen, also die aller Mieter mit Zugang, nicht nur die eines Mieters; ebenso die Daten aller
+  Mietverhältnisse in den freigegebenen Spalten;
+- über neue Einträge in der Datenbank weitere Zugänge anlegen und damit freigegebene Dateien der übrigen Mietverhältnisse
+  bekommen, nie aber nicht Freigegebenes;
+- Nachweise entfernen, die Interessenten über ihren Link hochgeladen haben (das können diese auch selbst); der Worker löscht dann
+  die Datei. Von der Verwaltung hochgeladene nicht;
+- in `eingang/` schreiben: Uploads mitlesen, die noch nicht abgeholt sind, erfundene Fotos und Nachweise einreichen (nur
+  JPEG und PDF kommen durch) und den Datenträger füllen. Wer das fürchtet, legt `DATA_ROOT/mieter` auf ein eigenes Dateisystem oder
+  gibt dem Ordner eine Quota.
+
+Nicht mehr möglich ist, andere Dateien der Verwaltung zu lesen, zu ändern oder zu löschen.
 
 **Versuchsgrenzen:** Die gemeinsamen Zähler kann ein übernommenes Mieter-Image weder lesen noch zurücksetzen oder löschen, und die für
 Konten der Verwaltung kann es nicht hochzählen. Es könnte aber die Zähler der Mieterwege hochtreiben und so Mieter oder Absender, deren
@@ -118,14 +160,15 @@ Im Stack ([variablen.md](variablen.md)): `COMPOSE_PROFILES`, `MIETER_URL`, `MIET
 | `DATABASE_URL` | ja | Verbindung mit der Rolle `immo_mieter`, nicht mit dem Benutzer der Verwaltung. |
 | `AUTH_SECRET` | ja | Eigener Wert, mindestens 32 Zeichen. |
 | `AUTH_URL` | ja | Die Mieter-Adresse mit Schema, z. B. `https://mieter.example.org`. |
-| `DATA_DIR` | nein (`/daten`) | Datenordner im Container. |
+| `DATA_DIR` | nein (`/daten`) | Eigener Datenordner im Container mit `freigabe/` (nur lesend eingebunden) und `eingang/`. Nie der der Verwaltung. |
 
 Mehr gehört nicht hinein, ausdrücklich **nicht** `GEHEIMNIS_SCHLUESSEL`, `ADMIN_EMAILS`, Zugangsdaten für GitHub und Google und
 KI-Schlüssel. Die Verwaltung und der Worker brauchen `MIETER_URL`, der Worker zusätzlich `MIETER_DB_PASSWORT` (und
-`MIETER_DB_NUTZER`, wenn die Rolle anders heißen soll).
+`MIETER_DB_NUTZER`, wenn die Rolle anders heißen soll). Dazu gehört der Dienst `mieter-dateien`: das Image der Verwaltung mit dem
+Befehl `mieter-dateien`, `DATABASE_URL` und `DATA_DIR` wie beim Worker, `MIETER_DATA_DIR` mit denselben beiden Ordnern, dort beschreibbar.
 
-Voraussetzungen: dieselbe Datenbank und derselbe Datenordner wie die Verwaltung. Migrationen fährt nur die Verwaltung. Der
-Container läuft von Anfang an als uid 1001 und ändert keine Rechte; fehlt `files/`, startet er nicht. Der Worker muss laufen:
+Voraussetzungen: dieselbe Datenbank wie die Verwaltung. Migrationen fährt nur die Verwaltung. Der
+Container läuft von Anfang an als uid 1001 und ändert keine Rechte; fehlt einer seiner beiden Ordner, startet er nicht. Der Worker muss laufen:
 Er meldet Notfälle, räumt entfernte Dateien weg und löscht Einladungen, die nicht mehr zulässig sind.
 
 **Versuchsgrenzen** (Anmeldung, Einladung, zweiter Faktor, Formulare je Absender) zählen Verwaltung und Mieter-Image gemeinsam in der Datenbank; ein
@@ -271,6 +314,8 @@ Schnittstellen-Pfade offen für die genannten Adressen). Die folgende Tabelle is
 | Image lokal bauen | `docker buildx build --target mieter -t immo-local/mieter:dev .` |
 | Ohne Docker bauen und prüfen | `npm run build:mieter` (Ergebnis in `.mieter-image/`, ignoriert) |
 | Ohne Docker starten | `npm run start:mieter` (liest `.env`) |
+| Dateien dazu bereitstellen | `npx tsx src/worker/mieter-dateien.ts` mit `MIETER_DATA_DIR`; `DATA_DIR` des Mieter-Images zeigt auf denselben Ordner |
+| Trennung am Container belegen | `node scripts/pruefe-mieter-ablage.mjs` (baut nichts; eigener Stack `immo-ablage-test`, danach entfernt) |
 | Browser-Durchlauf dagegen | `npm run test:browser -- mieter` (Mieter-Image mit eingeschränkter Rolle, daneben die Verwaltung mit gesetzter Mieter-Adresse) |
 
 Welche Seiten und Routen enthalten sind, steht abschließend in `mieter-image/inhalt.mjs`. Der Bau bricht ab, wenn etwas

@@ -19,6 +19,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, heute } from "@/lib/datum";
+import { eingangHinweis } from "@/lib/im-eingang";
 import { MAX_FOTOS_SCHADEN, SCHADEN_KATEGORIE_TEXT, SCHADEN_MELDER_TEXT, SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { istMietermeldung } from "@/lib/schaeden/regeln";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -130,6 +131,7 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
                 fotos={s.fotos.map((f, i) => ({
                   id: f.id,
                   text: f.vomMieter ? "vom Mieter" : undefined,
+                  statt: eingangHinweis(f),
                   aktion: rechte.unterangabeLoeschen && <LoeschenDialog aktion={entferneSchadenFotoAktion} id={f.id} was="Foto" nurIcon knopf={`Foto ${i + 1} löschen`} text={f.vomMieter ? "Das Foto verschwindet auch im Mieterbereich. Das lässt sich nicht rückgängig machen." : undefined} />,
                 }))}
               />

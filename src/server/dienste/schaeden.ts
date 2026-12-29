@@ -100,7 +100,7 @@ export async function holeSchaden(akteur: Akteur, id: string) {
       select: { id: true, vonStatus: true, nachStatus: true, notiz: true, mitteilung: true, ergaenzung: true, fotos: true, ueberKey: true, erstelltAm: true, nutzer: { select: { name: true, email: true, rolle: true } } },
       orderBy: [{ erstelltAm: "desc" }, { id: "desc" }],
     }),
-    db.schadenFoto.findMany({ where: { schadenId: id }, select: { id: true, vomMieter: true, dateiname: true, erstelltAm: true }, orderBy: { reihenfolge: "asc" } }),
+    db.schadenFoto.findMany({ where: { schadenId: id }, select: { id: true, vomMieter: true, dateiname: true, erstelltAm: true, imEingang: true }, orderBy: { reihenfolge: "asc" } }),
   ]);
   return { ...(await ohneFremdeBezuege(akteur, [x]))[0], verlauf, fotos };
 }

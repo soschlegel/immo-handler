@@ -3184,6 +3184,8 @@ model SchadenFoto {
   sha256      String
   reihenfolge Int
   erstelltAm  DateTime @default(now())
+  /// im Mieter-Image hochgeladen und noch nicht in die Ablage übernommen (Paket „ablage“, src/server/mieter-ablage/)
+  imEingang   Boolean  @default(false)
 
   schaden      Schaden             @relation(fields: [schadenId], references: [id], onDelete: Cascade)
   mailAnhaenge AusgehenderAnhang[]
@@ -3488,6 +3490,8 @@ model InteressentUnterlage {
   groesse       Int
   sha256        String
   erstelltAm    DateTime                @default(now())
+  /// im Mieter-Image hochgeladen und noch nicht in die Ablage übernommen (Paket „ablage“, src/server/mieter-ablage/)
+  imEingang     Boolean                 @default(false)
 
   interessent Interessent     @relation(fields: [interessentId], references: [id], onDelete: Cascade)
   link        InteressentLink? @relation(fields: [linkId], references: [id], onDelete: Cascade)

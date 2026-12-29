@@ -6,7 +6,7 @@ import { base32Dekodieren, hotp, zeitschritt } from "../src/server/anmeldung/tot
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
-import { expect, test } from "./fixtures";
+import { expect, test, verlasseRuhig } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mieterPasswort, mietverhaeltnisPfad } from "./grundlage";
 import { feld } from "./hilfen";
 
@@ -149,6 +149,63 @@ test("Verwaltung mit Mieter-Adresse: alte Wege zeigen auf die neue Adresse, Date
   await expect(page.getByRole("button", { name: /speichern|absenden|senden/i }).first()).toBeVisible();
   expect((await request.get(`${VERWALTUNG}/api/mein/dokumente/x/datei`)).status()).toBe(404);
   expect((await request.post(`${VERWALTUNG}${daten.offenerLink}`, { data: {} })).status()).toBe(404);
+});
+
+/** Haken „Für Mieter freigeben“ am geöffneten Dokument. */
+async function setzeFreigabe(page: Page, frei: boolean) {
+  await page.getByRole("button", { name: "Bearbeiten" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dokument bearbeiten" });
+  await dialog.getByRole("checkbox", { name: /Für Mieter freigeben/ }).setChecked(frei);
+  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("Getrennte Dateien: Foto des Mieters kommt in der Verwaltung an; ein freigegebenes Dokument erscheint und verschwindet wieder", async ({ page, browser }) => {
+  const mieterKontext = await browser.newContext({ baseURL: MIETER, locale: "de-DE", timezoneId: "Europe/Berlin" });
+  verlasseRuhig(mieterKontext);
+  const mieter = await mieterKontext.newPage();
+  await meldeAn(mieter, mieterEmail, mieterPasswort);
+  await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+  const mein = new URL(mieter.url()).pathname;
+  const titel = `Heizkörper kalt ${lauf}`;
+  await mieter.goto(`${mein}/schaeden/neu`);
+  const melden = mieter.getByRole("form", { name: "Schaden melden" });
+  await feld(melden, "Was ist beschädigt?").fill(titel);
+  await feld(melden, "Beschreibung").fill("Wird nicht warm.");
+  await melden.getByLabel("Fotos vom Gerät").setInputFiles({ name: "heizung.png", mimeType: "image/png", buffer: testPng(64, 48) });
+  await expect(melden.getByText("1 von höchstens 6")).toBeVisible();
+  await melden.getByRole("button", { name: "Meldung senden" }).click();
+  await expect(mieter).toHaveURL(/\/schaeden\/[^/]+\?gemeldet=1$/);
+  const breite = (p: Page) => p.getByTestId("schaden-fotos").getByRole("img").evaluate((b) => (b as HTMLImageElement).naturalWidth).catch(() => 0);
+  await expect.poll(() => breite(mieter)).toBeGreaterThan(0);
+  const schadenId = new URL(mieter.url()).pathname.split("/").at(-1)!;
+
+  await alsAdminInDerVerwaltung(page);
+  await expect
+    .poll(async () => {
+      await page.goto(`${VERWALTUNG}/schaeden/${schadenId}`);
+      return page.getByTestId("schaden-fotos").getByRole("img").count();
+    }, { timeout: 60_000 })
+    .toBe(1);
+  await expect.poll(() => breite(page)).toBeGreaterThan(0);
+  // Nach der Übernahme kommt es für den Mieter aus der Freigabe.
+  await mieter.reload();
+  await expect.poll(() => breite(mieter)).toBeGreaterThan(0);
+
+  // Dokument freigeben und die Freigabe zurücknehmen, über die Oberfläche der Verwaltung
+  await page.goto(`${VERWALTUNG}${daten.internesDokument}`);
+  const pfad = `/api/mein/dokumente/${daten.internesDokument.split("/").at(-1)}/datei`;
+  const status = async () => (await mieterKontext.request.get(`${MIETER}${pfad}`)).status();
+  expect(await status()).toBe(404);
+  await setzeFreigabe(page, true);
+  await expect.poll(status, { timeout: 60_000 }).toBe(200);
+  await mieter.goto(`${mein}?reiter=dokumente`);
+  await expect(mieter.getByRole("link", { name: `Nachtrag ${lauf} herunterladen` })).toBeVisible();
+  await setzeFreigabe(page, false);
+  await expect.poll(status, { timeout: 60_000 }).toBe(404);
+  await mieter.reload();
+  await expect(mieter.getByRole("link", { name: `Nachtrag ${lauf} herunterladen` })).toHaveCount(0);
+  await mieterKontext.close();
 });
 
 test("Verwaltung mit Mieter-Adresse: Mieterbereich ansehen – nur lesen, einmal; neue Links tragen die Mieter-Adresse", async ({ page, context }) => {

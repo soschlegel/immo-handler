@@ -101,7 +101,7 @@ export async function holeInteressent(akteur: Akteur, id: string) {
   const [verlaufRoh, links, unterlagen, aufgaben] = await Promise.all([
     db.interessentVerlauf.findMany({ where: { interessentId: id }, select: { id: true, vonStand: true, nachStand: true, notiz: true, nutzerId: true, ueberKey: true, erstelltAm: true }, orderBy: [{ erstelltAm: "desc" }, { id: "desc" }] }),
     ladeLinks(db, id, x.stand),
-    db.interessentUnterlage.findMany({ where: { interessentId: id }, select: { id: true, art: true, mimeTyp: true, groesse: true, erstelltAm: true, linkId: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] }),
+    db.interessentUnterlage.findMany({ where: { interessentId: id }, select: { id: true, art: true, mimeTyp: true, groesse: true, erstelltAm: true, linkId: true, imEingang: true }, orderBy: [{ erstelltAm: "asc" }, { id: "asc" }] }),
     db.aufgabe.findMany({ where: { interessentId: id }, select: { id: true, titel: true, status: true, faelligAm: true }, orderBy: [{ faelligAm: "asc" }, { id: "asc" }] }),
   ]);
   const namen = new Map((await db.user.findMany({ where: { id: { in: verlaufRoh.flatMap((v) => (v.nutzerId ? [v.nutzerId] : [])) } }, select: { id: true, name: true, email: true } })).map((n) => [n.id, n.name || n.email]));

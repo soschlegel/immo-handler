@@ -22,18 +22,19 @@ export function verbindeMieterImage(rolle: string, passwort: string): void {
   mieterImage = erzeuge(Object.assign(new URL(process.env.DATABASE_URL!), { username: rolle, password: passwort }).toString());
 }
 
-/** Führt `arbeit` so aus wie das Mieter-Image: eigene Rolle, eigenes Geheimnis, keine Variablen der Verwaltung. */
+/** Führt `arbeit` so aus wie das Mieter-Image: eigene Rolle, eigenes Geheimnis, eigener Datenordner, keine Variablen der Verwaltung. */
 export async function alsMieterImage<T>(arbeit: () => Promise<T>): Promise<T> {
   const vorher = { ...process.env };
   process.env.MIETER_IMAGE = "ja";
   process.env.AUTH_SECRET = "eigenes-geheimnis-des-mieter-images-nur-fuer-tests";
-  for (const name of ["ADMIN_EMAILS", "GEHEIMNIS_SCHLUESSEL", "MIETER_URL"]) delete process.env[name];
+  process.env.DATA_DIR = process.env.MIETER_DATA_DIR;
+  for (const name of ["ADMIN_EMAILS", "GEHEIMNIS_SCHLUESSEL", "MIETER_URL", "MIETER_DATA_DIR"]) delete process.env[name];
   imMieterImage = true;
   try {
     return await arbeit();
   } finally {
     imMieterImage = false;
-    for (const name of ["MIETER_IMAGE", "AUTH_SECRET", "ADMIN_EMAILS", "GEHEIMNIS_SCHLUESSEL", "MIETER_URL"]) {
+    for (const name of ["MIETER_IMAGE", "AUTH_SECRET", "ADMIN_EMAILS", "GEHEIMNIS_SCHLUESSEL", "MIETER_URL", "MIETER_DATA_DIR", "DATA_DIR"]) {
       if (vorher[name] === undefined) delete process.env[name];
       else process.env[name] = vorher[name];
     }

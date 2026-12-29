@@ -10,11 +10,13 @@
 #   app/        DATA_DIR von App und Worker (files/ = Dokumente und Eingang, .backup/ = Anforderungen an backup);
 #               app und worker sehen nur diesen Ordner
 #   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz; nur Dienst backup, Ordner 700, Dumps 600)
+#   mieter/     nur mit COMPOSE_PROFILES=mieter: freigabe/ (Kopien dessen, was Mieter sehen dürfen) und eingang/ (ihre Uploads,
+#               bis sie übernommen sind); mieter sieht nur diese beiden, mieter-dateien dazu app/
 #
 # Nur dauerhaft laufende Dienste (keine Einmal-Container):
-#   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker (─> mieter)
-# mieter ist wahlweise: eigenes, schlankes Image für Mieter und Interessenten unter einer zweiten Adresse. Startet nur mit
-# COMPOSE_PROFILES=mieter; ohne das bleibt alles wie bisher (docs/betrieb/mieter-image.md).
+#   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker (─> mieter-dateien ─> mieter)
+# mieter und mieter-dateien sind wahlweise: eigenes, schlankes Image für Mieter und Interessenten unter einer zweiten Adresse und der Dienst,
+# der ihm die Dateien bereitstellt. Beide starten nur mit COMPOSE_PROFILES=mieter; ohne das bleibt alles wie bisher (docs/betrieb/mieter-image.md).
 # app, worker und backup starten als root, bereiten ihre Ordner vor und laufen dann als uid 1001 weiter
 # (docker/entrypoint.sh bzw. das Skript von backup). Stehen Migrationen an, fordert die App vorher einen Dump beim
 # Dienst backup an und wartet darauf.
@@ -306,6 +308,43 @@ services:
       retries: 3
       start_period: 2m
 
+  # Reicht dem Mieter-Image die Dateien (docs/betrieb/mieter-image.md): übernimmt Uploads aus mieter/eingang nach app/ und hält in mieter/freigabe
+  # Kopien dessen, was Mieter sehen dürfen. Der einzige Dienst, der beide Seiten sieht; ohne Port. Eigener Dienst statt Teil von worker, damit ohne
+  # das Profil weder Ordner noch Arbeit dazukommen. Kein Geheimnis der Verwaltung außer der Datenbank.
+  mieter-dateien:
+    profiles:
+      - mieter
+    image: ${IMAGE_REPO:-ghcr.io/soschlegel/immo-handler}:${IMAGE_TAG:-latest}
+    command: ["mieter-dateien"]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    depends_on:
+      worker:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-immo}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-immo}
+      DB_WAIT_SECONDS: ${DB_WAIT_SECONDS:-60}
+      DATA_DIR: /srv/data/app
+      MIETER_DATA_DIR: /srv/data/mieter
+    volumes:
+      - ${DATA_ROOT}/app:/srv/data/app
+      # Einzeln statt ${DATA_ROOT}/mieter: So kann kein Container einen der beiden Ordner durch einen Link ersetzen, dem Docker auf dem Host folgte.
+      - ${DATA_ROOT}/mieter/freigabe:/srv/data/mieter/freigabe
+      - ${DATA_ROOT}/mieter/eingang:/srv/data/mieter/eingang
+    <<: *haertung
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    healthcheck:
+      # Nach jedem gelungenen Durchgang (mindestens jede Minute) neu geschrieben.
+      test: ["CMD-SHELL", "[ -n \"$$(find /tmp/immo-mieter-dateien-bereit -mmin -5 2>/dev/null)\" ]"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # Der erste Durchgang kopiert alles Freigegebene.
+      start_period: 10m
+
   # Mieter-Image (docs/betrieb/mieter-image.md). Bewusst eigene Umgebung statt *app-env: kein AUTH_SECRET und GEHEIMNIS_SCHLUESSEL der
   # Verwaltung, keine Zugänge für Mail, Gmail, KI, GitHub und Google. Läuft von Anfang an als uid 1001 ohne Fähigkeiten.
   mieter:
@@ -320,14 +359,18 @@ services:
       # Der Worker setzt beim Start Rolle und Rechte in der Datenbank.
       worker:
         condition: service_healthy
+      # Legt die Ordner an und füllt die Freigabe.
+      mieter-dateien:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql://immo_mieter:${MIETER_DB_PASSWORT:-}@db:5432/${POSTGRES_DB:-immo}
       AUTH_SECRET: ${MIETER_AUTH_SECRET:-}
       AUTH_URL: ${MIETER_URL:-}
-      DATA_DIR: /srv/data/app
+      DATA_DIR: /srv/data/mieter
     volumes:
-      # Derselbe Ordner wie app; geschrieben wird nur nach files/. Der Austausch mit backup bleibt verdeckt (tmpfs unten).
-      - ${DATA_ROOT}/app:/srv/data/app
+      # Nie ${DATA_ROOT}/app: Vom Dateisystem der Verwaltung sieht dieser Container nur Kopien des Freigegebenen, und die nur lesend.
+      - ${DATA_ROOT}/mieter/freigabe:/srv/data/mieter/freigabe:ro
+      - ${DATA_ROOT}/mieter/eingang:/srv/data/mieter/eingang
     security_opt:
       - "no-new-privileges:true"
     cap_drop:
@@ -336,7 +379,6 @@ services:
     tmpfs:
       - /tmp:size=256m
       - /app/.mieter-image/.next/cache:size=256m,uid=1001,gid=1001,mode=0700
-      - /srv/data/app/.backup:ro,size=64k,mode=0500
     ports:
       - "${MIETER_BIND:-127.0.0.1}:${MIETER_PORT:-3001}:3000"
     healthcheck:
