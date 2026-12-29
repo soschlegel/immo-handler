@@ -1,5 +1,6 @@
 // Satz der Funktionsdoku (pdfkit): Bausteine Titel, Absatz, Punkte, Bild und Bilderreihe. Ein Block (Abschnitt)
-// wird vorher gemessen und beginnt auf einer neuen Seite, wenn er nicht mehr passt – so reißt kein Abschnitt.
+// wird vorher gemessen und beginnt auf einer neuen Seite, wenn er nicht mehr passt – so reißt kein Abschnitt. Ist er höher als eine Seite,
+// läuft er über mehrere; gebrochen wird dann nur zwischen Absätzen, Punkten und Bildern, nie mitten darin.
 import fs from "node:fs";
 import path from "node:path";
 import PDFDocument from "pdfkit";
@@ -26,6 +27,11 @@ export function neuesDokument({ ziel, bilder, titel }) {
   const UNTEN = doc.page.height - RAND;
   let messen = false;
   let gemessen = 0;
+  let laeuftUm = false;
+  /** Nur in Abschnitten über mehrere Seiten: neue Seite, wenn der nächste Baustein nicht mehr ganz passt. */
+  const platz = (hoehe) => {
+    if (laeuftUm && doc.y + hoehe > UNTEN && doc.y > RAND + 1) doc.addPage();
+  };
 
   const datei = (name) => {
     const d = path.join(bilder, `${name}.png`);
@@ -51,6 +57,7 @@ export function neuesDokument({ ziel, bilder, titel }) {
     bild(name, maxHoehe, breite = BREITE, x = RAND) {
       const hoehe = hoeheBild(name, breite, maxHoehe);
       if (messen) return void (gemessen += hoehe + 14);
+      platz(hoehe);
       const y = doc.y;
       zeichne(name, x, y, breite, hoehe);
       doc.y = y + hoehe + 14;
@@ -65,6 +72,7 @@ export function neuesDokument({ ziel, bilder, titel }) {
       doc.font("Helvetica").fontSize(9);
       const unter = Math.max(...teile.map((b) => (b.text ? doc.heightOfString(b.text, { width: b.breite }) : 0)));
       if (messen) return void (gemessen += hoehe + unter + 20);
+      platz(hoehe + unter + 5);
       const y = doc.y;
       let x = RAND;
       for (const b of teile) {
@@ -85,6 +93,7 @@ export function neuesDokument({ ziel, bilder, titel }) {
         gemessen = vorher + Math.max(gemessen - vorher, bildHoehe) + 10;
         return;
       }
+      platz(bildHoehe);
       const y0 = doc.y;
       fn(textBreite);
       const yText = doc.y;
@@ -94,6 +103,7 @@ export function neuesDokument({ ziel, bilder, titel }) {
     },
     titel(text) {
       if (messen) return void (gemessen += 15 * 0.6 * 1.15 + 15 * 1.15 + 15 * 0.35 * 1.15);
+      platz(110); // Überschrift nie allein am Seitenende
       doc.moveDown(0.6);
       doc.font("Helvetica-Bold").fontSize(15).fillColor(FARBE.akzent).text(text, RAND, doc.y);
       doc.moveDown(0.35);
@@ -101,6 +111,7 @@ export function neuesDokument({ ziel, bilder, titel }) {
     absatz(text, breite = BREITE) {
       doc.font("Helvetica").fontSize(10.5);
       if (messen) return void (gemessen += doc.heightOfString(text, { width: breite, ...ZEILE }) + 10.5 * 0.5 * 1.15);
+      platz(doc.heightOfString(text, { width: breite, ...ZEILE }));
       doc.fillColor(FARBE.text).text(text, RAND, doc.y, { width: breite, ...ZEILE });
       doc.moveDown(0.5);
     },
@@ -112,6 +123,7 @@ export function neuesDokument({ ziel, bilder, titel }) {
         return;
       }
       for (const p of liste) {
+        platz(doc.heightOfString(p, { width: breite - 14, ...ZEILE }));
         const y = doc.y;
         doc.circle(RAND + 4, y + 5.5, 1.6).fill(FARBE.akzent);
         doc.fillColor(FARBE.text).text(p, RAND + 14, y, { width: breite - 14, ...ZEILE });
@@ -123,18 +135,20 @@ export function neuesDokument({ ziel, bilder, titel }) {
     unterschrift(text) {
       doc.font("Helvetica").fontSize(9);
       if (messen) return void (gemessen += doc.heightOfString(text, { width: BREITE }) + 4);
+      platz(doc.heightOfString(text, { width: BREITE }));
       doc.fillColor(FARBE.grau).text(text, RAND, doc.y, { width: BREITE });
       doc.moveDown(0.3);
     },
-    /** Ein Abschnitt bleibt zusammen: passt er nicht mehr auf die Seite, beginnt er auf einer neuen. */
+    /** Ein Abschnitt bleibt zusammen: passt er nicht mehr auf die Seite, beginnt er auf einer neuen (höher als eine Seite: er läuft um). */
     block(fn) {
       messen = true;
       gemessen = 0;
       fn();
       messen = false;
-      if (gemessen > UNTEN - RAND) throw new Error(`Ein Abschnitt ist höher als eine Seite (${Math.round(gemessen)} pt).`);
       if (doc.y + gemessen > UNTEN && doc.y > RAND + 1) doc.addPage();
+      laeuftUm = gemessen > UNTEN - RAND;
       fn();
+      laeuftUm = false;
     },
     ende() {
       doc.end();

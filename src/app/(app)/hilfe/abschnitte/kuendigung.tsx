@@ -61,7 +61,10 @@ export const Kuendigung: HilfeAbschnitt = {
         Vorgaben der App; nur bei den Nebenkosten ist es der letzte Tag der gesetzlichen Abrechnungsfrist: zwölf Monate nach dem
         Ende des Abrechnungszeitraums, bei Abrechnung nach Kalenderjahr also der 31.12. des Folgejahres. Schon angelegte legt die
         App nicht doppelt an. Rückt das Mietende durch eine zweite Kündigung vor, nennt die Karte offene Aufgaben, die dafür zu
-        spät fällig sind; ändern müssen Sie sie selbst.
+        spät fällig sind; ändern müssen Sie sie selbst. Erledigt setzt die App eine dieser Aufgaben, wenn das Nötige getan ist:
+        Termin und Protokoll mit dem abgeschlossenen Auszugsprotokoll, die Kaution, sobald sie abgerechnet, zurückgezahlt oder als erledigt markiert ist, die
+        Nebenkosten mit der versendeten Abrechnung für die Zeit des Auszugs, die Bestätigung des Auszugs mit dem Schreiben. Zähler, Exposé und Nachmieter
+        haken Sie selbst ab, ebenso jede Aufgabe, die Sie geändert haben.
       </p>
       <p>
         <strong>Aufhebungsvertrag.</strong> Für ein Ende im Einvernehmen legt <strong>Aufhebungsvertrag erstellen</strong> einen

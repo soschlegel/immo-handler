@@ -8,6 +8,7 @@ import { EingabeFehler, KonfliktFehler, RegelFehler } from "@/server/access/fehl
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { erledigeAppAufgabenInTx } from "./aufgaben-erledigen";
 import { raeumeDateiAuf } from "./dokumente";
 import { istDoppelt, pruefe, pruefeVersion } from "./gemeinsam";
 import { entwurfZumAendern, raeumeDateienAuf, verlangeAufnahme, verlangeProtokollOrt } from "./uebergabe-gemeinsam";
@@ -124,6 +125,8 @@ export async function schliesseUebergabeAb(akteur: Akteur, id: string, baseVersi
           : { unterschriftVermieter: p.unterschriftVermieterName, unterschriftMieter: p.unterschriftMieterName }),
         dokumentId,
       });
+      // Mit der Übergabe sind Termin und Protokoll erledigt; „Zähler ablesen“ bleibt (dazu gehört die Meldung beim Versorger).
+      if (p.art === "AUSZUG") await erledigeAppAufgabenInTx(tx, akteur, p.mietverhaeltnisId, [{ auszugSchritt: "TERMIN" }, { auszugSchritt: "PROTOKOLL" }]);
       return fertig;
     });
     await raeumeDateienAuf(alteUnterschriften);

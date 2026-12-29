@@ -132,6 +132,8 @@ export async function macheBilder({ repo, port, ziel, stand, log }) {
         page.setDefaultTimeout(180_000);
         const res = await page.goto(`${basis}${pfad}`);
         await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+        // Platzhalter gestreamter Seiten (z. B. Steuer) nie fotografieren
+        await page.waitForFunction(() => !document.querySelector("[data-lade-skelett]"));
         await page.addStyleTag({ content: AUSBLENDEN }).catch(() => {});
         if (!res || res.status() >= 400 || new URL(page.url()).pathname.startsWith("/anmelden")) {
           throw new Error(`${pfad}: HTTP ${res?.status() ?? "?"} (${page.url()})`);

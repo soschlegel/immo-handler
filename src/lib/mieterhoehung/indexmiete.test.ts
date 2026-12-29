@@ -102,6 +102,9 @@ describe("Dämpfung über 3 % (beschlossen, abgeschaltet)", () => {
     // Gilt die Dämpfung nicht, braucht es keine Zwischenstände
     expect(rechne(start, ende)).toMatchObject({ daempfung: "aus", neuCent: 88_000, zwischenMonate: [] });
     const text = indexRechenweg(r, start, ende, tag("2027-01-18")).map((x) => x.erklaerung).join("\n").replace(/\u00a0/g, " ");
+    expect(text).toContain("Annahme der App");
+    const ohne = indexRechenweg(offen, start, ende, tag("2027-01-18"));
+    expect(ohne.find((x) => x.titel === "Neue Kaltmiete")).toMatchObject({ wert: "offen" });
     expect(text).toContain("Mai 2025 bis Mai 2026: 8,00 %, davon zählen 5,50 %; Mai 2026 bis November 2026 (6 Monate, Grenze 1,50 %): 1,85 %, davon zählen 1,68 %");
   });
   it("Rechenweg nennt beide Beträge", () => {

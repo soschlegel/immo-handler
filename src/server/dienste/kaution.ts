@@ -45,6 +45,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { ladeSchonfrist } from "@/server/mietkonto/laden";
 import { ladeMvImBestand } from "@/server/mietkonto/mv";
+import { erledigeAppAufgabenInTx } from "./aufgaben-erledigen";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { legeBuchungAnInTx } from "./buchungen";
 import type { BuchungDaten } from "./finanz-schemata";
@@ -238,6 +239,13 @@ async function guthaben(tx: Tx, mietverhaeltnisId: string, ohne?: string) {
   return kautionsStand(null, liste).guthabenCent;
 }
 
+/** Ist die Kaution abgerechnet, zurückgezahlt oder als erledigt markiert, ist auch die Aufgabe „Kaution abrechnen“ erledigt (Paket „luecken“). */
+export async function erledigeKautionsAufgabeInTx(tx: Tx, akteur: Akteur, mietverhaeltnisId: string): Promise<void> {
+  const { mv, bewegungen } = await ladeKautionsDaten(tx, mietverhaeltnisId);
+  const lage = { abgerechnetAm: mv.kaution?.abgerechnetAm ?? null, erledigtAm: mv.kautionErledigung?.datum ?? null, ende: mv.ende };
+  if (kautionStatus(lage, kautionsStand(mv.kautionCent, bewegungen), heute()) !== "offen") await erledigeAppAufgabenInTx(tx, akteur, mietverhaeltnisId, [{ auszugSchritt: "KAUTION" }]);
+}
+
 const MINDERT: readonly BewegungArt[] = ["EINBEHALT", "RUECKZAHLUNG"];
 
 /**
@@ -278,6 +286,7 @@ export async function legeBewegungAnInTx(tx: Tx, akteur: Akteur, mv: { id: strin
     ...(buchungId ? { buchungId } : {}),
     quelle,
   });
+  if (MINDERT.includes(d.art)) await erledigeKautionsAufgabeInTx(tx, akteur, mv.id);
   return b;
 }
 
@@ -361,6 +370,7 @@ export async function aendereKautionsbewegung(akteur: Akteur, id: string, baseVe
     const { count } = await tx.kautionsbewegung.updateMany({ where: { id, version }, data: { datum: d.datum, betragCent: d.betrag, text: d.text, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.kautionsbewegung.findUnique({ where: { id } }), BEWEGUNG_UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Kautionsbewegung", id, { mietverhaeltnisId: alt.mietverhaeltnisId, datum: datumZuEingabe(d.datum), betragCent: d.betrag });
+    await erledigeKautionsAufgabeInTx(tx, akteur, alt.mietverhaeltnisId);
     return tx.kautionsbewegung.findUniqueOrThrow({ where: { id }, select: { ...BEWEGUNG_AUSWAHL, mietverhaeltnisId: true } });
   });
 }

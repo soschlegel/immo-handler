@@ -33,7 +33,7 @@ Die neue Miete gilt mit ihrem Datum von selbst; ein Schreiben ist nicht vorgesch
       titel: "Beschlossen, aber noch nicht im Gesetz",
       text: `Der Bundestag hat am 17.12.2026 eine Begrenzung beschlossen: Steigt der Index innerhalb eines Jahres um mehr als 3 Prozent, zählt der Teil darüber nur zur Hälfte. Das soll in Gebieten mit abgesenkter Kappungsgrenze gelten. Rechenbeispiel: Aus 8 Prozent würden 5,5 Prozent.
 
-Haben Sie länger als ein Jahr nicht angepasst, wirkt die Begrenzung nach der Begründung des Entwurfs für jedes Jahr einzeln, für angefangene Jahre anteilig. Wer wartet, steht also nicht schlechter da.
+Haben Sie länger als ein Jahr nicht angepasst, wirkt die Begrenzung nach der Begründung des Entwurfs für jedes Jahr einzeln, für angefangene Jahre anteilig. Wer wartet, steht also nicht schlechter da. Wie die Jahre zusammengerechnet werden, sagen weder der beschlossene Text noch die Begründung. Die App rechnet sie nacheinander, jedes auf dem Stand zu seinem Beginn – das ist eine **Annahme der App**. Prüfen Sie das Ergebnis selbst, bevor Sie die Erklärung verschicken.
 
 Am 29.12.2026 stand die Regel noch nicht im Gesetzestext. Sie gilt erst nach der Verkündung; prüfen Sie das, bevor Sie eine größere Anpassung erklären.`,
     },

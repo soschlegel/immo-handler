@@ -50,6 +50,11 @@ export function aufgabenBedingung(f: AufgabenFilter, heute: Date): Prisma.Aufgab
   return und.length ? { AND: und } : {};
 }
 
+/** Aufgaben zu genau diesem Anlass (Gegenstück zu `nichtZuAnlass`). */
+export function zuAnlass(a: AufgabenAnlass): Prisma.AufgabeWhereInput {
+  return a;
+}
+
 /** Verneinung einzeln je Feld: `NOT` würde in SQL auch alle Aufgaben ohne Schritt bzw. ohne Fälligkeit ausschließen. */
 function nichtZuAnlass(a: AufgabenAnlass): Prisma.AufgabeWhereInput {
   const schritt: Prisma.AufgabeWhereInput[] =

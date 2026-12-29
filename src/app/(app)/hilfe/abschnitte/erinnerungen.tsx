@@ -21,7 +21,8 @@ export const Erinnerungen: HilfeAbschnitt = {
       <p>Woran erinnert wird (je Person einzeln abschaltbar):</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <strong>Aufgaben</strong> ab dem Fälligkeitstag, bis sie erledigt sind.
+          <strong>Aufgaben</strong> ab dem Fälligkeitstag, bis sie erledigt sind. Hat die App eine Aufgabe zum Auszug selbst angelegt („Kaution abrechnen“,
+          Nebenkosten) und steht die Frist dazu schon da, erscheint nur die Frist; die Aufgabe bleibt in der Aufgabenliste.
         </li>
         <li>
           <strong>Kündigungstermine von Verträgen</strong> – Vorlauf 30 Tage, einstellbar bis 90.

@@ -10,7 +10,7 @@ import * as route from "@/app/api/mcp/route";
 import * as unter from "@/app/api/v1/[art]/[id]/[unterpfad]/route";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import { db } from "@/server/db";
-import { setzeMietanpassung } from "@/server/dienste/mietanpassung";
+import { setzeDaempfung, setzeMietanpassung } from "@/server/dienste/mietanpassung";
 import { erstelleVerlangen } from "@/server/dienste/mieterhoehungen";
 import { legeMietverhaeltnisAn } from "@/server/dienste/mietverhaeltnisse";
 import { hatTestDatenbank } from "@/server/dienste/test-hilfe";
@@ -77,6 +77,12 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „mieterhoehung“ (
     await setzeMietanpassung(ed, mv.id, 0, { art: "INDEXMIETE", indexMonat: "2025-11", indexWert: "100", indexBasisjahr: "2020" });
     expect((await ruf("pruefe_mieterhoehung", { mietverhaeltnisId: mv.id })).isError).toBe(true);
     expect((await ruf("pruefe_mieterhoehung", { mietverhaeltnisId: mv.id, indexMonat: "2026-11", indexWert: "102,5" })).structuredContent?.daten).toMatchObject({ verfahren: "INDEX", ergebnis: { neuCent: 82_000 } });
+    // Begrenzung über 3 % (Paket „luecken“): Die Antwort nennt fehlende Monate; mit ihnen rechnet sie wie das Formular.
+    await setzeDaempfung(n.admin.sitzung, { daempfungAb: "2026-12-01" });
+    const lang = { mietverhaeltnisId: mv.id, zugang: "2027-01-18", indexMonat: "2027-05", indexWert: "110" };
+    expect((await ruf("pruefe_mieterhoehung", lang)).structuredContent?.daten).toMatchObject({ fehlendeIndexstaende: ["2026-11"], ergebnis: { neuCent: null, ungedaempftCent: 88_000, daempfung: "zwischenwerte-fehlen" } });
+    expect((await ruf("pruefe_mieterhoehung", { ...lang, indexZwischenwerte: [{ monat: "2026-11", wert: "108,0" }] })).structuredContent?.daten).toMatchObject({ fehlendeIndexstaende: [], ergebnis: { neuCent: 85_814, daempfung: "angewendet" } });
+    expect((await ruf("pruefe_mieterhoehung", { ...lang, indexZwischenwerte: [{ monat: "2026-11", wert: "viel" }] })).isError).toBe(true);
     await client.close();
     // Auch ein Schreib-Key bekommt keinen Weg zum Erzeugen oder zum Status.
     const { key: schreibKey } = await neuerKey(n.editor, "WRITE");
@@ -87,6 +93,9 @@ describe.skipIf(!hatTestDatenbank)("MCP und REST – Paket „mieterhoehung“ (
     const gut = await rest("indexMonat=2026-11&indexWert=102,5&zugang=2027-01-18");
     expect(gut.status).toBe(200);
     expect(((await gut.json()) as { daten: unknown }).daten).toMatchObject({ ergebnis: { neuCent: 82_000, wirksamAb: "2027-03-01" } });
+    const mit = await rest("indexMonat=2027-05&indexWert=110&zugang=2027-01-18&indexZwischenwerte=2026-11:108,0");
+    expect(((await mit.json()) as { daten: unknown }).daten).toMatchObject({ fehlendeIndexstaende: [], ergebnis: { neuCent: 85_814 } });
+    for (const falsch of ["2026-11", "2026-11:", "2026-11:108,0;", "Mai:108,0"]) expect((await rest(`indexMonat=2027-05&indexWert=110&indexZwischenwerte=${falsch}`)).status, falsch).toBe(400);
     expect((await rest("unbekannt=1")).status).toBe(400);
     expect(await db.mieterhoehung.count()).toBe(1);
     expect(await db.mieterhoehung.findUniqueOrThrow({ where: { id: v.id } })).toMatchObject({ version: 1, ergebnis: null });

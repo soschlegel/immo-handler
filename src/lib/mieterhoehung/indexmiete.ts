@@ -21,8 +21,10 @@
 // 7. Liegen zwischen den Indexmonaten mehr als zwölf Monate, wirkt die Dämpfung für jedes Jahr einzeln, ab dem Stand der letzten
 //    Anpassung gezählt; für angefangene Jahre sinkt die Grenze auf 3 % × volle Monate / 12 (Begründung des Gesetzentwurfs, BT-Drs.
 //    21/6807, S. 25, zu Nummer 9 Buchstabe b; gelesen am 29.12.2026, https://dserver.bundestag.de/btd/21/068/2106807.pdf). Dafür
-//    braucht die App den Index an jedem Jahrestag; fehlt einer, gibt es kein Schreiben. Die Jahre werden verkettet: Die Änderung jedes
-//    Jahres bezieht sich auf den Index zu dessen Beginn (Agent; die Begründung nennt dafür kein Beispiel).
+//    braucht die App den Index an jedem Jahrestag; fehlt einer, gibt es kein Schreiben. ANNAHME DER APP: Die Jahre werden
+//    verkettet, die Änderung jedes Jahres bezieht sich auf den Index zu dessen Beginn. Weder der beschlossene Wortlaut (BT-Drs. 21/9936,
+//    S. 7) noch die Begründung sagt, ob die Jahre verkettet oder zusammengezählt werden („die Begrenzung wirkt für jedes einzelne Jahr
+//    separat“); beide am 29.12.2026 noch einmal gelesen. Jede Anzeige der Rechnung nennt das (`HINWEIS_VERKETTUNG`).
 //    Beispiel: 100,0 → 108,0 (12 Monate) → 110,0 (6 Monate): 5,5 % und 1,5 % + (1,85 % − 1,5 %) / 2 = 1,68 %; 800,00 € → 858,14 €.
 
 import { formatiereDatum, plusJahre } from "@/lib/datum";
@@ -224,7 +226,10 @@ export const HINWEIS_DAEMPFUNG =
   "Der Bundestag hat am 17.12.2026 beschlossen, Indexmieten in Gebieten mit abgesenkter Kappungsgrenze zu begrenzen: Von einer Änderung über 3 % innerhalb eines Jahres soll nur die Hälfte zählen. Die Regel ist beschlossen, aber (Stand Dezember 2026) noch nicht verkündet. Bitte den aktuellen Stand selbst prüfen und unter Einstellungen das Datum eintragen, ab dem sie gilt.";
 
 export const HINWEIS_ZWISCHENWERTE =
-  "Zwischen den beiden Indexmonaten liegen mehr als zwölf Monate. Die Begrenzung wirkt nach der Begründung des Gesetzentwurfs für jedes Jahr einzeln, für angefangene Jahre anteilig nach vollen Monaten. Dafür braucht die App den Indexstand an jedem Jahrestag; ohne ihn rechnet sie ohne Begrenzung und erzeugt kein Schreiben.";
+  "Zwischen den beiden Indexmonaten liegen mehr als zwölf Monate. Die Begrenzung wirkt nach der Begründung des Gesetzentwurfs für jedes Jahr einzeln, für angefangene Jahre anteilig nach vollen Monaten. Dafür braucht die App den Indexstand an jedem Jahrestag; ohne ihn nennt sie keine neue Miete und erzeugt kein Schreiben.";
+
+export const HINWEIS_VERKETTUNG =
+  "Annahme der App: Die Jahre werden nacheinander gerechnet, jedes auf dem Indexstand zu seinem Beginn, und miteinander malgenommen. Der beschlossene Text und die Begründung des Gesetzentwurfs legen nicht fest, wie mehrere Jahre zusammengerechnet werden. Bitte vor dem Versand selbst prüfen.";
 
 /** „Mai 2025, Mai 2026“ */
 export const zwischenMonateText = (r: Pick<IndexErgebnis, "zwischenMonate">) => r.zwischenMonate.map(monatsText).join(", ");
@@ -264,14 +269,16 @@ export function indexRechenweg(r: IndexErgebnis, alt: IndexStand, neu: IndexStan
     {
       titel: "Begrenzung über 3 %",
       wert: r.daempfung === "angewendet" ? formatiereBp(r.angewendetBp, "zwei") : r.daempfung === "zwischenwerte-fehlen" ? "offen" : "nicht angewendet",
-      erklaerung: r.daempfung === "angewendet" ? `${DAEMPFUNG_TEXT.angewendet} ${r.jahre.length > 0 ? `Je Jahr einzeln: ${daempfungJahreText(r)}` : daempfungFormel(r)}.` : r.daempfung === "zwischenwerte-fehlen" ? `${DAEMPFUNG_TEXT[r.daempfung]} Gebraucht: ${zwischenMonateText(r)}.` : DAEMPFUNG_TEXT[r.daempfung],
+      erklaerung: r.daempfung === "angewendet" ? `${DAEMPFUNG_TEXT.angewendet} ${r.jahre.length > 0 ? `Je Jahr einzeln: ${daempfungJahreText(r)}. ${HINWEIS_VERKETTUNG}` : `${daempfungFormel(r)}.`}` : r.daempfung === "zwischenwerte-fehlen" ? `${DAEMPFUNG_TEXT[r.daempfung]} Gebraucht: ${zwischenMonateText(r)}.` : DAEMPFUNG_TEXT[r.daempfung],
       vorschrift: "Beschluss des Bundestags vom 17.12.2026",
     },
     {
       titel: "Neue Kaltmiete",
-      wert: euroText(r.neuCent),
+      wert: r.daempfung === "zwischenwerte-fehlen" ? "offen" : euroText(r.neuCent),
       erklaerung:
-        r.daempfung === "angewendet"
+        r.daempfung === "zwischenwerte-fehlen"
+          ? `Erst mit den Indexständen an den Jahrestagen; ohne Begrenzung wären es ${euroText(r.ungedaempftCent)}.`
+          : r.daempfung === "angewendet"
           ? `${euroText(r.bisherCent)} plus ${formatiereBp(r.angewendetBp, "zwei")}, mit ungerundeten Werten gerechnet; ohne Begrenzung wären es ${euroText(r.ungedaempftCent)}.`
           : `${euroText(r.bisherCent)} × ${indexwertText(neu.wertZehntel)} / ${indexwertText(alt.wertZehntel)}, auf den Cent gerundet.`,
       vorschrift: "§ 557b Abs. 3 BGB",

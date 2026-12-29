@@ -26,7 +26,7 @@ import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./ab
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
 import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
-import { merkeWegInAnsicht } from "@/components/datei/rueckweg";
+import { merkeGeradeErzeugt, merkeWegInAnsicht } from "@/components/datei/rueckweg";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
 import { useWaechter } from "@/components/formular/ungespeichert";
 import { HaushaltsstromHinweis } from "./haushaltsstrom-hinweis";
@@ -168,9 +168,12 @@ export function MietvertragFormular({
       // Paket „vertragrest“: Das PDF geht in der Dateiansicht auf. Ein neues Fenster würde der Browser hier sperren (nach dem Warten auf den Server
       // zählt der Klick nicht mehr). „Zurück“ führt zum Vertrag, oben bei „PDF öffnen“ und „Per E-Mail senden“.
       window.scrollTo({ top: 0 });
-      const ansicht = ansichtZu(`/api/dokumente/${r.dokumentId}/datei`)!;
+      // Am Handy bettet die Ansicht PDFs nicht ein; dort öffnet sie das gerade erzeugte von selbst (Paket „luecken“).
+      const datei = `/api/dokumente/${r.dokumentId}/datei`;
+      const ansicht = ansichtZu(datei)!;
       waechter.frage(() => {
         merkeWegInAnsicht();
+        merkeGeradeErzeugt(datei);
         router.push(ansicht);
       });
     });

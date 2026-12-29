@@ -7,6 +7,8 @@
 // - Täglich wiederholen (Paket „nacharbeit7“, `TAEGLICH_WIEDERHOLT`): Wartet der Anlass weiter auf eine Reaktion (`Fund.wiederholen`)
 //   und ist die Wiederholung fällig, wird derselbe Hinweis wieder ungelesen und ungesendet. Nur im Lauf des Workers. Lebt so ein
 //   Anlass wieder auf (Schaden wieder geöffnet), kommt sein zurückgezogener Hinweis zurück, statt für immer zu fehlen.
+// - Ohne Doppel (Paket „luecken“, `doppelte.ts`): Eine Aufgabe der App bekommt keinen Hinweis, solange die gerechnete Frist zum selben
+//   Anlass einen hat. Fällt die Frist weg, kommt der Hinweis auf die Aufgabe zurück (`Fund.wiederbeleben`).
 // - Zurückziehen: aktiver Hinweis eines verwalteten Anlasses ohne Fund (erledigt, außer Sicht, Anlass abgeschaltet);
 //   bei Rückständen, deren Mietverhältnis geprüft wurde, zusätzlich „ausgeglichen“.
 // - Wochenübersicht (montags ab 7 Uhr, einmal je Woche): danach, aus den aktiven Hinweisen (`woche.ts`); eine aktive wird nachgeführt.
@@ -20,6 +22,7 @@ import { wirdTaeglichWiederholt, type Anlass } from "@/lib/erinnerungen/anlaesse
 import { wiederholungFaellig } from "@/lib/erinnerungen/regeln";
 import { db } from "@/server/db";
 import { ANLASS_REGISTRY } from "./anlaesse";
+import { ohneDoppelteAufgaben } from "./doppelte";
 import type { Fund, Kontext } from "./typen";
 import { wochenuebersicht } from "./woche";
 
@@ -33,19 +36,20 @@ export interface AbgleichErgebnis {
 const gleich = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export async function gleicheAb(k: Kontext): Promise<AbgleichErgebnis> {
-  const funde: Fund[] = [];
+  const alle: Fund[] = [];
   const geprueft = new Set<string>();
   for (const { schalter, definition } of ANLASS_REGISTRY) {
     if (!k.einstellungen.anlaesse[schalter]) continue;
     const r = await definition.finde(k);
-    funde.push(...r.funde);
+    alle.push(...r.funde);
     for (const id of r.geprueft ?? []) geprueft.add(id);
   }
+  const funde = await ohneDoppelteAufgaben(alle);
   const nutzerId = k.akteur.nutzer.id;
 
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`erinnerungen:${nutzerId}`}))`;
-    const wieder = funde.filter((f) => wirdTaeglichWiederholt(f.anlass)).map((f) => f.schluessel);
+    const wieder = funde.filter((f) => f.wiederbeleben || wirdTaeglichWiederholt(f.anlass)).map((f) => f.schluessel);
     if (wieder.length > 0) await tx.erinnerung.updateMany({ where: { nutzerId, schluessel: { in: wieder }, erledigtAm: { not: null } }, data: { erledigtAm: null, gelesenAm: null } });
     const bestehend = await tx.erinnerung.findMany({
       where: { nutzerId, erledigtAm: null, anlass: { in: [...VERWALTET] } },

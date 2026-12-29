@@ -19,6 +19,8 @@ export interface Fund {
   daten?: Prisma.InputJsonValue;
   /** Paket „nacharbeit7“: noch keine Reaktion – nur bei Anlässen in `TAEGLICH_WIEDERHOLT`, dort wiederholt sich der Hinweis täglich */
   wiederholen?: boolean;
+  /** Paket „luecken“: ein zurückgezogener Hinweis mit diesem Schlüssel kommt zurück (Aufgabe der App, deren gerechnete Frist entfiel) */
+  wiederbeleben?: boolean;
 }
 
 /** Was je Lauf einmal geladen wird (für alle Personen gemeinsam). */
