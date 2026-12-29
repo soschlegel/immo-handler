@@ -181,7 +181,7 @@ export function MeineKontakte({
             {k.bezeichnung && <span className="font-normal text-gedaempft"> · {k.bezeichnung}</span>}
           </p>
           {k.name && k.firma && <p className="text-gedaempft">{k.firma}</p>}
-          <div className="flex flex-col items-start">
+          <div className="verweis-stapel flex flex-col items-start">
           {k.email && (
             <Verweis href={`mailto:${k.email}`} className="mt-1 break-all">{k.email}</Verweis>
           )}

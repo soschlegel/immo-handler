@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { mieterFuerSeite } from "@/server/access/akteur";
 
 export const metadata: Metadata = { title: "Hilfe" };

@@ -1,5 +1,5 @@
 import { StatusFilterFeld, StatusFilterLeiste } from "@/components/ui/status-filter";
-import { leseStatusFilter } from "@/lib/objekt-status";
+import { leseStatusFilter, STATUS_FILTER_BEZEICHNUNG } from "@/lib/objekt-status";
 import { DoorOpen, ListFilter } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,6 +23,7 @@ import {
   type WohnungSpalte,
 } from "@/lib/wohnungs-liste";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
@@ -75,6 +76,13 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
   const standard = { belegung: "alle", sort: standardSort };
   const sortHref = (spalte: WohnungSpalte) =>
     listenHref("/wohnungen", { ...werte, sort: sortierungText(naechsteSortierung(params.sortierung, spalte)) }, standard);
+  const marken = filterMarken("/wohnungen", { ...werte, belegung: params.belegung === "alle" ? "" : params.belegung, sort: sortText === standardSort ? "" : sortText, status: objektStatus === "bestand" ? "" : objektStatus }, [
+    objektStatus !== "bestand" && { name: "status", text: STATUS_FILTER_BEZEICHNUNG[objektStatus] },
+    !!objekt && { name: "objekt", text: `Wohnobjekt: ${objekt.name}` },
+    !!filter && { name: "eigentuemer", text: `Eigentümer: ${filter.eigentuemer.name}` },
+    params.art !== "" && { name: "art", text: filterText("Art", ART_OPTIONEN, params.art) },
+    params.belegung !== "alle" && { name: "belegung", text: filterText("Nutzung", BELEGUNG_OPTIONEN, params.belegung) },
+  ]);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   // Paket „ansicht“: ohne Vermietung keine Mieter in der Liste
   const mitMieter = sichtbarFuer(akteur)("mietverhaeltnisse");
@@ -85,7 +93,7 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
   if (alle.length === 0 && objektStatus === "bestand") {
     return (
       <>
-        <Seitenkopf titel="Einheiten" beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte." />
+        <Seitenkopf titel="Einheiten" erklaerung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte." />
         <LeereListe
           lage={await ladeErsteSchritte(akteur)}
           voraussetzung="objekt"
@@ -106,12 +114,10 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
     <>
       <Seitenkopf
         titel="Einheiten"
-        beschreibung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit der heutigen Nutzung. Neue Einheiten legen Sie im Wohnobjekt an."
+        erklaerung="Alle Wohnungen, Häuser und Stellplätze über alle Wohnobjekte, mit der heutigen Nutzung. Neue Einheiten legen Sie im Wohnobjekt an."
       />
-      <StatusFilterLeiste pfad="/wohnungen" suche={sp} aktiv={objektStatus} name="status" />
       <div>
-        <Karte className="mb-4 p-4">
-          <FilterKlappe aktiv={[params.objekt, params.art, params.belegung !== "alle", filter].filter(Boolean).length}>
+          <FilterKlappe marken={marken} vorweg={<StatusFilterLeiste pfad="/wohnungen" suche={sp} aktiv={objektStatus} name="status" className="mb-0" />}>
           <form method="get" action="/wohnungen" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end">
             <StatusFilterFeld aktiv={objektStatus} name="status" />
             <OrtsFeld beschriftung="Wohnobjekt" name="objekt" optionen={objekte.map((o) => ({ wert: o.id, text: o.name }))} titel="Wohnobjekt wählen" leer="Alle Objekte" sofort defaultValue={params.objekt} />
@@ -141,7 +147,6 @@ export default async function WohnungenSeite({ searchParams }: PageProps<"/wohnu
             </div>
           </form>
           </FilterKlappe>
-        </Karte>
         <p className="mb-3 text-sm text-gedaempft" aria-live="polite">
           <span className="font-medium text-text">
             {summen.anzahl} {summen.anzahl === 1 ? "Einheit" : "Einheiten"}

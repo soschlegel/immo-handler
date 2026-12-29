@@ -62,7 +62,7 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
     <>
       <Seitenkopf
         titel="Aufgaben"
-        beschreibung="Was an Wohnobjekten und Einheiten zu tun ist: mit Status, Priorität und Fälligkeit."
+        erklaerung="Was an Wohnobjekten und Einheiten zu tun ist: mit Status, Priorität und Fälligkeit."
         aktionen={
           schreiben && (
             <AufgabeDialog
@@ -77,9 +77,8 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
           )
         }
       />
-      <KandidatenUmschalter pfad="/aufgaben" suche={s as Record<string, string | string[] | undefined>} className="-mt-2 mb-4" />
       <div>
-        <AufgabenFilterFormular werte={werte} orte={optionen.orte} basis="/aufgaben" kandidaten={kandidaten} />
+        <AufgabenFilterFormular werte={werte} orte={optionen.orte} basis="/aufgaben" kandidaten={kandidaten} vorweg={<KandidatenUmschalter pfad="/aufgaben" suche={s as Record<string, string | string[] | undefined>} className="self-start sm:-mt-2" />} />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}
         <p className="mb-3 text-sm text-gedaempft">
           {liste.gesamt} {liste.gesamt === 1 ? "Aufgabe" : "Aufgaben"}

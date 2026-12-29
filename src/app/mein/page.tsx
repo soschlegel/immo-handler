@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { neuesText } from "@/lib/schaeden/regeln";

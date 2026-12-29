@@ -75,7 +75,7 @@ export default async function RegelnSeite() {
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Postfach", href: "/postfach" }, { text: "Regeln" }]} />}
         titel="E-Mail-Regeln"
-        beschreibung="Eine Regel ordnet Mails einer Adresse oder Domain einem Ort zu. Regeln gehen vor Mietern, Kontakten und Hausverwaltungen; eine ganze Adresse vor einer Domain."
+        erklaerung="Eine Regel ordnet Mails einer Adresse oder Domain einem Ort zu. Regeln gehen vor Mietern, Kontakten und Hausverwaltungen; eine ganze Adresse vor einer Domain."
         aktionen={regeln.length > 0 && anlegen}
       />
       {regeln.length === 0 ? (

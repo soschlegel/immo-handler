@@ -38,7 +38,7 @@ export default async function AlleInteressentenSeite({ searchParams }: PageProps
   };
   return (
     <>
-      <Seitenkopf vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: "Alle" }]} />} titel="Alle Interessenten" beschreibung="Die Interessenten aller Neuvermietungen einzeln. Neue legen Sie an der Neuvermietung oder an der Einheit an." />
+      <Seitenkopf vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: "Alle" }]} />} titel="Alle Interessenten" erklaerung="Die Interessenten aller Neuvermietungen einzeln. Neue legen Sie an der Neuvermietung oder an der Einheit an." />
       <div>
         <InteressentenFilterFormular werte={werte} orte={ortsOptionen(auswahl, { objektWert: (id) => `wohnobjekt:${id}`, zusatz: "mit allen Einheiten" })} />
         {filterFehler && <Meldung className="mb-4">{filterFehler}</Meldung>}

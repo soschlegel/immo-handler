@@ -42,13 +42,8 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
       ]);
   const schluessel = schluesselText(leseSchluesselliste(w.schluessel));
   const formular = `/wohnungen/${w.id}/bearbeiten`;
-  /** Leeres Feld: führt im Formular direkt zu ihm; ohne Recht zum Ändern bleibt es beim Strich. */
-  const eintragen = (feld: string, name: string) =>
-    schreiben ? (
-      <Verweis imText href={`${formular}#${feldAnker(feld)}`} aria-label={`${name} eintragen`}>
-        eintragen
-      </Verweis>
-    ) : null;
+  /** Leeres Feld: führt im Formular direkt zu ihm; ohne Recht zum Ändern steht nur sein Name da. */
+  const eintragen = (feld: string) => schreiben && `${formular}#${feldAnker(feld)}`;
   const mietspiegelDoks = mietspiegelListe?.eintraege.map((d) => d.eintrag) ?? [];
 
   return (
@@ -68,29 +63,33 @@ export async function ReiterUeberblick({ akteur, w, rechte, heute }: ReiterAngab
           <Datenliste
             eintraege={[
               { titel: "Art", wert: istEinheitArt(w.art) && w.art === "STELLPLATZ" ? "Stellplatz / Garage" : was },
-              { titel: "Lage", wert: w.lage || eintragen("lage", "Lage") },
+              { titel: "Lage", wert: w.lage, eintragen: eintragen("lage") },
               ...((w.anschriftStrasse || w.anschriftZusatz) && sichtbar("mietverhaeltnisse") ? [{ titel: "Anschrift in Schreiben", wert: mietsacheAnschrift(w, w.wohnobjekt).strasse }] : []),
               // Bestehende Angaben bleiben sichtbar, auch wenn sie zur Art oder zum Wohnobjekt nicht mehr passen.
-              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : eintragen("wohnflaecheQm", "Wohnfläche") }]),
-              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer ? dezimal(w.zimmer) : eintragen("zimmer", "Zimmer") }]),
+              ...(stellplatz && !w.wohnflaecheQm ? [] : [{ titel: "Wohnfläche", wert: w.wohnflaecheQm ? `${dezimal(w.wohnflaecheQm)} m²` : null, eintragen: eintragen("wohnflaecheQm") }]),
+              ...(stellplatz && !w.zimmer ? [] : [{ titel: "Zimmer", wert: w.zimmer ? dezimal(w.zimmer) : null, eintragen: eintragen("zimmer") }]),
               ...(w.art === "HAUS" || w.grundstuecksflaecheQm
-                ? [{ titel: "Grundstücksfläche", wert: w.grundstuecksflaecheQm && `${dezimal(w.grundstuecksflaecheQm)} m²` }]
+                ? [{ titel: "Grundstücksfläche", wert: w.grundstuecksflaecheQm && `${dezimal(w.grundstuecksflaecheQm)} m²`, eintragen: eintragen("grundstuecksflaecheQm") }]
                 : []),
-              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer || eintragen("wegNummer", "Nummer laut Teilungserklärung") }] : []),
-              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil || eintragen("miteigentumsanteil", "Miteigentumsanteil") }] : []),
+              ...(w.wohnobjekt.weg || w.wegNummer ? [{ titel: "Nummer laut Teilungserklärung", wert: w.wegNummer, eintragen: eintragen("wegNummer") }] : []),
+              ...(w.wohnobjekt.weg || w.miteigentumsanteil ? [{ titel: "Miteigentumsanteil", wert: w.miteigentumsanteil, eintragen: eintragen("miteigentumsanteil") }] : []),
               {
                 titel: "Schlüssel",
-                wert: schreiben ? (
+                wert: schluessel && (
                   <>
-                    {schluessel && `${schluessel} · `}
-                    <Verweis imText href={`${formular}#${SCHLUESSEL_ANKER}`} aria-label={schluessel ? "Schlüssel ändern" : undefined}>
-                      {schluessel ? "ändern" : "Schlüssel eintragen"}
-                    </Verweis>
+                    {schluessel}
+                    {schreiben && (
+                      <>
+                        {" · "}
+                        <Verweis imText href={`${formular}#${SCHLUESSEL_ANKER}`} aria-label="Schlüssel ändern">
+                          ändern
+                        </Verweis>
+                      </>
+                    )}
                   </>
-                ) : (
-                  schluessel
                 ),
                 breit: true,
+                eintragen: schreiben && `${formular}#${SCHLUESSEL_ANKER}`,
               },
               { titel: "Notiz", wert: w.notiz, aufklappbar: true },
             ]}

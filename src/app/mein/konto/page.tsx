@@ -4,7 +4,7 @@ import { MieterMitteilungen } from "@/components/erinnerungen/mieter-mitteilunge
 import { AppInstallation } from "@/components/pwa/app-installation";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { mieterFuerSeite } from "@/server/access/akteur";
 import { ladeKontoStand } from "@/server/dienste/konto";
 import { holeMeineMitteilungen } from "@/server/dienste/mieterportal-mitteilungen";

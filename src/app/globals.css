@@ -126,6 +126,12 @@
     width: 100%;
     padding: 2rem 1rem;
   }
+  /* Paket „verdichten“: Am Handy beginnt der Inhalt früher; der Mieterbereich nutzt `.seite` nicht. */
+  @media (width < 40rem) {
+    .seite {
+      padding-top: 1.25rem;
+    }
+  }
   @media (width >= 40rem) {
     .seite {
       padding-inline: 1.5rem;
@@ -543,6 +549,103 @@
   :root:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"]), textarea, [contenteditable="true"]):focus) [data-handyleiste] {
     visibility: hidden;
     transition: none;
+  }
+}
+
+/*
+ * Aktionen im Seitenkopf (Paket „verdichten“, src/components/ui/kopf-aktionen.tsx). Die Regel steht in src/lib/kopf-aktionen.ts; hier ist
+ * sie als CSS umgesetzt, damit beim Laden nichts springt. Änderungen immer an beiden Stellen. Ohne Ebene, damit sie gegen die Klassen der
+ * Knöpfe gilt.
+ */
+.kopf-mehr {
+  display: none;
+}
+.kopf-aktionen:not(:has(> :is(a, button):not(.kopf-mehr))) {
+  display: none;
+}
+@media (width < 40rem) {
+  .kopf-aktionen > :is(a, button):not(.kopf-mehr) {
+    display: none;
+  }
+  .kopf-aktionen > :nth-child(1 of .knopf-primaer),
+  .kopf-aktionen:not(:has(> .knopf-primaer)) > :nth-child(1 of [data-aktion="bearbeiten"]),
+  .kopf-aktionen:not(:has(> :is(.knopf-primaer, [data-aktion="bearbeiten"]))) > :nth-child(1 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])) {
+    display: inline-flex;
+  }
+  .kopf-aktionen:has(> :nth-child(2 of :is(a, button):not(.kopf-mehr)), > [data-aktion="loeschen"]) > .kopf-mehr {
+    display: flex;
+  }
+}
+@media (width >= 40rem) {
+  .kopf-aktionen > :nth-child(n + 5 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])):not(.knopf-primaer) {
+    display: none;
+  }
+  .kopf-aktionen:has(> :nth-child(n + 5 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])):not(.knopf-primaer)) > .kopf-mehr {
+    display: flex;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  /* „Löschen“ steht nicht gleichrangig neben der Hauptaktion: abgesetzt, nur das Symbol. Der Text bleibt für Vorleseprogramme. */
+  .kopf-aktionen > [data-aktion="loeschen"]:not([data-gesperrt]) {
+    order: 1;
+    width: 2.25rem;
+    margin-left: 0.25rem;
+    padding: 0;
+    gap: 0;
+    border-color: transparent;
+    color: var(--gedaempft);
+    font-size: 0;
+    &:is(:hover, :focus-visible) {
+      border-color: var(--rand);
+      color: var(--fehler);
+    }
+  }
+}
+
+/*
+ * Abstände und Tippflächen am Handy (Paket „verdichten“): Karten stehen etwas enger. Knöpfe und eigenständige Links der Verwaltung sind mindestens 40 px hoch. Bei Links wächst nur
+ * die Fläche, nicht die Zeile: Im Text (`inline`) verschiebt der Innenabstand nichts, bei Links mit Symbol gleicht der Rand ihn aus.
+ */
+@media (width < 40rem) {
+  [data-verwaltung] {
+    :is(.raster-karte, .raster-breit, .raster-liste, .spalten-karte, .spalten-breit, .spalten-liste) {
+      --luecke: 1rem;
+    }
+    .detail {
+      gap: 1rem;
+    }
+    .knopf-klein {
+      height: 2.5rem;
+    }
+    .knopf-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .verweis:not(p .verweis),
+    .verweis.verweis-pfeil {
+      padding-block: 0.75rem;
+      margin-block: -0.75rem;
+    }
+    .zeilen-block:not(.zeilen-karte),
+    [data-linkzeile] {
+      min-height: 2.5rem;
+    }
+    /* Die offene Seite steht direkt darunter als Titel. */
+    .brotkrume-hier {
+      display: none;
+    }
+    .dialog-kreuz {
+      margin: -0.625rem -0.625rem -0.375rem -0.375rem;
+      padding: 0.75rem;
+    }
+    /* Links untereinander (E-Mail, Telefon): eigene Zeilen, sonst lägen die Flächen übereinander. */
+    .verweis-stapel > .verweis {
+      display: flex;
+      align-items: center;
+      min-height: 2.5rem;
+      margin-block: 0;
+      padding-block: 0;
+    }
   }
 }
 

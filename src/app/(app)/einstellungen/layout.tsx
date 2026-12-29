@@ -14,7 +14,7 @@ export default async function EinstellungenLayout({ children }: { children: Reac
     <>
       <Seitenkopf
         titel="Einstellungen"
-        beschreibung={
+        erklaerung={
           verwalten
             ? "Betreiber und App, Personen, Gmail und KI, API-Keys für Programme und KI-Assistenten, AuditLog."
             : "Betreiber und App, API-Keys für Programme und KI-Assistenten."

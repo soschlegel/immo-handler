@@ -3,9 +3,10 @@
 // Knöpfe rund um ausgehende E-Mails (Paket „mailversand“): einen Entwurf öffnen und – nur in der Vorschau – „Jetzt senden“.
 
 import { Mail, Send } from "lucide-react";
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useContext } from "react";
 import { START, type Aktion } from "@/components/formular/typen";
 import { Button, type ButtonVariante } from "@/components/ui/button";
+import { ImSeitenkopf } from "@/components/ui/im-seitenkopf";
 
 export function MailKnopf({
   aktion,
@@ -29,8 +30,8 @@ export function MailKnopf({
 }) {
   const [zustand, ausloesen, laeuft] = useActionState(aktion, START);
   const Icon = senden ? Send : Mail;
-  return (
-    <div className="flex min-w-0 flex-col items-start gap-1.5">
+  const teile = (
+    <>
       <Button
         variante={variante}
         groesse="klein"
@@ -45,15 +46,17 @@ export function MailKnopf({
         {laeuft ? laeuftText : text}
       </Button>
       {zustand.status === "fehler" && (
-        <p role="alert" className="lesebreite text-xs font-medium text-fehler">
+        <p role="alert" className="lesebreite order-2 w-full text-xs font-medium text-fehler">
           {zustand.meldung}
         </p>
       )}
       {zustand.status === "ok" && okText && (
-        <p role="status" className="lesebreite text-xs font-medium text-erfolg">
+        <p role="status" className="lesebreite order-2 w-full text-xs font-medium text-erfolg">
           {okText}
         </p>
       )}
-    </div>
+    </>
   );
+  // Im Seitenkopf ohne Hülle; eine Meldung steht dort in eigener Zeile unter den Knöpfen.
+  return useContext(ImSeitenkopf) ? teile : <div className="flex min-w-0 flex-col items-start gap-1.5">{teile}</div>;
 }

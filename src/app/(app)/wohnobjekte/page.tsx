@@ -1,5 +1,5 @@
 import { StatusAbzeichen, StatusFilterFeld, StatusFilterLeiste } from "@/components/ui/status-filter";
-import { leseStatusFilter } from "@/lib/objekt-status";
+import { leseStatusFilter, STATUS_FILTER_BEZEICHNUNG } from "@/lib/objekt-status";
 import { Building2, Home, ListFilter, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,6 +13,8 @@ import { LeereListe } from "@/components/einrichtung/leere-liste";
 import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { filterMarken } from "@/lib/filter-marken";
+import { FilterKlappe } from "@/components/ui/filter-klappe";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { objektAnlegen } from "@/server/access/objekt-anlegen";
 import { formularSeite } from "@/lib/formular/adresse";
@@ -38,26 +40,31 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
   const liste = filter ? alle.filter((w) => filter.wohnobjektIds.has(w.id)) : alle;
 
   const anlegen = objektAnlegen(akteur, eigentuemer).darf ? (
-    <div className="flex flex-wrap justify-end gap-2">
+    <>
       <FormularLink href={formularSeite("/wohnobjekte/neu", { art: "haus" })} icon="plus">
         Haus anlegen
       </FormularLink>
       <FormularLink href={"/wohnobjekte/neu"} variante="primaer" icon="plus">
         Wohnobjekt anlegen
       </FormularLink>
-    </div>
+    </>
   ) : null;
 
   return (
     <>
       <Seitenkopf
         titel="Wohnobjekte"
-        beschreibung="Gebäude und Grundstücke mit Hausverwaltung und ihren Einheiten (Wohnungen, Häuser, Stellplätze)."
+        erklaerung="Gebäude und Grundstücke mit Hausverwaltung und ihren Einheiten (Wohnungen, Häuser, Stellplätze)."
         aktionen={alle.length > 0 || status !== "bestand" ? anlegen : null}
       />
-      <StatusFilterLeiste pfad="/wohnobjekte" suche={sp} aktiv={status} />
-      {eigentuemer.length > 0 && alle.length > 0 && (
-        <Karte className="mb-4 p-4">
+      <FilterKlappe
+        marken={filterMarken("/wohnobjekte", { status: status === "bestand" ? "" : status, eigentuemer: filter?.eigentuemer.id }, [
+          status !== "bestand" && { name: "status", text: STATUS_FILTER_BEZEICHNUNG[status] },
+          !!filter && { name: "eigentuemer", text: `Eigentümer: ${filter.eigentuemer.name}` },
+        ])}
+        vorweg={<StatusFilterLeiste pfad="/wohnobjekte" suche={sp} aktiv={status} className="mb-0" />}
+      >
+        {eigentuemer.length > 0 && alle.length > 0 && (
           <form method="get" action="/wohnobjekte" className="flex flex-wrap items-end gap-3">
             <StatusFilterFeld aktiv={status} />
             <EigentuemerFeld eigentuemer={eigentuemer} wert={filter?.eigentuemer.id ?? ""} className="flex min-w-48 flex-col gap-1.5 text-sm font-medium" />
@@ -71,8 +78,8 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
               Anwenden
             </button>
           </form>
-        </Karte>
-      )}
+        )}
+      </FilterKlappe>
       {alle.length > 0 && liste.length === 0 ? (
         <LeererZustand kompakt titel="Keine Wohnobjekte zu diesem Eigentümer." />
       ) : liste.length === 0 && status !== "bestand" ? (
@@ -91,7 +98,7 @@ export default async function WohnobjekteSeite({ searchParams }: PageProps<"/woh
           icon={Building2}
           titel="Noch kein Wohnobjekt"
           text="Hierhin gehören die Häuser und Anlagen Ihres Bestands. Legen Sie zuerst das Wohnobjekt an, danach darin die Einheiten (Wohnungen, Häuser, Stellplätze) – oder ein selbstständiges Haus in einem Schritt."
-          aktion={anlegen}
+          aktion={anlegen && <div className="flex flex-wrap justify-center gap-2">{anlegen}</div>}
         />
       ) : (
         <ul className="raster-karte items-stretch [--luecke:1rem]">

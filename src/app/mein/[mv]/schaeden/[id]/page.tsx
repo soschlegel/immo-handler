@@ -9,7 +9,7 @@ import { Datenliste } from "@/components/ui/datenliste";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { SCHADEN_STATUS_TEXT } from "@/lib/schaeden/arten";
 import { istAbgeschlossen, terminText } from "@/lib/schaeden/regeln";
@@ -51,7 +51,7 @@ export default async function MeinSchadenSeite({ params, searchParams }: PagePro
           <KarteInhalt className="flex flex-col gap-5">
             <p className="lesebreite text-sm break-words whitespace-pre-line">{s.beschreibung}</p>
             <FotoGalerie basis={`/api/mein/schaeden/${s.id}/fotos`} fotos={s.fotos} />
-            {s.raum && <Datenliste eintraege={[{ titel: "Ort in der Wohnung", wert: s.raum }]} />}
+            {s.raum && <Datenliste schlicht eintraege={[{ titel: "Ort in der Wohnung", wert: s.raum }]} />}
           </KarteInhalt>
         </Karte>
         <div className="flex min-w-0 flex-col gap-6">

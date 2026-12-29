@@ -318,6 +318,7 @@ export function schreibeInhalt(s, { version, stand }) {
         s.punkte(
           [
             "Leiste am unteren Rand: Start, Wohnungen, Hinzufügen (Beleg fotografieren, Mietzahlung, Aufgabe, Schaden, Zählerstand, Anfahrt), Suche und Menü.",
+            "Kurze Wege zum Inhalt: oben nur die passende Aktion, alles Weitere hinter drei Punkten; ein Knopf für alle Filter.",
             "Teilen an die App: Ein PDF oder Foto aus einer anderen App landet per Teilen-Menü direkt im Eingang (Android).",
             "Übergabeprotokoll vor Ort aufnehmen, mit Kamera und Unterschrift.",
             "Lange Beschreibungen und Notizen in Listen sind auf drei Zeilen gekürzt und lassen sich mit „mehr anzeigen“ aufklappen.",

@@ -8,7 +8,7 @@ import { Abzeichen } from "@/components/ui/abzeichen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Reiter } from "@/components/ui/reiter";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum, heute } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
@@ -96,6 +96,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                   <KarteKopf titel="Mietvertrag" />
                   <KarteInhalt>
                     <Datenliste
+                schlicht
                       eintraege={[
                         { titel: "Zeitraum", wert: zeitraumText(mv.beginn, mv.ende), breit: true },
                         { titel: "Kaltmiete", wert: formatiereEuro(mv.kaltmieteCent) },
@@ -129,6 +130,7 @@ export default async function MeinMietverhaeltnisSeite({ params, searchParams }:
                   <KarteKopf titel={einheitText(mv.wohnung.art)} />
                   <KarteInhalt>
                     <Datenliste
+                schlicht
                       eintraege={[
                         { titel: einheitText(mv.wohnung.art), wert: mv.wohnung.bezeichnung },
                         { titel: "Lage", wert: mv.wohnung.lage },

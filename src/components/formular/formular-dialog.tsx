@@ -11,6 +11,9 @@ import { FormularFenster, useFormularFenster } from "./detailfeld";
 /** Kurzer Text eines Symbol-Knopfs im Drei-Punkte-Menü (`ZeilenAktionen`). */
 const MENUE_TEXT: Partial<Record<string, string>> = { stift: "Bearbeiten", loeschen: "Löschen" };
 
+/** Art der Aktion für den Seitenkopf (src/lib/kopf-aktionen.ts) */
+const AKTION: Partial<Record<string, string>> = { stift: "bearbeiten", loeschen: "loeschen" };
+
 const ICONS = { plus: Plus, stift: Pencil, ende: CalendarX, loeschen: Trash2 };
 
 /** Rückmeldung nach Erfolg je Beschriftung des Absende-Knopfs (sonst „Gespeichert“). */
@@ -81,11 +84,11 @@ export function FormularDialog({
   return (
     <>
       {nurIcon && Icon ? (
-        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} data-menue={MENUE_TEXT[icon ?? ""]} {...fenster.knopf}>
+        <Button variante={knopfVariante} groesse="icon" aria-label={knopf} title={knopf} data-menue={MENUE_TEXT[icon ?? ""]} data-aktion={AKTION[icon ?? ""]} {...fenster.knopf}>
           <Icon aria-hidden />
         </Button>
       ) : (
-        <Button variante={knopfVariante} groesse="klein" {...fenster.knopf}>
+        <Button variante={knopfVariante} groesse="klein" data-aktion={AKTION[icon ?? ""]} title={icon === "loeschen" ? knopf : undefined} {...fenster.knopf}>
           {Icon && <Icon aria-hidden />}
           {knopf}
         </Button>

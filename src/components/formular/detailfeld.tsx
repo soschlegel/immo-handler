@@ -286,8 +286,8 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
         window.history.scrollRestoration = "auto";
         const ziel = knopf() ?? zuerst;
         if (!ziel?.isConnected) return;
-        // In Karten (Handy) stecken die Knöpfe im Drei-Punkte-Menü: Dann bekommt dieses den Fokus.
-        const sichtbar = ziel.checkVisibility() ? ziel : (ziel.closest("[data-zeilenaktionen]")?.parentElement?.querySelector<HTMLElement>("[data-aktionsmenue]") ?? ziel);
+        // In Karten und im Seitenkopf (Handy) stecken die Knöpfe im Drei-Punkte-Menü: Dann bekommt dieses den Fokus.
+        const sichtbar = ziel.checkVisibility() ? ziel : ((ziel.closest("[data-zeilenaktionen]")?.parentElement ?? ziel.closest("[data-kopfaktionen]"))?.querySelector<HTMLElement>("[data-aktionsmenue]") ?? ziel);
         sichtbar.focus({ preventScroll: true });
         sichtbar.scrollIntoView({ block: "nearest" });
       });

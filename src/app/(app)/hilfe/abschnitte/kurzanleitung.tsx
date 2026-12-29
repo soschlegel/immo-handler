@@ -90,6 +90,11 @@ export const Kurzanleitung: HilfeAbschnitt = {
         Escape.
       </p>
       <p>
+        <strong>Knöpfe am Handy:</strong> Oben auf der Seite steht die Aktion, die gerade passt. Alles Weitere, auch Beenden und Löschen, öffnet{" "}
+        <strong>⋯</strong> daneben. <strong>Filter</strong> öffnet alle Filter einer Liste; aktive stehen darunter und lassen sich einzeln wegtippen. Das{" "}
+        <strong>i</strong> neben dem Titel erklärt die Seite.
+      </p>
+      <p>
         <strong>Listen am Handy</strong> zeigen Karten statt breiter Tabellen; Bearbeiten und Löschen stecken hinter den drei
         Punkten. Am Rechner blenden Listen neben einem offenen Formular weniger wichtige Spalten aus und die Filter klappen ein;
         die Angaben stehen dann unter dem Titel.

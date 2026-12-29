@@ -42,7 +42,7 @@ export default async function SchaedenSeite({ searchParams }: PageProps<"/schaed
     <>
       <Seitenkopf
         titel="Schäden"
-        beschreibung="Mängel und Reparaturen an Wohnobjekten und Einheiten, vom Melden bis zur Rechnung. Mieter mit Zugang melden selbst."
+        erklaerung="Mängel und Reparaturen an Wohnobjekten und Einheiten, vom Melden bis zur Rechnung. Mieter mit Zugang melden selbst."
         aktionen={
           darfSchreiben(akteur) && (
             <SchadenDialog knopf="Schaden erfassen" knopfVariante="primaer" icon="plus" titel="Schaden erfassen" aktion={legeSchadenAnAktion} optionen={schadenOptionen(auswahl, heute())} absenden="Anlegen" />

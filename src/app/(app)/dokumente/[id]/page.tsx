@@ -142,7 +142,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
           </>
         }
       />
-      {schreiben && <KandidatenUmschalter pfad={`/dokumente/${id}`} suche={suche} className="-mt-2 mb-4" />}
+      {schreiben && <KandidatenUmschalter pfad={`/dokumente/${id}`} suche={suche} className="-mt-2 mb-4 max-sm:mb-1" />}
       {/* Paket „schnell“: nach „PDF für die Bank“ das PDF gleich anbieten */}
       {suche.erzeugt === "1" && (
         <Meldung ton="hinweis" className="mb-6">

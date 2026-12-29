@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
-import { Karte } from "@/components/ui/karte";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import type { OrtsOption } from "@/lib/orts-optionen";
 
@@ -15,10 +15,12 @@ export interface NeuvermietungFilterWerte {
 
 /** Filter der Neuvermietungen als GET-Formular. Standard: offene. */
 export function NeuvermietungenFilterFormular({ werte, orte }: { werte: NeuvermietungFilterWerte; orte: OrtsOption[] }) {
-  const aktiv = [werte.zustand !== "offen", werte.ort].filter(Boolean).length;
+  const marken = filterMarken("/interessenten", { ...werte }, [
+    werte.zustand !== "offen" && { name: "zustand", text: filterText("Zustand", [], werte.zustand) },
+    werte.ort !== "" && { name: "ort", text: filterText("Ort", orte, werte.ort) },
+  ]);
   return (
-    <Karte className="mb-4 p-4">
-      <FilterKlappe aktiv={aktiv}>
+      <FilterKlappe marken={marken}>
         <form method="get" action="/interessenten" className="grid gap-3 @2xl:grid-cols-[repeat(2,minmax(0,1fr))_auto] @2xl:items-end">
           <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             Zustand
@@ -26,7 +28,7 @@ export function NeuvermietungenFilterFormular({ werte, orte }: { werte: Neuvermi
           </label>
           <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" sofort defaultValue={werte.ort} />
           <div className="flex flex-wrap items-center justify-end gap-3">
-            {aktiv > 0 && (
+            {marken.length > 0 && (
               <Link href="/interessenten" className={buttonKlassen("geist", "klein")}>
                 Filter zurücksetzen
               </Link>
@@ -38,6 +40,5 @@ export function NeuvermietungenFilterFormular({ werte, orte }: { werte: Neuvermi
           </div>
         </form>
       </FilterKlappe>
-    </Karte>
   );
 }

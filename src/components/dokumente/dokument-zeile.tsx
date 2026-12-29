@@ -38,7 +38,7 @@ export function DokumentEintragZeilen({ f, ortArt, schreiben }: { f: Fassungen<L
             type="button"
             aria-expanded={offen}
             onClick={() => setOffen(!offen)}
-            className="-ml-1 mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-left text-xs font-medium text-akzent hover:underline"
+            className="-ml-1 mt-1 inline-flex min-h-8 max-sm:min-h-10 items-center gap-1 rounded-md px-1 text-left text-xs font-medium text-akzent hover:underline"
           >
             <ChevronRight className={cn("size-3.5 shrink-0 transition-transform", offen && "rotate-90")} aria-hidden />
             {fassungenText(aeltere.length)}

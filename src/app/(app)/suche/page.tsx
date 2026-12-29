@@ -106,7 +106,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
     <>
       <Seitenkopf
         titel="Suche"
-        beschreibung="Wohnungen, Mieter und Kontakte zuerst, dann Dokumente (auch der ausgelesene Text), E-Mails, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen. Findet auch Funktionen wie „Schlüssel eintragen“."
+        erklaerung="Wohnungen, Mieter und Kontakte zuerst, dann Dokumente (auch der ausgelesene Text), E-Mails, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen. Findet auch Funktionen wie „Schlüssel eintragen“."
       />
 
       <Karte className="mb-6 p-4">

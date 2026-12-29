@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
 import { FilterKlappe } from "@/components/ui/filter-klappe";
-import { Karte } from "@/components/ui/karte";
+import { filterMarken, filterText } from "@/lib/filter-marken";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import type { OrtsOption } from "@/lib/orts-optionen";
 import { DRINGLICHKEIT_OPTIONEN, STATUS_OPTIONEN } from "./felder";
@@ -15,19 +15,24 @@ export interface SchaedenFilterWerte {
   ort: string;
 }
 
+const STAENDE = [{ wert: "offen", text: "offen" }, { wert: "abgeschlossen", text: "abgeschlossen" }, ...STATUS_OPTIONEN, { wert: "alle", text: "alle" }];
+
 /** Filter der Schadensliste als GET-Formular. Standard: offene Schäden. */
 export function SchaedenFilterFormular({ werte, orte }: { werte: SchaedenFilterWerte; orte: OrtsOption[] }) {
-  const aktiv = [werte.status !== "offen", werte.dringlichkeit, werte.ort].filter(Boolean).length;
+  const marken = filterMarken("/schaeden", { ...werte }, [
+    werte.status !== "offen" && { name: "status", text: filterText("Status", STAENDE, werte.status) },
+    werte.dringlichkeit !== "" && { name: "dringlichkeit", text: filterText("Dringlichkeit", DRINGLICHKEIT_OPTIONEN, werte.dringlichkeit) },
+    werte.ort !== "" && { name: "ort", text: filterText("Ort", orte, werte.ort) },
+  ]);
   const feld = "flex min-w-0 flex-col gap-1.5 text-sm font-medium";
   return (
-    <Karte className="mb-4 p-4">
-      <FilterKlappe aktiv={aktiv}>
+      <FilterKlappe marken={marken}>
         <form method="get" action="/schaeden" className="grid grid-cols-2 gap-3 @4xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] @4xl:items-end">
           <label className={feld}>
             Status
             <Auswahl
               name="status"
-              optionen={[{ wert: "offen", text: "offen" }, { wert: "abgeschlossen", text: "abgeschlossen" }, ...STATUS_OPTIONEN, { wert: "alle", text: "alle" }]}
+              optionen={STAENDE}
               defaultValue={werte.status}
             />
           </label>
@@ -37,7 +42,7 @@ export function SchaedenFilterFormular({ werte, orte }: { werte: SchaedenFilterW
           </label>
           <OrtsFeld beschriftung="Ort" name="ort" optionen={orte} leer="Alle Objekte" sofort defaultValue={werte.ort} />
           <div className="col-span-2 flex flex-wrap items-center justify-end gap-3 @4xl:col-span-1">
-            {aktiv > 0 && (
+            {marken.length > 0 && (
               <Link href="/schaeden" className={buttonKlassen("geist", "klein")}>
                 Filter zurücksetzen
               </Link>
@@ -49,6 +54,5 @@ export function SchaedenFilterFormular({ werte, orte }: { werte: SchaedenFilterW
           </div>
         </form>
       </FilterKlappe>
-    </Karte>
   );
 }

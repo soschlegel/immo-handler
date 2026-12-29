@@ -86,9 +86,9 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
     <>
       <Seitenkopf
         titel="Kaufkandidaten"
-        beschreibung="Objekte, die Sie prüfen oder kaufen möchten – mit dem Kaufrechner: Finanzierung, Rendite, nötige Miete. Sie zählen in keiner Auswertung des Bestands."
+        erklaerung="Objekte, die Sie prüfen oder kaufen möchten – mit dem Kaufrechner: Finanzierung, Rendite, nötige Miete. Sie zählen in keiner Auswertung des Bestands."
         aktionen={
-          <div className="flex flex-wrap justify-end gap-2">
+          <>
             {liste.length > 0 && (
               <Link href="/kaufkandidaten/vergleich" className={buttonKlassen("sekundaer", "klein")}>
                 <GitCompareArrows aria-hidden />
@@ -97,7 +97,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
             )}
             {anlegen && <AusExposeDialog eingang={eingangEintraege} eigentuemerFeld={anlegenRecht.felder} />}
             {anlegen}
-          </div>
+          </>
         }
       />
       <nav aria-label="Status" className="mb-4 flex flex-wrap gap-1.5">
@@ -107,7 +107,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
             href={f.wert === "kandidaten" ? "/kaufkandidaten" : `/kaufkandidaten?status=${f.wert}`}
             aria-current={f.wert === filter ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-9 items-center rounded-full px-3 text-sm ring-1 ring-inset ring-rand",
+              "inline-flex min-h-10 items-center sm:min-h-9 rounded-full px-3 text-sm ring-1 ring-inset ring-rand",
               f.wert === filter ? "bg-akzent-weich font-medium text-akzent-weich-text ring-akzent/30" : "text-gedaempft hover:text-text",
             )}
           >

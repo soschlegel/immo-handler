@@ -13,7 +13,7 @@ export function EinheitLeisteAnzeige({ daten }: { daten: EinheitLeisteDaten }) {
   const { einheit, objekt, ziele, alleMieter } = daten;
   const aktiv = aktivesZiel(ziele, pfad, reiter);
   return (
-    <div className="-mt-4 mb-6 flex flex-col gap-1 border-b border-rand pb-3 print:hidden" data-testid="einheit-leiste">
+    <div className="-mt-3 mb-3 flex flex-col gap-0.5 border-b border-rand pb-2 sm:-mt-4 sm:mb-6 sm:gap-1 sm:pb-3 print:hidden" data-testid="einheit-leiste">
       <div className="flex min-h-10 min-w-0 items-center gap-2 text-sm">
         <Building2 className="size-4 shrink-0 text-gedaempft" aria-hidden />
         <Verweis imText href={`/wohnungen/${einheit.id}`} className="max-w-[60%] min-w-0 shrink-0 truncate py-2.5 font-semibold">

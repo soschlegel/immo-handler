@@ -15,6 +15,7 @@ import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { istUeberfaellig } from "@/lib/aufgaben";
 import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
+import { feldAnker } from "@/lib/formular/adresse";
 import { kilometerText } from "@/lib/fahrten/anfahrt";
 import { BUNDESLAENDER } from "@/lib/kaufrechner/grunderwerbsteuer";
 import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
@@ -27,21 +28,22 @@ import { listeSchaeden } from "@/server/dienste/schaeden";
 import { EinheitenKarte } from "./einheiten";
 import type { ObjektAngaben } from "./objekt";
 
-function Stammdaten({ objekt }: Pick<ObjektAngaben, "objekt">) {
+function Stammdaten({ objekt, rechte }: Pick<ObjektAngaben, "objekt" | "rechte">) {
+  const eintragen = (feld: string) => rechte.schreiben && `/wohnobjekte/${objekt.id}/bearbeiten#${feldAnker(feld)}`;
   return (
     <Karte>
       <KarteKopf titel="Stammdaten" />
       <KarteInhalt>
         <Datenliste
           eintraege={[
-            { titel: "Hausverwaltung", wert: objekt.hausverwaltung && <Verweis href={`/hausverwaltungen/${objekt.hausverwaltung.id}`}>{objekt.hausverwaltung.name}</Verweis>, breit: true },
+            { titel: "Hausverwaltung", wert: objekt.hausverwaltung && <Verweis href={`/hausverwaltungen/${objekt.hausverwaltung.id}`}>{objekt.hausverwaltung.name}</Verweis>, breit: true, eintragen: eintragen("hausverwaltungId") },
             { titel: "Anschrift", wert: `${objekt.strasse}\n${objekt.plz} ${objekt.ort}` },
-            { titel: "Baujahr", wert: objekt.baujahr },
+            { titel: "Baujahr", wert: objekt.baujahr, eintragen: eintragen("baujahr") },
             // Paket „schnell“: auch im Bestand sichtbar (bearbeitbar unter „Bearbeiten“)
-            { titel: "Bundesland", wert: BUNDESLAENDER.find((b) => b.kuerzel === objekt.bundesland)?.name ?? null },
+            { titel: "Bundesland", wert: BUNDESLAENDER.find((b) => b.kuerzel === objekt.bundesland)?.name ?? null, eintragen: eintragen("bundesland") },
             { titel: "WEG", wert: objekt.weg ? "ja" : "nein (ohne Wohnungseigentümergemeinschaft)" },
             // Paket „steuer2“: Vorgabe für „Anfahrt erfassen“
-            { titel: "Entfernung (einfach)", wert: objekt.entfernungZehntelKm ? `${kilometerText(objekt.entfernungZehntelKm)} km` : null },
+            { titel: "Entfernung (einfach)", wert: objekt.entfernungZehntelKm ? `${kilometerText(objekt.entfernungZehntelKm)} km` : null, eintragen: eintragen("entfernung") },
             { titel: "Notiz", wert: objekt.notiz, aufklappbar: true },
           ]}
         />
@@ -152,7 +154,7 @@ export async function ReiterUebersicht({ hauptteil, ...angaben }: ObjektAngaben 
       <div className="detail">
         {/* Am Handy zuerst, was sich ändert (Einheiten, „Was steht an“); der Steckbrief rückt darunter. Ab 64rem nebeneinander wie gehabt. */}
         <div className="spalten-karte max-lg:order-2">
-          <Stammdaten objekt={objekt} />
+          <Stammdaten objekt={objekt} rechte={angaben.rechte} />
           <EigentumKarte akteur={akteur} ort={{ wohnobjektId: objekt.id }} />
         </div>
         {hauptteil ?? (

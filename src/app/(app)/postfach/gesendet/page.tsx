@@ -16,7 +16,7 @@ export default async function GesendetSeite({ searchParams }: PageProps<"/postfa
   const [entwuerfe, gesendet, bereit] = await Promise.all([listeMails(akteur, { entwuerfe: true, proSeite: 50 }), listeMails(akteur, { seite: Number(seite) || 1 }), holeMailBereit(akteur, {})]);
   return (
     <>
-      <Seitenkopf titel="Gesendet" beschreibung="E-Mails, die jemand aus der App gesendet hat, und offene Entwürfe. Nichts geht von selbst hinaus." />
+      <Seitenkopf titel="Gesendet" erklaerung="E-Mails, die jemand aus der App gesendet hat, und offene Entwürfe. Nichts geht von selbst hinaus." />
       {bereit.grund && (
         <Meldung ton="hinweis" className="mb-6">
           {bereit.grund} {bereit.einrichten && <Verweis imText href={bereit.einrichten}>Zu den Eigentümern</Verweis>}

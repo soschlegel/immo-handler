@@ -6,7 +6,7 @@ import { MeineDokumente } from "@/components/mieter/mieter-listen";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Klapptext } from "@/components/ui/klapptext";
-import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { MieterSeitenkopf as Seitenkopf } from "@/components/ui/mieter-seitenkopf";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
@@ -44,6 +44,7 @@ export default async function MeineAbrechnungSeite({ params }: PageProps<"/mein/
           <KarteKopf titel="Summen" />
           <KarteInhalt className="space-y-5">
             <Datenliste
+                schlicht
               eintraege={[
                 { titel: "Gesamtkosten", wert: formatiereEuro(a.gesamtCent) },
                 { titel: "Davon umlagefähig", wert: formatiereEuro(a.umlagefaehigCent) },

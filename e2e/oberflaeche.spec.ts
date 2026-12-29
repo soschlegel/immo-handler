@@ -4,6 +4,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
+import { sichtbareAktionen, type AktionsArt } from "../src/lib/kopf-aktionen";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
@@ -1270,4 +1271,83 @@ test("Leiste am Handy: Start, Wohnungen, Hinzufügen, Suche, Menü; weicht vor k
   await expect(page).toHaveURL(new RegExp(`${wohnungPfad}$`));
   await expect(page.locator("main").getByText(`Hinterhaus ${lauf}`).first()).toBeVisible();
   await expect(leiste).toBeVisible();
+});
+
+test("Seitenkopf am Handy: eine Aktion und „Weitere Aktionen“, Löschen nur mit Rückfrage; leere Felder mit Sprung; ein Filterknopf mit Marken", async ({ page }) => {
+  await alsAdmin(page);
+  const objekt = `Verdichtet ${lauf}`;
+  await page.goto("/wohnobjekte/neu");
+  await formular(page, "Wohnobjekt anlegen").locator('select[name="weg"]').selectOption("nein");
+  await expect(await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Kurzweg 1", PLZ: "10115", Ort: "Berlin" }, "Anlegen")).toBeHidden();
+  await page.getByRole("heading", { level: 1, name: objekt }).waitFor();
+  const objektPfad = new URL(page.url()).pathname;
+
+  // Die Regel (src/lib/kopf-aktionen.ts) und ihre Umsetzung in globals.css sagen auf jeder Seite dasselbe.
+  for (const [breite, schmal] of [[1280, false], [390, true]] as const) {
+    await page.setViewportSize({ width: breite, height: 844 });
+    for (const pfad of [objektPfad, wohnungPfad, mietverhaeltnisPfad, "/wohnobjekte", "/postfach", "/finanzen", "/was-steht-an"]) {
+      await page.goto(pfad);
+      const kopf = page.locator("[data-kopfaktionen]");
+      await expect(kopf).toBeAttached();
+      const knoepfe = await kopf.locator(":scope > :is(a, button):not(.kopf-mehr)").evaluateAll((alle) =>
+        alle.map((k) => ({ sichtbar: k.checkVisibility(), art: k.classList.contains("knopf-primaer") ? "hervorgehoben" : ((k as HTMLElement).dataset.aktion ?? "sonst") })),
+      );
+      const soll = sichtbareAktionen(knoepfe.map((k) => k.art as AktionsArt), schmal);
+      expect(knoepfe.flatMap((k, i) => (k.sichtbar ? [i] : [])), `${pfad} bei ${breite} px`).toEqual(soll);
+      await expect(kopf.getByRole("button", { name: "Weitere Aktionen" })).toBeVisible({ visible: soll.length < knoepfe.length });
+    }
+  }
+
+  // Ab hier 390 px. „Bearbeiten“ steht am Wohnobjekt frei, am Mietverhältnis im Menü; Esc und Dialog geben den Fokus zurück.
+  await page.goto(objektPfad);
+  const mehr = page.getByRole("button", { name: "Weitere Aktionen" });
+  const kopf = page.locator("[data-kopfaktionen]");
+  await expect(kopf.getByRole("link", { name: "Bearbeiten" })).toBeVisible();
+  await expect(kopf.getByRole("button", { name: "Löschen" })).toBeHidden();
+  await mehr.click();
+  const menue = page.getByRole("menu", { name: "Weitere Aktionen" });
+  await expect(menue.getByRole("menuitem")).toHaveText(["Jahresmappe", "Löschen"]);
+  await expect(menue.getByRole("menuitem", { name: "Jahresmappe" })).toBeFocused();
+  for (const hoehe of await menue.getByRole("menuitem").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height))) expect(hoehe).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press("ArrowDown");
+  await expect(menue.getByRole("menuitem", { name: "Löschen" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menue).toBeHidden();
+  await expect(mehr).toBeFocused();
+
+  // Leeres Feld: Sprung ins Formular an seine Stelle
+  await page.getByRole("link", { name: "Baujahr eintragen" }).click();
+  await expect(formular(page, "Wohnobjekt bearbeiten").getByLabel("Baujahr", { exact: true })).toBeFocused();
+
+  await page.goto(mietverhaeltnisPfad);
+  await expect(kopf.getByRole("button", { name: "Mietzahlung erfassen" })).toBeVisible();
+  await mehr.click();
+  await menue.getByRole("menuitem", { name: "Bearbeiten" }).click();
+  await expect(page).toHaveURL(new RegExp(`${mietverhaeltnisPfad}/bearbeiten`));
+
+  // Filter: ein Knopf für alle; die Marke nimmt genau ihren Filter heraus.
+  await page.goto("/finanzen?reiter=buchungen&jahr=alle&art=AUSGABE");
+  await expect(page.getByRole("switch", { name: /Kaufkandidaten/ })).toBeHidden();
+  const filter = page.getByRole("button", { name: "Filter (2 aktiv)" });
+  await filter.click();
+  await expect(page.getByRole("switch", { name: /Kaufkandidaten/ })).toBeVisible();
+  await expect(page.getByTestId("finanzen-eigentuemer")).toBeVisible();
+  await expect(page.locator('[data-filterleiste] select[name="kategorie"]')).toBeVisible();
+  await page.getByRole("link", { name: "Filter entfernen: Art: Ausgabe" }).click();
+  await expect(page).toHaveURL(/\/finanzen\?reiter=buchungen&jahr=alle$/);
+  await expect(page.getByRole("button", { name: "Filter (1 aktiv)" })).toBeVisible();
+
+  // Löschen aus dem Menü: erst die Rückfrage
+  await page.goto(objektPfad);
+  await mehr.click();
+  await menue.getByRole("menuitem", { name: "Löschen" }).click();
+  const frage = page.getByRole("dialog", { name: "Wohnobjekt löschen?" });
+  await frage.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(frage).toBeHidden();
+  await expect(mehr).toBeFocused();
+  await mehr.click();
+  await menue.getByRole("menuitem", { name: "Löschen" }).click();
+  await frage.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(page).toHaveURL(/\/wohnobjekte$/);
+  await expect(page.getByText(objekt)).toHaveCount(0);
 });
