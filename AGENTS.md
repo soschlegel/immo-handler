@@ -277,6 +277,11 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Fassung nur über `fassungText`:** Wie das erzeugte Vertrags-PDF heißt („ohne Unterschrift“, „mit Unterschriftsbild“), kommt aus `fassungText` in `src/lib/mietvertrag/unterschrift.ts`; nie fest ausschreiben.
 - **Fassungswechsel mit Prüfsummen:** Vor einer Textänderung am Mustervertrag die Prüfsummen aus dem alten Text bilden und nur den geänderten Paragraphen ausnehmen; nie Summen aus dem neuen Text übernehmen.
 - **Vorlagen-Version in Tests:** Die Fassung des Mustertexts immer über `VORLAGE.version` vergleichen, nie als feste Zahl.
+- **Mieter nur mit `MIETER_REIHENFOLGE` laden:** Wer Mieter eines Mietverhältnisses in Reihenfolge verwendet, sortiert über `src/server/mieter-reihenfolge.ts`; gemeinsam angelegte Mieter haben denselben Zeitpunkt.
+- **Datei nach einer Server Action zeigen:** Nie `window.open` nach dem Warten auf den Server (Popup-Blocker), sondern über `ansichtZu` und `merkeWegInAnsicht` in die Dateiansicht wechseln (Muster `src/components/mietvertrag/mietvertrag-formular.tsx`).
+- **Neue Verweise auf `Kontakt`:** Eine neue Spalte `kontaktId` kommt in `VERWEISE` und in das Umhängen in `src/server/dienste/kontakt-zusammenfuehren.ts`; der Test schlägt sonst an.
+- **Frist und Aufgabe zum selben Anlass:** Zeigt „Was steht an“ am Mietverhältnis eine gerechnete Frist, zu der die App auch eine Aufgabe anlegt, kommt der Schritt in `doppelteAufgaben` (`src/lib/mietverhaeltnis/offene-punkte.ts`).
+- **Verneinte Filter auf optionale Felder:** Nie `NOT { feld: wert }`, sondern `OR [{ feld: null }, { feld: { not: wert } }]`; sonst fallen Zeilen ohne Wert still heraus.
 
 ## Sparsam mit Kontext arbeiten
 
