@@ -1433,6 +1433,9 @@ test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, �
   await expect(page.getByRole("link", { name: /im Text suchen$/ })).toHaveAttribute("href", /^\/suche\?q=/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
+  // Textdateien zeigt der Browser nicht an: herunterladen statt öffnen
+  await expect(zeile.getByRole("link", { name: `${dokumentTitel} herunterladen` })).toHaveAttribute("href", /\?download=1$/);
+
   // Vorhandener Dialog in der Zeile, die Filter bleiben
   await zeile.getByRole("button", { name: `Aktionen zu ${dokumentTitel}` }).click();
   await page.getByRole("menuitem", { name: /bearbeiten$/i }).click();
@@ -1444,7 +1447,7 @@ test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, �
 
   await zeile.getByRole("link", { name: dokumentTitel, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: dokumentTitel })).toBeVisible();
-  await expect(page.getByText(`gefunden ${lauf}`)).toBeVisible();
+  await expect(page.getByText(`gefunden ${lauf}`).first()).toBeVisible();
 
   // Kein Treffer ist etwas anderes als leer
   await page.goto(`/dokumente?q=gibt-es-nicht-${lauf}`);
@@ -1455,4 +1458,20 @@ test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, �
   await page.getByRole("link", { name: "Alle Dokumente", exact: true }).click();
   await expect(feld(page, "Ort")).toContainText(mieterName);
   await expect(page.locator("tr[data-dokument]").getByRole("link", { name: dokumentTitel, exact: true })).toBeVisible();
+
+  // Ein PDF öffnet aus der Zeile in einem neuen Tab
+  const pdfTitel = `Kellerplan ${lauf}`;
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
+  await page.getByRole("region", { name: "Vertrag und Korrespondenz" }).getByRole("button", { name: "Hochladen", exact: true }).click();
+  const hochladen = page.getByRole("dialog", { name: "Dokument hochladen" });
+  await feld(hochladen, "Datei").setInputFiles({ name: "plan.pdf", mimeType: "application/pdf", buffer: Buffer.from(testPdf(pdfTitel)) });
+  await feld(hochladen, "Titel").fill(pdfTitel);
+  await hochladen.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(hochladen).toBeHidden();
+  await page.goto(`/dokumente?q=${encodeURIComponent(pdfTitel)}&ohnedatum=1`);
+  await page.waitForLoadState("networkidle");
+  const oeffnen = page.getByRole("link", { name: `${pdfTitel} öffnen` });
+  await expect(oeffnen).toHaveAttribute("target", "_blank");
+  const antwort = await page.request.get((await oeffnen.getAttribute("href"))!);
+  expect([antwort.status(), antwort.headers()["content-type"]]).toEqual([200, "application/pdf"]);
 });

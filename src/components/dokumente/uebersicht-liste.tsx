@@ -2,7 +2,7 @@
 // Post“; Knöpfe öffnen die Datei und den vorhandenen Dialog „Dokument bearbeiten“ (Titel, Art, Ort, Freigabe). Gelöscht wird auf der Seite des
 // Dokuments: Nur sie nennt vorher, welche Buchungen ihren Beleg verlieren.
 
-import { ExternalLink, FileImage, FileText } from "lucide-react";
+import { Download, ExternalLink, FileImage, FileText } from "lucide-react";
 import { aendereDokumentAktion } from "@/app/(app)/dokumente/aktionen";
 import { abrechnungTitel } from "@/components/abrechnungen/felder";
 import { FormularDialog } from "@/components/formular/formular-dialog";
@@ -99,6 +99,16 @@ export function UebersichtListe({ dokumente, orte }: { dokumente: UebersichtZeil
               </Zelle>
               <Zelle rechts className={cn(AKTIONS_ZELLE, "whitespace-nowrap")}>
                 <div className="flex items-center justify-end">
+                  {(!d.geschuetzt || d.bearbeitbar) && !imBrowserAnzeigbar(d.mimeTyp) && (
+                    <a
+                      href={`/api/dokumente/${d.id}/datei?download=1`}
+                      aria-label={`${d.titel} herunterladen`}
+                      title="Herunterladen (der Browser zeigt diesen Dateityp nicht an)"
+                      className="-my-2.5 inline-flex size-11 items-center justify-center rounded-lg text-gedaempft hover:bg-flaeche-2 hover:text-text"
+                    >
+                      <Download className="size-4" aria-hidden />
+                    </a>
+                  )}
                   {(!d.geschuetzt || d.bearbeitbar) && imBrowserAnzeigbar(d.mimeTyp) && (
                     <DateiVerweis
                       art="schlicht"
