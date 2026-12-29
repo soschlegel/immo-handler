@@ -40,6 +40,9 @@ export async function mvReiter(page: Page, name: "Übersicht" | "Geld" | "Vertra
   await expect(link).toHaveAttribute("aria-current", "page");
 }
 
+/** Schritt der Schrittleiste (Paket „gefuehrt“) nach seiner Id aus src/lib/neuvermietung/weg.ts */
+export const wegSchritt = (page: Page, id: string): Locator => page.getByTestId("weg-leiste").locator(`[data-schritt="${id}"]`);
+
 /** Rückfrage „Änderungen verwerfen?“ bestätigen. */
 export async function verwerfen(page: Page) {
   await page.getByRole("dialog", { name: "Änderungen verwerfen?" }).getByRole("button", { name: "Änderungen verwerfen", exact: true }).click();

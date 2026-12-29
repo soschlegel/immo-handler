@@ -7,7 +7,7 @@ export const Neuvermietung: HilfeAbschnitt = {
   id: "neuvermietung",
   gruppe: "mieter",
   titel: "Neuvermietung und Mietangebot",
-  kurz: "Ein Vorgang je Einheit mit Angebot, Exposé, Besichtigungen, Interessenten und Links; Nebenkosten ermitteln; wenn das Amt die Miete übernimmt.",
+  kurz: "Schritte bis zum Einzug; ein Vorgang je Einheit mit Angebot, Exposé, Besichtigungen, Interessenten und Links; Nebenkosten ermitteln; wenn das Amt die Miete übernimmt.",
   klasse: "space-y-3 text-sm leading-relaxed",
   inhalt: (
     <>
@@ -15,6 +15,19 @@ export const Neuvermietung: HilfeAbschnitt = {
         Eine <strong>Neuvermietung</strong> bündelt alles, bis eine Einheit wieder vermietet ist. Sie beginnen sie an der Einheit im Reiter{" "}
         <strong>Vermietung</strong>, im Exposé oder am endenden Mietverhältnis. Legen Sie gleich einen Interessenten an, beginnt sie von selbst. Je
         Einheit läuft höchstens eine; alle offenen stehen unter <strong>Mieter › Interessenten</strong>.
+      </p>
+      <p>
+        <strong>Schritte bis zum Einzug.</strong> Oben auf der Neuvermietung und am Interessenten steht, was erledigt ist, was fehlt und was als Nächstes
+        kommt: Angebot, Interessent, Selbstauskunft, Vertragsbedingungen, Mietangebot und Bescheid, Übernahme, Mietvertrag, Übergabe. Der Knopf am
+        hervorgehobenen Schritt führt an die richtige Stelle. Die übrigen gehen meist auch schon; nur was gesperrt ist, muss warten, und der Grund steht
+        dabei. Am Handy klappen Sie mit <strong>Alle Schritte</strong> die übrigen auf. Die Selbstauskunft über einen Link ist freiwillig. Mietangebot
+        und Bescheid zählen nur, wenn ein Amt zahlen soll; bei Stellplätzen entfallen Vertragsbedingungen und Mietvertrag. Nach der Übernahme stehen
+        die letzten beiden Schritte in der Übersicht des Mietverhältnisses, bis der Vertrag unterschrieben und das Protokoll zum Einzug abgeschlossen ist.
+      </p>
+      <p>
+        <strong>Stand in einem Zug.</strong> Mietangebot, Vertragsentwurf, Bescheid, Selbstauskunft und Übernahme setzen „will anmieten“ bzw. „ausgewählt“
+        voraus. Steht die Person noch nicht dort, nennt der Dialog den neuen Stand und was er bedeutet; erst mit Ihrem Klick wechselt er. Bitte bestätigen
+        Sie nur, was stimmt.
       </p>
       <p>
         <strong>Angebot.</strong> Kaltmiete, Nebenkosten, Kaution, frei ab, Haustiere und die Vorgaben für Links pflegen Sie einmal. Daraus sind
@@ -25,7 +38,7 @@ export const Neuvermietung: HilfeAbschnitt = {
       <p>
         <strong>Kalte Nebenkosten, Heizkosten, Haushaltsstrom.</strong> Das Angebot führt sie getrennt, ihre Summe ist die Vorauszahlung. Kaltmiete
         plus kalte Nebenkosten ergibt die <strong>Bruttokaltmiete</strong>. Haushaltsstrom tragen Sie nur ein, wenn er über die Nebenkosten läuft;
-        Allgemeinstrom gehört zu den kalten Nebenkosten. Stammt der Betrag aus einer früheren Gesamtsumme, steht unter „Was noch fehlt“ der Hinweis,
+        Allgemeinstrom gehört zu den kalten Nebenkosten. Stammt der Betrag aus einer früheren Gesamtsumme, steht am Schritt „Angebot“ der Hinweis,
         die Aufteilung zu prüfen.
       </p>
       <p>
@@ -40,7 +53,7 @@ export const Neuvermietung: HilfeAbschnitt = {
         <strong>Vertragsbedingungen.</strong> Zustand bei Übergabe, Schönheits- und Kleinreparaturen, Räume und Schlüssel, Umlageschlüssel, sonstige
         Betriebskosten, Mietzeit, Mieterhöhung, Konto und Anlagen legen Sie schon hier fest, mit denselben Feldern und Prüfungen wie im Mietvertrag. Der{" "}
         <strong>Vertragsentwurf</strong> für einen Interessenten und der spätere <strong>Mietvertrag</strong> sind daraus vorbelegt; Miete, Nebenkosten und
-        Kaution kommen weiter aus dem Angebot. Offenes darf offen bleiben: Es steht als „noch offen“ im Entwurf und unter „Was noch fehlt“. Beim ersten
+        Kaution kommen weiter aus dem Angebot. Offenes darf offen bleiben: Es steht als „noch offen“ im Entwurf und am Schritt „Vertragsbedingungen“. Beim ersten
         Öffnen stehen Räume, Schlüssel, Betriebskosten und Kleinreparaturen des letzten von der App erzeugten Vertrags der Einheit da, sonst die
         Standardwerte. Sind an der Einheit Schlüssel gepflegt, gehen diese vor; fehlen sie in schon gespeicherten Bedingungen, übernehmen Sie sie dort
         mit <strong>Schlüssel der Wohnung übernehmen</strong>. Es gilt erst, was Sie speichern; ohne Bedingungen entsteht der Entwurf mit den Standardwerten. Sonstige Betriebskosten schlägt die
@@ -64,12 +77,12 @@ export const Neuvermietung: HilfeAbschnitt = {
       <h3 className="pt-1 font-semibold">Wenn das Amt die Miete übernimmt</h3>
       <p>
         Jobcenter und Sozialamt entscheiden in der Regel, bevor ein Mietvertrag geschlossen ist, und brauchen dafür die Daten der Wohnung. Hat die Person
-        in der Selbstauskunft angegeben, dass eine öffentliche Stelle zahlt, oder haben Sie es unter „Bearbeiten“ eingetragen oder den Bescheid hochgeladen, zeigt ihre Seite drei
-        Schritte:
+        in der Selbstauskunft angegeben, dass eine öffentliche Stelle zahlt, oder haben Sie es unter „Bearbeiten“ eingetragen oder den Bescheid hochgeladen, zählt unter den Schritten auch
+        „Mietangebot und Bescheid“. Der Ablauf:
       </p>
       <ol className="list-decimal space-y-1 pl-5">
         <li>
-          <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben oder mit <strong>Per E-Mail senden</strong> verschicken. Beides gibt es ab dem Stand „will anmieten“. Das
+          <strong>Mietangebot</strong> oder <strong>Vertragsentwurf</strong> erzeugen und mitgeben oder mit <strong>Per E-Mail senden</strong> verschicken. Beides setzt den Stand „will anmieten“ voraus. Das
           Mietangebot ist eine Seite mit Miete, Bruttokaltmiete, Heizkosten, Kaution und Angaben zur Wohnung; was nicht eingetragen ist, fehlt darin. Der
           Vertragsentwurf ist der Vertragstext mit den Angaben der Person, unverbindlich und auf jeder Seite als „Entwurf – nicht unterschrieben“ gekennzeichnet. Ein Mietverhältnis entsteht dabei nicht. Wie
           viele Personen einziehen, ändern Sie im Dialog; die Zahl wird am Interessenten gespeichert und geht beim Übernehmen in Mietverhältnis und
@@ -78,7 +91,7 @@ export const Neuvermietung: HilfeAbschnitt = {
         <li>
           Der Bescheid über die Kostenübernahme kommt. Dafür gibt es zwei Wege: Die Person lädt ihn über den Link „Nachweise und Vertragsdaten“ hoch (ab
           Stand „ausgewählt“), oder Sie laden ihn mit <strong>Bescheid hochladen</strong> selbst hoch, wenn Sie ihn auf Papier oder per E-Mail haben. Das
-          geht ohne Link ab dem Stand „will anmieten“; mehrere Fotos werden ein PDF. Ist noch nicht eingetragen, dass eine öffentliche Stelle zahlen
+          geht ohne Link; mehrere Fotos werden ein PDF. Ist noch nicht eingetragen, dass eine öffentliche Stelle zahlen
           soll, geschieht das beim Hochladen mit. Er steht dann unter „Nachweise“ und lässt sich dort wieder entfernen.
         </li>
         <li>Sie übernehmen die Person als Mieter und schließen den Vertrag.</li>

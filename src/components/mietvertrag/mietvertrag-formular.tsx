@@ -26,7 +26,7 @@ import { AbschnittStrom } from "./abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
 import { AbschnittMietsache, AbschnittParteien } from "./abschnitte-parteien";
 import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschnitte-weiteres";
-import { Kontext, mitWert, springeZuFeld, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
+import { Kontext, mitWert, springeZuFeld, useFeldAusAdresse, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
 import { merkeGeradeErzeugt, merkeWegInAnsicht } from "@/components/datei/rueckweg";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
 import { useWaechter } from "@/components/formular/ungespeichert";
@@ -65,6 +65,7 @@ export function MietvertragFormular({
   schluesselDerEinheit?: FormularKontext["schluesselDerEinheit"];
 }) {
   const waechter = useWaechter();
+  useFeldAusAdresse();
   const router = useRouter();
   const [a, setA] = useState(start);
   const [gespeichert, setGespeichert] = useState(() => JSON.stringify(start));

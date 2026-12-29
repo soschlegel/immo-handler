@@ -4,7 +4,7 @@
 // Felder mit Fehlern und Warnungen direkt am Feld.
 
 import { AlertTriangle } from "lucide-react";
-import { createContext, use, useId, type ReactNode } from "react";
+import { createContext, use, useEffect, useId, type ReactNode } from "react";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { Auswahl } from "@/components/ui/auswahl";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
@@ -12,6 +12,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Textbereich } from "@/components/ui/textbereich";
 import { cn } from "@/lib/cn";
 import type { Angaben } from "@/lib/mietvertrag/angaben";
+import { FELD_ANKER } from "@/lib/neuvermietung/weg";
 
 export interface FeldMeldungen {
   fehler?: string;
@@ -64,6 +65,14 @@ export function springeZuFeld(pfad: string): void {
     ziel.querySelector<HTMLElement>("input, select, textarea, button")?.focus({ preventScroll: true });
     return;
   }
+}
+
+/** Öffnet jemand das Formular mit `#feld-<pfad>` (Schrittleiste der Neuvermietung), steht das Feld gleich im Bild. */
+export function useFeldAusAdresse(): void {
+  useEffect(() => {
+    const anker = decodeURIComponent(window.location.hash.slice(1));
+    if (anker.startsWith(FELD_ANKER)) springeZuFeld(anker.slice(FELD_ANKER.length));
+  }, []);
 }
 
 /** Wert an einem Pfad wie „miete.staffeln.0.ab“. */

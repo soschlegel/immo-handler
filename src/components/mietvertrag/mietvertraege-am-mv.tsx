@@ -5,10 +5,8 @@ import { FileSignature, FileText } from "lucide-react";
 import { legeMietvertragsentwurfAnAktion } from "@/app/(app)/mietvertraege/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { AktionsKnopf } from "@/components/kaufrechner/aktions-knopf";
 import { Karte } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import type { ReactNode } from "react";
@@ -53,18 +51,6 @@ function Erstellen({ mietverhaeltnisId, primaer }: { mietverhaeltnisId: string; 
         </div>
       }
     />
-  );
-}
-
-/** Nach „Als Mieter übernehmen“ (Paket „interessenten“): der nächste Schritt mit einem Klick; bleibt, bis es einen Mietvertrag gibt. */
-export function VertragAnbieten({ mietverhaeltnisId }: { mietverhaeltnisId: string }) {
-  return (
-    <Meldung ton="hinweis" className="mb-6">
-      <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <span className="min-w-0 flex-1 basis-60">Zu diesem Mietverhältnis gibt es noch keinen Mietvertrag. Der Entwurf wird mit den Mietern samt Geburtsdatum und bisheriger Anschrift, Miete und Konto vorbelegt; ein PDF entsteht erst, wenn Sie ihn geprüft haben.</span>
-        <AktionsKnopf aktion={legeMietvertragsentwurfAnAktion} versteckt={{ mietverhaeltnisId }} text="Mietvertrag als Entwurf anlegen" laeuftText="Wird angelegt …" />
-      </span>
-    </Meldung>
   );
 }
 

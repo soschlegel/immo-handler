@@ -58,7 +58,7 @@ export function NeuePinDialog({ id }: { id: string }) {
   );
 }
 
-export function LinkDialog({ adresse, knopf, knopfVariante, titel, beschreibung, felder, werte, versteckt, einmalig, vorspann }: { vorspann?: ReactNode; adresse: string; knopf: string; knopfVariante?: ButtonVariante; titel: string; beschreibung: string; felder: FeldDefinition[]; werte: Record<string, string>; versteckt: Record<string, string>; /** Link für genau eine Person (sonst offener Link) */ einmalig: boolean }) {
+export function LinkDialog({ adresse, knopf, knopfVariante, titel, beschreibung, felder, werte, versteckt, einmalig, vorspann, absenden = "Link erzeugen" }: { vorspann?: ReactNode; absenden?: string; adresse: string; knopf: string; knopfVariante?: ButtonVariante; titel: string; beschreibung: string; felder: FeldDefinition[]; werte: Record<string, string>; versteckt: Record<string, string>; /** Link für genau eine Person (sonst offener Link) */ einmalig: boolean }) {
   const [link, setLink] = useState<{ url: string; bis: number; pin: string | null } | null>(null);
   const aktion = async (_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> => {
     const r = await erzeugeLinkAktion({ status: "start" }, daten);
@@ -68,7 +68,7 @@ export function LinkDialog({ adresse, knopf, knopfVariante, titel, beschreibung,
   };
   return (
     <>
-      <FormularDialog adresse={adresse} mindestens="mittel" knopf={knopf} knopfVariante={knopfVariante} titel={titel} beschreibung={beschreibung} aktion={aktion} felder={felder} werte={werte} versteckt={versteckt} absenden="Link erzeugen" rueckmeldung={false} vorspann={vorspann} />
+      <FormularDialog adresse={adresse} mindestens="mittel" knopf={knopf} knopfVariante={knopfVariante} titel={titel} beschreibung={beschreibung} aktion={aktion} felder={felder} werte={werte} versteckt={versteckt} absenden={absenden} rueckmeldung={false} vorspann={vorspann} />
       <Dialog offen={link !== null} onSchliessen={() => setLink(null)} titel="Link zum Weitergeben" className="max-w-xl">
         {link && (
           <div className="flex flex-col gap-4">

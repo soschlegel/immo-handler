@@ -1,6 +1,5 @@
 import { FileText } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { angebotHref } from "@/components/interessenten/angebot-hinweis";
@@ -9,9 +8,9 @@ import { besichtigungText, STAND_FELDER, STAND_TON } from "@/components/interess
 import { InteressentAbzeichen } from "@/components/interessenten/interessenten-liste";
 import { LinksKarte } from "@/components/interessenten/links-karte";
 import { SchreibenKarte } from "@/components/interessenten/schreiben-karte";
+import { WegLeiste } from "@/components/neuvermietung/weg-leiste";
 import { VorschlaegeFormular } from "@/components/interessenten/vorschlaege-formular";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -32,6 +31,7 @@ import { holeMailBereit, schreibenVermerke } from "@/server/dienste/mail-listen"
 import { holeInteressent, zaehleUebrige, type InteressentAnsicht } from "@/server/dienste/interessenten";
 import { bedingungenAdresse } from "@/server/dienste/mietverhaeltnis-herkunft";
 import { linkVorgaben } from "@/server/dienste/interessenten-links";
+import { holeNeuvermietungsWeg } from "@/server/dienste/neuvermietung-weg";
 import { entferneNachweisAktion, loescheInteressentAktion, loeschePruefdatenAktion, sageUebrigenAbAktion, setzeLoeschfristAktion, setzeStandAktion } from "../aktionen";
 
 export const metadata: Metadata = { title: "Interessent" };
@@ -127,7 +127,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   const rechte = await rechteAmOrt(akteur, { wohnungId: i.wohnungId });
   const web = rechte.schreiben && akteur.art === "sitzung";
   const heute = heuteBerechnen();
-  const [vorgaben, uebrige, unterschrift] = await Promise.all([web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0, web ? holeUnterschriftWahl(akteur, { wohnungId: i.wohnungId }) : null]);
+  const [vorgaben, uebrige, unterschrift, weg] = await Promise.all([web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0, web ? holeUnterschriftWahl(akteur, { wohnungId: i.wohnungId }) : null, holeNeuvermietungsWeg(akteur, "interessent", id)]);
   const p = i.pruefung;
   // Paket „pdfversand“
   const [bereit, vermerke] = await Promise.all([p?.schreiben.length ? holeMailBereit(akteur, { interessentId: i.id }) : null, schreibenVermerke(akteur, p?.schreiben.map((x) => x.id) ?? [])]);
@@ -158,17 +158,11 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
         }
         aktionen={
           <>
-            {web && i.stand === "AUSGEWAEHLT" && (
-              <Link href={`/interessenten/${id}/uebernehmen`} className={buttonKlassen("primaer", "klein")}>
-                Als Mieter übernehmen
-              </Link>
-            )}
             {rechte.schreiben && (
               <FormularDialog
                 adresse="interessentenstand-neu"
                 mindestens="mittel"
                 knopf="Stand und Notiz"
-                knopfVariante={i.stand === "AUSGEWAEHLT" ? "sekundaer" : "primaer"}
                 titel="Stand und Notiz"
                 aktion={setzeStandAktion}
                 felder={STAND_FELDER}
@@ -194,6 +188,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
           </>
         }
       />
+      {weg && <WegLeiste weg={weg} />}
       {i.mietverhaeltnisId && (
         <Meldung ton="hinweis" className="mb-4">
           Als Mieter übernommen. Vertragsdaten, Selbstauskunft und Nachweise stehen am Mietverhältnis:{" "}
@@ -222,7 +217,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
         <div className="flex min-w-0 flex-col gap-6">
           {p && vorgaben && (
             <div className="raster-breit items-start">
-              {!istBeendet(i.stand) && <LinksKarte id={i.id} stand={i.stand} links={p.links} vorgaben={vorgaben} amtZahlt={p.amt.zahlt} schreibenVorhanden={p.schreiben.length > 0} />}
+              {!istBeendet(i.stand) && <LinksKarte id={i.id} version={i.version} stand={i.stand} links={p.links} vorgaben={vorgaben} amtZahlt={p.amt.zahlt} schreibenVorhanden={p.schreiben.length > 0} />}
               <SchreibenKarte
                 id={i.id}
                 version={i.version}
@@ -242,7 +237,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
             </div>
           )}
           {p && (p.eingaben.length > 0 || i.neueAngaben) && (
-            <Karte data-testid="eingaben-karte">
+            <Karte id="eingaben" className="scroll-mt-20" data-testid="eingaben-karte">
               <KarteKopf titel="Eingaben aus den Links" beschreibung="Texte der Person selbst, ungeprüft. Nichts davon gilt, bevor Sie es übernehmen." />
               <KarteInhalt className="flex flex-col gap-6">
                 {p.vorschlaege.length === 0 && !i.neueAngaben ? <p className="text-sm text-gedaempft">Alle Angaben zur Person sind übernommen.</p> : <VorschlaegeFormular key={p.kennzeichen} id={i.id} gezeigt={p.kennzeichen} neu={i.neueAngaben} vorschlaege={p.vorschlaege.map(({ schluessel, gruppe, bezeichnung, bisher, neu }) => ({ schluessel, gruppe, bezeichnung, bisher, neu }))} />}
@@ -257,7 +252,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
           )}
           <div className="raster-breit items-start">
             {p && p.unterlagen.length > 0 && (
-              <Karte data-testid="nachweise-karte">
+              <Karte id="nachweise" className="scroll-mt-20" data-testid="nachweise-karte">
                 <KarteKopf titel={`Nachweise (${p.unterlagen.length})`} beschreibung="Nicht unter Dokumente: keine Texterkennung, keine KI, nicht für Mieter. Jeder Abruf steht im Protokoll." />
                 <ul className="divide-y divide-rand">
                   {p.unterlagen.map((u) => (

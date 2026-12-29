@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (gefuehrt)
+
+### Neu
+
+- **Schritte bis zum Einzug:** An Neuvermietung und Interessent zeigt eine Schrittleiste, was erledigt ist, was fehlt und was als Nächstes kommt: Angebot, Interessent, Selbstauskunft (freiwillig), Vertragsbedingungen, Mietangebot und Bescheid (nur, wenn ein Amt zahlen soll), Übernahme, Mietvertrag, Übergabe. Jeder Schritt hat eine Aktion an die richtige Stelle; gesperrte nennen den Grund. Nach der Übernahme geht sie am Mietverhältnis weiter, bis Mietvertrag und Übergabe erledigt sind. Am Handy steht nur der aktuelle Schritt da, der Rest klappt auf. Betrachter sehen den Stand ohne Aktionen.
+- **Stand in einem Zug:** Mietangebot, Vertragsentwurf, Bescheid, Links und „Auswählen und übernehmen“ gehen auch vor „will anmieten“ bzw. „ausgewählt“. Der Dialog sagt, auf welchen Stand gewechselt wird und was das bedeutet; ohne Ihren Klick ändert sich nichts. Verlauf und AuditLog wie bei „Stand und Notiz“.
+- **Fehlendes früh:** Zahl der Schlüssel, Zustand, Konto und andere Pflichtangaben des Mietvertrags stehen schon bei den Vertragsbedingungen mit Sprung zum Feld. Ist die Einheit selbst genutzt oder noch vermietet, sagt es schon „Neuvermietung beginnen“.
+
+### Geändert
+
+- **Ersetzt:** „Was noch fehlt“ an der Neuvermietung, „Nächster Schritt: Link an die Person“ (heißt jetzt „Links an die Person“, freiwillig), die drei Schritte „Wenn das Amt die Miete übernimmt“, der Knopf „Als Mieter übernehmen“ im Kopf und der Hinweis „Mietvertrag als Entwurf anlegen“ stehen jetzt in der Schrittleiste.
+- **Vertragsbedingungen:** Von der Schrittleiste aus führt „Speichern und weiter“ zurück.
+
 ## 0.2.122 – 29.12.2026
 
 ### Neu

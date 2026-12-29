@@ -43,7 +43,7 @@ import { holeWohnungsgeber } from "@/server/dienste/wohnungsgeber";
 import type { MvAngaben } from "./mietverhaeltnis";
 
 /** Offenes aus Geld, Vertrag und Abrechnung, dazu die nächsten offenen Schäden und Aufgaben; jede Zeile führt an ihre Stelle. */
-async function WasStehtAn({ akteur, mv, heute, mietkonto, kaution }: MvAngaben & { kaution: KautionAnsicht }) {
+async function WasStehtAn({ akteur, mv, heute, mietkonto, kaution, imWeg }: MvAngaben & { kaution: KautionAnsicht }) {
   const id = mv.id;
   const vorgaenge = { mietverhaeltnisId: id, status: "offen", proSeite: SICHTBAR_IN_KARTE } as const;
   const [mahnungen, kuendigungen, fristen, erhoehungen, akte, wohnungsgeber, schaeden] = await Promise.all([
@@ -64,7 +64,7 @@ async function WasStehtAn({ akteur, mv, heute, mietkonto, kaution }: MvAngaben &
     kaution,
     frist: fristen[0] ?? null,
     erhoehungen: erhoehungen.filter(offen).map((m) => ({ titel: `${ERHOEHUNG_TEXT[m.art]} vom ${formatiereDatum(m.datum)}`, zustand: zustandText(m, heute), dringend: ["frist-abgelaufen", "zu-uebernehmen"].includes(zustandVon(m, heute)) })),
-    vertrag: akte.erinnerung?.art ?? null,
+    vertrag: imWeg ? null : (akte.erinnerung?.art ?? null),
     wohnungsgeberFrist: wohnungsgeber.stand.art === "offen" ? wohnungsgeber.frist : null,
   };
   const aufgaben = await listeAufgaben(akteur, { ...vorgaenge, ohneAnlaesse: doppelteAufgaben(daten) });

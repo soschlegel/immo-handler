@@ -17,4 +17,6 @@ export interface MvAngaben {
   mietkonto: Awaited<ReturnType<typeof holeMietkonto>>;
   /** Neuvermietung und Interessent, aus denen es entstand; null = keine, ohne Recht oder in der Ansicht ausgeblendet */
   herkunft: Herkunft | null;
+  /** Die Schrittleiste der Neuvermietung steht darüber und nennt den Stand des Mietvertrags (Paket „gefuehrt“) */
+  imWeg: boolean;
 }

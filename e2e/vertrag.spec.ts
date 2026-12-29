@@ -6,10 +6,10 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import { chromium, devices } from "@playwright/test";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { kamerabild, lesePdf, testPng, ZETTEL } from "../src/server/pdf/test-hilfe";
-import { beobachte, expect, test, waehleDokument } from "./fixtures";
+import { beobachte, expect, test, waehleDokument, warteAufHydrierung } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
 import { beginneVersand } from "./versand-hilfe";
-import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag } from "./hilfen";
+import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag, wegSchritt } from "./hilfen";
 
 // Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
 // für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
@@ -926,7 +926,8 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(await dialogAbschicken(page, "Angebot ändern", { "Haushaltsstrom über die Nebenkosten": "30" }, "Speichern")).toBeHidden();
   await expect(page.getByTestId("angebot-karte")).toContainText(/820,00\s€/); // Bruttokaltmiete
   // Vertragsbedingungen: gelten für den Vertragsentwurf und später für den Mietvertrag
-  await expect(page.getByTestId("fehlt-karte")).toContainText("Zustand bei Übergabe");
+  // Die Schrittleiste nennt früh, was dem Vertrag später fehlte
+  await expect(wegSchritt(page, "bedingungen")).toContainText("Zustand bei Übergabe");
   await page.getByTestId("bedingungen-karte").getByRole("link", { name: "Festlegen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Vertragsbedingungen" })).toBeVisible();
   await page.getByRole("radio", { name: "renoviert", exact: true }).check();
@@ -965,7 +966,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.locator(`header a[href="${new URL(neuvermietung).pathname}/bedingungen"]`)).toBeVisible();
   await expect(page.getByTestId("einheit-leiste").getByRole("link", { name: einheit, exact: true })).toBeVisible();
   const phase = page.locator('[data-phase="ANMIETUNG"]');
-  await expect(page.locator('[data-phase="ENTSCHEIDUNG"]').getByRole("button")).toHaveCount(0);
+  await expect(page.locator('[data-phase="ENTSCHEIDUNG"]')).toContainText("Erst zulässig, wenn Sie sich für die Person entschieden haben.");
   await phase.getByRole("button", { name: "Link erzeugen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /^Link erzeugen/ });
   await expect(feld(dialog, "Kaltmiete zeigen")).toHaveValue("700,00");
@@ -1131,8 +1132,9 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.getByRole("link", { name: "Interessent anlegen" })).toHaveCount(0);
   await page.goto(uebernommen);
 
-  // Der Hinweis bleibt auch bei späteren Aufrufen, bis es einen Mietvertrag gibt: Entwurf mit den Vertragsdaten
-  await page.getByRole("button", { name: "Mietvertrag als Entwurf anlegen" }).click();
+  // Die Schritte gehen am Mietverhältnis weiter, auch bei späteren Aufrufen: Entwurf mit den Vertragsdaten
+  await expect(wegSchritt(page, "mietvertrag")).toHaveAttribute("aria-current", "step");
+  await wegSchritt(page, "mietvertrag").getByRole("button", { name: "Mietvertrag erstellen" }).click();
   await expect(page).toHaveURL(/\/mietvertraege\/[^/?]+/);
   await expect(page.getByLabel("Geburtsdatum").first()).toHaveValue("1990-05-06");
   await expect(page.getByLabel("Bisherige Anschrift").first()).toHaveValue(`Altweg ${lauf}`);
@@ -1158,7 +1160,10 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await page.getByRole("button", { name: "Zwischenspeichern" }).click();
   await expect(page.getByText(/^Gespeichert um /)).toBeVisible();
   await page.goto(uebernommen);
-  await expect(page.getByRole("button", { name: "Mietvertrag als Entwurf anlegen" })).toHaveCount(0);
+  await expect(wegSchritt(page, "mietvertrag").getByRole("link", { name: "Entwurf fertigstellen" })).toBeVisible();
+  // Ein Punkt führt zum Feld im Entwurf
+  await wegSchritt(page, "mietvertrag").getByRole("link", { name: "Zahl der Schlüssel" }).click();
+  await expect(page.locator('[data-feld="mietsache.schluessel.0.art"] input')).toBeInViewport();
 });
 
 // Paket „unterschrift“: Bild am Eigentümer mit Vorschau hinterlegen, Haken vorbelegen, Schreiben mit und ohne Bild; bei der
@@ -1270,10 +1275,23 @@ test("Amt zahlt die Miete: Vermieter lädt den Bescheid selbst hoch, Schritt 2 e
   const interessent = page.url();
   const id = new URL(interessent).pathname.split("/")[2];
 
-  // Der Knopf ist schon bei der Anfrage da, vor „will anmieten“ aber gesperrt und nennt den Weg
-  await page.getByRole("button", { name: "Bescheid hochladen – gesperrt" }).click();
-  await expect(page.getByRole("dialog", { name: "Bescheid noch nicht möglich" })).toContainText("„will anmieten“");
-  await page.getByRole("button", { name: "Verstanden" }).click();
+  // Schon bei der Anfrage da: Der Dialog fragt, ob der Stand mitwechseln soll; Abbrechen ändert nichts
+  await page.getByRole("button", { name: "Bescheid hochladen" }).click();
+  const zuFrueh = page.getByRole("dialog", { name: "Bescheid hochladen" });
+  await expect(zuFrueh).toContainText("Der Stand wechselt von „Anfrage“ auf „will anmieten“.");
+  await zuFrueh.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(zuFrueh).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Anfrage");
+  // Mietangebot und Standwechsel in einem Zug
+  await page.goto(`/neuvermietungen/${await page.locator('a[href^="/neuvermietungen/"]').first().getAttribute("href").then((h) => h!.split(/[/?]/)[2])}`);
+  await page.getByTestId("angebot-karte").getByRole("button", { name: "Ändern" }).click();
+  await expect(await dialogAbschicken(page, "Angebot ändern", { "Kaltmiete im Monat": "500", "Kalte Nebenkosten im Monat": "100", "Heizkosten im Monat": "60" }, "Speichern")).toBeHidden();
+  await page.goto(interessent);
+  await page.getByRole("button", { name: "Mietangebot erzeugen" }).click();
+  await expect(await dialogAbschicken(page, "Mietangebot erzeugen", {}, "Stand ändern und PDF erzeugen")).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("will anmieten");
+  await expect(page.locator('[data-schreiben="MIETANGEBOT"]')).toBeVisible();
+  await expect(page.getByTestId("interessent-verlauf")).toContainText("Anfrage → will anmieten");
   await page.getByRole("button", { name: "Stand und Notiz" }).click();
   const standDialog = page.getByRole("dialog", { name: "Stand und Notiz" });
   await feld(standDialog, "Stand").selectOption("AUSGEWAEHLT");
@@ -1292,23 +1310,27 @@ test("Amt zahlt die Miete: Vermieter lädt den Bescheid selbst hoch, Schritt 2 e
   await expect(phase.getByText("Link gültig")).toBeVisible();
 
   // Vermieter lädt den Bescheid selbst hoch, ohne vorher etwas einzuschalten; danach stehen die Schritte da
-  const schritt = page.getByTestId("amt-schritte").getByRole("listitem").filter({ hasText: "Kostenübernahme oder Zusicherung erhalten" });
-  await expect(schritt).toHaveCount(0);
+  const schritt = wegSchritt(page, "bescheid");
+  await expect(schritt).toHaveAttribute("data-zustand", "entfaellt");
   await page.getByTestId("bescheid-zeile").getByRole("button", { name: "Bescheid hochladen" }).click();
   const dialog = page.getByRole("dialog", { name: "Bescheid hochladen" });
   await expect(dialog).toContainText("Zugleich wird eingetragen, dass eine öffentliche Stelle die Miete zahlen soll.");
   await dialog.locator('input[type="file"][name="datei"]').setInputFiles({ name: "bescheid.pdf", mimeType: "application/pdf", buffer: testPdf(`Bescheid ${lauf}`) });
   await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(schritt).toContainText("erledigt");
+  await expect(schritt).toHaveAttribute("data-zustand", "erledigt");
   const nachweise = page.getByTestId("nachweise-karte");
   await expect(nachweise).toContainText("Nachweis der Kostenübernahme");
   await expect(nachweise).toContainText("von der Verwaltung hochgeladen");
   await nachweise.getByRole("button", { name: "Nachweis der Kostenübernahme entfernen" }).click();
   await page.getByRole("dialog", { name: "Nachweis entfernen?" }).getByRole("button", { name: "Entfernen", exact: true }).click();
   await expect(nachweise).toHaveCount(0);
-  await expect(schritt).not.toContainText("erledigt");
-  await expect(schritt.getByRole("button", { name: "Bescheid hochladen" })).toBeVisible();
+  await expect(schritt).not.toHaveAttribute("data-zustand", "erledigt");
+  // Der Schritt öffnet den Dialog gleich mit
+  await schritt.getByRole("link", { name: "Bescheid hochladen" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).not.toContainText("Zugleich wird eingetragen");
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await page.goto(`/interessenten/${id}/bearbeiten`);
   await expect(page.getByLabel(/^Eine öffentliche Stelle soll die Miete zahlen/)).toBeChecked();
 
@@ -1329,7 +1351,77 @@ test("Amt zahlt die Miete: Vermieter lädt den Bescheid selbst hoch, Schritt 2 e
   expect(meldungen, "CSP-Verstöße oder Konsolenfehler").toEqual([]);
   await page.goto(interessent);
   await expect(nachweise.getByText("über den Link")).toHaveCount(2);
-  await expect(schritt).toContainText("erledigt");
+  await expect(schritt).toHaveAttribute("data-zustand", "erledigt");
+});
+
+// Paket „gefuehrt“: vom Beginnen bis zum erzeugten Vertrag nur über die Hauptaktion des Schritts, der dran ist – ohne Menü und ohne „Stand und Notiz“.
+test("Neuvermietung geführt: Schritt für Schritt über die Schrittleiste bis zum erzeugten Mietvertrag; am Handy kompakt", async ({ page }) => {
+  await alsAdmin(page);
+  const einheit = `Geführt ${lauf}`;
+  const nachname = `Schritt${lauf}`;
+  const objekt = await page.goto(wohnungPfad).then(() => page.locator('a[href^="/wohnobjekte/"]').filter({ hasText: objektName }).first().getAttribute("href"));
+  await page.goto(`${objekt}?reiter=einheiten`);
+  await page.getByRole("link", { name: "Einheit anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: einheit }, "Anlegen")).toBeHidden();
+  await page.getByRole("link", { name: einheit, exact: true }).click();
+  await page.getByTestId("einheit-leiste").getByRole("link", { name: "Neuvermietung beginnen" }).click();
+  await dialogAbschicken(page, "Neuvermietung beginnen", { "Kaltmiete im Monat": "700", "Kalte Nebenkosten im Monat": "120", "Heizkosten im Monat": "80", Kaution: "2100" }, "Beginnen");
+  await expect(page).toHaveURL(/\/neuvermietungen\/[^/?]+$/);
+
+  const leiste = page.getByTestId("weg-leiste");
+  const dran = leiste.locator('[aria-current="step"]');
+  await expect(leiste).toContainText("Schritt 2 von 7");
+  await expect(wegSchritt(page, "angebot")).toHaveAttribute("data-zustand", "erledigt");
+  await expect(wegSchritt(page, "uebernahme")).toContainText("Dafür braucht es zuerst einen Interessenten.");
+  // Handy: nur der aktuelle Schritt, der Rest klappt auf; nichts läuft über den Rand, Knöpfe sind hoch genug
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(wegSchritt(page, "uebergabe")).toBeHidden();
+  await expect(dran).toBeVisible();
+  expect((await dran.getByRole("link").boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  await leiste.getByRole("button", { name: /^Alle Schritte \(1 von 7 erledigt\)/ }).click();
+  await expect(wegSchritt(page, "uebergabe")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await dran.getByRole("link", { name: "Interessent anlegen" }).click();
+  await dialogAbschicken(page, "Interessent anlegen", { Vorname: "Nora", Name: nachname, Telefon: "030 333" }, "Anlegen");
+  await expect(page).toHaveURL(/\/interessenten\/[^/?]+$/);
+  const interessent = new URL(page.url()).pathname;
+  await dran.getByRole("link", { name: "Bedingungen festlegen" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Vertragsbedingungen" })).toBeVisible();
+  await page.getByRole("radio", { name: "unrenoviert", exact: true }).check();
+  for (let i = 0; i < 3; i++) await page.locator(`[data-feld="mietsache.schluessel.${i}.anzahl"] input`).fill("2");
+  await page.locator('[id$="-zahlung.iban"]').fill("DE89 3704 0044 0532 0130 00");
+  await page.getByRole("button", { name: "Speichern und weiter" }).click();
+  await expect(page).toHaveURL(new RegExp(`${interessent}$`));
+  await expect(wegSchritt(page, "bedingungen")).toHaveAttribute("data-zustand", "erledigt");
+
+  // Auswählen und übernehmen: Rückfrage mit der Bedeutung des Stands, dann die Prüfmaske
+  await dran.getByRole("button", { name: "Auswählen und übernehmen" }).click();
+  const rueckfrage = page.getByRole("dialog", { name: `Nora ${nachname} auswählen?` });
+  await expect(rueckfrage).toContainText("Der Stand wechselt von „Anfrage“ auf „ausgewählt“.");
+  await rueckfrage.getByRole("button", { name: "Stand ändern und weiter" }).click();
+  const maske = formular(page, "Als Mieter übernehmen");
+  await feld(maske, "Beginn").fill(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }));
+  await maske.getByRole("button", { name: "Mietverhältnis anlegen", exact: true }).click();
+  await expect(page).toHaveURL(/\/mietverhaeltnisse\/[^/?]+$/);
+  const mietverhaeltnis = page.url();
+
+  await expect(leiste).toContainText("Schritt 1 von 2");
+  await dran.getByRole("button", { name: "Mietvertrag erstellen" }).click();
+  await expect(page).toHaveURL(/\/mietvertraege\/[^/?]+$/);
+  const vertrag = new URL(page.url()).pathname;
+  await warteAufHydrierung(page);
+  // Nichts fehlt mehr: gleich die Rückfrage
+  await page.getByRole("button", { name: "Vertrag erzeugen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Vertrag erzeugen?" }).getByRole("button", { name: "Vertrag erzeugen" }).click();
+  await vomPdfZumVertrag(page, vertrag);
+
+  // Danach geht es am Mietverhältnis mit Senden, Exemplar und Übergabe weiter
+  await page.goto(mietverhaeltnis);
+  await expect(dran.getByRole("link", { name: "Vertrag senden" })).toHaveAttribute("href", vertrag);
+  await wegSchritt(page, "uebergabe").getByRole("link", { name: "Übergabe vorbereiten" }).click();
+  await expect(page.getByRole("button", { name: "Protokoll aufnehmen" }).first()).toBeInViewport();
 });
 
 test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben setzen; bei Schriftform fehlt der Haken", async ({ page }) => {

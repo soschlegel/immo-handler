@@ -16,6 +16,7 @@ import { anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } fro
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { ANGEBOT, schliesseInTx, sichereNeuvermietungInTx, sperreNeuvermietung, startAngebot } from "@/server/neuvermietung/angebot";
+import { ladeBelegungsHinweis } from "@/server/neuvermietung/belegung";
 import { seitenLage } from "./blatt";
 import { ortExistiert, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeVersion } from "./gemeinsam";
@@ -116,7 +117,9 @@ export async function beginnVorgaben(akteur: Akteur, wohnungId: string) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   await verlangeOrt(akteur, { wohnungId }, "aendern", EINHEIT_FEHLT);
-  return startAngebot(db, wohnungId);
+  const angebot = await startAngebot(db, wohnungId);
+  /** Paket „gefuehrt“: Selbstnutzung oder Mietverhältnis, das einem neuen im Weg steht */
+  return { ...angebot, belegung: await ladeBelegungsHinweis(db, wohnungId, angebot.freiAb) };
 }
 
 /**

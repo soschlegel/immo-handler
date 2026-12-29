@@ -78,10 +78,14 @@ describe.skipIf(!hatTestDatenbank)("Vertragsbedingungen (Datenbank)", () => {
     const id = await neuerInteressent(ed, w1.id, "WILL_ANMIETEN");
     const vorher = await entwurfText(ed, id);
     for (const t of ["[noch offen: Zustand bei Übergabe]", "[noch offen: IBAN]", "Schönheitsreparaturen sind Sache des Vermieters", "beginnt am 01.02.2099"]) expect(vorher).toContain(t);
-    expect((await vertragsbedingungenStand(ed, nv)).offen).toEqual(expect.arrayContaining(["Zustand bei Übergabe", "Zahl der Schlüssel", "IBAN"]));
+    const fehlt = async () => (await vertragsbedingungenStand(ed, nv)).luecken.map((l) => l.text).filter((t) => !t.startsWith("Vermieter"));
+    // Das hinterlegte Konto fehlt dem Mietvertrag nicht, auch wenn der Entwurf es offen lässt.
+    expect(await fehlt()).toEqual(expect.arrayContaining(["Zustand bei Übergabe", "Zahl der Schlüssel"]));
+    expect(await fehlt()).not.toContain("IBAN für die Miete");
 
     await setze(ed, nv, gewaehlt);
-    expect(await vertragsbedingungenStand(ed, nv)).toMatchObject({ gespeichert: true, offen: [] });
+    expect(await vertragsbedingungenStand(ed, nv)).toMatchObject({ gespeichert: true });
+    expect(await fehlt()).toEqual([]);
     // Gespeichert sind weder Konto noch Beträge des Angebots.
     expect(JSON.stringify((await db.neuvermietung.findUniqueOrThrow({ where: { id: nv } })).vertragsbedingungen)).not.toMatch(/DE89|600,00|120,00|Vera/);
     const entwurf = await entwurfText(ed, id);

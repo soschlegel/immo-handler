@@ -96,6 +96,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Stand und Notiz zum Interessenten (Paket „interessenten“) | `app/interessenten/[id]/page.tsx`, Felder `interessenten/felder.ts` | Interessent | 4 (`mindestens`) | `interessentenstand-neu` | neu |
 | Link für Interessenten erzeugen (je Zeitpunkt; danach Popup mit Link und PIN zum Kopieren) | `interessenten/link-dialog.tsx`, `interessenten/links-karte.tsx` | Interessent, Offene Links (Verweis) | 7–10 | `interessentenlink-besichtigung-neu`, `interessentenlink-anmietung-neu`, `interessentenlink-entscheidung-neu` | neu |
+| Mietangebot erzeugen, Bescheid hochladen (die Schrittleiste öffnet sie über ihre Adresse, Paket „gefuehrt“) | `interessenten/schreiben-karte.tsx` | Interessent | 1–2, 1 (`mindestens`) | `mietangebot-neu`, `bescheid-neu` | umgestellt |
 | Neuvermietung beginnen (Paket „neuvermietung“) | `neuvermietung/beginnen-dialog.tsx`, Felder `neuvermietung/felder.ts` | Einheit, Exposé, endendes Mietverhältnis | 6 | `neuvermietung-neu` | neu |
 | Angebot der Neuvermietung ändern | `neuvermietung/angebot-karte.tsx`, Felder `neuvermietung/felder.ts` | Neuvermietung | 13 | `angebot` | neu |
 | Offenen Link einer Einheit erzeugen | `interessenten/link-dialog.tsx`, `interessenten/offener-link.tsx` | Neuvermietung | 6 | `offenerlink-neu` | neu |
@@ -133,8 +134,9 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Schaden: Kostenträger festlegen | `schaeden/karten.tsx` | 4 |
 | Schaden: Buchung bzw. Dokument verknüpfen, Herkunft einer Einnahme („Woher?“), Verknüpfung entfernen | `schaeden/bezuege-karten.tsx` | 0–2 |
 | Neuvermietung: als vermietet abschließen (1 Feld), ohne Vermietung beenden, Übrigen absagen (Paket „neuvermietung“) | `app/neuvermietungen/[id]/page.tsx` | Neuvermietung | 0–1 | – | neu |
-| Mietangebot erzeugen (1 Feld), Vertragsentwurf erzeugen (2 Felder, Paket „vertragrest“), löschen (Paket „neuvermietung“) | `interessenten/schreiben-karte.tsx` | Interessent | 0–2 | – | neu |
-| Bescheid der Kostenübernahme hochladen (1 Feld), Nachweis entfernen (Paket „nachweis“) | `interessenten/schreiben-karte.tsx`, `app/interessenten/[id]/page.tsx` | Interessent | 0–1 | – | neu |
+| Vertragsentwurf erzeugen (2 Felder, Paket „vertragrest“), löschen (Paket „neuvermietung“) | `interessenten/schreiben-karte.tsx` | Interessent | 0–2 | – | neu |
+| Interessent auswählen und übernehmen (Rückfrage zum Standwechsel, Paket „gefuehrt“) | `neuvermietung/weg-leiste.tsx` | Neuvermietung, Interessent | 0 | – | neu |
+| Nachweis entfernen (Paket „nachweis“) | `app/interessenten/[id]/page.tsx` | Interessent | 0 | – | neu |
 | Interessent: Link widerrufen, Frist zum Löschen ändern, Prüfangaben oder Interessent löschen, Übrigen absagen (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/links-karte.tsx`, `interessenten/interessenten-am-ort.tsx`, `app/interessenten/[id]/page.tsx` | 0–1 |
 | Einladungslink: Widerrufen, Entsperren, Neue PIN (danach Popup mit der PIN); Übersicht „Offene Links“ (Paket „interessenten“) | `interessenten/link-aktionen.tsx`, `interessenten/link-dialog.tsx`, `interessenten/linkliste.tsx` | 0 |
 | Wohnungsgeberbestätigung: Ausstellung festhalten; Bankverbindung des Mieters | `wohnungsgeber/wohnungsgeber-karte.tsx`, `wohnungsgeber/mieter-bank-karte.tsx` | 3, 2 |

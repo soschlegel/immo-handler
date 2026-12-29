@@ -204,6 +204,12 @@
   .spalten-karte {
     --min: var(--min-karte);
   }
+  /* Schrittleiste der Neuvermietung: gleich breite Schritte, so viele nebeneinander, wie lesbar sind; leere Spalten fallen weg. */
+  .weg-raster {
+    display: grid;
+    gap: 0.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
   .raster-breit,
   .spalten-breit {
     --min: var(--min-breit);

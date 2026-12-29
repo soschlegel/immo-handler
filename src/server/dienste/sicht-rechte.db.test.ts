@@ -103,6 +103,7 @@ import * as vertragsakte from "./vertragsakte";
 import * as vertragsdokumente from "./vertragsdokumente";
 import * as einheitLeiste from "./einheit-leiste";
 import * as mietverhaeltnisHerkunft from "./mietverhaeltnis-herkunft";
+import * as neuvermietungWeg from "./neuvermietung-weg";
 import * as neuvermietungen from "./neuvermietungen";
 import * as neuvermietungErmittlung from "./neuvermietung-ermittlung";
 import * as umlagevorgabe from "./umlagevorgabe";
@@ -676,7 +677,11 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeEinheitLeiste", (a) => einheitLeiste.holeEinheitLeiste(a, "mietverhaeltnisse", f.mv2.id)],
     ["holeHerkunft", (a) => mietverhaeltnisHerkunft.holeHerkunft(a, f.mv2.id)],
     ["bedingungenAdresse", (a) => mietverhaeltnisHerkunft.bedingungenAdresse(a, f.neuvermietung.id)],
-    ["mietvertragFehlt", (a) => mietverhaeltnisHerkunft.mietvertragFehlt(a, f.mv2.id)],
+    ["holeNeuvermietungsWeg", (a) => neuvermietungWeg.holeNeuvermietungsWeg(a, "mietverhaeltnis", f.mv2.id)],
+    ["holeNeuvermietungsWeg an der Neuvermietung", (a) => neuvermietungWeg.holeNeuvermietungsWeg(a, "neuvermietung", f.neuvermietung.id)],
+    ["holeNeuvermietungsWeg am Interessenten", (a) => neuvermietungWeg.holeNeuvermietungsWeg(a, "interessent", f.interessent.id)],
+    ["fehlendeVertragsangaben", (a) => mietvertraege.fehlendeVertragsangaben(a, f.mv2.id)],
+    ["hebeStandAn", (a) => interessenten.hebeStandAn(a, f.interessent.id, 1, "WILL_ANMIETEN")],
     ["beginnVorgaben", (a) => neuvermietungen.beginnVorgaben(a, f.w2.id)],
     ["beginneNeuvermietung", (a) => neuvermietungen.beginneNeuvermietung(a, f.w2.id, {})],
     ["aendereAngebot", (a) => neuvermietungen.aendereAngebot(a, f.neuvermietung.id, 1, { kaltmiete: "1" })],

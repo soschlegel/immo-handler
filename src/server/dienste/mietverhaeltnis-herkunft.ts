@@ -1,4 +1,4 @@
-// Woher ein Mietverhältnis kommt (Paket „wegweiser“): Neuvermietung und Interessent, aus denen es entstand, und ob der Mietvertrag noch fehlt.
+// Woher ein Mietverhältnis kommt (Paket „wegweiser“): Neuvermietung und Interessent, aus denen es entstand.
 // Nur lesen, ab VIEWER. Verweise gibt es nur, wenn die Person das Ziel öffnen darf: Neuvermietung und Interessent gehören zur Einheit, die
 // Vertragsbedingungen sehen nur Bearbeiter in der Web-Oberfläche (wie vertragsbedingungen.ts).
 
@@ -45,16 +45,4 @@ export async function holeHerkunft(akteur: Akteur, mietverhaeltnisId: string): P
     interessentId: interessent?.id ?? null,
     bedingungenHref: neuvermietung ? await bedingungenAdresse(akteur, neuvermietung.id) : null,
   };
-}
-
-/** Gibt es zum Mietverhältnis noch gar keinen Mietvertrag: keinen Entwurf, kein unterschriebenes Exemplar und kein Dokument „Mietvertrag“? */
-export async function mietvertragFehlt(akteur: Akteur, mietverhaeltnisId: string): Promise<boolean> {
-  verlangeLesen(akteur);
-  await verlangeOrt(akteur, { mietverhaeltnisId }, "lesen", MV_UNBEKANNT);
-  const zahlen = await Promise.all([
-    db.mietvertragsentwurf.count({ where: { mietverhaeltnisId } }),
-    db.vertragsunterschrift.count({ where: { mietverhaeltnisId, art: "VERTRAG" } }),
-    db.dokument.count({ where: { mietverhaeltnisId, kategorie: "MIETVERTRAG" } }),
-  ]);
-  return zahlen.every((n) => n === 0);
 }

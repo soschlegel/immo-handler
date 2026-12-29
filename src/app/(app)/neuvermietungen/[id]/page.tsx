@@ -3,17 +3,17 @@ import { SICHTBAR, SICHTBAR_HAUPTLISTE } from "@/lib/kurzliste";
 import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
-import { angebotHref } from "@/components/interessenten/angebot-hinweis";
 import { besichtigungText } from "@/components/interessenten/felder";
 import { InteressentenListe } from "@/components/interessenten/interessenten-liste";
 import { LinkListe } from "@/components/interessenten/linkliste";
 import { OffenerLink } from "@/components/interessenten/offener-link";
 import { AngebotKarte } from "@/components/neuvermietung/angebot-karte";
 import { BedingungenKarte } from "@/components/neuvermietung/bedingungen-karte";
+import { WegLeiste } from "@/components/neuvermietung/weg-leiste";
 import { NeuvermietungAbzeichen, zeitraumNeuvermietung } from "@/components/neuvermietung/neuvermietungen-liste";
+import type { WegSchrittId } from "@/lib/neuvermietung/weg";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -28,7 +28,6 @@ import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
 import { formularSeite } from "@/lib/formular/adresse";
 import { STAND_TEXT } from "@/lib/interessenten/arten";
 import { interessentName, istBeendet } from "@/lib/interessenten/regeln";
-import { wasFehlt, type Fehlend } from "@/lib/neuvermietung/angebot";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
@@ -36,6 +35,7 @@ import { holeExpose, type ExposeAnsicht } from "@/server/dienste/expose";
 import { listeInteressenten, type InteressentZeile } from "@/server/dienste/interessenten";
 import { listeEinladungslinks } from "@/server/dienste/interessenten-linkliste";
 import { holeOffenenLink, linkVorgaben } from "@/server/dienste/interessenten-links";
+import { holeNeuvermietungsWeg } from "@/server/dienste/neuvermietung-weg";
 import { holeNeuvermietung } from "@/server/dienste/neuvermietungen";
 import { vertragsbedingungenStand } from "@/server/dienste/vertragsbedingungen";
 import { holeWohnung } from "@/server/dienste/wohnungen";
@@ -97,41 +97,6 @@ function TermineKarte({ interessenten, heute }: { interessenten: InteressentZeil
   );
 }
 
-function FehltKarte({ fehlt, id, wohnungId, offeneBedingungen }: { fehlt: Fehlend[]; id: string; wohnungId: string; offeneBedingungen: string[] }) {
-  const angebot = <Verweis imText href={angebotHref(id)}>Angebot ändern</Verweis>;
-  const TEXT: Record<Fehlend, ReactNode> = {
-    abschluss: "Mit einem Interessenten ist der Vertrag schon geschlossen. Bitte „Als vermietet abschließen“ wählen, wenn diese Runde zu Ende ist.",
-    vermieter: (
-      <>
-        Name oder Anschrift des Vermieters. Ohne sie gibt es keine Links. <Verweis imText href="/eigentuemer">Zu den Eigentümern</Verweis>
-      </>
-    ),
-    kaltmiete: <>Kaltmiete. {angebot}</>,
-    nebenkosten: <>Nebenkosten. {angebot}</>,
-    aufteilung: <>Aufteilung prüfen: Die Nebenkosten stammen aus einem Gesamtbetrag. Sind Heizkosten darin enthalten? {angebot} oder <Verweis imText href={`/neuvermietungen/${id}/ermittlung`}>aus der letzten Abrechnung ermitteln</Verweis></>,
-    bedingungen: (
-      <>
-        Vertragsbedingungen. Im Vertragsentwurf stünde als offen: {offeneBedingungen.join(", ")}. <Verweis imText href={`/neuvermietungen/${id}/bedingungen`}>Bedingungen festlegen</Verweis>
-      </>
-    ),
-    expose: (
-      <>
-        Exposé: noch keine Beschreibung und keine Fotos. <Verweis imText href={`/wohnungen/${wohnungId}?reiter=expose`}>Zum Exposé</Verweis>
-      </>
-    ),
-  };
-  return (
-    <Karte data-testid="fehlt-karte">
-      <KarteKopf titel="Was noch fehlt" />
-      <ul className="divide-y divide-rand text-sm">
-        {fehlt.map((f) => (
-          <li key={f} className="lesebreite px-5 py-3">{TEXT[f]}</li>
-        ))}
-      </ul>
-    </Karte>
-  );
-}
-
 /** Vorgang „Neuvermietung“ einer Einheit: Angebot, Exposé, Interessenten, Besichtigungen und Links an einem Ort. */
 export default async function NeuvermietungSeite({ params }: PageProps<"/neuvermietungen/[id]">) {
   const { id } = await params;
@@ -141,7 +106,7 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
   const web = rechte.schreiben && akteur.art === "sitzung";
   const bearbeiten = web && n.offen;
   const heute = heuteBerechnen();
-  const [w, interessenten, links, expose, link, vorgaben, bedingungen] = await Promise.all([
+  const [w, interessenten, links, expose, link, vorgaben, bedingungen, weg] = await Promise.all([
     holeWohnung(akteur, n.wohnungId),
     listeInteressenten(akteur, { neuvermietungId: id, proSeite: 200 }),
     listeEinladungslinks(akteur, { neuvermietungId: id, nurPersoenliche: true, proSeite: 10 }),
@@ -150,14 +115,35 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
     bearbeiten ? linkVorgaben(akteur, n.wohnungId) : null,
     // Für Stellplätze gibt es keinen Mustertext.
     web && n.wohnung.art !== "STELLPLATZ" ? vertragsbedingungenStand(akteur, id) : null,
+    holeNeuvermietungsWeg(akteur, "neuvermietung", id),
   ]);
   const mitVertrag = interessenten.eintraege.find((i) => i.stand === "VERTRAG");
   const offene = n.staende.filter((x) => !istBeendet(x.stand)).reduce((s, x) => s + x.anzahl, 0);
-  const fehlt =
-    bearbeiten && vorgaben && expose
-      ? wasFehlt({ angebot: n, vermieterVollstaendig: !vorgaben.vermieterFehlt, exposeVorhanden: expose.fotos.length > 0 || !!expose.angaben.beschreibung, vertragGeschlossen: !!mitVertrag, bedingungenOffen: !!bedingungen?.offen.length })
-      : [];
   const versteckt = { id, baseVersion: String(n.version) };
+  // Bietet die Schrittleiste eine Aktion an, steht sie nicht noch einmal im Kopf.
+  const schritt = (s: WegSchrittId) => weg?.schritte.find((x) => x.id === s)?.aktion ?? null;
+  const abschliessen = bearbeiten && (
+    <FormularDialog
+      knopf="Als vermietet abschließen"
+      titel="Als vermietet abschließen?"
+      aktion={schliesseNeuvermietungAbAktion}
+      felder={[
+        {
+          name: "mietverhaeltnisId",
+          beschriftung: "Mietverhältnis",
+          typ: "auswahl",
+          breit: true,
+          leer: "– ohne Verweis –",
+          optionen: w.mietverhaeltnisse.map((m) => ({ wert: m.id, text: `${m.mieter.map((x) => x.name).join(", ") || "ohne Mieter"} (${zeitraumText(m.beginn, m.ende)})` })),
+        },
+      ]}
+      werte={{ mietverhaeltnisId: mitVertrag?.mietverhaeltnisId ?? "" }}
+      versteckt={versteckt}
+      absenden="Abschließen"
+      rueckmeldung="Abgeschlossen"
+      vorspann={<p className="text-gedaempft">Nur nötig, wenn das Mietverhältnis nicht über „Als Mieter übernehmen“ entstanden ist. Der offene Link wird widerrufen, danach ist der Vorgang nur noch lesbar. Den übrigen Interessenten sagen Sie anschließend gesammelt ab.</p>}
+    />
+  );
   return (
     <>
       <Seitenkopf
@@ -171,29 +157,12 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
         aktionen={
           bearbeiten && (
             <>
-              <FormularLink href={formularSeite("/interessenten/neu", { wohnung: n.wohnungId }, `/neuvermietungen/${id}`)} icon="plus" variante="primaer">
-                Interessent anlegen
-              </FormularLink>
-              <FormularDialog
-                knopf="Als vermietet abschließen"
-                titel="Als vermietet abschließen?"
-                aktion={schliesseNeuvermietungAbAktion}
-                felder={[
-                  {
-                    name: "mietverhaeltnisId",
-                    beschriftung: "Mietverhältnis",
-                    typ: "auswahl",
-                    breit: true,
-                    leer: "– ohne Verweis –",
-                    optionen: w.mietverhaeltnisse.map((m) => ({ wert: m.id, text: `${m.mieter.map((x) => x.name).join(", ") || "ohne Mieter"} (${zeitraumText(m.beginn, m.ende)})` })),
-                  },
-                ]}
-                werte={{ mietverhaeltnisId: mitVertrag?.mietverhaeltnisId ?? "" }}
-                versteckt={versteckt}
-                absenden="Abschließen"
-                rueckmeldung="Abgeschlossen"
-                vorspann={<p className="text-gedaempft">Nur nötig, wenn das Mietverhältnis nicht über „Als Mieter übernehmen“ entstanden ist. Der offene Link wird widerrufen, danach ist der Vorgang nur noch lesbar. Den übrigen Interessenten sagen Sie anschließend gesammelt ab.</p>}
-              />
+              {!schritt("interessenten") && (
+                <FormularLink href={formularSeite("/interessenten/neu", { wohnung: n.wohnungId }, `/neuvermietungen/${id}`)} icon="plus">
+                  Interessent anlegen
+                </FormularLink>
+              )}
+              {schritt("uebernahme")?.art !== "abschluss" && abschliessen}
               <FormularDialog
                 knopf="Ohne Vermietung beenden"
                 knopfVariante="geist"
@@ -214,6 +183,7 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
           )
         }
       />
+      {weg && <WegLeiste weg={weg} abschluss={abschliessen} />}
       {!n.offen && (
         <Meldung ton="hinweis" className="mb-4">
           {n.abschluss === "VERMIETET" ? "Vermietet und abgeschlossen. " : "Ohne Vermietung beendet. "}
@@ -227,13 +197,12 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
       )}
       <div className="detail">
         <div className="spalten-karte">
-          {fehlt.length > 0 && <FehltKarte fehlt={fehlt} id={id} wohnungId={n.wohnungId} offeneBedingungen={bedingungen?.offen ?? []} />}
           <AngebotKarte n={n} bearbeiten={bearbeiten} />
           {bedingungen && (n.offen || bedingungen.gespeichert) && <BedingungenKarte id={id} stand={bedingungen} bearbeiten={bearbeiten} />}
           {expose && sichtbarFuer(akteur)("expose") && <ExposeKarte x={expose} wohnungId={n.wohnungId} />}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="nv-interessenten">
+          <section id="interessenten" aria-labelledby="nv-interessenten" className="scroll-mt-20">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 id="nv-interessenten" className="text-base font-semibold tracking-tight">
                 Interessenten{interessenten.gesamt > 0 ? ` (${interessenten.gesamt})` : ""}

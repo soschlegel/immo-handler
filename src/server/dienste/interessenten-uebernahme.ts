@@ -32,6 +32,7 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
 import { ladeAngebot, schliesseInTx, sperreNeuvermietung } from "@/server/neuvermietung/angebot";
+import { ladeBelegungsHinweis } from "@/server/neuvermietung/belegung";
 import { leereInteressent } from "@/server/interessenten/speichern";
 import { selbstauskunftPdf } from "@/server/pdf/selbstauskunft";
 import { legeDateiAb, sha256 } from "@/server/speicher";
@@ -90,14 +91,17 @@ export async function uebernahmeVorgaben(akteur: Akteur, id: string) {
   const { angebot, neuvermietungId } = await ladeAngebot(db, x.wohnungId);
   const offen = neuvermietungId ? await db.neuvermietung.findUnique({ where: { id: neuvermietungId, abgeschlossenAm: null }, select: { vertragsbedingungen: true } }) : null;
   const bedingungen = leseBedingungen(offen?.vertragsbedingungen);
+  const beginn = leseDatum(bedingungen?.mietzeit.beginn ?? "") ?? angebot.freiAb;
   return {
     ...x,
+    /** Paket „gefuehrt“: was dem Beginn im Weg steht; verbindlich prüft es das Anlegen */
+    belegung: await ladeBelegungsHinweis(db, x.wohnungId, beginn),
     /** Paket „hausstrom“: Der Vertrag regelt den Strom der Wohnung; er steckt dann in der einen Vorauszahlung des Mietverhältnisses */
     stromImVertrag: bedingungen?.strom.aktiv ?? false,
     /** Vorschlag für Miete, Vorauszahlung, Kaution und Beginn */
     angebot,
     /** Mietbeginn laut Vertragsbedingungen, sonst „frei ab“ (Paket „bedingungen“) */
-    beginn: leseDatum(bedingungen?.mietzeit.beginn ?? "") ?? angebot.freiAb,
+    beginn,
     mieter: personen.map((p) => ({ name: personName(p), email: p.email, telefon: p.telefon, anrede: p.anrede, nachname: p.name, geburtsdatum: p.geburtsdatum, bisherigeAnschrift: p.anschrift })),
     nachweise: jetzt.unterlagen.map((u) => ({ id: u.id, art: u.art, typ: u.mimeTyp === "application/pdf" ? "PDF" : "Foto", hochgeladenAm: u.erstelltAm })),
     mietangebot: jetzt.mietangebot && { erzeugtAm: jetzt.mietangebot.erstelltAm, gueltigBis: jetzt.mietangebot.gueltigBis },

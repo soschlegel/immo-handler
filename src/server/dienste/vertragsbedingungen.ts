@@ -5,10 +5,11 @@
 // Neuvermietung nur, ob es sie gibt. Eine abgeschlossene Neuvermietung ist nur lesbar.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
+import { heute } from "@/lib/datum";
+import { angabenSchema, leseAngaben, type Angaben } from "@/lib/mietvertrag/angaben";
 import { ausLetztemVertrag, leseBedingungen, mitBedingungen, nurBedingungen } from "@/lib/mietvertrag/bedingungen";
+import { vertragsLuecken, type VertragsLuecke } from "@/lib/mietvertrag/luecken";
 import { sonstigeVorschlag } from "@/lib/mietvertrag/umlage";
-import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
 import { alsVertragsschluessel, leseSchluesselliste } from "@/lib/schluessel";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
 import { gruppeVorschlag } from "@/lib/neuvermietung/nebenkosten-ermittlung";
@@ -55,14 +56,6 @@ async function lade(akteur: Akteur, id: string) {
   return { n, sicht, ...bestand };
 }
 
-/** Bezeichnungen, die im Vertragsentwurf als „[noch offen: …]“ stünden und zu den Bedingungen gehören (nicht Vermieter, Miete, Nebenkosten). */
-function offeneBedingungen(a: Angaben): string[] {
-  const nicht = /Vermieter|^Grundmiete$|^Betriebskosten$|^Heizkosten$|^Straße$|^PLZ$|^Ort$/;
-  const texte = setzeVertrag(werteAus(a).werte, { entwurf: true }).luecken.filter((t) => !nicht.test(t));
-  const schluessel = texte.filter((t) => t.startsWith("Anzahl ") || t.startsWith("Schlüsselart "));
-  return [...new Set([...texte.filter((t) => !schluessel.includes(t)), ...(schluessel.length ? ["Zahl der Schlüssel"] : [])])];
-}
-
 /** Alles für das Formular. */
 export async function holeVertragsbedingungen(akteur: Akteur, id: string) {
   verlangeSchreiben(akteur);
@@ -105,16 +98,17 @@ export async function holeVertragsbedingungen(akteur: Akteur, id: string) {
 }
 export type VertragsbedingungenAnsicht = Awaited<ReturnType<typeof holeVertragsbedingungen>>;
 
-/** Für „Was noch fehlt“ und die Karte an der Neuvermietung; `offen` = was im Entwurf offen bliebe. */
-export async function vertragsbedingungenStand(akteur: Akteur, id: string): Promise<{ gespeichert: boolean; offen: string[]; angaben: Angaben }> {
+/** Für die Schritte (Paket „gefuehrt“) und die Karte an der Neuvermietung; `luecken` = was zum Erzeugen des Mietvertrags fehlt, mit dem hinterlegten Konto. */
+export async function vertragsbedingungenStand(akteur: Akteur, id: string): Promise<{ gespeichert: boolean; luecken: VertragsLuecke[]; angaben: Angaben }> {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
   const { n, angaben: vorbelegt } = await lade(akteur, id);
   const gespeichert = leseBedingungen(n.vertragsbedingungen);
   const angaben = mitBedingungen(vorbelegt, gespeichert, { stromCent: n.haushaltsstromCent });
+  const luecken = vertragsLuecken(angaben, heute());
   // Ohne Bedingungen lässt der Entwurf das Konto offen, auch wenn eines hinterlegt ist (`vertragsentwurfPdf`).
   if (!gespeichert) angaben.zahlung = { ...angaben.zahlung, iban: "", inhaber: "", bank: "" };
-  return { gespeichert: gespeichert !== null, offen: offeneBedingungen(angaben), angaben };
+  return { gespeichert: gespeichert !== null, luecken, angaben };
 }
 
 /** Speichert die Bedingungen, auch unvollständig; Angaben, die nicht dazugehören, bleiben weg. */

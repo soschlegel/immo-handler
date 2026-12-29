@@ -5,6 +5,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereZeitpunkt, heute } from "@/lib/datum";
+import { interneAdresse } from "@/lib/formular/adresse";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfSchreiben } from "@/server/access/regeln";
 import { oder404 } from "@/server/aktion";
@@ -13,8 +14,9 @@ import { holeVertragsbedingungen } from "@/server/dienste/vertragsbedingungen";
 export const metadata: Metadata = { title: "Vertragsbedingungen" };
 
 /** Vertragsbedingungen einer Neuvermietung: Grundlage für Vertragsentwurf und Mietvertrag. */
-export default async function BedingungenSeite({ params }: PageProps<"/neuvermietungen/[id]/bedingungen">) {
+export default async function BedingungenSeite({ params, searchParams }: PageProps<"/neuvermietungen/[id]/bedingungen">) {
   const { id } = await params;
+  const { von } = await searchParams;
   const akteur = await akteurFuerSeite();
   if (!darfSchreiben(akteur) || akteur.art !== "sitzung") notFound();
   const b = await oder404(holeVertragsbedingungen(akteur, id));
@@ -45,7 +47,7 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
         </p>
         {b.kontoVerborgen && !b.angaben.zahlung.iban && <Meldung ton="hinweis">Für diese Einheit ist ein Konto für die Miete hinterlegt, das Sie nicht sehen dürfen. Bitte einen Administrator, die Entwürfe zu erzeugen, wenn es darin stehen soll.</Meldung>}
       </div>
-      <BedingungenFormular id={b.id} version={b.version} angaben={b.angaben} gespeichert={b.gespeichert} bearbeiten={b.offen} heute={datumZuEingabe(heute())} konten={b.konten} sonstige={b.sonstige} haushaltsstromCent={b.haushaltsstromCent} schluesselDerEinheit={b.schluesselDerEinheit} />
+      <BedingungenFormular id={b.id} version={b.version} angaben={b.angaben} gespeichert={b.gespeichert} bearbeiten={b.offen} heute={datumZuEingabe(heute())} konten={b.konten} sonstige={b.sonstige} haushaltsstromCent={b.haushaltsstromCent} schluesselDerEinheit={b.schluesselDerEinheit} weiter={b.offen ? interneAdresse(von) : null} />
     </>
   );
 }

@@ -27,7 +27,7 @@ export const Interessenten: HilfeAbschnitt = {
         App verschickt nichts und zeigt den Link nur einmal. Er gilt 14 Tage (höchstens 30). Bis dahin kann die Person ihn erneut öffnen und ihre
         Angaben ändern; Sie sehen die letzte Fassung. Ein neuer Link für denselben Zeitpunkt macht den alten ungültig, ebenso{" "}
         <strong>Widerrufen</strong> und eine Absage. Miete und Vorgaben kommen aus dem Angebot der Neuvermietung. Persönliche Links
-        erzeugen Sie auf der Seite des Interessenten; der zum Stand passende ist hervorgehoben. Der <strong>offene Link</strong> an der Neuvermietung ist für Aushang oder Anzeige: Jede
+        erzeugen Sie auf der Seite des Interessenten. Setzt ein Link einen anderen Stand voraus, fragt der Dialog, ob er mitwechseln soll. Der <strong>offene Link</strong> an der Neuvermietung ist für Aushang oder Anzeige: Jede
         Absendung legt eine neue Anfrage an, höchstens 20 am Tag und 100 in 30 Tagen je Einheit. Voraussetzung ist, dass Name und Anschrift des Vermieters
         eingetragen sind, weil das Formular sagen muss, wer verantwortlich ist.
       </p>
@@ -85,7 +85,7 @@ export const Interessenten: HilfeAbschnitt = {
         Protokoll. Sehen können Eingaben und Nachweise nur Bearbeiter der Einheit. Einen Nachweis, den Sie nicht brauchen, entfernen Sie dort mit seiner Datei.
       </p>
       <p>
-        <strong>Als Mieter übernehmen</strong> erscheint beim Stand „ausgewählt“. Eine Prüfmaske zeigt Mieter, Miete aus dem Angebot, Bankverbindung,
+        <strong>Als Mieter übernehmen</strong> steht als Schritt oben auf der Seite; vor „ausgewählt“ heißt er <strong>Auswählen und übernehmen</strong> und fragt nach dem Standwechsel. Eine Prüfmaske zeigt Mieter, Miete aus dem Angebot, Bankverbindung,
         Notfallkontakt und Nachweise; erst mit dem Absenden entsteht das Mietverhältnis. Was dabei wohin geht:
       </p>
       <ul className="list-disc space-y-1 pl-5">
@@ -101,8 +101,8 @@ export const Interessenten: HilfeAbschnitt = {
         </li>
       </ul>
       <p>
-        Danach bietet die App <strong>Mietvertrag als Entwurf anlegen</strong> an, vorbelegt mit allen Vertragsdaten; der Hinweis
-        bleibt am Mietverhältnis stehen, bis es einen Mietvertrag gibt. Unter „Vertragsdaten“ steht dort auch, aus welcher Neuvermietung und welchem
+        Danach führen die Schritte am Mietverhältnis weiter zu <strong>Mietvertrag erstellen</strong>, vorbelegt mit allen Vertragsdaten, und zur
+        Übergabe; sie bleiben stehen, bis beides erledigt ist. Unter „Vertragsdaten“ steht dort auch, aus welcher Neuvermietung und welchem
         Interessenten es entstanden ist. Die Neuvermietung ist damit abgeschlossen. Den übrigen Interessenten sagen Sie danach gesammelt ab –
         Bescheid geben Sie ihnen selbst.
       </p>

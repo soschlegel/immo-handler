@@ -4,7 +4,7 @@ import { BeendenDialog } from "@/components/formular/beenden-dialog";
 import { LoeschenDialog } from "@/components/formular/formular-dialog";
 import { FormularLink } from "@/components/formular/formular-link";
 import { MietzahlungDialog } from "@/components/mietkonto/mietzahlung-dialog";
-import { VertragAnbieten } from "@/components/mietvertrag/mietvertraege-am-mv";
+import { WegLeiste } from "@/components/neuvermietung/weg-leiste";
 import { BEENDEN_FELDER } from "@/components/stammdaten/felder";
 import { mietzeitFrageDaten } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
@@ -26,7 +26,8 @@ import { rechteAmOrt } from "@/server/access/sicht";
 import { oder404 } from "@/server/aktion";
 import { holeMietkonto } from "@/server/dienste/mietkonto";
 import { zaehleMietverhaeltnisReiter, type MvZahlen } from "@/server/dienste/mietverhaeltnis-reiter";
-import { holeHerkunft, mietvertragFehlt } from "@/server/dienste/mietverhaeltnis-herkunft";
+import { holeHerkunft } from "@/server/dienste/mietverhaeltnis-herkunft";
+import { holeNeuvermietungsWeg } from "@/server/dienste/neuvermietung-weg";
 import { holeMietverhaeltnis } from "@/server/dienste/mietverhaeltnisse";
 import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
 import { beendeMietverhaeltnisAktion, loescheMietverhaeltnisAktion } from "../aktionen";
@@ -77,14 +78,13 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
   const { schreiben } = rechte;
   const beendbar = schreiben && !mv.ende;
   const herkunft = sichtbarFuer(akteur)("interessenten") ? await holeHerkunft(akteur, mv.id) : null;
-  // Nach der Übernahme, bis es einen Mietvertrag gibt (Paket „wegweiser“); im Reiter „Vertrag“ steht dafür schon „Mietvertrag erstellen“.
-  const anbieten = herkunft !== null && schreiben && mensch && mv.wohnung.art !== "STELLPLATZ" && wahl.reiter !== "vertrag" && !(mv.ende && mv.ende < heute);
-  const [mietkonto, zahlen, abrechnungenZeit, ohneVertrag] = await Promise.all([
+  const [mietkonto, zahlen, abrechnungenZeit, weg] = await Promise.all([
     holeMietkonto(akteur, mv.id),
     zaehleMietverhaeltnisReiter(akteur, mv.id),
     // Rückfrage zu versendeten Abrechnungen beim Beenden
     beendbar ? abrechnungenZurMietzeit(akteur, mv.id) : [],
-    anbieten ? mietvertragFehlt(akteur, mv.id) : false,
+    // Nach der Übernahme, bis Mietvertrag und Übergabe erledigt sind (Paket „gefuehrt“); auf den übrigen Reitern stünde sie nur im Weg.
+    herkunft && wahl.reiter === "uebersicht" ? holeNeuvermietungsWeg(akteur, "mietverhaeltnis", mv.id) : null,
   ]);
   // Vorbelegung der Mietzahlung: offener Betrag der ältesten offenen Forderung, sonst die heutige Monatssumme.
   const stufe = stufeAm(mv.mietstufen, stichtagBisEnde(heute, mv.ende)) ?? mv;
@@ -128,8 +128,8 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
         }
       />
       <ReiterLeiste name="Bereiche des Mietverhältnisses" aktiv={wahl.reiter} reiter={MV_REITER.map((r) => ({ id: r, text: MV_REITER_TITEL[r], href: mvReiterHref(mv.id, r), zahl: zahl[r] }))} />
-      {ohneVertrag && <VertragAnbieten mietverhaeltnisId={mv.id} />}
-      <Inhalt reiter={wahl.reiter} akteur={akteur} mv={mv} rechte={rechte} mensch={mensch} heute={heute} mietkonto={mietkonto} herkunft={herkunft} />
+      {weg && <WegLeiste weg={weg} />}
+      <Inhalt reiter={wahl.reiter} akteur={akteur} mv={mv} rechte={rechte} mensch={mensch} heute={heute} mietkonto={mietkonto} herkunft={herkunft} imWeg={weg !== null} />
     </>
   );
 }

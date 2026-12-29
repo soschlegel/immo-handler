@@ -2,14 +2,18 @@
 
 // Server Actions der Interessenten (Paket „interessenten“). Rechte prüfen die Dienste.
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { formularDaten } from "@/lib/formular-daten";
 import { mieterAdresse } from "@/lib/mieter-image";
 import { PHASEN, type InteressentPhase } from "@/lib/interessenten/arten";
-import { EingabeFehler } from "@/server/access/fehler";
+import { STAND_TEXT } from "@/lib/interessenten/arten";
+import { istZielStand } from "@/lib/interessenten/standwechsel";
+import { EingabeFehler, RegelFehler, ZugriffsFehler } from "@/server/access/fehler";
+import type { Akteur } from "@/server/access/regeln";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
-import { aendereInteressent, legeInteressentAn, sageUebrigenAb, setzeInteressentStand } from "@/server/dienste/interessenten";
+import { aendereInteressent, hebeStandAn, legeInteressentAn, sageUebrigenAb, setzeInteressentStand } from "@/server/dienste/interessenten";
 import { entsperreLink, erzeugeInteressentLink, erzeugeOffenenLink, neueLinkPin, widerrufeLink } from "@/server/dienste/interessenten-links";
 import { loescheInteressent, loeschePruefdaten, setzeLoeschfrist } from "@/server/dienste/interessenten-loeschen";
 import { erzeugeMietangebot, erzeugeVertragsentwurf, loescheInteressentSchreiben } from "@/server/dienste/interessenten-schreiben";
@@ -31,6 +35,36 @@ function mitSchaltern(daten: FormData, namen: readonly string[]): Record<string,
 
 /** Der Schalter fehlt, solange das Feld nicht zum Stand passt; dann bleibt der Wert unverändert. */
 const mitAmt = (daten: FormData) => (daten.has("amtZahlt") ? mitSchaltern(daten, ["amtZahlt"]) : formularDaten(daten));
+
+/**
+ * Paket „gefuehrt“: Hat der Mensch im Dialog den Standwechsel bestätigt (Feld `standwechsel`), wechselt zuerst der Stand, über denselben Dienst wie „Stand
+ * und Notiz“; danach läuft die eigentliche Aktion mit allen ihren Prüfungen. Scheitert sie, bleibt der neue Stand – er gibt wieder, was die Person will –,
+ * und die Meldung sagt es.
+ */
+async function nachStandwechsel<T>(akteur: Akteur, daten: FormData, aktion: (baseVersion: string) => Promise<T>): Promise<T> {
+  const ziel = text(daten, "standwechsel");
+  if (!ziel) return aktion(text(daten, "baseVersion"));
+  const { version, gewechselt } = await hebeStandAn(akteur, text(daten, "id"), text(daten, "baseVersion"), ziel);
+  try {
+    return await aktion(String(version));
+  } catch (fehler) {
+    if (!gewechselt || !istZielStand(ziel)) throw fehler;
+    // Das Formular bekommt so den neuen Stand; der zweite Versuch wechselt nicht noch einmal.
+    revalidatePath("/", "layout");
+    const vorweg = `Der Stand ist jetzt „${STAND_TEXT[ziel]}“.`;
+    if (fehler instanceof EingabeFehler) throw new EingabeFehler(fehler.feldFehler, `${vorweg} ${fehler.message}`);
+    if (fehler instanceof ZugriffsFehler) throw new RegelFehler(`${vorweg} ${fehler.message}`);
+    throw fehler;
+  }
+}
+
+/** „Auswählen und übernehmen“ (Paket „gefuehrt“): Stand „ausgewählt“ nach Rückfrage, dann die Prüfmaske; angelegt wird erst dort. */
+export async function waehleAusAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const id = text(daten, "id");
+  const a = await fuehreAus((akteur) => hebeStandAn(akteur, id, text(daten, "baseVersion"), "AUSGEWAEHLT"));
+  if (!a.ok) return a.ergebnis;
+  redirect(`/interessenten/${encodeURIComponent(id)}/uebernehmen`);
+}
 
 export async function legeInteressentAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const a = await fuehreAus((akteur) => legeInteressentAn(akteur, text(daten, "wohnungId"), mitAmt(daten)));
@@ -59,7 +93,7 @@ export async function erzeugeLinkAktion(_: LinkErgebnis, daten: FormData): Promi
     if (wohnungId) return erzeugeOffenenLink(akteur, wohnungId, eingabe);
     const phase = text(daten, "phase");
     if (!(PHASEN as readonly string[]).includes(phase)) throw new EingabeFehler({ phase: "Diesen Zeitpunkt gibt es nicht." });
-    return erzeugeInteressentLink(akteur, text(daten, "id"), phase as InteressentPhase, eingabe);
+    return nachStandwechsel(akteur, daten, () => erzeugeInteressentLink(akteur, text(daten, "id"), phase as InteressentPhase, eingabe));
   });
   return a.ok ? { status: "link", basis: mieterAdresse(), pfad: a.wert.pfad, laeuftAbAm: a.wert.laeuftAbAm.getTime(), pin: a.wert.pin } : a.ergebnis;
 }
@@ -101,11 +135,11 @@ export async function loescheInteressentAktion(_: AktionsErgebnis, daten: FormDa
 }
 
 export async function erzeugeMietangebotAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeMietangebot(akteur, text(daten, "id"), formularDaten(daten), einsetzerAusFormular(akteur, daten))));
+  return ergebnis(await fuehreAus((akteur) => nachStandwechsel(akteur, daten, () => erzeugeMietangebot(akteur, text(daten, "id"), formularDaten(daten), einsetzerAusFormular(akteur, daten)))));
 }
 
 export async function erzeugeVertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeVertragsentwurf(akteur, text(daten, "id"), formularDaten(daten))));
+  return ergebnis(await fuehreAus((akteur) => nachStandwechsel(akteur, daten, (baseVersion) => erzeugeVertragsentwurf(akteur, text(daten, "id"), { ...formularDaten(daten), baseVersion }))));
 }
 
 export async function loescheSchreibenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -118,7 +152,7 @@ export async function ladeBescheidHochAktion(_: AktionsErgebnis, daten: FormData
     await fuehreAus(async (akteur) => {
       const quellen = dateienAus(daten, "datei");
       const eine = quellen.length > 1 ? await alsEineDatei(akteur, quellen, { titel: "Kostenübernahme" }) : null;
-      await ladeKostenuebernahmeHoch(akteur, text(daten, "id"), eine ? [quelleAusInhalt(eine)] : quellen);
+      await nachStandwechsel(akteur, daten, () => ladeKostenuebernahmeHoch(akteur, text(daten, "id"), eine ? [quelleAusInhalt(eine)] : quellen));
     }),
   );
 }

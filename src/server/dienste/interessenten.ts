@@ -11,6 +11,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, heute as heuteBerechnen } from "@/lib/datum";
 import type { InteressentStand } from "@/lib/interessenten/arten";
 import { fristenNach, istBeendet, loeschVormerkung, phaseErlaubt } from "@/lib/interessenten/regeln";
+import { istZielStand, standErreicht } from "@/lib/interessenten/standwechsel";
 import { baueVorschlaege } from "@/lib/interessenten/vorschlaege";
 import { BESTAND_AN_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -238,6 +239,23 @@ export async function setzeInteressentStand(akteur: Akteur, id: string, baseVers
     }
     if (d.stand === "BESICHTIGUNG_GEPLANT" && d.besichtigungAm) await fuehreTerminNach(tx, akteur, x, d.besichtigungAm, d.besichtigungUm);
   });
+}
+
+/**
+ * Standwechsel, den eine andere Aktion braucht (Paket „gefuehrt“): derselbe Dienst wie „Stand und Notiz“, nur in der Web-Oberfläche und nur nach
+ * vorn. Ist der Stand schon erreicht, geschieht nichts. `version` ist die Version für die Aktion danach.
+ */
+export async function hebeStandAn(akteur: Akteur, id: string, baseVersion: unknown, ziel: unknown): Promise<{ version: number; gewechselt: boolean }> {
+  verlangeSchreiben(akteur);
+  verlangeWeb(akteur);
+  const version = pruefeVersion(baseVersion);
+  if (!istZielStand(ziel)) throw new EingabeFehler({}, "Auf diesen Stand lässt sich hier nicht wechseln.");
+  const x = await db.$transaction((tx) => verlangeInteressent(tx, akteur, id));
+  if (istBeendet(x.stand)) throw new RegelFehler("Der Vorgang ist beendet. Den Stand ändern Sie unter „Stand und Notiz“.");
+  if (standErreicht(x.stand, ziel)) return { version, gewechselt: false };
+  // Prüft Version, Rechte und den Abschluss der Neuvermietung unter der Sperre und schreibt Verlauf und AuditLog.
+  await setzeInteressentStand(akteur, id, version, { stand: ziel });
+  return { version: version + 1, gewechselt: true };
 }
 
 /** Sagt alle übrigen offenen Interessenten derselben Neuvermietung ab (nach dem Vertragsschluss; nur Web-Oberfläche). */

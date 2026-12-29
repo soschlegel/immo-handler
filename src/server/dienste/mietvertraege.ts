@@ -8,6 +8,7 @@ import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { leseBedingungen, mitBedingungen } from "@/lib/mietvertrag/bedingungen";
+import { vertragsLuecken, type VertragsLuecke } from "@/lib/mietvertrag/luecken";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { stromHindernis } from "@/lib/mietvertrag/strom";
 import { alsVertragsschluessel, leseSchluesselliste } from "@/lib/schluessel";
@@ -106,6 +107,20 @@ async function vorbelegungFuer(client: Tx | typeof db, sicht: Parameters<typeof 
   );
   const bedingungen = leseBedingungen(nv?.vertragsbedingungen);
   return { ...bestand, angaben: mitBedingungen(bestand.angaben, bedingungen, { beginnFest: true, stromCent: haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null }), neuvermietungId: bedingungen && nv ? nv.id : null, haushaltsstrom };
+}
+
+/**
+ * Was zum Erzeugen des Mietvertrags noch fehlt (Paket „gefuehrt“): am jüngsten Entwurf, sonst an der Vorbelegung, mit der ein neuer begänne. Dieselbe
+ * Prüfung wie beim Erzeugen.
+ */
+export async function fehlendeVertragsangaben(akteur: Akteur, mietverhaeltnisId: string): Promise<VertragsLuecke[]> {
+  verlangeBearbeiten(akteur);
+  await verlangeOrt(akteur, { mietverhaeltnisId }, "aendern", "Dieses Mietverhältnis gibt es nicht.");
+  const entwurf = await db.mietvertragsentwurf.findFirst({ where: { mietverhaeltnisId, status: "ENTWURF" }, select: { angaben: true }, orderBy: [{ erstelltAm: "desc" }, { id: "asc" }] });
+  if (entwurf) return vertragsLuecken(leseAngaben(entwurf.angaben), heute());
+  const mv = await db.mietverhaeltnis.findUniqueOrThrow({ where: { id: mietverhaeltnisId }, select: MV_AUSWAHL });
+  if (mv.wohnung.art === "STELLPLATZ") return [];
+  return vertragsLuecken((await vorbelegungFuer(db, await ladeSicht(akteur), mv)).angaben, heute());
 }
 
 /** Entwürfe und erzeugte Verträge eines Mietverhältnisses, neueste zuerst (ohne Angaben). */

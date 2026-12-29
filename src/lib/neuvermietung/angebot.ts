@@ -60,18 +60,16 @@ export function angebotKurz(a: AngebotWerte): string {
   return [`${euroText(a.kaltmieteCent)} kalt${n === null ? "" : ` + ${euroText(n)} Nebenkosten`}`, a.freiAb && `frei ab ${formatiereDatum(a.freiAb)}`].filter(Boolean).join(" · ");
 }
 
-export type Fehlend = "vermieter" | "kaltmiete" | "nebenkosten" | "aufteilung" | "bedingungen" | "expose" | "abschluss";
+export type Fehlend = "vermieter" | "kaltmiete" | "nebenkosten" | "aufteilung" | "expose";
 
-/** „Was noch fehlt“ an einer offenen Neuvermietung, das Wichtigste zuerst. */
-export function wasFehlt(o: { angebot: AngebotWerte & { aufteilungPruefen: boolean }; vermieterVollstaendig: boolean; exposeVorhanden: boolean; vertragGeschlossen: boolean; /** im Vertragsentwurf stünde noch etwas als offen */ bedingungenOffen: boolean }): Fehlend[] {
+/** Was am Angebot einer offenen Neuvermietung noch fehlt, das Wichtigste zuerst (Schritt „Angebot“, ./weg.ts). */
+export function wasFehlt(o: { angebot: AngebotWerte & { aufteilungPruefen: boolean }; vermieterVollstaendig: boolean; exposeVorhanden: boolean }): Fehlend[] {
   const n = vorauszahlungCent(o.angebot);
   return [
-    o.vertragGeschlossen && ("abschluss" as const),
     !o.vermieterVollstaendig && ("vermieter" as const),
     o.angebot.kaltmieteCent === null && ("kaltmiete" as const),
     n === null && ("nebenkosten" as const),
     n !== null && o.angebot.aufteilungPruefen && ("aufteilung" as const),
-    o.bedingungenOffen && ("bedingungen" as const),
     !o.exposeVorhanden && ("expose" as const),
   ].filter((x) => x !== false);
 }

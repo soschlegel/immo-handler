@@ -205,6 +205,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "Ein Vorgang je Einheit bündelt Angebot, Exposé, Besichtigungen, Interessenten und Links. Miete, Nebenkosten und Kaution stehen einmal im Angebot; Links, Exposé und die Übernahme als Mieter sind daraus vorbelegt. Kalte Nebenkosten und Heizkosten schlägt die App aus der letzten Nebenkostenabrechnung vor, mit Rechenweg.",
+      "Eine Schrittleiste führt vom Angebot bis zur Übergabe: Sie zeigt, was erledigt ist, was fehlt und was als Nächstes kommt, und jeder Schritt führt mit einem Knopf an die richtige Stelle. Was dem Mietvertrag später fehlen würde, steht früh da.",
       "Vertragsbedingungen wie Zustand, Reparaturen, Schlüssel und Umlageschlüssel stehen schon vor der Übernahme fest. Die Schlüssel pflegt man einmal an der Wohnung; Bedingungen und Übergabeprotokoll schlagen sie vor. Vertragsentwurf und Mietvertrag entstehen aus derselben Quelle; weicht der Vertrag davon ab, zeigt die App das an.",
       "Kommt der Strom der Wohnung aus einer Anlage des Hauses, etwa einem Blockheizkraftwerk, kann der Vertrag ihn auf Wunsch in die Vorauszahlung auf Betriebskosten aufnehmen, mit Hinweis auf das rechtliche Risiko.",
       "Übernimmt eine öffentliche Stelle die Miete, entstehen ein Mietangebot zum Vorlegen und ein Vertragsentwurf (der Vertragstext, gekennzeichnet und ohne Unterschrift), bevor es einen Vertrag gibt; die Zahl der einziehenden Personen lässt sich dabei anpassen. Den Bescheid lädt die Person über ihren Link hoch oder der Vermieter selbst.",

@@ -3,7 +3,9 @@
 // Vertragsbedingungen einer Neuvermietung (Paket „bedingungen“): dieselben Abschnitte und dieselbe Prüfung wie im Formular des Mietvertrags,
 // ohne Parteien, Anschrift und Beträge aus dem Angebot. Speichern bleibt auf der Seite; die Vorschau zeigt den Entwurf mit den heutigen Angaben.
 
-import { Eye, Save } from "lucide-react";
+import { ArrowRight, Eye, Save } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { speichereVertragsbedingungenAktion } from "@/app/(app)/neuvermietungen/aktionen";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
@@ -13,10 +15,10 @@ import { AbschnittStrom } from "@/components/mietvertrag/abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "@/components/mietvertrag/abschnitte-miete";
 import { AbschnittMietsache } from "@/components/mietvertrag/abschnitte-parteien";
 import { AbschnittAnlagen, AbschnittZustand } from "@/components/mietvertrag/abschnitte-weiteres";
-import { Kontext, mitWert, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "@/components/mietvertrag/formular-felder";
+import { Kontext, mitWert, useFeldAusAdresse, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "@/components/mietvertrag/formular-felder";
 import { HaushaltsstromHinweis } from "@/components/mietvertrag/haushaltsstrom-hinweis";
 import { VertragsVorschau } from "@/components/mietvertrag/vorschau";
-import { Button } from "@/components/ui/button";
+import { Button, buttonKlassen } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
 import { leseDatum } from "@/lib/datum";
 import { werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
@@ -37,6 +39,7 @@ export function BedingungenFormular({
   sonstige,
   haushaltsstromCent,
   schluesselDerEinheit,
+  weiter = null,
 }: {
   id: string;
   version: number;
@@ -52,7 +55,11 @@ export function BedingungenFormular({
   /** Haushaltsstrom im Angebot */
   haushaltsstromCent: number | null;
   schluesselDerEinheit: FormularKontext["schluesselDerEinheit"];
+  /** Seite, von der man kam (Schrittleiste, Paket „gefuehrt“): Speichern führt dorthin zurück */
+  weiter?: string | null;
 }) {
+  const router = useRouter();
+  useFeldAusAdresse();
   const waechter = useWaechter();
   const [a, setA] = useState(start);
   const [stand, setStand] = useState(() => (schonGespeichert ? JSON.stringify(start) : null));
@@ -93,6 +100,11 @@ export function BedingungenFormular({
       if (r.status === "gespeichert") {
         setVersion(r.version);
         setStand(json);
+        if (weiter) {
+          waechter.melde(false);
+          router.push(weiter);
+          return;
+        }
         setMeldung({ ton: "hinweis", text: `Gespeichert um ${ZEIT.format(r.zeitpunkt)}. Schon erzeugte Entwürfe ändern sich nicht.` });
       } else if (r.status === "fehler") {
         setServerFehler(r.feldFehler ?? {});
@@ -131,10 +143,17 @@ export function BedingungenFormular({
               <Eye aria-hidden />
               Vorschau
             </Button>
-            {bearbeiten && (
+            {/* Nichts zu speichern: Der Weg zurück bleibt. */}
+            {weiter && !geaendert && stand !== null && (
+              <Link href={weiter} className={buttonKlassen("primaer", "klein")}>
+                Weiter
+                <ArrowRight aria-hidden />
+              </Link>
+            )}
+            {bearbeiten && !(weiter && !geaendert && stand !== null) && (
               <Button groesse="klein" variante="primaer" onClick={speichern} disabled={laeuft || (!geaendert && stand !== null)}>
                 <Save aria-hidden />
-                Speichern
+                {weiter ? "Speichern und weiter" : "Speichern"}
               </Button>
             )}
           </div>

@@ -25,9 +25,9 @@ describe("Angebot", () => {
     expect(bruttokaltmieteCent({ ...A, kaltmieteCent: null })).toBeNull();
   });
   it("Was noch fehlt", () => {
-    const voll = { angebot: A, vermieterVollstaendig: true, exposeVorhanden: true, vertragGeschlossen: false, bedingungenOffen: false };
+    const voll = { angebot: A, vermieterVollstaendig: true, exposeVorhanden: true };
     expect(wasFehlt(voll)).toEqual([]);
-    expect(wasFehlt({ ...voll, vermieterVollstaendig: false, exposeVorhanden: false, bedingungenOffen: true, angebot: { ...A, kaltmieteCent: null, aufteilungPruefen: true } })).toEqual(["vermieter", "kaltmiete", "aufteilung", "bedingungen", "expose"]);
+    expect(wasFehlt({ ...voll, vermieterVollstaendig: false, exposeVorhanden: false, angebot: { ...A, kaltmieteCent: null, aufteilungPruefen: true } })).toEqual(["vermieter", "kaltmiete", "aufteilung", "expose"]);
   });
 });
 
