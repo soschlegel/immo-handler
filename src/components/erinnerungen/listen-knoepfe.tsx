@@ -30,12 +30,12 @@ export function ListenKnoepfe({ ungelesen }: { ungelesen: number }) {
   return (
     <>
       {ungelesen > 0 && (
-        <Button variante="sekundaer" groesse="klein" disabled={alleLaeuft} onClick={() => startTransition(() => alleAusloesen())}>
+        <Button variante="sekundaer" disabled={alleLaeuft} onClick={() => startTransition(() => alleAusloesen())}>
           <CheckCheck aria-hidden />
           Alle gelesen
         </Button>
       )}
-      <Button variante="sekundaer" groesse="klein" disabled={pruefenLaeuft} onClick={() => startTransition(() => pruefenAusloesen())}>
+      <Button variante="sekundaer" disabled={pruefenLaeuft} onClick={() => startTransition(() => pruefenAusloesen())}>
         <RefreshCw aria-hidden />
         {pruefenLaeuft ? "Wird geprüft …" : "Jetzt prüfen"}
       </Button>

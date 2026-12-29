@@ -120,7 +120,7 @@ export function VertragsListe({
             ortInhalt
           );
           return (
-            <Zeile key={v.id}>
+            <Zeile key={v.id} id={`vertrag-${v.id}`} data-ziel className="scroll-mt-20">
               <Zelle className="w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none">
                 <span className="block font-medium break-words">{v.name}</span>
                 <span className="block text-xs break-words text-gedaempft @6xl:hidden">{details.join(" · ")}</span>

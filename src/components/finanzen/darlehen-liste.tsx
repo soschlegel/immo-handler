@@ -99,7 +99,7 @@ export function DarlehenListe({
             d.rateCent !== null && `Rate ${formatiereEuro(d.rateCent)}/Monat`,
           ].filter(Boolean);
           return (
-            <Zeile key={d.id}>
+            <Zeile key={d.id} id={`darlehen-${d.id}`} data-ziel className="scroll-mt-20">
               <Zelle className="w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none">
                 <span className="block font-medium break-words">
                   {d.bank}

@@ -1,51 +1,44 @@
 // Karte „Mietrückstände“ der Übersicht (Paket „mietkonto“): nur was nach der Schonfrist rückständig ist, je
-// Mietverhältnis Betrag und seit wann; leer „Keine Rückstände“. Server-Komponente.
+// Mietverhältnis Betrag und seit wann. Paket „startseite“: ohne die Mieter, die schon einzeln unter „Als Nächstes“ stehen;
+// bleibt niemand übrig, entfällt die Karte. Server-Komponente.
 
-import { CircleCheck } from "lucide-react";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
-import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { Karte, KarteKopf } from "@/components/ui/karte";
+import { AlleLink, KARTEN_ZEILEN, KURZE_KARTE } from "@/components/uebersicht/kurze-karte";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import type { listeMietrueckstaende } from "@/server/dienste/mietkonto";
 
-const HOECHSTENS = 6;
 
-export function RueckstaendeKarte({ eintraege, className }: { eintraege: Awaited<ReturnType<typeof listeMietrueckstaende>>; className?: string }) {
+type Rueckstand = Awaited<ReturnType<typeof listeMietrueckstaende>>[number];
+
+export function RueckstaendeKarte({ eintraege, ohne, className }: { eintraege: Rueckstand[]; /** Mietverhältnisse, die schon oben stehen */ ohne?: ReadonlySet<string>; className?: string }) {
   const summe = eintraege.reduce((s, e) => s + e.rueckstandCent, 0);
+  const weitere = eintraege.filter((e) => !ohne?.has(e.id));
+  if (weitere.length === 0) return null;
   return (
     <Karte className={className}>
       <KarteKopf
         titel="Mietrückstände"
-        beschreibung={eintraege.length > 0 ? `${euroText(summe)} bei ${eintraege.length} ${eintraege.length === 1 ? "Mietverhältnis" : "Mietverhältnissen"}` : undefined}
-        aktionen={
-          eintraege.length > HOECHSTENS && (
-            <Verweis href="/mieter?konto=rueckstand&status=alle" className="text-sm">Alle</Verweis>
-          )
-        }
+        beschreibung={`${euroText(summe)} bei ${eintraege.length} ${eintraege.length === 1 ? "Mietverhältnis" : "Mietverhältnissen"}`}
+        aktionen={<AlleLink href="/mieter?konto=rueckstand&status=alle" />}
       />
-      {eintraege.length === 0 ? (
-        <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
-          <CircleCheck className="size-4 shrink-0" aria-hidden />
-          Keine Rückstände.
-        </KarteInhalt>
-      ) : (
-        <ul className="divide-y divide-rand">
-          {eintraege.slice(0, HOECHSTENS).map((e) => (
-            <li key={e.id}>
-              <ZeilenLink art="zeile" href={mvAbschnittHref(e.id, "mietkonto")}>
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{e.mieter.join(", ")}</span>
-                  <span className="block truncate text-xs text-gedaempft">
-                    {e.wohnung.wohnobjekt.name} · {e.wohnung.bezeichnung} · seit {formatiereDatum(e.seit)}
-                  </span>
+      <ul className={KURZE_KARTE}>
+        {weitere.slice(0, KARTEN_ZEILEN).map((e) => (
+          <li key={e.id}>
+            <ZeilenLink art="zeile" href={mvAbschnittHref(e.id, "mietkonto")}>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{e.mieter.join(", ")}</span>
+                <span className="block truncate text-xs text-gedaempft">
+                  {e.wohnung.wohnobjekt.name} · {e.wohnung.bezeichnung} · seit {formatiereDatum(e.seit)}
                 </span>
-                <span className="shrink-0 font-medium text-fehler tabular-nums">{euroText(e.rueckstandCent)}</span>
-              </ZeilenLink>
-            </li>
-          ))}
-        </ul>
-      )}
+              </span>
+              <span className="shrink-0 font-medium text-fehler tabular-nums">{euroText(e.rueckstandCent)}</span>
+            </ZeilenLink>
+          </li>
+        ))}
+      </ul>
     </Karte>
   );
 }

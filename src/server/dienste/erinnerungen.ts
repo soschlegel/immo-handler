@@ -57,13 +57,14 @@ const AUSWAHL = { id: true, anlass: true, bezugId: true, datum: true, daten: tru
 async function anzeigen(akteur: Akteur, zeilen: { id: string; anlass: string; bezugId: string | null; datum: Date; daten: unknown; gelesenAm: Date | null; erzeugtAm: Date }[]) {
   const texte = await beschreibe(akteur, zeilen);
   const heute = heuteBerechnen();
-  const liste: ErinnerungsAnzeige[] = [];
+  const liste: (ErinnerungsAnzeige & { bezugId: string | null })[] = [];
   for (const z of zeilen) {
     const t = texte.get(z.id);
     if (!t) continue;
     liste.push({
       id: z.id,
       anlass: z.anlass,
+      bezugId: z.bezugId,
       gruppe: istEreignis(z.anlass) ? "neu" : gruppeVon(z.datum, heute),
       ...t,
       datum: z.datum.toISOString().slice(0, 10),
@@ -76,6 +77,11 @@ async function anzeigen(akteur: Akteur, zeilen: { id: string; anlass: string; be
 
 /** „Was steht an“: eigene aktive Hinweise mit Text (nur Sichtbares), geordnet nach Gruppe und Stichtag. */
 export async function listeMeineErinnerungen(akteur: Akteur): Promise<ErinnerungsAnzeige[]> {
+  return listeHinweiseMitBezug(akteur);
+}
+
+/** Dasselbe mit dem Bezug (Id der Aufgabe, des Mietverhältnisses …) für die Seite „Was steht an“ (Paket „startseite“). */
+export async function listeHinweiseMitBezug(akteur: Akteur): Promise<(ErinnerungsAnzeige & { bezugId: string | null })[]> {
   verlangeLesen(akteur);
   const zeilen = await db.erinnerung.findMany({ where: aktivBedingung(akteur.nutzer.id), select: AUSWAHL, orderBy: [{ datum: "asc" }, { id: "asc" }] });
   return anzeigen(akteur, zeilen);

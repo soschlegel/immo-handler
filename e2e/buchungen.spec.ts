@@ -124,6 +124,14 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   await expect(page.getByTestId("reiterleiste").getByRole("link", { name: "Kontoabgleich" })).toBeInViewport({ ratio: 1 });
   const hoehe = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!.y;
   expect(await hoehe(karte)).toBeLessThan(await hoehe(page.getByLabel("Kontoauszug (CSV-Datei der Bank)")));
+  // Paket „startseite“: „n Umsätze zu prüfen“ unter „Was steht an“ führt zur Prüfliste
+  await page.goto("/");
+  await expect(page.locator("[data-als-naechstes]").getByText(/Ums(atz|ätze) zu prüfen/).first()).toBeVisible();
+  await page.goto("/was-steht-an");
+  const sammel = page.locator("[data-ausserdem] [data-naechstes=kontoumsaetze]");
+  await expect(sammel).toContainText(/\d+ Ums(atz|ätze) zu prüfen/);
+  await sammel.getByRole("link", { name: /^Umsätze prüfen/ }).click();
+  await expect(page).toHaveURL(/\/kontoabgleich$/);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(karte.getByText("Name der Gegenseite passt zu einem Mieter.")).toBeVisible();
   await karte.getByRole("button", { name: "Buchen", exact: true }).click();

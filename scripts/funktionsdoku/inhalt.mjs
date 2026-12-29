@@ -18,7 +18,7 @@ export function schreibeInhalt(s, { version, stand }) {
     "Sie läuft im Browser, lässt sich wie eine App auf dem Handy installieren und hat eine Schnittstelle für KI-Assistenten, die Unterlagen hochladen, lesen und einsortieren können. Dateien öffnen sich dort in einer eigenen Ansicht mit „Zurück“ und „Herunterladen“. Alle Bilder in diesem Dokument zeigen erfundene Beispieldaten.",
   );
   s.bild("start", 400);
-  s.unterschrift("Die Übersicht: Bestand, offene Abrechnungen, neueste E-Mails, fällige Aufgaben und Verträge mit Kündigungstermin.");
+  s.unterschrift("Die Übersicht: oben das Dringendste mit direktem Knopf, darunter Bestand, Abrechnungen, Aufgaben und E-Mails.");
 
   // ── Bestand ───────────────────────────────────────────────────────────────
   doc.addPage();
@@ -223,6 +223,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Was ansteht, muss man nicht suchen: Eine Glocke zeigt die Zahl neuer Hinweise, die Seite „Was steht an“ ordnet sie nach überfällig, diese Woche und später. Jede Person stellt selbst ein, woran sie erinnert werden will, und bekommt nur Hinweise zu den Objekten, die sie sieht.",
     );
     s.punkte([
+      "„Als Nächstes“ auf der Übersicht zeigt die fünf dringendsten Punkte über alle Bereiche: Fristen mit Rechtsfolge zuerst, dann Rückstände, überfällige Aufgaben und was bald fällig ist, dazu offene Kontoumsätze. Ein Knopf führt an die Stelle, Aufgaben hakt man direkt ab.",
       "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, Schadensmeldungen von Mietern und offene Schäden, montags eine Wochenübersicht. Zum selben Anlass steht nur ein Hinweis da, nicht Frist und Aufgabe nebeneinander.",
       "Auf Wunsch als Mitteilung am Handy oder Computer – auch auf dem iPhone, wenn die App installiert ist. Nachts ist Ruhe, danach kommen die Hinweise gebündelt. Die Texte nennen weder Mieter noch Beträge; Einzelheiten stehen in der App.",
       "Ein KI-Assistent kann fragen „Was steht an?“ und bekommt dieselbe Liste.",

@@ -73,6 +73,12 @@ export async function listeKontoVorschlaege(akteur: Akteur, f: PruefFilter = {},
   return liste.map((u, i) => ({ ...u, vorschlag: anzeige[i].vorschlag ?? leer, ziele: anzeige[i].ziele }));
 }
 
+/** Zahl der offenen Umsätze der Person, wie die Prüfliste ohne Filter (Startseite, „Was steht an“). */
+export async function zaehleKontoVorschlaege(akteur: Akteur): Promise<number> {
+  verlangeLesen(akteur);
+  return db.kontoumsatz.count({ where: { nutzerId: akteur.nutzer.id, status: "OFFEN" } });
+}
+
 /** Ein eigener Umsatz (offen oder erledigt) mit Anzeige der Ziele im Bereich. */
 export async function holeKontoumsatz(akteur: Akteur, id: string) {
   verlangeLesen(akteur);

@@ -8,7 +8,9 @@ import { Karte, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
-import { aktualisiereMeineErinnerungenVorgemerkt, GRUPPEN, listeMeineErinnerungen, type ErinnerungsGruppe } from "@/server/dienste/erinnerungen";
+import { NaechstesZeilen } from "@/components/uebersicht/naechstes-zeilen";
+import { ladeWasStehtAn } from "@/server/dienste/als-naechstes";
+import { aktualisiereMeineErinnerungenVorgemerkt, GRUPPEN, type ErinnerungsGruppe } from "@/server/dienste/erinnerungen";
 
 export const metadata: Metadata = { title: "Was steht an" };
 
@@ -26,24 +28,24 @@ export default async function WasStehtAnSeite() {
   // statt bis zum nächsten Lauf des Workers zu warten. Nur in der eigenen Web-Sitzung; ohne Mitteilung ans Gerät.
   // Dieselbe Anfrage wie die Glocke im Layout: Das Ergebnis ist geteilt, gerechnet wird einmal.
   const geradeGeprueft = akteur.art === "sitzung" ? await aktualisiereMeineErinnerungenVorgemerkt(akteur) : false;
-  const liste = await listeMeineErinnerungen(akteur);
+  const { hinweise: liste, ausserdem } = await ladeWasStehtAn(akteur);
   const ungelesen = liste.filter((h) => !h.gelesen).length;
   return (
     <>
       <Seitenkopf
         titel="Was steht an"
-        beschreibung="Fällige Aufgaben, Fristen, Kündigungstermine und Mietrückstände in Ihren Objekten. Die App prüft alle 15 Minuten; einstellen, woran sie erinnert und ob sie sich am Gerät meldet, unter Einstellungen › Erinnerungen."
+        beschreibung="Fällige Aufgaben, Fristen und Rückstände in Ihren Objekten. „Als gelesen“ nimmt nur die Zahl an der Glocke weg. Erledigt ist ein Punkt, wenn sein Anlass weg ist; Aufgaben haken Sie hier ab."
         aktionen={
           <>
             <ListenKnoepfe ungelesen={ungelesen} />
-            <Link href="/einstellungen/erinnerungen" className={buttonKlassen("geist", "klein")}>
+            <Link href="/einstellungen/erinnerungen" className={buttonKlassen("geist")}>
               <Settings aria-hidden />
               Einstellungen
             </Link>
           </>
         }
       />
-      {liste.length === 0 ? (
+      {liste.length === 0 && ausserdem.length === 0 ? (
         <LeererZustand
           icon={BellOff}
           titel="Nichts steht an"
@@ -66,10 +68,16 @@ export default async function WasStehtAnSeite() {
               // höchstens so breit, wie die Hinweise der Gruppe Spalten füllen
               <Karte key={g} className="overflow-hidden" style={{ maxWidth: `${hinweise.length * 44}rem` }}>
                 <KarteKopf titel={`${GRUPPEN_TITEL[g].titel} (${hinweise.length})`} beschreibung={GRUPPEN_TITEL[g].beschreibung} />
-                <HinweisListe hinweise={hinweise.map(({ id, anlass, titel, text, ziel, gelesen }) => ({ id, anlass, titel, text, ziel, gelesen }))} />
+                <HinweisListe hinweise={hinweise.map(({ id, anlass, titel, text, ziel, gelesen, aufgabe }) => ({ id, anlass, titel, text, ziel, gelesen, aufgabe }))} />
               </Karte>
             );
           })}
+          {ausserdem.length > 0 && (
+            <Karte className="max-w-[44rem] overflow-hidden" data-ausserdem>
+              <KarteKopf titel={`Außerdem offen (${ausserdem.length})`} beschreibung="Bald fällige Aufgaben und Sammelpunkte; dafür meldet sich die Glocke nicht." />
+              <NaechstesZeilen zeilen={ausserdem} />
+            </Karte>
+          )}
         </div>
       )}
     </>

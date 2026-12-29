@@ -5,6 +5,7 @@ import { ListChecks } from "lucide-react";
 import { blendeKarteAusAktion } from "@/app/(app)/einrichten/aktionen";
 import { Karte } from "@/components/ui/karte";
 import { Verweis } from "@/components/ui/verweis";
+import { cn } from "@/lib/cn";
 import { fortschrittText } from "@/lib/einrichtung/auswertung";
 import { AktionsKnopf } from "./aktions-knopf";
 
@@ -14,7 +15,7 @@ export interface KarteDaten {
   weitere: number;
 }
 
-export function EinrichtungsKarte({ karte, wegklicken, className }: { karte: KarteDaten; wegklicken: boolean; className?: string }) {
+export function EinrichtungsKarte({ karte, wegklicken, knapp = false, className }: { karte: KarteDaten; wegklicken: boolean; /** am Handy nur Fortschritt und Link (unten auf der Übersicht) */ knapp?: boolean; className?: string }) {
   return (
     <Karte className={className} data-einrichtung-karte>
       <div className="flex items-start gap-3 px-4 pt-4 sm:px-5">
@@ -23,11 +24,11 @@ export function EinrichtungsKarte({ karte, wegklicken, className }: { karte: Kar
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold tracking-tight">Einrichten</h2>
-          <p className="mt-0.5 text-sm text-gedaempft">{fortschrittText(karte.fortschritt)}. Noch offen:</p>
+          <p className="mt-0.5 text-sm text-gedaempft">{fortschrittText(karte.fortschritt)}.<span className={cn(knapp && "max-sm:hidden")}> Noch offen:</span></p>
         </div>
         {wegklicken && <AktionsKnopf aktion={blendeKarteAusAktion} text="Karte ausblenden" symbol="schliessen" rueckmeldung="Ausgeblendet – kommt wieder, wenn Neues fehlt" nurSymbol />}
       </div>
-      <ul className="mt-2 px-4 text-sm sm:px-5">
+      <ul className={cn("mt-2 px-4 text-sm sm:px-5", knapp && "max-sm:hidden")}>
         {karte.pruefungen.map((p) => (
           <li key={p.id} className="flex items-baseline gap-2 py-0.5">
             <span aria-hidden className="text-gedaempft">
@@ -41,7 +42,7 @@ export function EinrichtungsKarte({ karte, wegklicken, className }: { karte: Kar
         {karte.weitere > 0 && <li className="py-0.5 text-gedaempft">und {karte.weitere === 1 ? "ein weiterer Punkt" : `${karte.weitere} weitere Punkte`}</li>}
       </ul>
       <div className="px-4 pt-2 pb-4 sm:px-5">
-        <Verweis href="/einrichten" className="min-h-10 text-sm">Was noch fehlt</Verweis>
+        <Verweis href="/einrichten" className="inline-flex min-h-10 items-center text-sm">Was noch fehlt</Verweis>
       </div>
     </Karte>
   );

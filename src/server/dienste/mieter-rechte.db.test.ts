@@ -91,6 +91,7 @@ import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as emails from "./emails";
+import * as alsNaechstes from "./als-naechstes";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
 import * as einrichtung from "./einrichtung";
@@ -357,6 +358,11 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, b.mvA.id)],
       // Paket „erinnerungen“
       ["listeMeineErinnerungen", (a) => erinnerungen.listeMeineErinnerungen(a)],
+      ["listeHinweiseMitBezug", (a) => erinnerungen.listeHinweiseMitBezug(a)],
+      // Paket „startseite“
+      ["ladeAlsNaechstes", (a) => alsNaechstes.ladeAlsNaechstes(a)],
+      ["ladeWasStehtAn", (a) => alsNaechstes.ladeWasStehtAn(a)],
+      ["zaehleKontoVorschlaege", (a) => kontoabgleichPruefliste.zaehleKontoVorschlaege(a)],
       ["holeMeineErinnerung", (a) => erinnerungen.holeMeineErinnerung(a, erin.id)],
       ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
       ["markiereErinnerungGelesen", (a) => erinnerungen.markiereErinnerungGelesen(a, erin.id)],

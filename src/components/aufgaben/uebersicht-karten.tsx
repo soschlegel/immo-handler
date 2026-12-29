@@ -1,7 +1,8 @@
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { ortText } from "@/components/finanzen/felder";
 import { Karte, KarteKopf } from "@/components/ui/karte";
-import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { AlleLink, KURZE_KARTE } from "@/components/uebersicht/kurze-karte";
+import { ZeilenLink } from "@/components/ui/verweis";
 import { vertragsOrtText } from "@/components/vertraege/felder";
 import { VertragsAbzeichen, type VertragZeile } from "@/components/vertraege/vertrags-liste";
 import { formatiereDatum } from "@/lib/datum";
@@ -9,8 +10,8 @@ import { AufgabenAbzeichen, type AufgabeZeile } from "./aufgaben-liste";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 /**
- * Karten der Übersicht: „Offene Aufgaben“ (fälligste und damit überfällige zuerst, höchstens 5) und „Verträge mit
- * Handlungsbedarf“ (Kündigungstermin in den nächsten 90 Tagen). Jede Karte nur, wenn sie Einträge hat.
+ * Karten der Übersicht: „Offene Aufgaben“ (fälligste zuerst) und „Versorger & Wartung“ (Kündigungstermin in den nächsten 90 Tagen; der
+ * Bereich heißt so seit 0.2.121). `eintraege` ohne das, was schon unter „Als Nächstes“ steht; jede Karte nur, wenn sie Einträge hat.
  */
 export function AufgabenVertraegeKarten({
   aufgaben,
@@ -21,23 +22,20 @@ export function AufgabenVertraegeKarten({
   vertraege: { eintraege: VertragZeile[]; gesamt: number };
   heute: Date;
 }) {
-  if (aufgaben.gesamt === 0 && vertraege.gesamt === 0) return null;
   return (
     <>
-      {aufgaben.gesamt > 0 && (
+      {aufgaben.eintraege.length > 0 && (
         <Karte className="min-w-0">
           <KarteKopf
             titel="Offene Aufgaben"
-            beschreibung={`${aufgaben.gesamt} offen, fälligste zuerst`}
-            aktionen={
-              <Verweis href="/aufgaben" className="text-sm">Alle</Verweis>
-            }
+            beschreibung={`${aufgaben.gesamt} weitere, fälligste zuerst`}
+            aktionen={<AlleLink href="/aufgaben" />}
           />
-          <ul className="divide-y divide-rand">
+          <ul className={KURZE_KARTE}>
             {aufgaben.eintraege.map((a) => (
               <li key={a.id}>
                 <ZeilenLink art="zeile"
-                  href={a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : objektAbschnittHref(a.wohnobjektId!, "aufgaben")}>
+                  href={`${(a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : objektAbschnittHref(a.wohnobjektId!, "aufgaben")).replace(/#.*$/, "")}#aufgabe-${a.id}`}>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{a.titel}</span>
                     <span className="block truncate text-xs text-gedaempft">
@@ -54,19 +52,17 @@ export function AufgabenVertraegeKarten({
           </ul>
         </Karte>
       )}
-      {vertraege.gesamt > 0 && (
+      {vertraege.eintraege.length > 0 && (
         <Karte className="min-w-0">
           <KarteKopf
-            titel="Verträge mit Handlungsbedarf"
+            titel="Versorger &amp; Wartung"
             beschreibung="Kündigungstermin in den nächsten 90 Tagen"
-            aktionen={
-              <Verweis href="/vertraege?handeln=ja" className="text-sm">Alle</Verweis>
-            }
+            aktionen={<AlleLink href="/vertraege?handeln=ja" />}
           />
-          <ul className="divide-y divide-rand">
+          <ul className={KURZE_KARTE}>
             {vertraege.eintraege.map((v) => (
               <li key={v.id}>
-                <ZeilenLink art="zeile" href="/vertraege?handeln=ja">
+                <ZeilenLink art="zeile" href={`/vertraege?handeln=ja#vertrag-${v.id}`}>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{v.name}</span>
                     <span className="block truncate text-xs text-gedaempft">

@@ -11,6 +11,7 @@ import { DetailfeldProvider, useDetailfeldZustand } from "@/components/formular/
 import { UngespeichertProvider } from "@/components/formular/ungespeichert";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { SchnellsucheAnbieter, useSchnellsuche } from "@/components/suche/schnellsuche";
+import { ZielMarkierung } from "@/components/ui/ziel-markierung";
 import { cn } from "@/lib/cn";
 import { HandyLeiste } from "./handy-leiste";
 import { aktiverPunkt, reiterHref, sichtbareNavigation, SUCHE, type NavPunkt } from "./navigation";
@@ -352,6 +353,7 @@ function RahmenInhalt({
         </DetailfeldProvider>
         <div ref={setPlatz} className={cn("detailplatz", sichtbar && `detailplatz-${sichtbar}`)} />
       </main>
+      <ZielMarkierung />
       <HandyLeiste schreiben={eingang !== null} menueOffen={menueOffen} onMenue={oeffneMenue} inert={verdeckt} />
     </div>
   );

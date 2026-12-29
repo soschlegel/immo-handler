@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (startseite)
+
+### Neu
+
+- **„Als Nächstes“ oben auf der Übersicht:** die fünf dringendsten Punkte über alle Bereiche, je mit Termin, Ort und einem Knopf zur Stelle. Fristen mit Rechtsfolge stehen vor Rückständen, überfälligen Aufgaben und bald Fälligem. Gleichartiges wird zu einer Zeile („3 Mieter im Rückstand“), „Alle anzeigen“ führt zu „Was steht an“.
+- **Aufgaben direkt erledigen:** „Erledigt“ in „Als Nächstes“ und „Was steht an“, mit „Rückgängig machen“. Der Hinweis und die Zahl an der Glocke verschwinden sofort, nicht erst beim nächsten Prüfen.
+- **Kontoumsätze:** „3 Umsätze zu prüfen“ steht auf der Übersicht und unter „Was steht an“ und führt zur Prüfliste (nur eigene Umsätze, nur mit Recht zum Bearbeiten).
+- **„Außerdem offen“** unter „Was steht an“: Aufgaben der nächsten sieben Tage, dringende ohne Termin, Kontoumsätze und E-Mails ohne Ort.
+- **Sprung mit Hervorhebung:** Wer zu einer Aufgabe, einem Vertrag, einem Darlehen oder einem Abschnitt springt, landet am Eintrag; er ist kurz markiert. Eingeklappte Zeilen klappen dafür auf.
+
+### Geändert
+
+- **Übersicht kürzer:** „Nebenkostenabrechnungen offen“ und „Offene Abrechnungen“ sind eine Karte. Die Karten lassen weg, was oben steht, entfallen ohne Einträge und zeigen am Handy drei Zeilen. „Einrichten“ steht am Ende, solange etwas ansteht. „Verträge mit Handlungsbedarf“ heißt „Versorger & Wartung“.
+- **„Gelesen“ heißt „Als gelesen“**, damit es sich von „Erledigt“ unterscheidet.
+
 ## 0.2.123 – 29.12.2026
 
 ### Neu

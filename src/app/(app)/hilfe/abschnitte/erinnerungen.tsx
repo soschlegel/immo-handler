@@ -11,19 +11,33 @@ export const Erinnerungen: HilfeAbschnitt = {
   inhalt: (
     <>
       <p>
+        Ganz oben auf der Übersicht steht <strong>Als Nächstes</strong>: höchstens fünf Punkte, das Dringendste zuerst, je mit einem Knopf zur
+        Stelle, an der es weitergeht. Zuerst kommen offene Notfälle, dann Fristen mit Rechtsfolge (abgelaufen oder in höchstens sieben Tagen), dann Geld
+        (Mietrückstand, abgelaufene Zahlungsfrist, fehlende Kaution), überfällige Aufgaben, wartende Mieter und Interessenten, alles
+        Weitere nach Termin und zuletzt „Umsätze zu prüfen“ aus dem Kontoabgleich und E-Mails ohne Ort. Gibt es mehr als fünf Punkte, werden ab drei
+        gleichartige zu einer Zeile („3 Mieter im Rückstand“). Was oben steht, wiederholen die Karten darunter nicht. „Alle anzeigen“ führt zu{" "}
+        <strong>Was steht an</strong>.
+      </p>
+      <p>
+        <strong>Erledigt oder gelesen?</strong> Eine Aufgabe haken Sie mit <strong>Erledigt</strong> direkt in beiden Listen ab; „Rückgängig machen“ steht danach
+        10 Sekunden lang unten. <strong>Als gelesen</strong> nimmt nur die Zahl an der Glocke weg, der Punkt bleibt stehen. Fristen, die die App
+        berechnet, lassen sich nicht abhaken: Der Knopf führt dorthin, wo Sie sie erledigen. Beim Sprung zu einer Aufgabe, einem Vertrag oder einem Darlehen
+        ist der Eintrag kurz hervorgehoben.
+      </p>
+      <p>
         Die App meldet sich von selbst, wenn etwas ansteht. Die <strong>Glocke</strong> oben in der Seitenleiste (am
         Handy in der Kopfzeile) zeigt die Zahl der ungelesenen Hinweise und führt zur Seite{" "}
         <strong>Was steht an</strong>. Dort stehen die Hinweise in Gruppen: <strong>Neu</strong> (Wochenübersicht,
         ausgeglichene Rückstände), <strong>Überfällig</strong>, <strong>Diese Woche</strong> (bis Sonntag) und{" "}
         <strong>Später</strong>. Ein Klick auf einen Hinweis öffnet die passende Seite und markiert ihn als gelesen;
-        „Gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Danach steht unten 10 Sekunden lang <strong>Rückgängig machen</strong>: Es setzt genau die eben markierten Hinweise wieder auf ungelesen. Die Karten der Übersicht bleiben wie gewohnt.
+        „Als gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Danach steht unten 10 Sekunden lang <strong>Rückgängig machen</strong>: Es setzt genau die eben markierten Hinweise wieder auf ungelesen. Unter <strong>Außerdem offen</strong> stehen Aufgaben der nächsten sieben Tage und Sammelpunkte, für die sich die Glocke nicht meldet.
       </p>
       <p>Woran erinnert wird (je Person einzeln abschaltbar):</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
           <strong>Aufgaben</strong> ab dem Fälligkeitstag, bis sie erledigt sind. Hat die App eine Aufgabe zum Auszug selbst angelegt („Kaution abrechnen“,
           Nebenkosten) und steht die Frist dazu schon da, erscheint nur die Frist; die Aufgabe bleibt in der Aufgabenliste.
-          Ebenso auf der Übersicht: Steht die Abrechnung unter „Nebenkostenabrechnungen offen“, fehlt ihre Aufgabe unter „Offene Aufgaben“ und zählt dort nicht mit.
+          Ebenso auf der Übersicht: Steht die Abrechnung unter „Als Nächstes“ oder „Offene Abrechnungen“, fehlt ihre Aufgabe unter „Offene Aufgaben“ und zählt dort nicht mit.
         </li>
         <li>
           <strong>Kündigungstermine von Verträgen</strong> – Vorlauf 30 Tage, einstellbar bis 90.
@@ -47,7 +61,7 @@ export const Erinnerungen: HilfeAbschnitt = {
         Jede Person bekommt nur Hinweise zu den Objekten, die sie sieht; Kaufkandidaten zählen nicht, Mieter bekommen
         davon nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab, nach einer
         neuen Zuordnung durch einen Administrator geschieht das beim nächsten Seitenaufruf von selbst. Fällt der Anlass weg
-        (Aufgabe erledigt, Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen.
+        (Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen; bei einer erledigten Aufgabe sofort. „Als Nächstes“ rechnet bei jedem Aufruf neu.
       </p>
       <p>
         <strong>Mitteilung am Gerät:</strong> Unter <strong>Einstellungen › Erinnerungen</strong> schalten Sie

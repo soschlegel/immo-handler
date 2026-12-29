@@ -139,6 +139,7 @@ import { bauePruefbestand, ernaAkteur, fingerabdruck, fremdesIn, MARKE, type Pru
 import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
 import * as schnellsuche from "./schnellsuche";
+import * as alsNaechstes from "./als-naechstes";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as texterkennung from "./texterkennung";
 import * as wartung from "./wartung";
@@ -966,6 +967,10 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     // Die Antwort wiederholt die Anfrage; geprüft werden die Treffer.
     ["suche (Marke)", (a) => suche.suche(a, { q: MARKE }).then((r) => r.gruppen)],
     ["suche (Mieter)", (a) => suche.suche(a, { q: "Zacharias", anzahl: 50 })],
+    ["ladeAlsNaechstes", (a) => alsNaechstes.ladeAlsNaechstes(a).then((r) => ({ ...r, gezeigt: [...r.gezeigt].map(([q, ids]) => [q, ...ids]) }))],
+    ["listeHinweiseMitBezug", (a) => erinnerungen.listeHinweiseMitBezug(a)],
+    ["zaehleKontoVorschlaege", (a) => kontoabgleichPruefliste.zaehleKontoVorschlaege(a)],
+    ["ladeWasStehtAn", (a) => alsNaechstes.ladeWasStehtAn(a)],
     ["schlageVor (Marke)", (a) => schnellsuche.schlageVor(a, MARKE)],
     ["schlageVor (Mieter)", (a) => schnellsuche.schlageVor(a, "Zacharias")],
     ["schlageVor (Funktion ohne Ort)", (a) => schnellsuche.schlageVor(a, "Schlüssel eintragen")],
