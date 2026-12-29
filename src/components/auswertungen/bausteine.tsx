@@ -13,6 +13,17 @@ import { Diagramm } from "./diagramm";
 
 const negativ = (text: string) => text.startsWith(MINUS);
 
+/** „3,00 % (5 von 7)“ (`mitUmfangText`): der Umfang klein darunter, damit die Spalte nicht breiter wird als ihr Betrag */
+function Wert({ text }: { text: string }) {
+  const [, wert, umfang] = /^(.*) (\(\d+ von \d+\))$/.exec(text) ?? [];
+  if (!umfang) return text;
+  return (
+    <>
+      {wert} <span className="block text-xs font-normal text-gedaempft">{umfang}</span>
+    </>
+  );
+}
+
 /** Am Handy stehen die mittleren Spalten mit ihrem Namen unter dem Titel, die letzte rechts daneben */
 function AuswertungsTabelle({ t, name }: { t: TabellenDaten; name: string }) {
   const letzte = t.spalten.length - 1;
@@ -39,7 +50,7 @@ function AuswertungsTabelle({ t, name }: { t: TabellenDaten; name: string }) {
                     {t.spalten[i].titel}
                   </span>
                 )}
-                {i === 0 && z.href ? <Verweis href={z.href}>{wert}</Verweis> : wert}
+                {i === 0 && z.href ? <Verweis href={z.href}>{wert}</Verweis> : i > 0 ? <Wert text={wert} /> : wert}
                 {i === 0 && letzte > 1 && (
                   <span className="mt-0.5 block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
                     {z.zellen.slice(1, letzte).map((w, k) => ohneNullen && /^0,00\s€$/.test(w) ? null : (

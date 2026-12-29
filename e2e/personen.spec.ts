@@ -91,11 +91,11 @@ test("Was steht an: drei fällige Aufgaben stehen in einer Zeile, aufklappen, ge
     const glocke = page.locator('a[href="/was-steht-an"] [data-zaehler]').first();
     const vorher = Number(await glocke.textContent());
     const ungelesen = await buendel.locator("li[data-hinweis]").getByRole("button", { name: "Als gelesen", includeHidden: true }).count();
-    await buendel.getByRole("button", { name: /^Als gelesen: \d+ fällige Aufgaben$/ }).click();
+    await buendel.getByRole("button", { name: /^Als gelesen\s?: \d+ fällige Aufgaben$/ }).click();
     await expect(buendel.getByRole("button", { name: /^Als gelesen/ })).toHaveCount(0);
     if (vorher > ungelesen) await expect(glocke).toHaveText(String(vorher - ungelesen));
     await page.getByRole("status").getByRole("button", { name: "Rückgängig machen" }).click();
-    await expect(buendel.getByRole("button", { name: /^Als gelesen: / })).toBeVisible();
+    await expect(buendel.getByRole("button", { name: /^Als gelesen\s?: / })).toBeVisible();
 
     await kopf.click();
     await expect(einzeln.getByRole("button", { name: /als erledigt markieren/ })).toBeVisible();
