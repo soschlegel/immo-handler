@@ -25,7 +25,7 @@ import type { InteressentAnsicht } from "@/server/dienste/interessenten";
 import type { MailBereit } from "@/server/dienste/mail-listen";
 import { ANZAHL_FELDER } from "./felder";
 
-const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: `${ENTWURF_NAME} (unverbindlich)` } as const;
+const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: `${ENTWURF_NAME} (nicht unterschrieben)` } as const;
 
 /** Der Vermieter hat den Bescheid selbst, auf Papier oder per E-Mail (Paket „nachweis“). `neu`: Das Hochladen trägt „öffentliche Stelle zahlt“ erst ein. */
 function BescheidHochladen({ id, neu = false }: { id: string; neu?: boolean }) {
