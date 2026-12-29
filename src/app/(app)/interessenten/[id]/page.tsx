@@ -161,6 +161,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
             {rechte.schreiben && (
               <FormularDialog
                 adresse="interessentenstand-neu"
+                kopfAktion="bevorzugt"
                 mindestens="mittel"
                 knopf="Stand und Notiz"
                 titel="Stand und Notiz"

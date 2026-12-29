@@ -9,7 +9,7 @@ import { zeigt, type Ansicht, type AnsichtBereich } from "@/lib/ansicht/bereiche
 import { einheitAbschnittHref, einheitReiterHref } from "@/lib/einheit-reiter";
 import { EINSTELLUNGS_BEREICHE, type BereichId } from "@/lib/einstellungen/bereiche";
 import { SCHLUESSEL_ANKER } from "@/lib/formular/adresse";
-import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
+import { mietzahlungHref, mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import { objektAbschnittHref, objektReiterHref } from "@/lib/objekt-reiter";
 import { vergleichsWoerter } from "@/lib/such-rang";
 import { VERTRAEGE_TITEL } from "@/lib/vertraege";
@@ -61,7 +61,7 @@ export const SUCH_FUNKTIONEN: readonly SuchFunktion[] = [
   // Ein Eintrag je Zeile. Reihenfolge: bei gleich gutem Treffer steht der frühere vorn.
   // Hinzufügen
   { id: "beleg", titel: "Beleg oder Dokument hochladen", woerter: "rechnung quittung foto fotografieren scannen datei ablegen hinzufügen eingang", rolle: "EDITOR", href: "/eingang?formular=eingang-neu" },
-  { id: "mietzahlung", titel: "Mietzahlung erfassen", woerter: "miete bezahlt zahlungseingang eingang überweisung buchen", rolle: "EDITOR", bereich: "mietkonto", ...mieter("am Mieter, Knopf oben oder im Mietkonto", (id) => mvAbschnittHref(id, "mietkonto")) },
+  { id: "mietzahlung", titel: "Mietzahlung erfassen", woerter: "miete bezahlt zahlungseingang eingang überweisung buchen", rolle: "EDITOR", bereich: "mietkonto", ...mieter("am Mieter, Knopf oben oder im Mietkonto", mietzahlungHref) },
   { id: "buchung", titel: "Buchung erfassen", woerter: "ausgabe einnahme kosten anlegen neu buchen", rolle: "EDITOR", href: "/finanzen?formular=buchung-neu" },
   { id: "aufgabe", titel: "Aufgabe anlegen", woerter: "todo erledigen neu erinnerung", rolle: "EDITOR", href: "/aufgaben?formular=aufgabe-neu" },
   { id: "schaden", titel: "Schaden erfassen", woerter: "mangel reparatur defekt kaputt handwerker melden neu", rolle: "EDITOR", href: "/schaeden?formular=schaden-neu" },

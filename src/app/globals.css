@@ -210,11 +210,29 @@
   .spalten-karte {
     --min: var(--min-karte);
   }
-  /* Schrittleiste der Neuvermietung: gleich breite Schritte, so viele nebeneinander, wie lesbar sind; leere Spalten fallen weg. */
+  /*
+   * Schrittleiste der Neuvermietung. Am Rechner steht der aktuelle Schritt links über die ganze Höhe, die übrigen füllen daneben Spalte für
+   * Spalte: eine, ab 64 rem Kartenbreite zwei (`--uebrige`, `--haelfte`: Zahl der Zeilen). Darunter stehen aufgeklappte gleich breit.
+   */
   .weg-raster {
     display: grid;
     gap: 0.25rem;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    @media (width >= 64rem) {
+      gap: 0 0.5rem;
+      grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr);
+      grid-template-rows: repeat(var(--uebrige), auto);
+      grid-auto-flow: column;
+      align-items: start;
+      > [aria-current="step"] {
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+    }
+    @container (width >= 64rem) {
+      grid-template-columns: minmax(16rem, 6fr) repeat(2, minmax(0, 5fr));
+      grid-template-rows: repeat(var(--haelfte), auto);
+    }
   }
   .raster-breit,
   .spalten-breit {
@@ -568,8 +586,9 @@
     display: none;
   }
   .kopf-aktionen > :nth-child(1 of .knopf-primaer),
-  .kopf-aktionen:not(:has(> .knopf-primaer)) > :nth-child(1 of [data-aktion="bearbeiten"]),
-  .kopf-aktionen:not(:has(> :is(.knopf-primaer, [data-aktion="bearbeiten"]))) > :nth-child(1 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])) {
+  .kopf-aktionen:not(:has(> .knopf-primaer)) > :nth-child(1 of [data-aktion="bevorzugt"]),
+  .kopf-aktionen:not(:has(> :is(.knopf-primaer, [data-aktion="bevorzugt"]))) > :nth-child(1 of [data-aktion="bearbeiten"]),
+  .kopf-aktionen:not(:has(> :is(.knopf-primaer, [data-aktion="bevorzugt"], [data-aktion="bearbeiten"]))) > :nth-child(1 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])) {
     display: inline-flex;
   }
   .kopf-aktionen:has(> :nth-child(2 of :is(a, button):not(.kopf-mehr)), > [data-aktion="loeschen"]) > .kopf-mehr {
@@ -577,24 +596,22 @@
   }
 }
 @media (width >= 40rem) {
-  .kopf-aktionen > :nth-child(n + 5 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])):not(.knopf-primaer) {
+  .kopf-aktionen > :nth-child(n + 5 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])):not(.knopf-primaer, [data-aktion="bevorzugt"]) {
     display: none;
   }
-  .kopf-aktionen:has(> :nth-child(n + 5 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])):not(.knopf-primaer)) > .kopf-mehr {
+  .kopf-aktionen:has(> :nth-child(n + 5 of :is(a, button):not(.kopf-mehr, [data-aktion="loeschen"])):not(.knopf-primaer, [data-aktion="bevorzugt"])) > .kopf-mehr {
     display: flex;
     width: 2.25rem;
     height: 2.25rem;
   }
-  /* „Löschen“ steht nicht gleichrangig neben der Hauptaktion: abgesetzt, nur das Symbol. Der Text bleibt für Vorleseprogramme. */
+  /* „Löschen“ steht nicht gleichrangig neben der Hauptaktion: abgesetzt am Ende, mit Text, ohne Rahmen und Farbe (Paket „feinschliff“). */
   .kopf-aktionen > [data-aktion="loeschen"]:not([data-gesperrt]) {
     order: 1;
-    width: 2.25rem;
-    margin-left: 0.25rem;
-    padding: 0;
-    gap: 0;
+    margin-left: 0.5rem;
     border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
     color: var(--gedaempft);
-    font-size: 0;
     &:is(:hover, :focus-visible) {
       border-color: var(--rand);
       color: var(--fehler);

@@ -60,6 +60,8 @@ export interface FormularDialogProps extends Omit<DatenFormularProps, "onErfolg"
   feldzahl?: number;
   /** Auch mit wenigen Feldern im Detailfeld (Eintrag einer Liste neben Geschwistern im Detailfeld). */
   mindestens?: "mittel";
+  /** Im Seitenkopf am Handy sichtbar statt „Bearbeiten“, höchstens einmal je Seite (Regel: src/lib/kopf-aktionen.ts) */
+  kopfAktion?: "bevorzugt";
 }
 
 /** Knopf, der ein Formular öffnet – als Popup oder im Detailfeld, je nach Stufe; schließt nach Erfolg und meldet kurz, was geschehen ist. */
@@ -72,6 +74,7 @@ export function FormularDialog({
   beschreibung,
   rueckmeldung,
   adresse,
+  kopfAktion,
   feldzahl,
   mindestens,
   ...formular
@@ -88,7 +91,7 @@ export function FormularDialog({
           <Icon aria-hidden />
         </Button>
       ) : (
-        <Button variante={knopfVariante} groesse="klein" data-aktion={AKTION[icon ?? ""]} title={icon === "loeschen" ? knopf : undefined} {...fenster.knopf}>
+        <Button variante={knopfVariante} groesse="klein" data-aktion={kopfAktion ?? AKTION[icon ?? ""]} {...fenster.knopf}>
           {Icon && <Icon aria-hidden />}
           {knopf}
         </Button>

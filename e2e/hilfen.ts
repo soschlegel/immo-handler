@@ -114,6 +114,19 @@ export async function dialogAbschicken(page: Page, titel: string, felder: Record
   return dialog;
 }
 
+/**
+ * Hinweis unter „Was steht an“ zeigen: Steckt er in einer Sammelzeile (Paket „feinschliff“, ab drei gleichartigen), klappt sie auf. Vor jedem
+ * Klick auf einen Hinweis aufrufen, denn wie viele gleichartige es gibt, hängt von anderen Schritten ab.
+ */
+export async function zeigeHinweis(hinweis: Locator) {
+  await hinweis.waitFor({ state: "attached" });
+  const zu = hinweis.locator("xpath=ancestor::li[@data-buendel]").locator('button[aria-expanded="false"]');
+  await expect(async () => {
+    if (await zu.count()) await zu.click({ timeout: 1000 });
+    await expect(hinweis).toBeVisible({ timeout: 1000 });
+  }).toPass();
+}
+
 // Paket „erinnerungen“: Abgleich wie der Job im Worker, ohne Mitteilungen (der Worker läuft im Durchlauf nicht).
 export function erinnerungslauf() {
   execFileSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/erinnerungen-lauf.ts"], { stdio: "pipe", timeout: 120_000 });

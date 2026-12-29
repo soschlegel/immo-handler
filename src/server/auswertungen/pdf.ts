@@ -1,7 +1,7 @@
 // PDF einer Auswertung für Steuerberater oder Bank (Paket „auswertungen“): dieselben Bausteine wie die Seite (`stelleDar`), Grafiken als
 // Vektoren. Kopf mit Umfang, Zeitraum, Sicht und Stand; Hinweis „keine Steuerberatung“ im Kasten und auf jeder Seite.
 
-import { fehlendes, HINWEIS_KEINE_BERATUNG, stelleDar, type Baustein, type TabellenDaten } from "@/lib/auswertungen/darstellung";
+import { fehlendes, HINWEIS_KEINE_BERATUNG, stelleDar, umfangSatz, type Baustein, type TabellenDaten } from "@/lib/auswertungen/darstellung";
 import type { Auswertung } from "@/lib/auswertungen/typen";
 import { zeitraumText } from "@/lib/auswertungen/wahl";
 import { formatiereDatum } from "@/lib/datum";
@@ -26,9 +26,12 @@ function setzeBaustein(satz: PdfSatz, b: Baustein) {
     satz.ueberschrift("Auf einen Blick", { folgeZeilen: 6 });
     satz.tabelle({
       spalten: [{ titel: "Kennzahl", anteil: 2 }, { titel: "Wert", anteil: 1.4, ausrichtung: "right" }, { titel: "Bezug", anteil: 2.6 }],
-      zeilen: b.eintraege.map((k) => [k.titel, k.wert, k.zusatz ?? ""]),
+      zeilen: b.eintraege.map((k) => [k.titel, k.wert, [k.zusatz, k.umfang].filter(Boolean).join(", ")]),
       groesse: GROESSE.klein,
     });
+  } else if (b.art === "umfang") {
+    satz.ueberschrift(b.titel);
+    for (const e of b.eintraege) satz.absatz(umfangSatz(e), { ausrichtung: "left", groesse: GROESSE.klein });
   } else if (b.art === "text") {
     if (b.titel) satz.ueberschrift(b.titel);
     for (const s of b.saetze) satz.absatz(s, { ausrichtung: "left" });

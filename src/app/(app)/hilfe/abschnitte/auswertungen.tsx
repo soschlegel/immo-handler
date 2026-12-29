@@ -20,7 +20,7 @@ export const Auswertungen: HilfeAbschnitt = {
         <strong>Überschuss und Rendite:</strong> Einnahmen, Ausgaben und Überschuss laut Buchungen im Jahr der Zahlung, mit Zinsen
         und Tilgung. Bruttomietrendite heißt: gebuchte Kaltmieten geteilt durch den Kaufpreis. Nettomietrendite: Einnahmen minus
         Ausgaben ohne Zinsen und Tilgung, geteilt durch den Kaufpreis (ohne Nebenkosten des Kaufs). Dazu Leerstand in Tagen und
-        Kaltmiete je m².
+        Kaltmiete je m². Den Überschuss des laufenden Jahres über alle Objekte zeigt auch eine Kachel auf der Übersicht.
       </p>
       <p>
         <strong>Ausgaben nach Kategorie:</strong> Anteile, Verlauf und die zehn größten Posten. Ob etwas umlagefähig ist, steht nicht
@@ -39,6 +39,12 @@ export const Auswertungen: HilfeAbschnitt = {
       <p>
         <strong>Ein Strich statt einer Zahl</strong> heißt: Es fehlt eine Angabe (etwa der Kaufpreis einer Einheit) oder das Jahr ist
         für die Kennzahl nicht voll. Die Karte nennt, was fehlt; geschätzt wird nichts.
+      </p>
+      <p>
+        <strong>„über 5 von 7 Einheiten“</strong> steht an Rendite, Kaufpreis und rechnerischem Eigenkapital, wenn bei einzelnen
+        Einheiten Kaufpreis, Mietbuchungen oder Restschuld fehlen. Die App rechnet dann nur mit den übrigen Einheiten – Mieten,
+        Ausgaben, Kaufpreis und Restschuld aus denselben – und nennt unter <strong>Nicht alles enthalten</strong>, welche fehlen. Ein
+        Klick auf die Einheit führt dorthin, wo sich die Angabe eintragen lässt.
       </p>
       <p>
         <strong>Selbst genutzte Zeiten</strong> zählen bei Überschuss und Ausgaben nicht mit, taggenau wie im Steuer-Report; der Betrag

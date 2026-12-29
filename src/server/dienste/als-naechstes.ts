@@ -1,15 +1,17 @@
 // „Als Nächstes“ auf der Startseite und das Übrige unter „Was steht an“ (Paket „startseite“). Nur lesen, nur Sichtbares: Die Punkte liefern dieselben
 // Anlässe wie die Hinweise (`ANLASS_REGISTRY`, mit den Schaltern der Person), hier live gerechnet und nicht gespeichert – was eben bezahlt oder erledigt
 // wurde, ist sofort weg. Dazu kommt, wofür es keinen Hinweis gibt: Aufgaben der nächsten 7 Tage und dringende ohne Termin, offene Kontoumsätze (nur
-// eigene) und E-Mails ohne Ort; die beiden letzten nur für Personen, die bearbeiten dürfen. Reihenfolge und Bündel: `src/lib/als-naechstes/`.
+// eigene, nur für Personen, die bearbeiten dürfen). E-Mails ohne Ort stehen nur unter „Was steht an“ (Paket „feinschliff“). Reihenfolge und Bündel:
+// `src/lib/als-naechstes/`.
 //
 // Ohne Doppel gilt wie bei den Hinweisen `ohneDoppelteAufgaben` (AGENTS.md „Frist und Aufgabe zum selben Anlass“).
 
 import type { Prisma } from "@/generated/prisma/client";
-import { alsNaechstes, aufgabenBis, ordne, type NaechstesZeile, type Punkt, type Quelle, type ZusatzQuelle } from "@/lib/als-naechstes/dringlichkeit";
-import { buendelTitel, emailsTitel, QUELLEN_TEXT, umsaetzeTitel, wann, ZIEL_ALLE } from "@/lib/als-naechstes/texte";
+import { alsNaechstes, aufgabenBis, buendle, ordne, stufeVon, type NaechstesZeile, type Punkt, type Quelle, type ZusatzQuelle } from "@/lib/als-naechstes/dringlichkeit";
+import { buendelTitel, emailsTitel, hinweisAnker, listenBuendelText, listenBuendelTitel, QUELLEN_TEXT, umsaetzeTitel, wann, ZIEL_ALLE } from "@/lib/als-naechstes/texte";
 import type { AufgabenStatus } from "@/lib/aufgaben";
 import { heute as heuteBerechnen } from "@/lib/datum";
+import { istEreignis } from "@/lib/erinnerungen/anlaesse";
 import { leseEinstellungen } from "@/lib/erinnerungen/einstellungen";
 import { euroText } from "@/lib/geld";
 import { verjaehrungNachRueckgabe } from "@/lib/kaution/regeln";
@@ -28,7 +30,7 @@ import type { Fund } from "@/server/erinnerungen/typen";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { neuesteEmails } from "./emails";
-import { listeHinweiseMitBezug, type ErinnerungsAnzeige } from "./erinnerungen";
+import { GRUPPEN, listeHinweiseMitBezug, type ErinnerungsAnzeige, type ErinnerungsGruppe } from "./erinnerungen";
 import { zaehleKontoVorschlaege } from "./kontoabgleich-pruefliste";
 import { entscheidbareVertraege, type EntscheidbarerVertrag } from "./vertrag-entscheidung";
 
@@ -91,10 +93,10 @@ const ladeAufgabenRang = async (funde: readonly Fund[]) => {
   return new Map(liste.map((a) => [a.id, a]));
 };
 
-/** Sammelpunkte; `emailsOhneOrt` kann der Aufrufer mitgeben, wenn er die Zahl ohnehin lädt. */
-async function sammelpunkte(akteur: Akteur, emailsOhneOrt?: Promise<number>): Promise<PunktMitDaten[]> {
+/** Sammelpunkte; E-Mails ohne Ort nur für „Was steht an“. */
+async function sammelpunkte(akteur: Akteur, mitEmails: boolean): Promise<PunktMitDaten[]> {
   if (!darfSchreiben(akteur)) return [];
-  const [umsaetze, emails] = await Promise.all([zaehleKontoVorschlaege(akteur), emailsOhneOrt ?? neuesteEmails(akteur, 0).then((e) => e.nichtZugeordnet)]);
+  const [umsaetze, emails] = await Promise.all([zaehleKontoVorschlaege(akteur), mitEmails ? neuesteEmails(akteur, 0).then((e) => e.nichtZugeordnet) : 0]);
   const punkt = (quelle: ZusatzQuelle, anzahl: number): PunktMitDaten[] => (anzahl > 0 ? [{ schluessel: quelle, quelle, bezugId: null, termin: null, anzahl }] : []);
   return [...punkt("kontoumsaetze", umsaetze), ...punkt("emails", emails)];
 }
@@ -154,7 +156,7 @@ async function zeigeAn(akteur: Akteur, sicht: Sicht, zeilen: readonly NaechstesZ
   for (const z of zeilen) {
     if (z.art === "buendel") {
       const erster = z.punkte[0];
-      const gemeinsam = { schluessel: `buendel:${erster.schluessel}`, quelle: z.quelle, wann: wann(erster, heute), ziel: QUELLEN_TEXT[z.quelle].liste ?? ZIEL_ALLE, vertrag: null };
+      const gemeinsam = { schluessel: `buendel:${erster.schluessel}`, quelle: z.quelle, wann: wann(erster, heute), ziel: QUELLEN_TEXT[z.quelle].liste ?? `${ZIEL_ALLE}#${hinweisAnker(erster.schluessel)}`, vertrag: null };
       const a = istAufgabe(erster) ? aufgaben.get(erster.bezugId!) : undefined;
       if (a) {
         aus.push({ ...gemeinsam, titel: a.titel, text: `${a.ort} · dazu ${buendelTitel(z.quelle, z.punkte.length - 1, true)}`, knopf: "Aufgaben öffnen", aufgabe: a.erledigen });
@@ -203,7 +205,6 @@ async function ladeEntwuerfe(sicht: Sicht, punkte: readonly PunktMitDaten[]): Pr
 export interface AlsNaechstesOptionen {
   /** Quellen, die die aufrufende Seite nicht zeigt (Ansicht je Person) */
   ohne?: (quelle: Quelle) => boolean;
-  emailsOhneOrt?: Promise<number>;
 }
 
 /**
@@ -211,7 +212,7 @@ export interface AlsNaechstesOptionen {
  * `umsaetze` zählt offene Kontoumsätze, wenn sie unter den fünf keinen Platz hatten (eine Zeile darunter, sonst fielen sie nie auf);
  * `ohneAnlaesse` sind Aufgaben, deren Anlass schon als Frist dasteht (Filter der Aufgabenliste).
  */
-export async function ladeAlsNaechstes(akteur: Akteur, { ohne = () => false, emailsOhneOrt }: AlsNaechstesOptionen = {}) {
+export async function ladeAlsNaechstes(akteur: Akteur, { ohne = () => false }: AlsNaechstesOptionen = {}) {
   verlangeLesen(akteur);
   const jetzt = new Date();
   const heute = heuteBerechnen(jetzt);
@@ -226,7 +227,7 @@ export async function ladeAlsNaechstes(akteur: Akteur, { ohne = () => false, ema
   const [gefunden, bald, sammel] = await Promise.all([
     Promise.all(anlaesse.map((r) => r.definition.finde(kontext))),
     einstellungen.anlaesse.aufgaben ? baldigeAufgaben(sicht, heute) : [],
-    sammelpunkte(akteur, emailsOhneOrt),
+    sammelpunkte(akteur, false),
     mietkonten, // auch ohne Abnehmer abwarten, damit ein Fehler nicht unbehandelt bleibt
   ]);
   const funde = await ohneDoppelteAufgaben([...gefunden.flatMap((g) => g.funde), ...bald].filter((f) => !ohne(f.anlass as Quelle)));
@@ -244,10 +245,34 @@ export async function ladeAlsNaechstes(akteur: Akteur, { ohne = () => false, ema
 
 export type AlsNaechstes = Awaited<ReturnType<typeof ladeAlsNaechstes>>;
 
-export type HinweisMitAufgabe = ErinnerungsAnzeige & { aufgabe: ErledigbareAufgabe | null; vertrag: EntscheidbarerVertrag | null };
+export type HinweisMitAufgabe = ErinnerungsAnzeige & { anker: string; aufgabe: ErledigbareAufgabe | null; vertrag: EntscheidbarerVertrag | null };
+
+/** Eine Zeile der Liste: ein Hinweis oder mehrere gleichartige, die aufklappen (Paket „feinschliff“) */
+export type HinweisListenZeile = { art: "einzeln"; hinweis: HinweisMitAufgabe } | { art: "buendel"; schluessel: string; anlass: string; titel: string; text: string; hinweise: HinweisMitAufgabe[] };
+
+export interface WasStehtAn {
+  /** alle Hinweise einzeln */
+  hinweise: HinweisMitAufgabe[];
+  /** dieselben je Gruppe, Gleichartiges zusammengefasst; leere Gruppen fehlen */
+  gruppen: { gruppe: ErinnerungsGruppe; anzahl: number; zeilen: HinweisListenZeile[] }[];
+  ausserdem: NaechstesAnzeige[];
+}
+
+/** Hinweise einer Gruppe mit der Bündel-Regel von „Als Nächstes“; Ereignisse (Wochenübersicht, ausgeglichen) bleiben einzeln. */
+function fasseZusammen(liste: readonly { hinweis: HinweisMitAufgabe; punkt: PunktMitDaten | null }[], heute: Date): HinweisListenZeile[] {
+  const von = new Map(liste.flatMap((x) => (x.punkt ? [[x.punkt, x.hinweis] as const] : [])));
+  const zeilen = new Map(buendle([...von.keys()], heute).map((z) => [z.art === "einzeln" ? z.punkt : z.punkte[0], z]));
+  return liste.flatMap(({ hinweis, punkt }): HinweisListenZeile[] => {
+    if (!punkt) return [{ art: "einzeln", hinweis }];
+    const z = zeilen.get(punkt);
+    if (!z) return [];
+    if (z.art === "einzeln") return [{ art: "einzeln", hinweis }];
+    return [{ art: "buendel", schluessel: `${hinweis.gruppe}:${stufeVon(punkt, heute)}:${z.quelle}`, anlass: hinweis.anlass, titel: listenBuendelTitel(z.quelle, z.punkte), text: listenBuendelText(z.quelle, z.punkte), hinweise: z.punkte.map((p) => von.get(p)!) }];
+  });
+}
 
 /** „Was steht an“: die gespeicherten Hinweise der Person (Aufgaben mit „Erledigt“) und darunter, was ohne Hinweis offen ist. */
-export async function ladeWasStehtAn(akteur: Akteur): Promise<{ hinweise: HinweisMitAufgabe[]; ausserdem: NaechstesAnzeige[] }> {
+export async function ladeWasStehtAn(akteur: Akteur): Promise<WasStehtAn> {
   verlangeLesen(akteur);
   const heute = heuteBerechnen();
   const [sicht, liste] = await Promise.all([ladeSicht(akteur), listeHinweiseMitBezug(akteur)]);
@@ -258,23 +283,34 @@ export async function ladeWasStehtAn(akteur: Akteur): Promise<{ hinweise: Hinwei
   const [aufgaben, bald, sammel, vertraege] = await Promise.all([
     ladeAufgaben(akteur, sicht, liste.flatMap((h) => (h.anlass === "aufgabe" && h.bezugId ? [h.bezugId] : []))),
     baldigeAufgaben(sicht, heute),
-    sammelpunkte(akteur),
+    sammelpunkte(akteur, true),
     entscheidbareVertraege(akteur, liste.flatMap((h) => (h.anlass === "vertrag" && h.bezugId ? [h.bezugId] : []))),
   ]);
   const schon = new Set(liste.map((h) => h.bezugId));
   const zusatz = (await ohneDoppelteAufgaben([...fristen, ...bald])).filter((f) => f.anlass === "aufgabe" && !schon.has(f.bezugId ?? null));
-  const rang = await ladeAufgabenRang(zusatz);
+  const alsFund = (h: (typeof liste)[number]): Fund => ({ anlass: h.anlass as Fund["anlass"], schluessel: h.schluessel, bezugId: h.bezugId ?? undefined, datum: new Date(`${h.datum}T00:00:00Z`) });
+  const rang = await ladeAufgabenRang([...zusatz, ...liste.map(alsFund)]);
   const punkte = ordne([...zusatz.map((f) => punktAus(f, rang, heute)), ...sammel], heute);
-  return {
-    hinweise: liste.map(({ bezugId, ...h }) => {
-      const v = h.anlass === "vertrag" && bezugId ? vertraege.get(bezugId) : undefined;
-      return {
+  const mitPunkt = liste.map((roh) => {
+    const { bezugId, schluessel, ...h } = roh;
+    const v = h.anlass === "vertrag" && bezugId ? vertraege.get(bezugId) : undefined;
+    return {
+      punkt: istEreignis(h.anlass) ? null : punktAus(alsFund(roh), rang, heute),
+      hinweis: {
         ...h,
+        anker: hinweisAnker(schluessel),
         ziel: zumEintrag(h.ziel, h.anlass, bezugId),
         aufgabe: h.anlass === "aufgabe" && bezugId ? (aufgaben.get(bezugId)?.erledigen ?? null) : null,
         // Nennt der Hinweis noch einen früheren Termin, führt ihn erst der nächste Abgleich nach.
         vertrag: v?.termin === h.datum ? (v ?? null) : null,
-      };
+      },
+    };
+  });
+  return {
+    hinweise: mitPunkt.map((x) => x.hinweis),
+    gruppen: GRUPPEN.flatMap((gruppe) => {
+      const eigene = mitPunkt.filter((x) => x.hinweis.gruppe === gruppe);
+      return eigene.length > 0 ? [{ gruppe, anzahl: eigene.length, zeilen: fasseZusammen(eigene, heute) }] : [];
     }),
     ausserdem: await zeigeAn(akteur, sicht, punkte.map((punkt) => ({ art: "einzeln", punkt })), heute),
   };

@@ -1247,6 +1247,23 @@ test("Leiste am Handy: Start, Wohnungen, Hinzufügen, Suche, Menü; weicht vor k
   await suche.locator(`a[href="${wohnungPfad}?reiter=zaehler#zaehler"]`).click();
   await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=zaehler#zaehler$`));
 
+  // Paket „feinschliff“: Mietzahlung öffnet nach der Wahl des Mieters gleich das Formular; Schließen lässt es zu, „Zurück“ führt zur Seite davor.
+  await leiste.getByRole("button", { name: "Hinzufügen" }).click();
+  await blatt.getByRole("button", { name: /^Mietzahlung/ }).click();
+  await suche.getByRole("combobox").fill(`Mietzahlung erfassen ${mieterName}`);
+  await suche.locator(`a[href="${mietverhaeltnisPfad}?reiter=geld&formular=mietzahlung-neu"]`).click();
+  const zahlung = page.getByRole("dialog", { name: "Mietzahlung erfassen" });
+  await expect(zahlung).toBeVisible();
+  await expect(feld(zahlung, "Betrag")).not.toHaveValue("");
+  await zahlung.getByRole("button", { name: "Weiter", exact: true }).click();
+  await zahlung.getByRole("button", { name: "Angaben ändern" }).click();
+  await zahlung.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(zahlung).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`${mietverhaeltnisPfad}\\?reiter=geld$`));
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=zaehler`));
+  await expect(zahlung).toBeHidden();
+
   await leiste.getByRole("button", { name: "Suche" }).click();
   await expect(suche.getByRole("combobox")).toBeFocused();
   expect((await suche.boundingBox())!.width).toBe(390);
@@ -1297,6 +1314,15 @@ test("Seitenkopf am Handy: eine Aktion und „Weitere Aktionen“, Löschen nur 
       await expect(kopf.getByRole("button", { name: "Weitere Aktionen" })).toBeVisible({ visible: soll.length < knoepfe.length });
     }
   }
+
+  // „Löschen“ am Rechner mit Text, hinter allen anderen (Paket „feinschliff“)
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto(objektPfad);
+  const knoepfeBreit = page.locator("[data-kopfaktionen] > :is(a, button):visible");
+  const loeschen = (await page.locator("[data-kopfaktionen]").getByRole("button", { name: "Löschen" }).boundingBox())!;
+  expect(loeschen.width).toBeGreaterThan(70);
+  for (const k of await knoepfeBreit.all()) expect((await k.boundingBox())!.x).toBeLessThanOrEqual(loeschen.x);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // Ab hier 390 px. „Bearbeiten“ steht am Wohnobjekt frei, am Mietverhältnis im Menü; Esc und Dialog geben den Fokus zurück.
   await page.goto(objektPfad);

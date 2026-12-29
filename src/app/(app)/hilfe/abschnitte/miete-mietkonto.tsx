@@ -44,11 +44,11 @@ export const MieteMietkonto: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Mietzahlung erfassen.</strong> Die Mieter überweisen meist die Warmmiete in einer Summe. Mit{" "}
-        <strong>Mietzahlung erfassen</strong> oben am Mietverhältnis geben Sie nur Datum und Betrag ein. Die App verteilt den
+        <strong>Mietzahlung erfassen</strong> oben am Mietverhältnis (oder am Handy über „Hinzufügen › Mietzahlung“) geben Sie nur Datum und Betrag ein. Die App verteilt den
         Betrag Monat für Monat ab dem ältesten offenen Monat – je Monat erst die Kaltmiete, dann die Vorauszahlung –,
         danach auf bis zu zwölf kommende Monate mit der dann gültigen Miete; ein Rest zählt als Miete (Guthaben).
         Beispiel: 640 € + 130 €, nur der laufende Monat offen, Überweisung 1.540 € → 1.280 € Miete und 260 €
-        Vorauszahlung. Vor dem Speichern zeigt der Dialog die Aufteilung; gebucht werden höchstens zwei Buchungen (Summe
+        Vorauszahlung. Vor dem Speichern zeigt das Formular die Aufteilung; gebucht werden höchstens zwei Buchungen (Summe
         Miete, Summe Vorauszahlung). Eine Nachzahlung aus einer Nebenkostenabrechnung bedient sie nicht. Vorhandene einzelne Buchungen
         am Mietverhältnis zählen ebenso. Zahlungen werden automatisch mit dem <strong>ältesten offenen Monat</strong>{" "}
         verrechnet; eine Zuordnung von Hand gibt es nicht. Ein Saldo im Minus heißt: Der Mieter schuldet noch etwas; im

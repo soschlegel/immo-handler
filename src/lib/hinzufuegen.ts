@@ -14,7 +14,7 @@ export interface Hinzufuegen {
 const EINTRAEGE = [
   // Ein Eintrag je Zeile; die Id gehört zu SUCH_FUNKTIONEN (Ziel und Rechte stehen nur dort).
   { id: "beleg", titel: "Beleg oder Dokument", text: "fotografieren oder hochladen, landet im Eingang" },
-  { id: "mietzahlung", titel: "Mietzahlung", text: "zuerst den Mieter wählen" },
+  { id: "mietzahlung", titel: "Mietzahlung", text: "zuerst den Mieter wählen, dann Datum und Betrag" },
   { id: "aufgabe", titel: "Aufgabe", text: "mit Fälligkeit und Ort" },
   { id: "schaden", titel: "Schaden", text: "Mangel oder Reparatur" },
   { id: "zaehlerstand", titel: "Zählerstand", text: "zuerst die Einheit wählen" },

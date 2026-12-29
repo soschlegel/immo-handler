@@ -373,6 +373,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeMeineErinnerung", (a) => erinnerungen.holeMeineErinnerung(a, erin.id)],
       ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
       ["markiereErinnerungGelesen", (a) => erinnerungen.markiereErinnerungGelesen(a, erin.id)],
+      ["markiereErinnerungenGelesen", (a) => erinnerungen.markiereErinnerungenGelesen(a, [erin.id])],
       ["markiereAlleGelesen", (a) => erinnerungen.markiereAlleGelesen(a)],
       ["markiereUngelesen", (a) => erinnerungen.markiereUngelesen(a, [erin.id])],
       // Paket „einstieg“
@@ -597,6 +598,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
       // Paket „auswertungen“
       ["ladeReportsFuerAuswertung", (a) => steuerReport.ladeReportsFuerAuswertung(a, [2024])],
+      ["ladeUeberschussDiesesJahr", (a) => auswertungen.ladeUeberschussDiesesJahr(a)],
       ["ladeAuswertung", (a) => auswertungen.ladeAuswertung(a, { thema: "ueberschuss", von: 2024, bis: 2024, ort: null, eigentuemerId: null })],
       ["ladeUmfang", (a) => auswertungen.ladeUmfang(a, { ort: null, eigentuemerId: null })],
       ["auswertungsJahre", (a) => auswertungen.auswertungsJahre(a)],

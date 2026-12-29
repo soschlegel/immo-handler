@@ -56,6 +56,11 @@ describe("Funktionen der Suche", () => {
     }
   });
 
+  it("„Mietzahlung“ öffnet nach der Wahl des Mieters gleich das Formular", () => {
+    const f = SUCH_FUNKTIONEN.find((x) => x.id === "mietzahlung")!;
+    expect(f.braucht && f.sprung(ORT)).toBe("/mietverhaeltnisse/x?reiter=geld&formular=mietzahlung-neu");
+  });
+
   it("jede Kennung gibt es einmal", () => {
     expect(new Set(SUCH_FUNKTIONEN.map((f) => f.id)).size).toBe(SUCH_FUNKTIONEN.length);
   });

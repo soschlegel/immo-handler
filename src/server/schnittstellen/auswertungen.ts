@@ -1,6 +1,7 @@
 // Art „auswertungen“ für REST und MCP (Paket „auswertungen“, nur lesen): dieselben Zahlen wie die Seite „Auswertungen“, ohne Grafik und PDF.
 // Die Liste nennt die Themen, der Einzelabruf mit dem Thema als Id (get_auswertung, GET /api/v1/auswertungen/ueberschuss) liefert die
-// Daten zu Zeitraum, Ort und Eigentümer. Fehlt etwas für eine Kennzahl, ist `wert` null und `fehlt` nennt es. Aus dem Steuer-Report kommen
+// Daten zu Zeitraum, Ort und Eigentümer. Fehlt etwas für eine Kennzahl, ist `wert` null und `fehlt` nennt es; gilt sie nur für einen Teil der
+// Einheiten, sagt `umfang`, für wie viele und welche fehlen. Aus dem Steuer-Report kommen
 // nur Summen je Jahr und Ort; der Report selbst bleibt der Web-Oberfläche vorbehalten.
 
 import { GROESSTE_POSTEN } from "@/lib/auswertungen/ausgaben";

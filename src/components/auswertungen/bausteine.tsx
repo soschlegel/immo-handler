@@ -1,16 +1,28 @@
 // Bausteine einer Auswertung auf der Seite (Paket „auswertungen“): dieselbe Folge wie im PDF (`stelleDar`). Server-Komponenten.
 
 import { ChartColumn } from "lucide-react";
+import { Fragment } from "react";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { Verweis } from "@/components/ui/verweis";
-import { fehltText, type Baustein, type KennzahlKarte, type TabellenDaten } from "@/lib/auswertungen/darstellung";
+import { fehltText, type Baustein, type KennzahlKarte, type TabellenDaten, type UmfangEintrag } from "@/lib/auswertungen/darstellung";
 import { cn } from "@/lib/cn";
 import { MINUS } from "@/lib/geld";
 import { Diagramm } from "./diagramm";
 
 const negativ = (text: string) => text.startsWith(MINUS);
+
+/** „3,00 % (5 von 7)“ (`mitUmfangText`): der Umfang klein darunter, damit die Spalte nicht breiter wird als ihr Betrag */
+function Wert({ text }: { text: string }) {
+  const [, wert, umfang] = /^(.*) (\(\d+ von \d+\))$/.exec(text) ?? [];
+  if (!umfang) return text;
+  return (
+    <>
+      {wert} <span className="block text-xs font-normal text-gedaempft">{umfang}</span>
+    </>
+  );
+}
 
 /** Am Handy stehen die mittleren Spalten mit ihrem Namen unter dem Titel, die letzte rechts daneben */
 function AuswertungsTabelle({ t, name }: { t: TabellenDaten; name: string }) {
@@ -38,7 +50,7 @@ function AuswertungsTabelle({ t, name }: { t: TabellenDaten; name: string }) {
                     {t.spalten[i].titel}
                   </span>
                 )}
-                {i === 0 && z.href ? <Verweis href={z.href}>{wert}</Verweis> : wert}
+                {i === 0 && z.href ? <Verweis href={z.href}>{wert}</Verweis> : i > 0 ? <Wert text={wert} /> : wert}
                 {i === 0 && letzte > 1 && (
                   <span className="mt-0.5 block text-xs font-normal text-gedaempft tabular-nums @lg:hidden">
                     {z.zellen.slice(1, letzte).map((w, k) => ohneNullen && /^0,00\s€$/.test(w) ? null : (
@@ -66,6 +78,7 @@ function Kennzahlen({ eintraege }: { eintraege: KennzahlKarte[] }) {
           <dd className="mt-0.5">
             <span className={cn("block text-base font-semibold break-words tabular-nums sm:text-lg", negativ(k.wert) && "text-fehler")}>{k.wert}</span>
             {k.zusatz && <span className="block text-xs text-gedaempft">{k.zusatz}</span>}
+            {k.umfang && <span className="block text-xs font-medium text-gedaempft">{k.umfang}</span>}
             {k.fehlt && k.fehlt.length > 0 && <span className="mt-1 block text-xs text-gedaempft">Fehlt: {fehltText(k.fehlt, 1)}</span>}
           </dd>
         </div>
@@ -74,8 +87,43 @@ function Kennzahlen({ eintraege }: { eintraege: KennzahlKarte[] }) {
   );
 }
 
-export function AuswertungsBaustein({ b }: { b: Baustein }) {
+/** Was in Renditen, Kaufpreis und Eigenkapital fehlt; `bearbeiten`: Die Verweise führen gleich dorthin, wo es einzutragen ist */
+function Umfang({ titel, eintraege, bearbeiten }: { titel: string; eintraege: UmfangEintrag[]; bearbeiten: boolean }) {
+  return (
+    <section className="lesebreite -mt-2 text-sm text-gedaempft" data-testid="auswertung-nicht-enthalten">
+      <h2 className="font-semibold text-text">{titel}</h2>
+      {eintraege.map((e) => (
+        <p key={`${e.kennzahl}-${e.ueber}`} className="mt-0.5">
+          {e.kennzahl}: {e.ueber}
+          {e.ohne.map((g, n) => (
+            <Fragment key={g.grund}>
+              {n > 0 || e.ueber !== "außerdem" ? "; " : " "}ohne {g.grund}:{" "}
+              {g.orte.map((o, i) => {
+                const href = bearbeiten ? (o.eintragen ?? o.ansehen) : o.ansehen;
+                return (
+                  <Fragment key={`${o.text}-${i}`}>
+                    {i > 0 && ", "}
+                    {href ? (
+                      <Verweis imText href={href}>
+                        {o.text}
+                      </Verweis>
+                    ) : (
+                      o.text
+                    )}
+                  </Fragment>
+                );
+              })}
+            </Fragment>
+          ))}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+export function AuswertungsBaustein({ b, bearbeiten }: { b: Baustein; bearbeiten: boolean }) {
   if (b.art === "kennzahlen") return <Kennzahlen eintraege={b.eintraege} />;
+  if (b.art === "umfang") return <Umfang titel={b.titel} eintraege={b.eintraege} bearbeiten={bearbeiten} />;
   if (b.art === "leer") return <LeererZustand icon={ChartColumn} titel={b.titel} text="Wählen Sie einen anderen Zeitraum oder ein anderes Objekt." className="py-10" />;
   if (b.art === "text") {
     return (

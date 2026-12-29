@@ -2,6 +2,7 @@
 // `reiter.ts`. Bis 0.2.99 stand alles auf einer Seite. Mechanik wie am Wohnobjekt (`detail-reiter.ts`). Reine Funktionen, auch für Links.
 
 import { detailReiter } from "./detail-reiter";
+import { formularName } from "./formular/adresse";
 import { FRUEHERE_REITER, reiterVon, UMGEZOGEN, type ReiterVon } from "./reiter";
 
 export type MvBereich = ReiterVon<"mietverhaeltnis">;
@@ -39,7 +40,10 @@ const EINTRAGS_ANKER: Record<string, MvAbschnitt> = {
   aufgabe: "aufgaben",
 };
 
-/** Formulare im Detailfeld (`?formular=mietstufe:<id>`) und ihr Abschnitt; die übrigen (weitere Kontakte) stehen auf der Übersicht. */
+/**
+ * Formulare im Detailfeld (`?formular=mietstufe:<id>`) und ihr Abschnitt; die übrigen (weitere Kontakte) stehen auf der Übersicht.
+ * „Mietzahlung erfassen“ fehlt hier mit Absicht: Der Knopf steht im Kopf jedes Reiters, Speichern soll den offenen nicht wechseln.
+ */
 export const MV_FORMULARE: Record<string, MvAbschnitt> = {
   mietstufe: "miete",
   kautionsbewegung: "kaution",
@@ -70,3 +74,6 @@ export const MV_SEITE = detailReiter<MvBereich, MvAbschnitt>({
 /** Adresse eines Reiters am Mietverhältnis bzw. mit Sprung zum Abschnitt. */
 export const mvReiterHref = MV_SEITE.reiterHref;
 export const mvAbschnittHref = MV_SEITE.abschnittHref;
+
+/** „Mietzahlung erfassen“ gleich offen, dahinter das Mietkonto (Paket „feinschliff“). */
+export const mietzahlungHref = (id: string): string => MV_SEITE.formularHref(id, "geld", formularName("mietzahlung"));

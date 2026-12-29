@@ -9,8 +9,8 @@ import { groessteGruppen, GROESSTE_POSTEN, rechneAusgaben } from "@/lib/auswertu
 import { zaehleBewegungen, type Gezaehlt } from "@/lib/auswertungen/bewegungen";
 import { rechneDarlehenVermoegen } from "@/lib/auswertungen/darlehen";
 import { steuerUebersicht } from "@/lib/auswertungen/steuer";
-import type { AusgabenDaten, Auswertung, AuswertungsDaten, Bewegung, DarlehenStamm, GroessterPosten, HausgeldJahr, Ort, Rahmen } from "@/lib/auswertungen/typen";
-import { rechneUeberschuss } from "@/lib/auswertungen/ueberschuss";
+import type { AusgabenDaten, Auswertung, AuswertungsDaten, Bewegung, DarlehenStamm, GroessterPosten, HausgeldJahr, Ort, Rahmen, Summe } from "@/lib/auswertungen/typen";
+import { rechneUeberschuss, summen } from "@/lib/auswertungen/ueberschuss";
 import { jahreListe, type AuswertungsWahl } from "@/lib/auswertungen/wahl";
 import { jahrVon } from "@/lib/belege/jahr";
 import { heute as heuteBerechnen } from "@/lib/datum";
@@ -118,9 +118,9 @@ const amGewaehltenOrt = (r: Rahmen, sicht: Sicht) =>
   undBereich({ OR: [{ wohnungId: { in: [...r.gewaehlteEinheiten] } }, { wohnungId: null, wohnobjektId: { in: objektIds(r) } }] }, objektOderWohnungBedingung(sicht));
 
 /** Buchungen je Jahr (bei einem einzelnen Jahr je Monat), in der Datenbank zusammengefasst */
-async function ladeBewegungen(jahre: readonly number[], r: Rahmen, sicht: Sicht): Promise<Bewegung[]> {
+async function ladeBewegungen(jahre: readonly number[], r: Rahmen, sicht: Sicht, jeMonat = jahre.length === 1): Promise<Bewegung[]> {
   const abschnitte =
-    jahre.length === 1
+    jeMonat
       ? Array.from({ length: 12 }, (_, monat) => ({ jahr: jahre[0], monat, datum: { gte: new Date(Date.UTC(jahre[0], monat, 1)), lt: new Date(Date.UTC(jahre[0], monat + 1, 1)) } }))
       : jahre.map((jahr) => ({ jahr, monat: null, datum: jahrBereich(jahr) }));
   const where = amGewaehltenOrt(r, sicht);
@@ -214,6 +214,19 @@ export async function ladeAuswertung(akteur: Akteur, wahl: AuswertungsWahl, heut
   const hinweise = hinweiseZu(wahl, umfang, r);
   if (ohneEigentuemer.length > 0) hinweise.push(`Ohne zugeordnete Eigentümer (bei niemandem gezählt): ${ohneEigentuemer.join(", ")}.`);
   return { wahl, bereichTitel: umfang.bereichTitel, eigentuemer: umfang.eigentuemer, stand: heute, laufendesJahr: wahl.bis >= heute.getUTCFullYear(), hinweise, daten };
+}
+
+/**
+ * Überschuss des laufenden Jahres über alle Objekte für die Kachel der Startseite (Paket „feinschliff“): dieselben Buchungen und dieselbe Rechnung wie
+ * `ladeAuswertung` zum Thema Überschuss, nur ohne Monate und Kennzahlen (eine Abfrage statt zwölf).
+ */
+export async function ladeUeberschussDiesesJahr(akteur: Akteur, heute: Date = heuteBerechnen()): Promise<Summe & { jahr: number }> {
+  verlangeLesen(akteur);
+  const sicht = await ladeSicht(akteur);
+  const jahr = heute.getUTCFullYear();
+  const wahl: AuswertungsWahl = { thema: "ueberschuss", von: jahr, bis: jahr, ort: null, eigentuemerId: null };
+  const r = await ladeRahmen(wahl, await ladeUmfang(akteur, wahl), sicht, heute);
+  return { jahr, ...summen(zaehleBewegungen(await ladeBewegungen([jahr], r, sicht, false), r, { selbstnutzung: "abziehen" })) };
 }
 
 /** Wohnobjekte mit Einheiten für den Filter; mit „auch Kaufkandidaten“ wie die Auswahl in den Finanzen */

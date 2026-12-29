@@ -938,6 +938,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, {})],
     ["listeOffeneAbrechnungen", (a) => abrechnungen.listeOffeneAbrechnungen(a)],
     ["listeApiKeys", (a) => apiKeys.listeApiKeys(a)],
+    ["ladeUeberschussDiesesJahr", (a) => auswertungen.ladeUeberschussDiesesJahr(a)],
     ["ladeKennzahlen", (a) => uebersicht.ladeKennzahlen(a)],
     ["listeEmails", (a) => emails.listeEmails(a)],
     ["neuesteEmails", (a) => emails.neuesteEmails(a)],
@@ -1313,6 +1314,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "zugang.ts:schreibeZugang": "Transaktionshilfe von setzeZugang und ladeEin (nur ADMIN, geprüft)",
   // Paket „erinnerungen“: nur die eigene Person, ohne Ort (je Anlass mit fremden Objekten geprüft in
   // src/server/erinnerungen/erinnerungen.db.test.ts)
+  "erinnerungen.ts:markiereErinnerungenGelesen": "eigene Hinweise, fremde Ids bleiben unberührt (als-naechstes.db.test.ts)",
   "erinnerungen.ts:markiereAlleGelesen": "eigene Hinweise, ohne Ort",
   "einrichtung.ts:blendePruefungAus": "eigener Stand der Liste, ohne Ort",
   "einrichtung.ts:blendePruefungEin": "eigener Stand der Liste, ohne Ort",

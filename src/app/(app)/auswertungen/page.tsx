@@ -17,6 +17,7 @@ import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
 import { ortsOptionen } from "@/lib/orts-optionen";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { NichtGefundenFehler } from "@/server/access/fehler";
+import { darfSchreiben } from "@/server/access/regeln";
 import { auswertungsJahre, auswertungsOrte, ladeAuswertung, ladeUmfang } from "@/server/dienste/auswertungen";
 import { listeEigentuemer } from "@/server/dienste/eigentuemer";
 
@@ -76,7 +77,7 @@ export default async function AuswertungenSeite({ searchParams }: PageProps<"/au
       </p>
       <div className="flex flex-col gap-6">
         {d.bausteine.map((b, i) => (
-          <AuswertungsBaustein key={"id" in b ? b.id : `${b.art}-${i}`} b={b} />
+          <AuswertungsBaustein key={"id" in b ? b.id : `${b.art}-${i}`} b={b} bearbeiten={darfSchreiben(akteur)} />
         ))}
         {wahl.thema === "steuer" && (
           <p className="text-sm">

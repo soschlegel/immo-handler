@@ -14,7 +14,7 @@
 // Eine Verteilung mit abgelaufenem ersten Jahr ändert sich nur mit Haken (`verteilungsRueckfrage`).
 
 import { useId, useState, type ReactNode } from "react";
-import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
+import { mietzahlungHref } from "@/lib/mietverhaeltnis-reiter";
 import { zeigt } from "@/lib/ansicht/bereiche";
 import { verteilungsRueckfrage } from "@/lib/buchung-sperre";
 import { datumZuEingabe, heute } from "@/lib/datum";
@@ -190,7 +190,7 @@ function BuchungFelder({ optionen, ortFest, start, fehler, neu, belegFokus, bele
       {warmmiete && (
         <p role="status" className="rounded-lg border border-akzent/20 bg-akzent-weich px-3.5 py-2.5 text-sm text-akzent-weich-text sm:col-span-2">
           Das ist die Warmmiete. Bitte über{" "}
-          <Verweis imText href={mvAbschnittHref(mvId, "mietkonto")}>„Mietzahlung erfassen“ am Mietverhältnis</Verweis>{" "}
+          <Verweis imText href={mietzahlungHref(mvId)}>„Mietzahlung erfassen“ am Mietverhältnis</Verweis>{" "}
           eintragen: Die App teilt die Zahlung dann in Miete und Nebenkosten-Vorauszahlung, sonst stimmen Abrechnung und
           Steuer-Report nicht.
         </p>

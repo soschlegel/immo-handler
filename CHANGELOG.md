@@ -2,7 +2,24 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (dokumente)
+## 0.2.131 – 30.12.2026
+
+### Neu
+
+- **Übersicht:** Kachel „Überschuss dieses Jahr“ (Einnahmen minus Ausgaben über alle Objekte, dieselbe Zahl wie unter „Auswertungen“) mit Sprung dorthin. Nicht in der Ansicht „Eigenheim“.
+- **„Alle Interessenten“** in der Kopfzeile von Interessent und Neuvermietung führt zurück zur Liste.
+
+### Geändert
+
+- **Auswertungen:** Fehlt bei einzelnen Einheiten eine Angabe (Kaufpreis, Mietbuchungen, Restschuld), rechnen Mietrendite, Kaufpreis und rechnerisches Eigenkapital über die übrigen, statt nur einen Strich zu zeigen. Dabei steht „über 5 von 7 Einheiten“ und welche fehlen, mit Verweis zum Eintragen; auch im PDF. Mieten, Ausgaben, Kaufpreis und Restschuld stammen immer aus denselben Einheiten.
+- **REST und MCP:** Solche Kennzahlen haben zusätzlich `umfang` (`ueber`, `von`, `ohne`); bisher war `wert` dann `null`. Neu an `darlehen`: `eigenkapitalAus` mit den beiden Seiten der Rechnung.
+- **„Als Nächstes“:** E-Mails ohne Ort zählen nicht mehr mit. Sie stehen weiter unter „Was steht an“ und in der Karte „Neueste E-Mails“.
+- **„Was steht an“:** Ab drei gleichartigen Hinweisen steht eine Zeile zum Aufklappen da („15 Nebenkostenabrechnungen mit Frist 31.12.2026“). „Als gelesen“ gilt dort für alle darin. Die Glocke zählt weiter einzeln.
+- **„Hinzufügen › Mietzahlung“** und die Suche öffnen nach der Wahl des Mieters gleich „Mietzahlung erfassen“. Das Formular steht jetzt rechts neben der Seite, am Handy über den ganzen Bildschirm.
+- **Schritte bis zum Einzug** brauchen am Rechner etwa halb so viel Höhe: Ausführlich steht nur der Schritt, der dran ist.
+- **Am Interessenten** ist am Handy „Stand und Notiz“ frei, „Bearbeiten“ steht im Menü. **„Löschen“** hat am Rechner wieder eine Beschriftung.
+
+## 0.2.130 – 30.12.2026
 
 ### Neu
 

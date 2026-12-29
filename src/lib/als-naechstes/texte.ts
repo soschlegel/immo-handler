@@ -48,8 +48,31 @@ export const QUELLEN_TEXT: Record<Quelle, QuellenText> = {
 
 export const ZIEL_ALLE = "/was-steht-an";
 
+/** Anker eines Hinweises unter „Was steht an“; der Schlüssel ist bei gespeicherten Hinweisen und live gerechneten Punkten derselbe. */
+export const hinweisAnker = (schluessel: string) => `hinweis-${schluessel}`;
+
 export function buendelTitel(quelle: Quelle, anzahl: number, weitere: boolean): string {
   return `${anzahl} ${weitere ? "weitere " : ""}${QUELLEN_TEXT[quelle].mehrere}`;
+}
+
+/** Überschrift eines Bündels unter „Was steht an“: mit gemeinsamer Frist „15 Nebenkostenabrechnungen mit Frist 31.12.2026“. */
+export function listenBuendelTitel(quelle: Quelle, punkte: readonly Punkt[]): string {
+  const titel = buendelTitel(quelle, punkte.length, false);
+  const [von, bis] = spanne(punkte);
+  return quelle === "nebenkosten" && von && von === bis ? `${titel} ${von}` : titel;
+}
+
+/** Unterzeile dazu: die Termine, sofern sie nicht schon in der Überschrift stehen; bei Zuständen („seit“) der älteste. */
+export function listenBuendelText(quelle: Quelle, punkte: readonly Punkt[]): string {
+  const [von, bis] = spanne(punkte);
+  if (!von || (quelle === "nebenkosten" && von === bis)) return "";
+  if (SEIT.includes(quelle)) return von === bis ? `seit ${von}` : `ältester seit ${von}`;
+  return von === bis ? `Termin ${von}` : `Termine ${von} bis ${bis}`;
+}
+
+function spanne(punkte: readonly Punkt[]): [string, string] | [null, null] {
+  const zeiten = punkte.flatMap((p) => (p.termin ? [p.termin.getTime()] : []));
+  return zeiten.length === 0 ? [null, null] : [formatiereDatum(new Date(Math.min(...zeiten))), formatiereDatum(new Date(Math.max(...zeiten)))];
 }
 
 /** „3 Umsätze zu prüfen“, „1 Umsatz zu prüfen“ (auch für „Was steht an“). */

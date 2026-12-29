@@ -1,11 +1,11 @@
 // Darstellung der Themen „Überschuss und Rendite“ und „Ausgaben nach Kategorie“ (Paket „auswertungen“). Reine Funktionen.
 
-import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { formatiereDatum } from "@/lib/datum";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { euroText } from "@/lib/geld";
 import { formatiereBp } from "@/lib/prozent";
-import { bpText, centText, jahresTabelle, karte, jahrName, MONATE, selbstText, type Baustein, type TabellenDaten, type ThemaDarstellung } from "./darstellung-bausteine";
+import { bpText, centText, jahresTabelle, karte, jahrName, mitUmfangText, MONATE, selbstText, umfangBaustein, UMFANG_ERKLAERUNG, type Baustein, type TabellenDaten, type ThemaDarstellung } from "./darstellung-bausteine";
 import type { AusgabenDaten, Auswertung, UeberschussDaten, UeberschussJahr } from "./typen";
 import { zeitraumText } from "./wahl";
 
@@ -22,6 +22,7 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
     "Bruttomietrendite = gebuchte Kaltmieten eines Jahres geteilt durch den Kaufpreis.",
     "Nettomietrendite = Einnahmen minus Ausgaben ohne Zinsen und Tilgung, geteilt durch den Kaufpreis (ohne Nebenkosten des Kaufs).",
     "Renditen gibt es nur für volle Jahre: nicht für das laufende Jahr, das Kaufjahr und Jahre mit zeitweiser Selbstnutzung.",
+    "Fehlen bei einzelnen Einheiten Kaufpreis oder Mietbuchungen oder ist ihr Jahr nicht voll, zählen Mieten, Ausgaben und Kaufpreis nur der übrigen Einheiten; dabei steht, über wie viele gerechnet ist. Ausgaben am Objekt zählen dann nur, wenn keine seiner Einheiten fehlt. Ganzjährig selbst genutzte und noch nicht gekaufte Einheiten zählen nie.",
     "Leerstand = Tage ohne Mietverhältnis und ohne Selbstnutzung im Verhältnis zu allen Tagen ohne Selbstnutzung, ab Kaufdatum (ohne Kaufdatum ab dem ersten eingetragenen Mietverhältnis).",
     "Kaltmiete je m² = vereinbarte Kaltmiete im Monat am 31.12. (im laufenden Jahr heute) geteilt durch die Wohnfläche der dann vermieteten Einheiten, ohne Stellplätze.",
     "Ausgaben für Zeiten, in denen Sie eine Einheit selbst nutzen, zählen nicht mit – taggenau wie im Steuer-Report.",
@@ -57,7 +58,12 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
         karte("Kaltmiete je m²", letztes.kaltmieteJeQmCent, centText, jahrName(letztes.jahr, a)),
       ],
     },
+    ...umfangBaustein([
+      { titel: `Bruttomietrendite ${brutto.jahr}`, k: brutto.bruttorenditeBp },
+      { titel: `Nettomietrendite ${netto.jahr}`, k: netto.nettorenditeBp },
+    ]),
   ];
+  const teilweise = d.jahre.some((j) => j.bruttorenditeBp.umfang || j.nettorenditeBp.umfang);
   if (d.monate) {
     bausteine.push({
       art: "diagramm",
@@ -79,10 +85,10 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
     art: "tabelle",
     id: "kennzahlen",
     titel: "Kennzahlen je Jahr",
-    text: "Brutto = Kaltmieten geteilt durch den Kaufpreis. Netto = Einnahmen minus Ausgaben ohne Zinsen und Tilgung, geteilt durch den Kaufpreis. „–“: Es fehlt eine Angabe oder das Jahr ist nicht voll.",
+    text: `Brutto = Kaltmieten geteilt durch den Kaufpreis. Netto = Einnahmen minus Ausgaben ohne Zinsen und Tilgung, geteilt durch den Kaufpreis. „–“: Es fehlt eine Angabe oder das Jahr ist nicht voll.${teilweise ? ` ${UMFANG_ERKLAERUNG}` : ""}`,
     tabelle: {
       spalten: ["Jahr", "Brutto", "Netto", "Leerstand", "Kaltmiete je m²"].map((titel) => ({ titel })),
-      zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), bpText(j.bruttorenditeBp), bpText(j.nettorenditeBp), bpText(j.leerstandBp), centText(j.kaltmieteJeQmCent)] })),
+      zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), mitUmfangText(j.bruttorenditeBp, bpText), mitUmfangText(j.nettorenditeBp, bpText), bpText(j.leerstandBp), centText(j.kaltmieteJeQmCent)] })),
     },
   });
   if (orte.length > 1) {
@@ -106,7 +112,7 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
               zellen: [o.titel, bpText(neuestes(o.jahre, "bruttorenditeBp", a).bruttorenditeBp), bpText(neuestes(o.jahre, "nettorenditeBp", a).nettorenditeBp), euroText(o.gesamt.einnahmenCent), euroText(o.gesamt.ausgabenCent), euroText(o.gesamt.ueberschussCent)],
               href: o.art === "wohnung" ? einheitReiterHref(o.id, "geld") : undefined,
             })),
-            { zellen: ["Summe", bpText(brutto.bruttorenditeBp), bpText(netto.nettorenditeBp), euroText(d.gesamt.einnahmenCent), euroText(d.gesamt.ausgabenCent), euroText(d.gesamt.ueberschussCent)], fett: true },
+            { zellen: ["Summe", mitUmfangText(brutto.bruttorenditeBp, bpText), mitUmfangText(netto.nettorenditeBp, bpText), euroText(d.gesamt.einnahmenCent), euroText(d.gesamt.ausgabenCent), euroText(d.gesamt.ueberschussCent)], fett: true },
           ],
         },
       },

@@ -2,7 +2,7 @@
 // `mietverhaeltnis-reiter.ts`): `?reiter=` in der Adresse, Abschnitte mit Anker, Weiterleitung früherer Reiter, Anker und Formular-Adressen
 // (`?formular=…`), Adressen für Links. Namen und Reihenfolge kommen aus `reiter.ts`. Je Seite gibt es nur eine Tabelle. Reine Funktionen.
 
-import { formularSeite } from "./formular/adresse";
+import { formularSeite, mitFormular } from "./formular/adresse";
 
 export interface ReiterTabelle<R extends string, A extends string> {
   /** Seite ohne Id, z. B. „/wohnobjekte“ */
@@ -92,6 +92,9 @@ export function detailReiter<R extends string, A extends string>(t: ReiterTabell
   /** Adresse eines Reiters mit Sprung zum Abschnitt. */
   const abschnittHref = (id: string, abschnitt: A): string => `${reiterHref(id, t.abschnitte[abschnitt])}#${abschnitt}`;
 
+  /** Adresse eines Reiters mit offenem Formular (Name über `formularName`). */
+  const formularHref = (id: string, reiter: R, name: string): string => `${t.pfad}/${id}${mitFormular(reiter === uebersicht ? "" : `reiter=${reiter}`, name)}`;
+
   /** Formularseite „Bearbeiten“ im Seitenkopf; nach dem Speichern geht es zurück in den offenen Reiter. */
   const bearbeitenHref = (id: string, offen: R): string => formularSeite(`${t.pfad}/${id}/bearbeiten`, {}, offen === uebersicht ? undefined : reiterHref(id, offen));
 
@@ -103,5 +106,5 @@ export function detailReiter<R extends string, A extends string>(t: ReiterTabell
     return `${t.pfad}/${id}${p.size > 0 ? `?${p.toString()}` : ""}${wahl.abschnitt ? `#${wahl.abschnitt}` : ""}`;
   }
 
-  return { abschnittZuAnker, abschnittZuFormular, ankerHref, waehle, reiterHref, abschnittHref, bearbeitenHref, umleitung };
+  return { abschnittZuAnker, abschnittZuFormular, ankerHref, waehle, reiterHref, abschnittHref, formularHref, bearbeitenHref, umleitung };
 }
