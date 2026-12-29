@@ -17,7 +17,7 @@ import { LinkDialog } from "./link-dialog";
 const DRAN: Partial<Record<InteressentStand, InteressentPhase>> = { ANFRAGE: "BESICHTIGUNG", BESICHTIGUNG_GEPLANT: "BESICHTIGUNG", BESICHTIGT: "BESICHTIGUNG", WILL_ANMIETEN: "ANMIETUNG", AUSGEWAEHLT: "ENTSCHEIDUNG" };
 
 /** Links je Zeitpunkt: Stand, erzeugen, widerrufen. Der zum Stand passende ist hervorgehoben, gesperrte nennen den Grund. */
-export function LinksKarte({ id, stand, links, vorgaben, amtZahlt, schreibenVorhanden }: { id: string; stand: InteressentStand; links: InteressentLinkAnsicht[]; vorgaben: LinkVorgaben; amtZahlt: boolean; /** Mietangebot oder Entwurf fürs Amt erzeugt */ schreibenVorhanden: boolean }) {
+export function LinksKarte({ id, stand, links, vorgaben, amtZahlt, schreibenVorhanden }: { id: string; stand: InteressentStand; links: InteressentLinkAnsicht[]; vorgaben: LinkVorgaben; amtZahlt: boolean; /** Mietangebot oder Vertragsentwurf erzeugt */ schreibenVorhanden: boolean }) {
   return (
     <Karte data-testid="links-karte">
       <KarteKopf titel="Nächster Schritt: Link an die Person" beschreibung="Selbstauskunft und Nachweise füllt die Person selbst aus, ohne Konto. Sie geben den Link weiter, die App verschickt nichts." />

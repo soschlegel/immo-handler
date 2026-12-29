@@ -37,7 +37,7 @@ export const MailVersand: HilfeAbschnitt = {
         wo Sie es erzeugen. Danach bietet die Seite <strong>Als versendet markieren</strong> an; von selbst geschieht das nicht.
       </p>
       <p>
-        <strong>Mietangebot und Entwurf fürs Amt</strong> senden Sie auf der Seite des Interessenten, solange er „will anmieten“ oder
+        <strong>Mietangebot und Vertragsentwurf</strong> senden Sie auf der Seite des Interessenten, solange er „will anmieten“ oder
         „ausgewählt“ ist. Diese E-Mails sehen nur Bearbeiter und Administratoren. Sie verschwinden zusammen mit dem Interessenten und auch, wenn
         Sie ihn als Mieter übernehmen, weil dann seine Kontaktdaten dort gelöscht werden.
       </p>

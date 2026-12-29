@@ -20,7 +20,7 @@ import { mailbareSchreiben, MELDUNG_OHNE_ORT } from "./mail-listen";
 
 const SCHREIBEN_UNBEKANNT = "Dieses Schreiben gibt es nicht.";
 const DOKUMENT_UNBEKANNT = "Dieses Dokument gibt es nicht.";
-export const MELDUNG_INTERESSENT_STAND = "Mietangebot und Entwurf fürs Amt gehen nur an Interessenten mit dem Stand „will anmieten“ oder „ausgewählt“.";
+export const MELDUNG_INTERESSENT_STAND = "Mietangebot und Vertragsentwurf gehen nur an Interessenten mit dem Stand „will anmieten“ oder „ausgewählt“.";
 
 /** Mietangebot oder Vertragsentwurf an die Adressen des Interessenten. */
 export async function entwirfInteressentMail(akteur: Akteur, interessentId: string, schreibenId: string): Promise<{ id: string }> {

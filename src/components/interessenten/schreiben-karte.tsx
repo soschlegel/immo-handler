@@ -15,7 +15,7 @@ import { unterschriftTeile } from "@/components/unterschrift/felder";
 import { cn } from "@/lib/cn";
 import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, plusTage } from "@/lib/datum";
-import { amtSchritte, BESCHEID_ZU_FRUEH, ENTWURF_AMT } from "@/lib/interessenten/amt";
+import { amtSchritte, BESCHEID_ZU_FRUEH, ENTWURF_NAME } from "@/lib/interessenten/amt";
 import type { InteressentStand } from "@/lib/interessenten/arten";
 import { istBeendet, phaseErlaubt } from "@/lib/interessenten/regeln";
 import { MIETANGEBOT_TAGE } from "@/lib/schreiben/mietangebot";
@@ -25,7 +25,7 @@ import type { InteressentAnsicht } from "@/server/dienste/interessenten";
 import type { MailBereit } from "@/server/dienste/mail-listen";
 import { ANZAHL_FELDER } from "./felder";
 
-const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: `${ENTWURF_AMT} (unverbindlich)` } as const;
+const ART_TEXT = { MIETANGEBOT: "Mietangebot", VERTRAGSENTWURF: `${ENTWURF_NAME} (unverbindlich)` } as const;
 
 /** Der Vermieter hat den Bescheid selbst, auf Papier oder per E-Mail (Paket „nachweis“). `neu`: Das Hochladen trägt „öffentliche Stelle zahlt“ erst ein. */
 function BescheidHochladen({ id, neu = false }: { id: string; neu?: boolean }) {
@@ -76,7 +76,7 @@ function Schrittfolge({ schritte, bescheid }: { schritte: ReturnType<typeof amtS
   );
 }
 
-/** Mietangebot und Entwurf fürs Amt (ab „will anmieten“) und der Bescheid; solange der Vorgang offen ist immer zu sehen, zahlt eine öffentliche Stelle, mit Schrittfolge. */
+/** Mietangebot und Vertragsentwurf (ab „will anmieten“) und der Bescheid; solange der Vorgang offen ist immer zu sehen, zahlt eine öffentliche Stelle, mit Schrittfolge. */
 export function SchreibenKarte({
   id,
   version,
@@ -104,10 +104,10 @@ export function SchreibenKarte({
   /** null, wenn sich das Angebot nicht mehr ändern lässt */
   angebotHref: string | null;
   bedingungenHref: string | null;
-  /** Haushaltsstrom im Angebot: fehlt im Entwurf fürs Amt, wenn ihn die Vertragsbedingungen nicht regeln */
+  /** Haushaltsstrom im Angebot: fehlt im Vertragsentwurf, wenn ihn die Vertragsbedingungen nicht regeln */
   haushaltsstromCent: number | null;
   stromGeregelt: boolean;
-  /** nur fürs Mietangebot; der Entwurf fürs Amt ist nie unterschrieben */
+  /** nur fürs Mietangebot; der Vertragsentwurf ist nie unterschrieben */
   unterschrift: UnterschriftWahl | null;
   /** Paket „pdfversand“: Versandvermerke je Schreiben; ob und wie die Person senden kann */
   vermerke: ReadonlyMap<string, MailVermerk[]>;
@@ -121,7 +121,7 @@ export function SchreibenKarte({
   return (
     <Karte data-testid="schreiben-karte">
       <KarteKopf
-        titel={amt.zahlt ? "Wenn das Amt die Miete übernimmt" : `Mietangebot und ${ENTWURF_AMT}`}
+        titel={amt.zahlt ? "Wenn das Amt die Miete übernimmt" : `Mietangebot und ${ENTWURF_NAME}`}
         beschreibung={amt.zahlt ? "Eine öffentliche Stelle soll die Miete zahlen. Sie braucht die Daten der Wohnung, bevor es einen Vertrag gibt." : `Zum Mitgeben, bevor es einen Vertrag gibt, zum Beispiel für das Jobcenter oder Sozialamt.${erlaubt || istBeendet(stand) ? "" : " Erzeugen lässt sich beides ab dem Stand „will anmieten“."}`}
       />
       <KarteInhalt className="flex flex-col gap-4">
@@ -147,8 +147,8 @@ export function SchreibenKarte({
               vorspann={<MehrImWissen href="/wissen/jobcenter-vor-dem-vertrag" />}
             />
             <FormularDialog
-              knopf={`${ENTWURF_AMT} erzeugen`}
-              titel={`${ENTWURF_AMT} erzeugen?`}
+              knopf={`${ENTWURF_NAME} erzeugen`}
+              titel={`${ENTWURF_NAME} erzeugen?`}
               aktion={erzeugeVertragsentwurfAktion}
               felder={ANZAHL_FELDER}
               werte={{ erwachsene: stamm.erwachsene?.toString() ?? "", kinder: stamm.kinder?.toString() ?? "" }}
@@ -182,7 +182,7 @@ export function SchreibenKarte({
                   <VermerkListe vermerke={vermerke.get(x.id) ?? []} />
                   {erlaubt && bereit.schreibbar && (bereit.grund ? <OhneWegKnopf bereit={bereit} text="Per E-Mail senden" /> : <MailKnopf aktion={entwirfInteressentMailAktion} versteckt={{ interessentId: id, schreibenId: x.id }} text="Per E-Mail senden" />)}
                 </div>
-                <LoeschenDialog aktion={loescheSchreibenAktion} was={x.art === "MIETANGEBOT" ? "Mietangebot" : ENTWURF_AMT} knopf={`${ART_TEXT[x.art]} löschen`} nurIcon versteckt={{ id, schreibenId: x.id }} />
+                <LoeschenDialog aktion={loescheSchreibenAktion} was={x.art === "MIETANGEBOT" ? "Mietangebot" : ENTWURF_NAME} knopf={`${ART_TEXT[x.art]} löschen`} nurIcon versteckt={{ id, schreibenId: x.id }} />
               </li>
             ))}
           </ul>

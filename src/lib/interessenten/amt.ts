@@ -6,18 +6,15 @@
 
 import type { InteressentStand } from "./arten";
 
-/**
- * Name des Vertragstexts ohne Unterschrift am Interessenten (Paket „wegweiser“). Bis 0.2.119 „Vertragsentwurf“; so klang er wie der Entwurf des
- * Mietvertrags am Mietverhältnis. Auf dem Papier und in der E-Mail heißt er weiter „Entwurf des Mietvertrags (nicht unterschrieben)“.
- */
-export const ENTWURF_AMT = "Entwurf fürs Amt";
+/** Name des Vertragstexts ohne Unterschrift am Interessenten. Ihn gibt es für jeden Interessenten, nicht nur wenn ein Amt zahlt. */
+export const ENTWURF_NAME = "Vertragsentwurf";
 
 /** Der Schalter „öffentliche Stelle zahlt“ und der Bescheid sind erst ab „will anmieten“ zulässig (Orientierungshilfe der DSK). */
 export const BESCHEID_ZU_FRUEH =
   "Ob ein Amt die Miete zahlt, dürfen Sie erst festhalten, wenn die Person die Wohnung anmieten will. Bitte zuerst unter „Stand und Notiz“ den Stand „will anmieten“ eintragen.";
 
 export const AMT_HINWEIS =
-  "Es gibt noch kein Mietangebot und keinen Entwurf fürs Amt für diese Person. Die Stelle entscheidet in der Regel erst, wenn sie die Daten der Wohnung kennt. Erzeugen Sie zuerst ein Mietangebot und geben Sie es der Person mit.";
+  "Es gibt noch kein Mietangebot und keinen Vertragsentwurf für diese Person. Die Stelle entscheidet in der Regel erst, wenn sie die Daten der Wohnung kennt. Erzeugen Sie zuerst ein Mietangebot und geben Sie es der Person mit.";
 
 export interface AmtSchritt {
   /** Schritt mit eigener Aktion auf der Seite */
@@ -29,7 +26,7 @@ export interface AmtSchritt {
 
 export function amtSchritte(o: { schreibenVorhanden: boolean; kostenuebernahmeVorhanden: boolean; stand: InteressentStand }): AmtSchritt[] {
   return [
-    { id: "schreiben", titel: `Mietangebot oder ${ENTWURF_AMT} mitgeben`, text: "Damit beantragt die Person die Übernahme der Miete. Unterschrieben wird noch nichts.", erledigt: o.schreibenVorhanden },
+    { id: "schreiben", titel: `Mietangebot oder ${ENTWURF_NAME} mitgeben`, text: "Damit beantragt die Person die Übernahme der Miete. Unterschrieben wird noch nichts.", erledigt: o.schreibenVorhanden },
     {
       id: "bescheid",
       titel: "Kostenübernahme oder Zusicherung erhalten",
