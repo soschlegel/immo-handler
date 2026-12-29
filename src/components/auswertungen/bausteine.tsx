@@ -1,11 +1,12 @@
 // Bausteine einer Auswertung auf der Seite (Paket „auswertungen“): dieselbe Folge wie im PDF (`stelleDar`). Server-Komponenten.
 
 import { ChartColumn } from "lucide-react";
+import { Fragment } from "react";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@/components/ui/tabelle";
 import { Verweis } from "@/components/ui/verweis";
-import { fehltText, type Baustein, type KennzahlKarte, type TabellenDaten } from "@/lib/auswertungen/darstellung";
+import { fehltText, type Baustein, type KennzahlKarte, type TabellenDaten, type UmfangEintrag } from "@/lib/auswertungen/darstellung";
 import { cn } from "@/lib/cn";
 import { MINUS } from "@/lib/geld";
 import { Diagramm } from "./diagramm";
@@ -66,6 +67,7 @@ function Kennzahlen({ eintraege }: { eintraege: KennzahlKarte[] }) {
           <dd className="mt-0.5">
             <span className={cn("block text-base font-semibold break-words tabular-nums sm:text-lg", negativ(k.wert) && "text-fehler")}>{k.wert}</span>
             {k.zusatz && <span className="block text-xs text-gedaempft">{k.zusatz}</span>}
+            {k.umfang && <span className="block text-xs font-medium text-gedaempft">{k.umfang}</span>}
             {k.fehlt && k.fehlt.length > 0 && <span className="mt-1 block text-xs text-gedaempft">Fehlt: {fehltText(k.fehlt, 1)}</span>}
           </dd>
         </div>
@@ -74,8 +76,43 @@ function Kennzahlen({ eintraege }: { eintraege: KennzahlKarte[] }) {
   );
 }
 
-export function AuswertungsBaustein({ b }: { b: Baustein }) {
+/** Was in Renditen, Kaufpreis und Eigenkapital fehlt; `bearbeiten`: Die Verweise führen gleich dorthin, wo es einzutragen ist */
+function Umfang({ titel, eintraege, bearbeiten }: { titel: string; eintraege: UmfangEintrag[]; bearbeiten: boolean }) {
+  return (
+    <section className="lesebreite -mt-2 text-sm text-gedaempft" data-testid="auswertung-nicht-enthalten">
+      <h2 className="font-semibold text-text">{titel}</h2>
+      {eintraege.map((e) => (
+        <p key={e.kennzahl} className="mt-0.5">
+          {e.kennzahl}: {e.ueber}
+          {e.ohne.map((g) => (
+            <Fragment key={g.grund}>
+              ; ohne {g.grund}:{" "}
+              {g.orte.map((o, i) => {
+                const href = bearbeiten ? (o.eintragen ?? o.ansehen) : o.ansehen;
+                return (
+                  <Fragment key={`${o.text}-${i}`}>
+                    {i > 0 && ", "}
+                    {href ? (
+                      <Verweis imText href={href}>
+                        {o.text}
+                      </Verweis>
+                    ) : (
+                      o.text
+                    )}
+                  </Fragment>
+                );
+              })}
+            </Fragment>
+          ))}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+export function AuswertungsBaustein({ b, bearbeiten }: { b: Baustein; bearbeiten: boolean }) {
   if (b.art === "kennzahlen") return <Kennzahlen eintraege={b.eintraege} />;
+  if (b.art === "umfang") return <Umfang titel={b.titel} eintraege={b.eintraege} bearbeiten={bearbeiten} />;
   if (b.art === "leer") return <LeererZustand icon={ChartColumn} titel={b.titel} text="Wählen Sie einen anderen Zeitraum oder ein anderes Objekt." className="py-10" />;
   if (b.art === "text") {
     return (

@@ -114,7 +114,7 @@ describe.skipIf(!hatTestDatenbank)("Auswertungen (Datenbank)", () => {
     for (const k of ["einnahmenCent", "ausgabenCent", "selbstnutzungCent"] as const) expect(teile.reduce((s, t) => s + t.gesamt[k], 0), k).toBe(alle.gesamt[k]);
   });
 
-  it("Darlehen: Zinsen und Tilgung wie gebucht, Restschuld vom Stichtag aus, Kaufpreis nur vollständig", async () => {
+  it("Darlehen: Zinsen und Tilgung wie gebucht, Restschuld vom Stichtag aus, Kaufpreis und Eigenkapital über vorhandene Angaben", async () => {
     const b = await bestand();
     await legeDarlehenAn(admin, { wohnungId: b.w1.id, bank: "Bank", betrag: "150.000", zinssatz: "2", rate: "600", beginn: "2020-01-01", zinsbindungBis: "2030-01-31", restschuld: "120.000", restschuldStand: "2025-12-31" });
     const d = await lade<DarlehenDaten>(viewer, wahl("darlehen", { ort: { art: "wohnung", id: b.w1.id } }));
@@ -122,7 +122,25 @@ describe.skipIf(!hatTestDatenbank)("Auswertungen (Datenbank)", () => {
     expect(d.jahre[0].restschuldCent.wert).toBeGreaterThan(12_000_000);
     expect(d.darlehen[0].restBeiZinsbindungsende).toMatchObject({ art: "gerechnet" });
     const alle = await lade<DarlehenDaten>(viewer, wahl("darlehen"));
-    expect(alle.jahre[1].kaufpreisCent).toEqual({ wert: null, fehlt: ["Kaufpreis: Einzelhaus · Haus", "Kaufpreis: Lindenhof · WE 2"] });
+    const ohne = [{ grund: "Kaufpreis", ort: "Einzelhaus · Haus", wohnungId: b.h.id }, { grund: "Kaufpreis", ort: "Lindenhof · WE 2", wohnungId: b.w2.id }];
+    expect(alle.jahre[1].kaufpreisCent).toEqual({ wert: 20_000_000, fehlt: [], umfang: { ueber: 1, von: 3, ohne } });
+    expect(alle.jahre[1].eigenkapitalCent).toEqual({ wert: 8_000_000, fehlt: [], umfang: { ueber: 1, von: 3, ohne } });
+  });
+
+  it("Rendite über die Einheiten mit Kaufpreis: Seite, PDF und Auswertung der einen Einheit stimmen überein", async () => {
+    const b = await bestand();
+    const alle = await lade<UeberschussDaten>(viewer, wahl("ueberschuss"));
+    const eine = await lade<UeberschussDaten>(viewer, wahl("ueberschuss", { ort: { art: "wohnung", id: b.w1.id } }));
+    for (const feld of ["bruttorenditeBp", "nettorenditeBp"] as const) {
+      expect(eine.jahre[1][feld]).toEqual({ wert: expect.any(Number), fehlt: [] });
+      expect(alle.jahre[1][feld].wert, feld).toBe(eine.jahre[1][feld].wert);
+      expect(alle.jahre[1][feld].umfang, feld).toMatchObject({ ueber: 1, von: 3 });
+    }
+    // Verwaltung am Objekt gehört auch zur Einheit ohne Kaufpreis
+    expect(alle.jahre[1].nettorenditeBp.umfang?.ohne.at(-1)).toEqual({ grund: "Buchungen am Objekt", ort: "Lindenhof", wohnungId: null });
+    const pdf = JSON.stringify(await lesePdf((await erzeugeAuswertungPdf(viewer, wahlZuPfad(wahl("ueberschuss")))).inhalt)).replace(/\s+/g, " ");
+    expect(pdf).toContain("Nicht alles enthalten");
+    expect(pdf).toContain("über 1 von 3 Einheiten");
   });
 
   it("Hausgeldabrechnung: umlagefähige und nicht umlagefähige Posten nach Abrechnungsjahr", async () => {

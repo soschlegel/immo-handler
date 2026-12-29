@@ -41,6 +41,12 @@ export const Auswertungen: HilfeAbschnitt = {
         für die Kennzahl nicht voll. Die Karte nennt, was fehlt; geschätzt wird nichts.
       </p>
       <p>
+        <strong>„über 5 von 7 Einheiten“</strong> steht an Rendite, Kaufpreis und rechnerischem Eigenkapital, wenn bei einzelnen
+        Einheiten Kaufpreis, Mietbuchungen oder Restschuld fehlen. Die App rechnet dann nur mit den übrigen Einheiten – Mieten,
+        Ausgaben, Kaufpreis und Restschuld aus denselben – und nennt unter <strong>Nicht alles enthalten</strong>, welche fehlen. Ein
+        Klick auf die Einheit führt dorthin, wo sich die Angabe eintragen lässt.
+      </p>
+      <p>
         <strong>Selbst genutzte Zeiten</strong> zählen bei Überschuss und Ausgaben nicht mit, taggenau wie im Steuer-Report; der Betrag
         steht unter der Auswertung. Kaufkandidaten zählen nur, wenn Sie einen ausdrücklich auswählen.
       </p>

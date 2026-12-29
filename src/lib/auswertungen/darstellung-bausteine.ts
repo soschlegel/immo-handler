@@ -1,9 +1,11 @@
 // Bausteine der Darstellung einer Auswertung (Paket „auswertungen“): Typen, Texte und gemeinsame Tabellen. Reine Funktionen.
 
+import { einheitReiterHref } from "@/lib/einheit-reiter";
+import { feldAnker } from "@/lib/formular/adresse";
 import { formatiereBp } from "@/lib/prozent";
 import { euroText } from "@/lib/geld";
 import type { DiagrammAngaben } from "./diagramm";
-import type { Auswertung, Kennzahl } from "./typen";
+import type { Auswertung, Kennzahl, KennzahlUmfang, Weggelassen } from "./typen";
 
 export interface TabellenZeile {
   zellen: string[];
@@ -24,10 +26,22 @@ export interface KennzahlKarte {
   zusatz?: string;
   /** Fehlendes statt eines Werts */
   fehlt?: string[];
+  /** „über 5 von 7 Einheiten“; die übrigen nennt der Baustein „umfang“ */
+  umfang?: string;
+}
+
+/** Was in Kennzahlen nicht enthalten ist, je Grund mit Verweis zum Eintragen (Paket „feinschliff“) */
+export interface UmfangEintrag {
+  /** „Brutto- und Nettomietrendite 2025“ */
+  kennzahl: string;
+  /** „über 5 von 7 Einheiten“ */
+  ueber: string;
+  ohne: { grund: string; orte: { text: string; eintragen: string | null; ansehen: string | null }[] }[];
 }
 
 export type Baustein =
   | { art: "kennzahlen"; eintraege: KennzahlKarte[] }
+  | { art: "umfang"; titel: string; eintraege: UmfangEintrag[] }
   | { art: "diagramm"; id: string; titel: string; text?: string; diagramm: DiagrammAngaben; tabelle?: TabellenDaten }
   | { art: "tabelle"; id: string; titel: string; text?: string; tabelle: TabellenDaten }
   | { art: "text"; titel?: string; saetze: string[] }
@@ -49,10 +63,47 @@ export const STRICH = "–";
 export const zinsText = (tausendstel: number) => `${(tausendstel / 1000).toFixed(3).replace(".", ",").replace(/0$/, "")}\u00a0%`;
 export const bpText = (k: Kennzahl) => (k.wert === null ? STRICH : formatiereBp(k.wert, "zwei"));
 export const centText = (k: Kennzahl) => (k.wert === null ? STRICH : euroText(k.wert));
+
+const ueberText = (u: KennzahlUmfang) => `über ${u.ueber} von ${u.von} ${u.von === 1 ? "Einheit" : "Einheiten"}`;
+/** In Tabellen: „3,00 % (5 von 7)“, wenn Einheiten fehlen */
+export const mitUmfangText = (k: Kennzahl, text: (k: Kennzahl) => string) => (k.umfang && k.umfang.ueber < k.umfang.von ? `${text(k)} (${k.umfang.ueber} von ${k.umfang.von})` : text(k));
+export const UMFANG_ERKLAERUNG = "„(5 von 7)“: nur über die Einheiten, für die alle Angaben da sind.";
+
+/** Wo sich eintragen lässt, was fehlt; Kaufdaten auf der Formularseite der Einheit, Buchungen und Darlehen im Reiter Geld */
+function eintragenHref(w: Weggelassen): string | null {
+  if (!w.wohnungId) return null;
+  if (w.grund === "Kaufpreis" || w.grund === "Kaufdatum") return `/wohnungen/${w.wohnungId}/bearbeiten#${feldAnker(w.grund === "Kaufpreis" ? "kaufpreis" : "kaufdatum")}`;
+  return w.grund.startsWith("Mietbuchungen") || w.grund === "bekannte Restschuld" ? einheitReiterHref(w.wohnungId, "geld") : null;
+}
+
+/** Baustein „Nicht alles enthalten“; Kennzahlen mit demselben Umfang stehen in einer Zeile */
+export function umfangBaustein(kennzahlen: readonly { titel: string; k: Kennzahl }[]): Baustein[] {
+  const eintraege = new Map<string, UmfangEintrag>();
+  for (const { titel, k } of kennzahlen) {
+    if (!k.umfang) continue;
+    const schluessel = JSON.stringify(k.umfang);
+    const schon = eintraege.get(schluessel);
+    if (schon) {
+      schon.kennzahl += ` und ${titel}`;
+      continue;
+    }
+    const gruende = new Map<string, UmfangEintrag["ohne"][number]>();
+    for (const w of k.umfang.ohne) {
+      const g = gruende.get(w.grund) ?? { grund: w.grund, orte: [] };
+      g.orte.push({ text: w.ort, eintragen: eintragenHref(w), ansehen: w.wohnungId ? `/wohnungen/${w.wohnungId}` : null });
+      gruende.set(w.grund, g);
+    }
+    eintraege.set(schluessel, { kennzahl: titel, ueber: ueberText(k.umfang), ohne: [...gruende.values()] });
+  }
+  return eintraege.size > 0 ? [{ art: "umfang", titel: "Nicht alles enthalten", eintraege: [...eintraege.values()] }] : [];
+}
+
+/** „Bruttomietrendite 2025: über 5 von 7 Einheiten; ohne Kaufpreis: A, B“ (PDF) */
+export const umfangSatz = (e: UmfangEintrag) => `${e.kennzahl}: ${[e.ueber, ...e.ohne.map((g) => `ohne ${g.grund}: ${g.orte.map((o) => o.text).join(", ")}`)].join("; ")}`;
 export const jahrName = (jahr: number, a: Auswertung) => (a.laufendesJahr && jahr === a.wahl.bis ? `${jahr} (bis heute)` : String(jahr));
 
 export function karte(titel: string, k: Kennzahl, text: (k: Kennzahl) => string, zusatz?: string): KennzahlKarte {
-  return k.wert === null ? { titel, wert: STRICH, fehlt: k.fehlt, zusatz } : { titel, wert: text(k), zusatz };
+  return k.wert === null ? { titel, wert: STRICH, fehlt: k.fehlt, zusatz } : { titel, wert: text(k), zusatz, umfang: k.umfang && ueberText(k.umfang) };
 }
 
 /** Fehlendes einer Kennzahl je Grund gebündelt: „Kaufpreis: Lindenhof · WE 1, WE 2 und 3 weitere“ */

@@ -5,7 +5,7 @@ import { centFuer } from "@/lib/eigentum";
 import { groessteGruppen, rechneAusgaben } from "./ausgaben";
 import { zaehleBewegungen } from "./bewegungen";
 import { rechneDarlehenVermoegen } from "./darlehen";
-import { fehltText, zinsText } from "./darstellung";
+import { bpText, fehltText, mitUmfangText, umfangBaustein, umfangSatz, zinsText } from "./darstellung";
 import { kaltmieteJeQm, leerstand, rendite, renditeBasis } from "./kennzahlen";
 import { restschuldAm } from "./restschuld";
 import type { Bewegung, DarlehenStamm, EinheitStamm, Rahmen } from "./typen";
@@ -72,20 +72,28 @@ describe("Kennzahlen", () => {
   const mit = new Set(["a", "b"]);
   it("Rendite auf den Kaufpreis; negativ bei Verlust", () => {
     const basis = renditeBasis([einheit("a")], 2025, HEUTE, mit);
-    expect(basis).toEqual({ wert: 20_000_000, fehlt: [] });
-    expect(rendite(720_000, basis, true).wert).toBe(360);
+    expect(basis).toEqual({ kaufpreisCent: { wert: 20_000_000, fehlt: [] }, dabei: new Set(["a"]), ohne: [] });
+    expect(rendite(720_000, basis, true)).toEqual({ wert: 360, fehlt: [] });
     expect(rendite(-100_000, basis, true).wert).toBe(-50);
     expect(rendite(0, basis, false)).toEqual({ wert: null, fehlt: ["Buchungen in diesem Jahr"] });
   });
-  it("kein volles Jahr, fehlender Kaufpreis, fehlende Mietbuchungen → null mit Grund", () => {
-    expect(renditeBasis([einheit("a")], 2026, HEUTE, mit).fehlt).toEqual(["Das Jahr ist noch nicht zu Ende."]);
-    expect(renditeBasis([einheit("a"), einheit("b", { kaufpreisCent: null })], 2025, HEUTE, mit)).toEqual({ wert: null, fehlt: ["Kaufpreis: Haus · b"] });
-    expect(renditeBasis([einheit("a", { kaufdatum: tag("2025-03-01") })], 2025, HEUTE, mit).fehlt[0]).toContain("Kaufjahr");
-    expect(renditeBasis([einheit("a", { selbstnutzungen: [{ beginn: tag("2025-07-01"), ende: null }] })], 2025, HEUTE, mit).fehlt[0]).toContain("selbst genutzt");
-    expect(renditeBasis([einheit("a")], 2025, HEUTE, new Set()).fehlt).toEqual(["Mietbuchungen 2025: Haus · a"]);
-    // Noch nicht gekauft und ganzjährig selbst genutzt zählen nicht mit
-    expect(renditeBasis([einheit("a"), einheit("b", { kaufdatum: tag("2026-01-01"), kaufpreisCent: null })], 2025, HEUTE, mit).wert).toBe(20_000_000);
-    expect(renditeBasis([einheit("b", { selbstnutzungen: [{ beginn: tag("2020-01-01"), ende: null }] })], 2025, HEUTE, mit).wert).toBeNull();
+  it("ohne eine einzige Einheit mit allen Angaben → null mit Grund", () => {
+    const k = (einheiten: EinheitStamm[], jahr = 2025, m: ReadonlySet<string> = mit) => renditeBasis(einheiten, jahr, HEUTE, m).kaufpreisCent;
+    expect(k([einheit("a")], 2026).fehlt).toEqual(["Das Jahr ist noch nicht zu Ende."]);
+    expect(k([einheit("a", { kaufpreisCent: null }), einheit("b", { kaufpreisCent: null })])).toEqual({ wert: null, fehlt: ["Kaufpreis: Haus · a", "Kaufpreis: Haus · b"] });
+    expect(k([einheit("a", { kaufdatum: tag("2025-03-01") })]).fehlt[0]).toContain("Kaufjahr");
+    expect(k([einheit("a", { selbstnutzungen: [{ beginn: tag("2025-07-01"), ende: null }] })]).fehlt[0]).toContain("selbst genutzt");
+    expect(k([einheit("a")], 2025, new Set()).fehlt).toEqual(["Mietbuchungen 2025: Haus · a"]);
+    expect(k([einheit("b", { selbstnutzungen: [{ beginn: tag("2020-01-01"), ende: null }] })]).wert).toBeNull();
+  });
+  it("fehlt bei einzelnen etwas, zählen die übrigen; noch nicht gekaufte und selbst genutzte zählen nie", () => {
+    const b = renditeBasis([einheit("a"), einheit("b", { kaufpreisCent: null }), einheit("c"), einheit("d", { kaufdatum: tag("2026-01-01"), kaufpreisCent: null })], 2025, HEUTE, mit);
+    expect(b.kaufpreisCent).toEqual({ wert: 20_000_000, fehlt: [] });
+    expect(rendite(200_000, b, true)).toEqual({
+      wert: 100,
+      fehlt: [],
+      umfang: { ueber: 1, von: 3, ohne: [{ grund: "Kaufpreis", ort: "Haus · b", wohnungId: "b" }, { grund: "Mietbuchungen 2025", ort: "Haus · c", wohnungId: "c" }] },
+    });
   });
   it("Leerstand: taggenau, über den Jahreswechsel, ab Kaufdatum, im laufenden Jahr bis heute", () => {
     const mv = (beginn: string, ende: string | null) => ({ beginn: tag(beginn), ende: ende ? tag(ende) : null, stufen: [] });
@@ -149,6 +157,38 @@ describe("Zählen", () => {
   });
 });
 
+describe("Rendite über einen Teil der Einheiten", () => {
+  const kosten = (a: Partial<Bewegung>) => bewegung({ art: "AUSGABE", kategorie: "VERSICHERUNG", betragCent: 50_000, anzahl: 1, ...a });
+  const rechne = (einheiten: EinheitStamm[], liste: Bewegung[], a: Partial<Rahmen> = {}) => {
+    const r = rahmen(einheiten, { objekte: [{ id: "o", name: "Haus" }, { id: "p", name: "Hof" }], gewaehlteObjekte: new Set(["o", "p"]), ...a });
+    return rechneUeberschuss([2025], zaehleBewegungen(liste, r, { selbstnutzung: "abziehen" }), r).jahre[0];
+  };
+  const alle = [einheit("a"), einheit("b", { kaufpreisCent: null }), einheit("c", { wohnobjektId: "p" }), einheit("d", { wohnobjektId: "p" })];
+  const liste = [bewegung({}), bewegung({ wohnungId: "b", betragCent: 99_000 }), bewegung({ wohnungId: "c" }), bewegung({ wohnungId: "d" }), kosten({ wohnungId: "b" }), kosten({ wohnungId: null, wohnobjektId: "p" })];
+
+  it("Zähler und Nenner aus denselben Einheiten; der Überschuss bleibt vollständig", () => {
+    const j = rechne(alle, liste);
+    // 3 × 7.200 € auf 3 × 200.000 €; die Miete und die Kosten von b zählen nicht
+    expect(j.bruttorenditeBp).toEqual({ wert: 360, fehlt: [], umfang: { ueber: 3, von: 4, ohne: [{ grund: "Kaufpreis", ort: "Haus · b", wohnungId: "b" }] } });
+    // Kosten am Hof (alle Einheiten dabei) zählen: (2.160.000 − 50.000) / 60.000.000
+    expect(j.nettorenditeBp.wert).toBe(352);
+    expect(j.ueberschussCent).toBe(12 * (3 * 60_000 + 99_000) - 100_000);
+  });
+  it("Kosten am Objekt mit fehlender Einheit bleiben draußen und werden genannt, nur bei der Nettomietrendite", () => {
+    const j = rechne(alle, [...liste, kosten({ wohnungId: null, wohnobjektId: "o" }), kosten({ wohnungId: null, wohnobjektId: "o", kategorie: "TILGUNG" })]);
+    expect(j.nettorenditeBp.wert).toBe(352);
+    expect(j.nettorenditeBp.umfang?.ohne.at(-1)).toEqual({ grund: "Buchungen am Objekt", ort: "Haus", wohnungId: null });
+    expect(j.bruttorenditeBp.umfang?.ohne).toHaveLength(1);
+  });
+  it("Anteil des Eigentümers gilt in Zähler und Nenner; sind alle dabei, gibt es keinen Umfang", () => {
+    const halb = rechne(alle, liste, { teil: (c) => Math.round(c / 2) });
+    expect(halb.bruttorenditeBp.wert).toBe(360);
+    const voll = rechne([alle[0], alle[2]], [liste[0], liste[2]]);
+    expect(voll.bruttorenditeBp).toEqual({ wert: 360, fehlt: [] });
+    expect("umfang" in voll.nettorenditeBp).toBe(false);
+  });
+});
+
 const darlehen = (a: Partial<DarlehenStamm> = {}): DarlehenStamm => ({
   id: "d",
   bank: "Bank",
@@ -199,7 +239,35 @@ describe("Darlehen und Vermögen", () => {
     expect(d.jahre[1].kaufpreisCent.wert).toBe(40_000_000);
     expect(d.jahre[1].stichtag).toEqual(HEUTE);
   });
-  it("fehlt Kaufpreis, Kaufdatum oder Restschuld, gibt es kein Eigenkapital, aber Gründe", () => {
+  const eins = (einheiten: EinheitStamm[], liste: DarlehenStamm[], a: Partial<Rahmen> = {}) => rechneDarlehenVermoegen([2025], [], liste, rahmen(einheiten, a)).jahre[0];
+  it("fehlt der Kaufpreis einzelner Einheiten, fehlt auch ihre Restschuld", () => {
+    const j = eins([einheit("a"), einheit("b", { kaufpreisCent: null })], [darlehen(), darlehen({ id: "e", wohnungId: "b", restschuldCent: 7_000_000 })]);
+    const umfang = { ueber: 1, von: 2, ohne: [{ grund: "Kaufpreis", ort: "Haus · b", wohnungId: "b" }] };
+    expect(j.restschuldCent).toEqual({ wert: 17_000_000, fehlt: [] });
+    expect(j.kaufpreisCent).toEqual({ wert: 20_000_000, fehlt: [], umfang });
+    expect(j.eigenkapitalCent).toEqual({ wert: 10_000_000, fehlt: [], umfang });
+    expect(j.eigenkapitalAus).toEqual({ kaufpreisCent: 20_000_000, restschuldCent: 10_000_000 });
+  });
+  it("eine unbekannte Restschuld nimmt nur ihre Einheit heraus", () => {
+    const j = eins([einheit("a"), einheit("b")], [darlehen(), darlehen({ id: "e", wohnungId: "b", rateCent: null, restschuldStand: tag("2024-12-31") })]);
+    expect(j.restschuldCent.wert).toBeNull();
+    expect(j.kaufpreisCent).toEqual({ wert: 40_000_000, fehlt: [] });
+    expect(j.eigenkapitalCent).toEqual({ wert: 10_000_000, fehlt: [], umfang: { ueber: 1, von: 2, ohne: [{ grund: "bekannte Restschuld", ort: "Haus · b", wohnungId: "b" }] } });
+  });
+  it("Darlehen am Objekt: fehlt eine Einheit, fehlt das ganze Objekt; sonst zählt es", () => {
+    const amObjekt = darlehen({ wohnungId: null, wohnobjektId: "o" });
+    const hof = einheit("c", { wohnobjektId: "p" });
+    const objekte = [{ id: "o", name: "Haus" }, { id: "p", name: "Hof" }];
+    expect(eins([einheit("a"), einheit("b"), hof], [amObjekt], { objekte }).eigenkapitalCent).toEqual({ wert: 50_000_000, fehlt: [] });
+    const j = eins([einheit("a"), einheit("b", { kaufpreisCent: null }), hof], [amObjekt], { objekte });
+    expect(j.eigenkapitalCent).toMatchObject({ wert: 20_000_000, umfang: { ueber: 1, von: 3 } });
+    expect(j.eigenkapitalCent.umfang?.ohne.map((w) => w.wohnungId)).toEqual(["b", "a"]);
+  });
+  it("Darlehen einer noch nicht gekauften Einheit steht nicht im Eigenkapital der übrigen, wird aber genannt", () => {
+    const j = eins([einheit("a"), einheit("b", { kaufdatum: tag("2026-02-01") })], [darlehen(), darlehen({ id: "e", wohnungId: "b", ortTitel: "Haus · b" })]);
+    expect(j.eigenkapitalCent).toEqual({ wert: 10_000_000, fehlt: [], umfang: { ueber: 1, von: 1, ohne: [{ grund: "Darlehen ohne gekaufte Einheit", ort: "Bank, Haus · b", wohnungId: null }] } });
+  });
+  it("ohne eine einzige vollständige Einheit gibt es kein Eigenkapital, aber Gründe", () => {
     const r = rahmen([einheit("a", { kaufpreisCent: null }), einheit("b", { kaufdatum: null })]);
     const d = rechneDarlehenVermoegen([2025], [], [darlehen({ rateCent: null, restschuldStand: tag("2024-12-31") })], r);
     expect(d.jahre[0].eigenkapitalCent).toEqual({ wert: null, fehlt: ["Kaufpreis: Haus · a", "Kaufdatum: Haus · b", "Rate: Bank (Haus · a)"] });
@@ -207,6 +275,15 @@ describe("Darlehen und Vermögen", () => {
 });
 
 describe("Texte", () => {
+  it("nennt den Umfang je Kennzahl mit Zielen zum Eintragen; gleiche Umfänge in einer Zeile", () => {
+    const umfang = { ueber: 5, von: 7, ohne: [{ grund: "Kaufpreis", ort: "Haus · b", wohnungId: "b" }, { grund: "Kaufpreis", ort: "Haus · c", wohnungId: "c" }, { grund: "Buchungen am Objekt", ort: "Haus", wohnungId: null }] };
+    const [b] = umfangBaustein([{ titel: "Bruttomietrendite 2025", k: { wert: 300, fehlt: [], umfang } }, { titel: "Nettomietrendite 2025", k: { wert: 200, fehlt: [], umfang } }]);
+    if (b?.art !== "umfang") throw new Error("Umfang erwartet");
+    expect(b.eintraege.map(umfangSatz)).toEqual(["Bruttomietrendite 2025 und Nettomietrendite 2025: über 5 von 7 Einheiten; ohne Kaufpreis: Haus · b, Haus · c; ohne Buchungen am Objekt: Haus"]);
+    expect(b.eintraege[0].ohne[0].orte[0].eintragen).toBe("/wohnungen/b/bearbeiten#feld-kaufpreis");
+    expect(umfangBaustein([{ titel: "x", k: { wert: 1, fehlt: [] } }])).toEqual([]);
+    expect(mitUmfangText({ wert: 300, fehlt: [], umfang }, bpText)).toBe("3,00\u00a0% (5 von 7)");
+  });
   it("bündelt Fehlendes je Grund und zeigt Zinssätze mit zwei oder drei Stellen", () => {
     expect(fehltText(["Kaufpreis: A", "Kaufpreis: B", "Kaufpreis: C", "Das Jahr ist noch nicht zu Ende."], 2)).toBe("Kaufpreis: A, B und 1 weitere; Das Jahr ist noch nicht zu Ende.");
     expect([zinsText(1850), zinsText(3125), zinsText(3000)]).toEqual(["1,85\u00a0%", "3,125\u00a0%", "3,00\u00a0%"]);

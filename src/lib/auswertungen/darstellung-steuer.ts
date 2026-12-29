@@ -3,7 +3,7 @@
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { RUBRIK_SEITE, RUBRIK_TEXT, type Rubrik } from "@/lib/steuer/rubriken";
-import { centText, jahresTabelle, karte, jahrName, STRICH, zinsText, type Baustein, type ThemaDarstellung } from "./darstellung-bausteine";
+import { centText, jahresTabelle, karte, jahrName, mitUmfangText, STRICH, UMFANG_ERKLAERUNG, umfangBaustein, zinsText, type Baustein, type ThemaDarstellung } from "./darstellung-bausteine";
 import type { Auswertung, DarlehenDaten, Restschuld, SteuerDaten } from "./typen";
 
 const GRUPPEN: { name: string; rubriken: Rubrik[] }[] = [
@@ -114,6 +114,7 @@ export function darlehen(d: DarlehenDaten, a: Auswertung): ThemaDarstellung {
     "Restschuld: Ausgehend von der eingetragenen Restschuld mit Stichtag rechnet die App Monat für Monat mit der eingetragenen Rate und dem Zinssatz vor und zurück; Sondertilgungen kennt sie nur über eine nachgetragene Restschuld.",
     "Nach dem Ende der Zinsbindung sind Zinssatz und Rate unbekannt; dann steht kein Wert da.",
     "Rechnerisches Eigenkapital = Kaufpreis minus Restschuld. Das ist keine Bewertung: Wertänderungen und Nebenkosten des Kaufs sind nicht enthalten.",
+    "Fehlt bei einzelnen Einheiten Kaufpreis, Kaufdatum oder Restschuld, zählen Kaufpreis und Restschuld nur der übrigen; dabei steht, über wie viele gerechnet ist. Ein Darlehen am Objekt gehört zu allen seinen Einheiten: Fehlt eine, bleibt das ganze Objekt außen vor.",
     "Selbst genutzte Einheiten zählen hier voll mit, auch bei Zinsen und Tilgung.",
   ];
   const mitZahlung = d.jahre.some((j) => j.zinsenCent !== 0 || j.tilgungCent !== 0);
@@ -122,6 +123,7 @@ export function darlehen(d: DarlehenDaten, a: Auswertung): ThemaDarstellung {
   const letztes = d.jahre[d.jahre.length - 1];
   const kategorien = d.jahre.map((j) => String(j.jahr));
   const stand = `am ${formatiereDatum(letztes.stichtag)}`;
+  const aus = letztes.eigenkapitalAus;
   const naechste = d.darlehen.filter((x) => x.zinsbindungBis && x.zinsbindungBis.getTime() >= a.stand.getTime()).sort((x, y) => x.zinsbindungBis!.getTime() - y.zinsbindungBis!.getTime())[0];
   const bausteine: Baustein[] = [
     {
@@ -129,11 +131,16 @@ export function darlehen(d: DarlehenDaten, a: Auswertung): ThemaDarstellung {
       eintraege: [
         karte("Restschuld", letztes.restschuldCent, centText, stand),
         karte("Kaufpreis", letztes.kaufpreisCent, centText, stand),
-        karte("Rechnerisches Eigenkapital", letztes.eigenkapitalCent, centText, "Kaufpreis minus Restschuld, keine Bewertung"),
+        karte("Rechnerisches Eigenkapital", letztes.eigenkapitalCent, centText, letztes.eigenkapitalCent.umfang && aus ? `Kaufpreis ${euroText(aus.kaufpreisCent)} minus Restschuld ${euroText(aus.restschuldCent)}, keine Bewertung` : "Kaufpreis minus Restschuld, keine Bewertung"),
         ...(naechste ? [{ titel: "Nächstes Ende einer Zinsbindung", wert: formatiereDatum(naechste.zinsbindungBis!), zusatz: `${naechste.bank}, ${naechste.ort}` }] : []),
       ],
     },
+    ...umfangBaustein([
+      { titel: "Kaufpreis", k: letztes.kaufpreisCent },
+      { titel: "Rechnerisches Eigenkapital", k: letztes.eigenkapitalCent },
+    ]),
   ];
+  const teilweise = d.jahre.some((j) => j.kaufpreisCent.umfang || j.eigenkapitalCent.umfang);
   const linien = [
     { name: "Restschuld", stil: 0, werte: d.jahre.map((j) => j.restschuldCent.wert) },
     { name: "Kaufpreis", stil: 1, werte: d.jahre.map((j) => j.kaufpreisCent.wert) },
@@ -143,10 +150,11 @@ export function darlehen(d: DarlehenDaten, a: Auswertung): ThemaDarstellung {
       art: "diagramm",
       id: "restschuld",
       titel: "Restschuld und Kaufpreis",
+      text: teilweise ? `Der Kaufpreis zählt nur Einheiten, bei denen er samt Kaufdatum eingetragen ist, die Restschuld alle Darlehen. ${UMFANG_ERKLAERUNG}` : undefined,
       diagramm: { art: "linie", kategorien, reihen: linien },
       tabelle: {
         spalten: ["Jahr", "Restschuld", "Kaufpreis", "Rechnerisches Eigenkapital"].map((titel) => ({ titel })),
-        zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), centText(j.restschuldCent), centText(j.kaufpreisCent), centText(j.eigenkapitalCent)] })),
+        zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), centText(j.restschuldCent), mitUmfangText(j.kaufpreisCent, centText), mitUmfangText(j.eigenkapitalCent, centText)] })),
       },
     });
   }

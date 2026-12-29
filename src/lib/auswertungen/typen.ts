@@ -1,5 +1,6 @@
 // Daten der Auswertungen (Paket „auswertungen“). Beträge in ganzen Cent, Verhältnisse in Basispunkten. Dieselben Daten zeigen Seite
-// und PDF (über `darstellung.ts`) und liefern REST und MCP. Fehlt etwas für eine Kennzahl, ist `wert` null und `fehlt` nennt es.
+// und PDF (über `darstellung.ts`) und liefern REST und MCP. Fehlt etwas für eine Kennzahl, ist `wert` null und `fehlt` nennt es; lässt sie
+// sich über einen Teil der Einheiten rechnen, steht der Wert da und `umfang` sagt, über wie viele und welche nicht.
 
 import type { BuchungsArt, BuchungsKategorie } from "@/lib/finanzen";
 import type { Stufe } from "@/lib/mietkonto/stufen";
@@ -8,10 +9,26 @@ import type { Rubrik } from "@/lib/steuer/rubriken";
 import type { Zeitraum } from "@/lib/zeitraum";
 import type { AuswertungsWahl } from "./wahl";
 
+/** Einheit (oder Eintrag am Objekt), die in einem Wert nicht enthalten ist; liest sich als „ohne <grund>: <ort>“ */
+export interface Weggelassen {
+  grund: string;
+  ort: string;
+  wohnungId: string | null;
+}
+
+/** Wert nur über einen Teil der Einheiten: „über 5 von 7 Einheiten“ */
+export interface KennzahlUmfang {
+  ueber: number;
+  von: number;
+  ohne: Weggelassen[];
+}
+
 export interface Kennzahl {
   wert: number | null;
   /** was für den Wert fehlt bzw. warum es ihn nicht gibt; leer, wenn `wert` gesetzt ist */
   fehlt: string[];
+  /** nur, wenn `wert` nicht alles umfasst (Paket „feinschliff“: Renditen, Kaufpreis, Eigenkapital); fehlt die Angabe, ist alles enthalten */
+  umfang?: KennzahlUmfang;
 }
 
 export interface EinheitStamm {
@@ -190,8 +207,10 @@ export interface VermoegenJahr {
   tilgungCent: number;
   restschuldCent: Kennzahl;
   kaufpreisCent: Kennzahl;
-  /** Kaufpreis minus Restschuld; keine Bewertung */
+  /** Kaufpreis minus Restschuld derselben Einheiten; keine Bewertung */
   eigenkapitalCent: Kennzahl;
+  /** die beiden Seiten der Rechnung; weichen von `kaufpreisCent` und `restschuldCent` ab, wenn `umfang` etwas weglässt */
+  eigenkapitalAus: { kaufpreisCent: number; restschuldCent: number } | null;
 }
 
 export interface DarlehenDaten {
