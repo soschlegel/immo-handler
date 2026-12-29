@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import type { AktionsErgebnis } from "@/components/formular/typen";
 import { verlangeAkteur } from "@/server/access/akteur";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, ZugriffsFehler } from "@/server/access/fehler";
+import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 
 export type Ausgang<T> = { ok: true; wert: T } | { ok: false; ergebnis: AktionsErgebnis };
@@ -23,6 +24,7 @@ export async function fuehreAus<T>(
 ): Promise<Ausgang<T>> {
   try {
     const akteur = await laden();
+    verlangeEigeneAnmeldung(akteur);
     const wert = await dienst(akteur);
     revalidatePath("/", "layout");
     return { ok: true, wert };

@@ -5,6 +5,9 @@ import { DatenFormular } from "@/components/formular/daten-formular";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { Button } from "@/components/ui/button";
+import { Meldung } from "@/components/ui/meldung";
+import { istMieterImage } from "@/lib/mieter-image";
+import { faktorFremd } from "@/server/anmeldung/zweiter-faktor";
 import { Karte } from "@/components/ui/karte";
 import { ladeSitzungsStand } from "@/server/access/akteur";
 import { abbrechenAktion, bestaetigeZweitenFaktorAktion } from "../aktionen";
@@ -15,6 +18,7 @@ export default async function ZweiterFaktorSeite() {
   const stand = await ladeSitzungsStand();
   if (stand.stand === "ok") redirect("/");
   if (stand.stand !== "zweiter-faktor") redirect("/anmelden");
+  const fremd = istMieterImage() && (await faktorFremd(stand.userId));
 
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4 py-12">
@@ -32,6 +36,11 @@ export default async function ZweiterFaktorSeite() {
           </p>
         </div>
         <Karte className="p-6">
+          {fremd && (
+            <Meldung ton="hinweis" className="mb-5">
+              Ihr zweiter Faktor stammt noch von der früheren Adresse: Codes der App gelten hier nicht. Bitte geben Sie einen Wiederherstellungscode ein und richten Sie den zweiten Faktor danach unter „Konto“ neu ein. Ohne Wiederherstellungscode bitten Sie Ihren Vermieter, den zweiten Faktor zurückzusetzen.
+            </Meldung>
+          )}
           <DatenFormular
             aktion={bestaetigeZweitenFaktorAktion}
             felder={[

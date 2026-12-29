@@ -78,7 +78,7 @@ export async function legeFotosAbInTx(tx: Tx, schadenId: string, fotos: readonly
   for (const f of fotos) {
     nr += 1;
     await legeDateiAb(f.inhalt);
-    await tx.schadenFoto.create({ data: { schadenId, vomMieter, dateiname: `foto-${nr}.jpg`, mimeTyp: "image/jpeg", groesse: f.inhalt.length, sha256: f.hash, reihenfolge: nr } });
+    await tx.schadenFoto.create({ data: { schadenId, vomMieter, dateiname: `foto-${nr}.jpg`, mimeTyp: "image/jpeg", groesse: f.inhalt.length, sha256: f.hash, reihenfolge: nr }, select: { id: true } });
   }
 }
 

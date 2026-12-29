@@ -1,5 +1,5 @@
 import { VerbotenFehler } from "./fehler";
-import { darfLesen, darfSchreiben, darfUnterangabeLoeschen, darfVerwalten, type Akteur } from "./regeln";
+import { darfLesen, darfSchreiben, darfUnterangabeLoeschen, darfVerwalten, istNurAnsicht, type Akteur } from "./regeln";
 
 // Prüfungen für den Anfang jeder Dienstfunktion: werfen VerbotenFehler (403).
 
@@ -21,6 +21,13 @@ export function verlangeUnterangabeLoeschen(akteur: Akteur): void {
   if (!darfUnterangabeLoeschen(akteur)) {
     throw new VerbotenFehler("Löschen ist erst ab der Rolle Bearbeiter erlaubt, und nur über die Web-Oberfläche.");
   }
+}
+
+export const MELDUNG_NUR_ANSICHT = "Das ist die Ansicht der Verwaltung: Hier lässt sich nichts ändern.";
+
+/** Am Anfang jedes Schreibwegs des Mieterbereichs und des eigenen Kontos: nicht in der Ansicht der Verwaltung. */
+export function verlangeEigeneAnmeldung(akteur: Akteur): void {
+  if (istNurAnsicht(akteur)) throw new VerbotenFehler(MELDUNG_NUR_ANSICHT);
 }
 
 /** Nur ein Mensch in der Web-Oberfläche, kein API-Key (Paket „interessenten“). */

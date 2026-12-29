@@ -8,8 +8,11 @@
 
 import type { GeraetAnzeige } from "@/lib/erinnerungen/geraet";
 import { NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
+import { istMieterImage } from "@/lib/mieter-image";
+import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { leseMieterImageAngaben } from "@/server/mieter-image-angaben";
 import { eigeneGeraete, entferneAbo, pruefeAbo, speichereAboInTx, sperreAbos } from "@/server/erinnerungen/abos";
 import { mieterPushErlaubt, vapidSchluessel } from "@/server/erinnerungen/push-stand";
 import { erlaubteMietverhaeltnisse } from "./mieterportal";
@@ -25,17 +28,29 @@ async function verlangeAktivenZugang(akteur: Akteur): Promise<void> {
   if ((await erlaubteMietverhaeltnisse(akteur)).length === 0) throw new NichtGefundenFehler("Nicht gefunden.");
 }
 
+/** Das Mieter-Image liest Schalter und öffentlichen Schlüssel aus seinen Angaben, die Verwaltung aus den Einstellungen. */
+async function mitteilungsStand(): Promise<{ erlaubt: boolean; schluessel: string | null }> {
+  if (istMieterImage()) {
+    const a = await leseMieterImageAngaben();
+    const erlaubt = Boolean(a?.mitteilungen && a.vapidOeffentlich && a.aboSchluessel);
+    return { erlaubt, schluessel: erlaubt ? a!.vapidOeffentlich : null };
+  }
+  const erlaubt = await mieterPushErlaubt();
+  return { erlaubt, schluessel: erlaubt ? (await vapidSchluessel()).oeffentlich : null };
+}
+
 /** Zustand für „Konto“: ob Mitteilungen möglich sind, öffentlicher Schlüssel, eigene Geräte. */
 export async function holeMeineMitteilungen(akteur: Akteur): Promise<{ erlaubt: boolean; schluessel: string | null; geraete: GeraetAnzeige[] }> {
   const zugaenge = await erlaubteMietverhaeltnisse(akteur);
-  const erlaubt = zugaenge.length > 0 && (await mieterPushErlaubt());
-  return { erlaubt, schluessel: erlaubt ? (await vapidSchluessel()).oeffentlich : null, geraete: await eigeneGeraete(akteur.nutzer.id, true) };
+  const { erlaubt, schluessel } = zugaenge.length > 0 ? await mitteilungsStand() : { erlaubt: false, schluessel: null };
+  return { erlaubt, schluessel, geraete: await eigeneGeraete(akteur.nutzer.id, true) };
 }
 
 /** Dieses Gerät des eigenen Kontos anmelden (Abonnement aus `PushManager.subscribe`). */
 export async function meldeMeinGeraetAn(akteur: Akteur, eingabe: unknown): Promise<{ id: string }> {
+  verlangeEigeneAnmeldung(akteur);
   await verlangeAktivenZugang(akteur);
-  if (!(await mieterPushErlaubt())) throw new RegelFehler(MELDUNG_MIETER_AUS);
+  if (!(await mitteilungsStand()).erlaubt) throw new RegelFehler(MELDUNG_MIETER_AUS);
   const abo = pruefeAbo(eingabe);
   const nutzerId = akteur.nutzer.id;
   return db.$transaction(async (tx) => {
@@ -49,6 +64,7 @@ export async function meldeMeinGeraetAn(akteur: Akteur, eingabe: unknown): Promi
 }
 
 export async function entferneMeinGeraet(akteur: Akteur, id: string): Promise<void> {
+  verlangeEigeneAnmeldung(akteur);
   await verlangeAktivenZugang(akteur);
   await entferneAbo(akteur, id, true);
 }

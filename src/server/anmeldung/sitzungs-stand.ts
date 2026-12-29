@@ -1,8 +1,9 @@
 // Stand einer Web-Sitzung aus der Datenbank: angemeldet (mit Akteur), zweiter Faktor fehlt, oder keine.
-// Einzige Stelle, an der Mieter-Zugang, Sitzungsdauer der Mieter und zweiter Faktor durchgesetzt werden. Im Eingang für Mieter
-// (src/lib/mieter-eingang.ts) gilt eine Sitzung der Verwaltung als keine, auch wenn jemand ihr Cookie dorthin mitbringt.
+// Einzige Stelle, an der Mieter-Zugang, Sitzungsdauer der Mieter und zweiter Faktor durchgesetzt werden. Im Mieter-Image
+// (src/lib/mieter-image.ts) gilt eine Sitzung der Verwaltung als keine, auch wenn jemand ihr Cookie dorthin mitbringt; umgekehrt gilt in
+// der Verwaltung keine Sitzung eines Mieters, sobald die Mieter-Adresse gesetzt ist.
 
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage, mieterwegeHier } from "@/lib/mieter-image";
 import { minimaleRolle, type Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { freischaltungFuer } from "./abgleich";
@@ -42,11 +43,12 @@ export async function sitzungsStandFuerToken(
   let rolle = u.rolle;
   let eingeschraenkt = false;
   if (u.rolle === "MIETER") {
+    if (!mieterwegeHier()) return KEINE;
     // Mieter: 7 Tage ab Anmeldung (ohne Verlängerung) und nur mit aktivem Zugang.
     if (sitzung.createdAt.getTime() + MIETER_SITZUNG_MS <= jetzt.getTime()) return KEINE;
     if (!(await hatAktivenMieterZugang(u.id))) return KEINE;
   } else {
-    if (istEingangFuerMieter()) return KEINE;
+    if (istMieterImage()) return KEINE;
     // Verwalter: Rolle je Anfrage frisch, zusätzlich die aktuelle Freischaltung (ADMIN_EMAILS, Einladung).
     const freischaltung = await freischaltungFuer(u.email, true);
     if (!freischaltung.erlaubt) return KEINE;

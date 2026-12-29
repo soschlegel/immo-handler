@@ -32,7 +32,7 @@ es jede Minute erneut und bleibt bis dahin ungesund (die App startet nicht). Log
 Einen Dump sofort auslösen (innerhalb von 5 s):
 
 ```sh
-docker exec immo-backup-1 touch /srv/data/app/.backup/request-hand
+docker exec -u 1001 immo-backup-1 touch /srv/data/app/.backup/request-hand
 ```
 
 Ohne SSH geht das in Portainer: **Containers** → `immo-backup-1` → **Console** → **Connect**, dann denselben
@@ -119,6 +119,8 @@ rsync -a --delete /volume1/restore/immo/app/ /volume1/docker/immo/app/
 #    Migrationen einen Dump an und migriert; danach der Worker:
 docker start immo-app-1 immo-worker-1
 ```
+
+Nutzen Sie das Mieter-Image, setzt der Worker beim Start auch die Rechte seiner Datenbank-Rolle neu (sie stehen nicht im Dump).
 
 Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok"}`, anmelden, einige Dokumente öffnen.
 Sitzungen und API-Keys aus dem Dump gelten weiter. Benutzer, Datenbankname und Container-Namen ggf. an die eigenen

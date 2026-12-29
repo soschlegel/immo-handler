@@ -13,7 +13,7 @@ import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { heute } from "@/lib/datum";
 import { db } from "@/server/db";
-import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
+import { vermieterOhneBank } from "@/server/eigentum/wirksam";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 
@@ -26,9 +26,10 @@ function verlangeMieter(akteur: Akteur) {
   return akteur;
 }
 
-/** Ids der Mietverhältnisse, zu denen der Nutzer einen nicht gesperrten Zugang hat. */
+/** Ids der Mietverhältnisse, zu denen der Nutzer einen nicht gesperrten Zugang hat; in der Ansicht der Verwaltung genau das gewählte. */
 export async function erlaubteMietverhaeltnisse(akteur: Akteur): Promise<string[]> {
   const a = verlangeMieter(akteur);
+  if (a.nurAnsicht) return [a.nurAnsicht.mietverhaeltnisId];
   const zugaenge = await db.mieterZugang.findMany({
     where: { userId: a.nutzer.id, gesperrtAm: null },
     select: { mieter: { select: { mietverhaeltnisId: true } } },
@@ -208,7 +209,7 @@ export async function holeMeineVermieter(akteur: Akteur, mietverhaeltnisId: stri
   const ids = await einMietverhaeltnis(akteur, mietverhaeltnisId);
   const mv = await db.mietverhaeltnis.findFirst({ where: { id: { in: ids } }, select: { wohnungId: true } });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
-  const v = await vermieterDerEinheit(db, mv.wohnungId);
+  const v = await vermieterOhneBank(db, mv.wohnungId);
   return v.vermieter.map((x) => ({ name: x.name, anschrift: x.anschrift, email: x.email, telefon: x.telefon }));
 }
 

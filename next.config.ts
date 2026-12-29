@@ -12,8 +12,8 @@ const durchlauf = process.env.NODE_ENV === "development" ? process.env.DURCHLAUF
 const nextConfig: NextConfig = {
   ...(durchlauf ? { distDir: `.next/durchlauf/${durchlauf}`, typescript: { tsconfigPath: `.durchlauf/${durchlauf}.tsconfig.json` } } : {}),
   output: "standalone",
-  // EINGANG: Dies ist die volle App; der schlanke Eingang für Mieter hat eigene Einstellungen (eingang/next.config.ts).
-  env: { APP_BUILD_ID, EINGANG: "voll" },
+  // MIETER_IMAGE: Dies ist die volle App; das Mieter-Image hat eigene Einstellungen (mieter-image/next.config.ts).
+  env: { APP_BUILD_ID, MIETER_IMAGE: "nein" },
   // AGENTS.md wird vom Eigentümer gepflegt; Next soll dort keine eigenen Blöcke einfügen.
   agentRules: false,
   experimental: {
@@ -27,9 +27,9 @@ const nextConfig: NextConfig = {
   // ungebündelt; die Schriftdateien liest der Server aus dem Repository und das Image braucht sie (Mietvertrag erzeugen).
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: { "/mietvertraege/*": ["./src/server/pdf/schriften/*"] },
-  // Einladungslinks enthalten ein Token: Pfade unter /einladung/ (Mieter) und /angaben/ (Interessenten) nie ins Anfrage-Log schreiben.
+  // Einladungslinks enthalten ein Token: Pfade unter /einladung/ (Mieter) und /angaben/ (Interessenten) und /ansicht/ (Verwaltung) nie ins Anfrage-Log schreiben.
   // Aufrufe von Server Actions nicht protokollieren (ihre Argumente enthalten z. B. Passwörter).
-  logging: { incomingRequests: { ignore: [/^\/einladung\//, /^\/angaben\//] }, serverFunctions: false },
+  logging: { incomingRequests: { ignore: [/^\/einladung\//, /^\/angaben\//, /^\/ansicht\//] }, serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {

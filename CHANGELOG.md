@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (luecken)
+## 0.2.119 – 29.12.2026
 
 ### Neu
 
@@ -23,6 +23,24 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - Alle Foto-Uploads der Verwaltung sind mit einem Kamerabild geprüft (24 Megapixel, über 10 MB, hochkant).
 - `npm run doku` läuft wieder: Lange Abschnitte laufen über mehrere Seiten, zwei verlorene Absätze zu den Finanzen stehen wieder darin, Platzhalter ladender Seiten werden nicht fotografiert. Ein Test setzt die Funktionsdoku bei jedem Prüflauf.
+
+## 0.2.118 – 29.12.2026
+
+### Neu
+
+- **Eigene Adresse für Mieter und Interessenten:** Mit dem Mieter-Image (Compose-Dienst `mieter`, wahlweise) und den Variablen `MIETER_URL` und `MIETER_UMGESTELLT` arbeiten Mieter und Interessenten nur noch unter einer eigenen Adresse. Einladungen und Links zeigen dann dorthin; die Verwaltung verweist unter den alten Wegen auf die neue Adresse und nimmt keine Mieter mehr an. So lässt sich die Verwaltung hinter Client-Zertifikate legen. Ohne diese Variablen bleibt alles wie bisher. Anleitung: docs/betrieb/mieter-image.md.
+- **Mieterbereich ansehen:** Mit eingestellter Mieter-Adresse öffnet ein Knopf am Mieter dessen Bereich so, wie er ihn sieht, für 15 Minuten und nur zum Lesen. Der Link gilt einmal; Erzeugen und Öffnen stehen im AuditLog.
+- **Einstellungen › Mieter-Adresse:** zeigt die Adresse, alle noch gültigen Einladungslinks für Mieter und Links für Interessenten mit „Neuen Link erzeugen“ und wer seinen zweiten Faktor neu einrichten muss.
+
+### Sicherheit
+
+- Das Mieter-Image hat ein eigenes Geheimnis und eine eigene Datenbank-Rolle. Zugänge für Mail, Gmail und KI, API-Keys, Bankverbindungen, Notizen sowie Konten und Sitzungen der Verwaltung kann es nicht lesen. Der Worker legt die Rolle an und setzt ihre Rechte bei jedem Start neu (`MIETER_DB_PASSWORT`).
+
+### Geändert
+
+- **Das zweite Image heißt jetzt `…-mieter`** (vorher `…-eingang`), ebenso Skripte (`build:mieter`, `start:mieter`), Dockerfile-Ziel und Browser-Gruppe. Das alte Paket `…-eingang` auf ghcr.io wird nicht mehr gebaut und kann von Hand gelöscht werden.
+- Datenschutzerklärung (Fassung 32): Ansicht des Mieterbereichs durch den Vermieter und ihr Cookie.
+- Dumps enthalten keine Rechte einzelner Datenbank-Rollen mehr, damit sie sich überall einspielen lassen.
 
 ## 0.2.117 – 29.12.2026
 

@@ -1,7 +1,12 @@
 // Ablage der Dokumente (Paket „pflege3“: aus dokumente.ts gelöst): Sperre je Datei-Hash und Aufräumen einer Datei,
 // auf die nichts mehr verweist. Kein Akteur: Rechte prüfen die aufrufenden Dienste.
+//
+// Das Mieter-Image löscht nie selbst: Es sieht nicht alle Tabellen, die auf eine Datei verweisen können (src/server/mieter-rolle/), und
+// hielte eine noch gebrauchte Datei für frei. Es gibt den Hash an den Worker weiter (Job „datei-aufraeumen“), der hier alles prüft.
 
 import { db, type Tx } from "@/server/db";
+import { istMieterImage } from "@/lib/mieter-image";
+import { JOB_DATEI_AUFRAEUMEN, legeJobAn } from "@/server/jobs/warteschlange";
 import { entferneAbgelegteDatei } from "@/server/speicher";
 
 /** Sperrt einen Hash bis Transaktionsende, damit Ablegen und Aufräumen derselben Datei nicht kollidieren. */
@@ -14,6 +19,10 @@ export async function sperreDatei(tx: Tx, hash: string) {
  * im Eingang noch ein Foto (Übergabeprotokoll, Schaden), eine Unterlage oder ein Schreiben eines Interessenten, eine Unterschrift eines Protokolls oder das Unterschriftsbild eines Eigentümers. Liefert true, wenn die Datei entfernt wurde.
  */
 export async function raeumeDateiAuf(hash: string): Promise<boolean> {
+  if (istMieterImage()) {
+    await db.$transaction((tx) => legeJobAn(tx, JOB_DATEI_AUFRAEUMEN, { objekt: hash }));
+    return false;
+  }
   return db.$transaction(async (tx) => {
     await sperreDatei(tx, hash);
     const dokumente = await tx.dokument.count({ where: { sha256: hash } });

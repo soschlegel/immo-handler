@@ -25,7 +25,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never", outputFolder: `playwright-report/${gruppe}` }], ["json", { outputFile: `.durchlauf/${gruppe}.json` }]],
   outputDir: `test-results/${gruppe}`,
   use: {
-    baseURL: `http://localhost:${process.env.PORT}`,
+    baseURL: process.env.DURCHLAUF_BASIS ?? `http://localhost:${process.env.PORT}`,
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
     // Ohne Bildfolge: Sie kostet je Gruppe ein Zehntel der Rechenzeit; der Zustand der Seite je Schritt bleibt in der Spur.

@@ -5,9 +5,10 @@ import { DatenFormular } from "@/components/formular/daten-formular";
 import { Button } from "@/components/ui/button";
 import { Meldung } from "@/components/ui/meldung";
 import { Karte } from "@/components/ui/karte";
+import { Verweis } from "@/components/ui/verweis";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
-import { istEingangFuerMieter } from "@/lib/mieter-eingang";
+import { istMieterImage, mieterAdresse } from "@/lib/mieter-image";
 import { ladeAkteur } from "@/server/access/akteur";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
 import { aktiveAnbieter } from "@/server/auth";
@@ -46,7 +47,8 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
   const eingerichtet = parameter.eingerichtet !== undefined;
   const anbieter = aktiveAnbieter();
   const testAktiv = istTestAnmeldungAktiv();
-  const nurMieter = istEingangFuerMieter();
+  const nurMieter = istMieterImage();
+  const adresseMieter = mieterAdresse();
 
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4 py-12">
@@ -99,20 +101,32 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
           )}
 
           <div className={nurMieter ? undefined : "mt-6 border-t border-rand pt-5"}>
-            <h2 className="mb-3 text-sm font-semibold">Als Mieter anmelden</h2>
-            <DatenFormular
-              aktion={meldeMieterAnAktion}
-              felder={[
-                { name: "email", beschriftung: "E-Mail-Adresse", typ: "email", breit: true, autoVervollstaendigen: "username" },
-                { name: "passwort", beschriftung: "Passwort", typ: "passwort", breit: true, autoVervollstaendigen: "current-password" },
-              ]}
-              absenden="Anmelden"
-              absendenVariante="sekundaer"
-            />
-            <p className="mt-3 text-xs text-gedaempft">
-              Den Zugang richtet Ihre Vermieterin oder Ihr Vermieter mit einem Einladungslink ein. Passwort vergessen?
-              Bitte dort einen neuen Link anfordern.
-            </p>
+            {adresseMieter ? (
+              <p className="text-sm text-gedaempft">
+                Mieterinnen und Mieter melden sich unter{" "}
+                <Verweis imText href={adresseMieter}>
+                  {new URL(adresseMieter).host}
+                </Verweis>{" "}
+                an.
+              </p>
+            ) : (
+              <>
+                <h2 className="mb-3 text-sm font-semibold">Als Mieter anmelden</h2>
+                <DatenFormular
+                  aktion={meldeMieterAnAktion}
+                  felder={[
+                    { name: "email", beschriftung: "E-Mail-Adresse", typ: "email", breit: true, autoVervollstaendigen: "username" },
+                    { name: "passwort", beschriftung: "Passwort", typ: "passwort", breit: true, autoVervollstaendigen: "current-password" },
+                  ]}
+                  absenden="Anmelden"
+                  absendenVariante="sekundaer"
+                />
+                <p className="mt-3 text-xs text-gedaempft">
+                  Den Zugang richtet Ihre Vermieterin oder Ihr Vermieter mit einem Einladungslink ein. Passwort vergessen?
+                  Bitte dort einen neuen Link anfordern.
+                </p>
+              </>
+            )}
           </div>
 
           {testAktiv && (

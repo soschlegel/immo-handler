@@ -23,7 +23,8 @@ import { heute } from "@/lib/datum";
 import { ABGESCHLOSSEN, MAX_ERGAENZUNGEN_JE_TAG, MAX_FOTOS_MELDUNG, MAX_MELDUNGEN_JE_TAG } from "@/lib/schaeden/arten";
 import { istAbgeschlossen } from "@/lib/schaeden/regeln";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
-import type { Akteur } from "@/server/access/regeln";
+import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
+import { istNurAnsicht, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { planeSofortlauf } from "@/server/jobs/sofortlauf";
@@ -74,11 +75,13 @@ const sperreMelden = (tx: Tx, mietverhaeltnisId: string) => tx.$executeRaw`SELEC
 /** Lässt sich an diesem Mietverhältnis heute etwas melden? (Knopf in der Oberfläche; der Dienst prüft beim Melden selbst.) */
 export async function darfSchadenMelden(akteur: Akteur, mietverhaeltnisId: string): Promise<boolean> {
   await verlangeEigenes(akteur, mietverhaeltnisId);
+  if (istNurAnsicht(akteur)) return false;
   return (await db.mietverhaeltnis.count({ where: { id: mietverhaeltnisId, ...aktuellBedingung(heute()) } })) > 0;
 }
 
 /** Meldet einen Schaden; angenommen werden nur Titel, Beschreibung, Raum, Dringlichkeit und Fotos. */
 export async function meldeSchaden(akteur: Akteur, mietverhaeltnisId: string, eingabe: unknown, quellen: readonly DateiQuelle[] = []): Promise<{ id: string }> {
+  verlangeEigeneAnmeldung(akteur);
   const { wohnungId } = await verlangeAktuelles(akteur, mietverhaeltnisId);
   const d = pruefe(meldungSchema, eingabe);
   const auswahl = pruefeFotoAuswahl(quellen, MAX_FOTOS_MELDUNG);
@@ -92,7 +95,7 @@ export async function meldeSchaden(akteur: Akteur, mietverhaeltnisId: string, ei
       data: { titel: d.titel, beschreibung: d.beschreibung, raum: d.raum, dringlichkeit: d.dringlichkeit, notfallGemeldet: notfall, gemeldetVon: "MIETERBEREICH", gemeldetAm: heute(), mietverhaeltnisId, wohnungId },
       select: { id: true },
     });
-    await tx.schadenVerlauf.create({ data: { schadenId: x.id, nachStatus: "GEMELDET", fotos: fotos.length, nutzerId: akteur.nutzer.id } });
+    await tx.schadenVerlauf.create({ data: { schadenId: x.id, nachStatus: "GEMELDET", fotos: fotos.length, nutzerId: akteur.nutzer.id }, select: { id: true } });
     await legeFotosAbInTx(tx, x.id, fotos, true);
     await auditEintrag(tx, akteur, "melden", "Schaden", x.id, { mietverhaeltnisId, dringlichkeit: d.dringlichkeit, fotos: fotos.length });
     return x;
@@ -103,6 +106,7 @@ export async function meldeSchaden(akteur: Akteur, mietverhaeltnisId: string, ei
 
 /** Reicht zu einer eigenen offenen Meldung Text und Fotos nach; das Bisherige bleibt unverändert. */
 export async function ergaenzeSchaden(akteur: Akteur, mietverhaeltnisId: string, schadenId: string, eingabe: unknown, quellen: readonly DateiQuelle[] = []): Promise<void> {
+  verlangeEigeneAnmeldung(akteur);
   await verlangeEigenes(akteur, mietverhaeltnisId);
   const x = await db.schaden.findFirst({ where: { id: schadenId, ...sichtbar([mietverhaeltnisId]) }, select: { status: true } });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT);
@@ -118,7 +122,7 @@ export async function ergaenzeSchaden(akteur: Akteur, mietverhaeltnisId: string,
     await begrenzeErgaenzungen(tx, mietverhaeltnisId);
     const { count } = await tx.schaden.updateMany({ where: { id: schadenId, ...sichtbar([mietverhaeltnisId]), status: { notIn: [...ABGESCHLOSSEN] } }, data: { bewegtAm: new Date() } });
     if (count === 0) throw new RegelFehler(MELDUNG_ABGESCHLOSSEN);
-    await tx.schadenVerlauf.create({ data: { schadenId, ergaenzung: text, fotos: fotos.length, nutzerId: akteur.nutzer.id } });
+    await tx.schadenVerlauf.create({ data: { schadenId, ergaenzung: text, fotos: fotos.length, nutzerId: akteur.nutzer.id }, select: { id: true } });
     await legeFotosAbInTx(tx, schadenId, fotos, true);
     await auditEintrag(tx, akteur, "ergaenzen", "Schaden", schadenId, { mietverhaeltnisId, fotos: fotos.length, mitText: text !== null });
   });
@@ -161,6 +165,7 @@ export async function mietverhaeltnisseMitNeuem(akteur: Akteur): Promise<Map<str
 
 /** Hält fest, dass dieses Konto die Meldung gesehen hat – bis zu der Neuigkeit, die auf der Seite stand (`bis`), nie weiter. */
 export async function merkeSchadenGesehen(akteur: Akteur, mietverhaeltnisId: string, schadenId: string, bis: unknown): Promise<void> {
+  verlangeEigeneAnmeldung(akteur);
   await verlangeEigenes(akteur, mietverhaeltnisId);
   const x = await db.schaden.findFirst({ where: { id: schadenId, ...sichtbar([mietverhaeltnisId]) }, select: { neuesFuerMieterAm: true } });
   if (!x) throw new NichtGefundenFehler(UNBEKANNT);

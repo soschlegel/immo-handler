@@ -282,9 +282,9 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Neue Verweise auf `Kontakt`:** Eine neue Spalte `kontaktId` kommt in `VERWEISE` und in das Umhängen in `src/server/dienste/kontakt-zusammenfuehren.ts`; der Test schlägt sonst an.
 - **Frist und Aufgabe zum selben Anlass:** Zeigt „Was steht an“ am Mietverhältnis eine gerechnete Frist, zu der die App auch eine Aufgabe anlegt, kommt der Schritt in `doppelteAufgaben` (`src/lib/mietverhaeltnis/offene-punkte.ts`).
 - **Verneinte Filter auf optionale Felder:** Nie `NOT { feld: wert }`, sondern `OR [{ feld: null }, { feld: { not: wert } }]`; sonst fallen Zeilen ohne Wert still heraus.
-- **Neue Mieterseite in `eingang/inhalt.mjs`:** Seiten und Routen für Mieter oder Interessenten kommen in `ROUTEN`; Verwaltungsrouten nie.
-- **Sperre des Mieter-Eingangs nie lockern:** Meldet `src/mieter-eingang.test.ts` einen gesperrten Import, wird der gemeinsame Dienst geteilt, nicht `GESPERRT` gekürzt.
-- **Neue Ordner sperren:** Neue Ordner für Post, KI, Bank oder Schnittstellen bekommen im selben Commit ein Muster in `GESPERRT` (`eingang/inhalt.mjs`).
+- **Neue Mieterseite in `mieter-image/inhalt.mjs`:** Seiten und Routen für Mieter oder Interessenten kommen in `ROUTEN`; Verwaltungsrouten nie.
+- **Sperre des Mieter-Images nie lockern:** Meldet `src/mieter-image.test.ts` einen gesperrten Import, wird der gemeinsame Dienst geteilt, nicht `GESPERRT` gekürzt.
+- **Neue Ordner sperren:** Neue Ordner für Post, KI, Bank oder Schnittstellen bekommen im selben Commit ein Muster in `GESPERRT` (`mieter-image/inhalt.mjs`).
 
 ## Sparsam mit Kontext arbeiten
 

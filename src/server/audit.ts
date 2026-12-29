@@ -28,6 +28,8 @@ export async function auditEintrag(
       objektId,
       details,
     },
+    // Nicht den ganzen Eintrag zurückholen: Das Mieter-Image darf das AuditLog nur schreiben.
+    select: { id: true },
   });
 }
 
@@ -36,7 +38,7 @@ export async function auditEintrag(
  * `weg`. Nie mit Token, Namen oder Inhalten.
  */
 export async function oeffentlicherEintrag(tx: Tx, aktion: string, objektArt: string, objektId: string, details: Record<string, string | number | boolean>): Promise<void> {
-  await tx.auditLog.create({ data: { nutzerId: null, kanal: "SYSTEM", aktion, objektArt, objektId, details: { ...details, weg: "einladungslink" } } });
+  await tx.auditLog.create({ data: { nutzerId: null, kanal: "SYSTEM", aktion, objektArt, objektId, details: { ...details, weg: "einladungslink" } }, select: { id: true } });
 }
 
 /**

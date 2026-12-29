@@ -14,7 +14,9 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe } from "@/server/dienste/gemeinsam";
-import { endpunktHash, verschluesseleAbo } from "./push-stand";
+import { leseMieterImageAngaben } from "@/server/mieter-image-angaben";
+import { istMieterImage } from "@/lib/mieter-image";
+import { endpunktHash, verschluesseleAbo, versiegeleAbo, type AboDaten } from "./push-stand";
 
 export const MELDUNG_DIENST_UNBEKANNT =
   "Dieser Browser nutzt einen Push-Dienst, den die App nicht kennt. Mitteilungen gehen mit Chrome, Edge, Firefox und Safari (auf dem iPhone als installierte App).";
@@ -43,6 +45,14 @@ export async function sperreAbos(tx: Tx, nutzerId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`push-abo:${nutzerId}`}))`;
 }
 
+/** Im Mieter-Image mit dem öffentlichen Schlüssel der Verwaltung versiegelt, sonst mit dem eigenen Schlüssel. */
+async function verpackeAbo(tx: Tx, a: AboDaten): Promise<string> {
+  if (!istMieterImage()) return verschluesseleAbo(a);
+  const schluessel = (await leseMieterImageAngaben(tx))?.aboSchluessel;
+  if (!schluessel) throw new RegelFehler("Mitteilungen lassen sich gerade nicht einschalten. Bitte später erneut versuchen.");
+  return versiegeleAbo(a, schluessel);
+}
+
 /** Speichert ein geprüftes Abo der eigenen Person; vorher `sperreAbos`. */
 export async function speichereAboInTx(tx: Tx, akteur: Akteur, a: GeprueftesAbo, o: { fuerMieter: boolean; max: number }): Promise<{ id: string }> {
   const nutzerId = akteur.nutzer.id;
@@ -55,7 +65,7 @@ export async function speichereAboInTx(tx: Tx, akteur: Akteur, a: GeprueftesAbo,
   const daten = {
     nutzerId,
     fuerMieter: o.fuerMieter,
-    abo: verschluesseleAbo({ endpoint: a.endpoint, p256dh: a.keys.p256dh, auth: a.keys.auth }),
+    abo: await verpackeAbo(tx, { endpoint: a.endpoint, p256dh: a.keys.p256dh, auth: a.keys.auth }),
     host: a.host,
     geraet: a.geraet || "Unbekanntes Gerät",
   };

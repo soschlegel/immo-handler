@@ -106,20 +106,21 @@ export function dateiRichtlinie(mimeTyp: string): string {
 export const RECHTLICHE_PFADE = ["/datenschutz", "/nutzungsbedingungen", "/impressum"] as const;
 
 /**
- * Ohne Sitzung erreichbar: Anmeldung, Einladungslinks der Mieter, Formulare für Interessenten (/angaben/…), die Rechtsseiten (genau diese Pfade), API,
+ * Ohne Sitzung erreichbar: Anmeldung, Einladungslinks der Mieter, Formulare für Interessenten (/angaben/…), Links der Verwaltung auf die
+ * Ansicht eines Mieters (/ansicht/…, nur im Mieter-Image), die Rechtsseiten (genau diese Pfade), API,
  * Next-Interna und Dateien mit Endung.
  */
 export function brauchtAnmeldung(pfad: string): boolean {
   if ((RECHTLICHE_PFADE as readonly string[]).includes(pfad.replace(/\/$/, ""))) return false;
-  return !/^\/(?:anmelden|einladung\/|angaben\/|api\/|_next\/|favicon\.ico)/.test(pfad) && !/\.[a-zA-Z0-9]+$/.test(pfad);
+  return !/^\/(?:anmelden|einladung\/|angaben\/|ansicht\/|api\/|_next\/|favicon\.ico)/.test(pfad) && !/\.[a-zA-Z0-9]+$/.test(pfad);
 }
 
 /**
- * Zusätzliche Kopfzeilen der öffentlichen Formulare für Interessenten (Paket „interessenten“): Die Adresse enthält das Token, deshalb
+ * Zusätzliche Kopfzeilen der öffentlichen Formulare für Interessenten (Paket „interessenten“) und der Ansicht-Links: Die Adresse enthält das Token, deshalb
  * kein Referrer, kein Zwischenspeichern und kein Suchindex – auch für Server Actions und Fehlerseiten unter diesem Pfad.
  */
 export function kopfzeilenOeffentlicherLink(pfad: string): Record<string, string> {
-  if (!/^\/angaben(?:\/|$)/.test(pfad)) return {};
+  if (!/^\/(?:angaben|ansicht)(?:\/|$)/.test(pfad)) return {};
   return { "Referrer-Policy": "no-referrer", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow, noarchive" };
 }
 

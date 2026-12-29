@@ -1,8 +1,8 @@
 #!/bin/sh
-# Startskript des zweiten Images „Eingang für Mieter und Interessenten“ (Dockerfile, Ziel "eingang"; docs/betrieb/eingang.md).
+# Startskript des zweiten Images, des Mieter-Images (Dockerfile, Ziel "mieter"; docs/betrieb/mieter-image.md).
 #
-#   entrypoint-eingang.sh server     (Standard) Umgebung und Datenordner prüfen, App starten
-#   entrypoint-eingang.sh <befehl>   beliebigen Befehl ausführen (Fehlersuche)
+#   entrypoint-mieter.sh server     (Standard) Umgebung und Datenordner prüfen, App starten
+#   entrypoint-mieter.sh <befehl>   beliebigen Befehl ausführen (Fehlersuche)
 #
 # Anders als docker/entrypoint.sh: läuft von Anfang an als uid 1001 (nie root), ändert keine Rechte und fährt keine Migration.
 # Schema und Datenordner richtet die Verwaltung ein; sie muss einmal gestartet sein, bevor dieser Container läuft.
@@ -18,9 +18,8 @@ fehlt=""
 [ -n "${DATABASE_URL:-}" ] || fehlt="$fehlt DATABASE_URL"
 [ -n "${AUTH_SECRET:-}" ] || fehlt="$fehlt AUTH_SECRET"
 [ -n "${AUTH_URL:-}" ] || fehlt="$fehlt AUTH_URL"
-[ -n "${ADMIN_EMAILS:-}" ] || fehlt="$fehlt ADMIN_EMAILS"
 if [ -n "$fehlt" ]; then
-  err "Start abgebrochen: nicht gesetzt:$fehlt (docs/betrieb/eingang.md)."
+  err "Start abgebrochen: nicht gesetzt:$fehlt (docs/betrieb/mieter-image.md)."
   exit 1
 fi
 case "$AUTH_URL" in
@@ -41,5 +40,5 @@ if [ ! -d "$DATA_DIR/files" ] || [ ! -w "$DATA_DIR/files" ]; then
   exit 1
 fi
 
-echo "[start] Starte den Eingang für Mieter und Interessenten."
-exec node /app/.eingang/server.js "$@"
+echo "[start] Starte das Mieter-Image."
+exec node /app/.mieter-image/server.js "$@"

@@ -1,8 +1,9 @@
 // Passwort-Anmeldung der Mieter. Nur Nutzer mit Rolle MIETER und aktivem Zugang. Immer dieselbe Meldung,
 // immer ein Hash (auch bei unbekannter Adresse), Sperre je Konto nach 5 Fehlversuchen, Begrenzung je Adresse
-// und je Absender im Speicher. AuditLog ohne Passwort.
+// und je Absender im Speicher. AuditLog ohne Passwort. Mit gesetzter Mieter-Adresse lehnt die Verwaltung jede Anmeldung so ab.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { mieterwegeHier } from "@/lib/mieter-image";
 import { db } from "@/server/db";
 import { anmeldeBegrenzung } from "./begrenzung";
 import { normalisiereEmail } from "./freischaltung";
@@ -19,7 +20,7 @@ export type AnmeldeErgebnis =
   | { ok: false; meldung: string };
 
 async function protokolliere(userId: string, aktion: string, details?: Prisma.InputJsonValue) {
-  await db.auditLog.create({ data: { nutzerId: userId, kanal: "WEB", aktion, objektArt: "User", objektId: userId, details } });
+  await db.auditLog.create({ data: { nutzerId: userId, kanal: "WEB", aktion, objektArt: "User", objektId: userId, details }, select: { id: true } });
 }
 
 export async function meldeMieterAn(
@@ -54,6 +55,10 @@ export async function meldeMieterAn(
     await protokolliere(nutzer.id, "anmelden-fehlgeschlagen", { grund: "kein-mieter-konto" });
     return { ok: false, meldung: MELDUNG_ANMELDUNG };
   }
+  if (!mieterwegeHier()) {
+    await protokolliere(nutzer.id, "anmelden-fehlgeschlagen", { grund: "nur-mieter-adresse" });
+    return { ok: false, meldung: MELDUNG_ANMELDUNG };
+  }
   if (istGesperrt(nutzer.gesperrtBis, jetzt)) {
     await protokolliere(nutzer.id, "anmelden-fehlgeschlagen", { grund: "konto-gesperrt" });
     return { ok: false, meldung: MELDUNG_ANMELDUNG };
@@ -80,6 +85,7 @@ export async function meldeMieterAn(
     const s = await erstelleSitzung(tx, nutzer.id, MIETER_SITZUNG_MS);
     await tx.auditLog.create({
       data: { nutzerId: nutzer.id, kanal: "WEB", aktion: "anmelden", objektArt: "User", objektId: nutzer.id, details: { art: "passwort" } },
+      select: { id: true },
     });
     return s;
   });

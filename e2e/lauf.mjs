@@ -8,7 +8,7 @@
 //
 // Ablauf: Reste eines abgebrochenen Laufs beseitigen, Vorlage <stamm>_lauf_vorlage_dev anlegen und migrieren, Grunddaten
 // über die Dienste eintragen (e2e/grunddaten.ts), je Gruppe eine Kopie (CREATE DATABASE … TEMPLATE), Server, Playwright.
-// Die Gruppe „eingang“ läuft gegen den fertigen Build des schlanken Eingangs (eingang/), den der Lauf vorher baut.
+// Die Gruppe „mieter“ läuft gegen den fertigen Build des Mieter-Images (mieter-image/), den der Lauf vorher baut.
 // Danach alles weg bis auf die Mitschnitte in .durchlauf/. Die Datenbank aus DATABASE_URL (Name auf _dev) bleibt unberührt;
 // sie gibt nur Zugang und Namen vor. Der Benutzer braucht CREATEDB.
 //
@@ -29,11 +29,19 @@ const WINDOWS = process.platform === "win32";
 const NEXT = join(REPO, "node_modules", "next", "dist", "bin", "next");
 /** Diese Gruppe prüft das Anlegen selbst und beginnt wie eine neue Installation: leere Datenbank ohne Grunddaten. */
 const OHNE_GRUNDDATEN = new Set(["anlegen"]);
-/** Diese Gruppe läuft gegen den fertigen Build des schlanken Eingangs (npm run build:eingang) statt gegen den Entwicklungsserver. */
-const GEGEN_EINGANG = new Set(["eingang"]);
-const EINGANG_SERVER = join(REPO, ".eingang", ".next", "standalone", ".eingang", "server.js");
-/** Mehr bekommt der Server des Eingangs nicht mit – der Durchlauf belegt damit auch, dass diese Variablen reichen (docs/betrieb/eingang.md). */
-const EINGANG_VARIABLEN = ["DATABASE_URL", "AUTH_SECRET", "GEHEIMNIS_SCHLUESSEL", "AUTH_URL", "ADMIN_EMAILS", "DATA_DIR", "PORT", "PATH", "Path", "SystemRoot", "TEMP", "TMP"];
+/** Diese Gruppe läuft gegen den fertigen Build des Mieter-Images (npm run build:mieter) statt gegen den Entwicklungsserver. */
+const GEGEN_MIETER_IMAGE = new Set(["mieter"]);
+const MIETER_IMAGE_SERVER = join(REPO, ".mieter-image", ".next", "standalone", ".mieter-image", "server.js");
+/**
+ * Mehr bekommt der Server des Mieter-Images nicht mit – der Durchlauf belegt damit auch, dass diese Variablen reichen (docs/betrieb/mieter-image.md):
+ * eigenes AUTH_SECRET, eingeschränkte Datenbank-Rolle, nichts von der Verwaltung. Daneben läuft in dieser Gruppe die Verwaltung mit gesetzter
+ * Mieter-Adresse, auf „localhost“; das Mieter-Image läuft auf 127.0.0.1, weil Cookies keine Ports unterscheiden.
+ */
+const MIETER_IMAGE_VARIABLEN = ["DATABASE_URL", "AUTH_SECRET", "AUTH_URL", "DATA_DIR", "PORT", "PATH", "Path", "SystemRoot", "TEMP", "TMP"];
+const MIETER_GEHEIMNIS = "nur-fuer-den-durchlauf-eigenes-geheimnis-der-mieter";
+const MIETER_DB_PASSWORT = "nur-fuer-den-durchlauf-datenbank";
+/** Rolle der Datenbank einer Gruppe; verschwindet mit ihr. */
+const rolleZu = (datenbank) => `${datenbank}_mieter`;
 const START_FRIST_MS = 240_000;
 
 const alleGruppen = gruppenAus(readdirSync(join(REPO, "e2e")));
@@ -97,7 +105,7 @@ function raeumeServerWeg() {
   for (const datei of readdirSync(ORDNER).filter((d) => d.endsWith(".pid"))) {
     const pid = Number(readFileSync(join(ORDNER, datei), "utf8"));
     const befehl = pid ? befehlszeile(pid) : "";
-    if (befehl.includes(NEXT) || befehl.includes(EINGANG_SERVER)) {
+    if (befehl.includes(NEXT) || befehl.includes(MIETER_IMAGE_SERVER)) {
       console.log(`Beende den Server eines abgebrochenen Laufs (Prozess ${pid}).`);
       beende(pid);
     }
@@ -117,11 +125,11 @@ const portFrei = (port) =>
     probe.listen(port, () => probe.close(() => fertig(true)));
   });
 
-async function warteAufServer(port, server) {
+async function warteAufServer(port, server, rechner = "localhost") {
   let beendet = false;
   void server.ende.then(() => (beendet = true));
   for (const bis = Date.now() + START_FRIST_MS; Date.now() < bis && !beendet && !abgebrochen; await new Promise((r) => setTimeout(r, 300))) {
-    const antwort = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    const antwort = await fetch(`http://${rechner}:${port}/api/health`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
     if (antwort?.ok) return;
   }
   throw new Error(beendet ? "Der Server ist beim Start ausgestiegen." : "Der Server wurde nicht rechtzeitig bereit.");
@@ -162,7 +170,10 @@ async function haupt() {
   }
   const loescheDatenbanken = async (nur) => {
     const { rows } = await db.query("SELECT datname FROM pg_database");
-    for (const { datname } of rows) if (gehoertZumLauf(stamm, datname) && (!nur || nur === datname)) await db.query(`DROP DATABASE IF EXISTS "${datname}" WITH (FORCE)`);
+    for (const { datname } of rows) if (gehoertZumLauf(stamm, datname) && (!nur || nur === datname)) {
+      await db.query(`DROP DATABASE IF EXISTS "${datname}" WITH (FORCE)`);
+      await db.query(`DROP ROLE IF EXISTS "${rolleZu(datname)}"`);
+    }
   };
   const kopiere = async (von, nach) => {
     await db.query(`CREATE DATABASE "${nach}"${von ? ` TEMPLATE "${von}"` : ""}`);
@@ -182,7 +193,8 @@ async function haupt() {
 
     const ersterPort = Number(process.env.DURCHLAUF_PORT || Number(process.env.PORT || 3000) + 1);
     const ports = new Map(aufruf.gruppen.map((g, i) => [g, ersterPort + i]));
-    for (const port of ports.values()) if (!(await portFrei(port))) throw new Error(`Port ${port} ist belegt. Den Prozess dort beenden oder mit DURCHLAUF_PORT einen anderen ersten Port wählen.`);
+    const verwaltungsPort = ersterPort + aufruf.gruppen.length;
+    for (const port of [...ports.values(), ...(aufruf.gruppen.some((g) => GEGEN_MIETER_IMAGE.has(g)) ? [verwaltungsPort] : [])]) if (!(await portFrei(port))) throw new Error(`Port ${port} ist belegt. Den Prozess dort beenden oder mit DURCHLAUF_PORT einen anderen ersten Port wählen.`);
 
     await kopiere(null, vorlage);
     const vorlageUmgebung = { ...umgebung, DATABASE_URL: mitDatenbank(vorlage), DATA_DIR: join(ORDNER, "daten", "vorlage") };
@@ -201,7 +213,7 @@ async function haupt() {
       }
     }
     await loescheDatenbanken(vorlage);
-    if (aufruf.gruppen.some((g) => GEGEN_EINGANG.has(g))) await fuehreAus("Eingang bauen", ["eingang/bauen.mjs"], { ...umgebung, NODE_ENV: "production" });
+    if (aufruf.gruppen.some((g) => GEGEN_MIETER_IMAGE.has(g))) await fuehreAus("Mieter-Image bauen", ["mieter-image/bauen.mjs"], { ...umgebung, NODE_ENV: "production" });
 
     const anzahl = gleichzeitig(process.env.DURCHLAUF_PARALLEL, { kerne: availableParallelism(), freieGb: freemem() / 1024 ** 3, gruppen: aufruf.gruppen.length });
     console.log(`${aufruf.gruppen.length} Gruppe(n), ${anzahl} gleichzeitig: ${aufruf.gruppen.join(", ")} (Vorbereitung ${dauer(Date.now() - beginn)})`);
@@ -222,23 +234,34 @@ async function haupt() {
         DURCHLAUF_GRUPPE: g,
         DURCHLAUF_GRUNDLAGE: OHNE_GRUNDDATEN.has(g) ? "" : grundlage,
       };
-      const eingang = GEGEN_EINGANG.has(g);
-      if (eingang) {
+      const gegenImage = GEGEN_MIETER_IMAGE.has(g);
+      const server = [];
+      const pidDateien = [];
+      const merke = (name, s) => {
+        server.push(s);
+        pidDateien.push(join(ORDNER, `${name}.pid`));
+        writeFileSync(pidDateien.at(-1), String(s.kind.pid));
+        return s;
+      };
+      if (gegenImage) {
+        const db = datenbankFuer(stamm, g);
+        Object.assign(env, { DURCHLAUF_BASIS: `http://127.0.0.1:${port}`, DURCHLAUF_VERWALTUNG: `http://localhost:${verwaltungsPort}`, AUTH_URL: `http://localhost:${verwaltungsPort}`, MIETER_DB_NUTZER: rolleZu(db), MIETER_DB_PASSWORT });
         const datei = join(ORDNER, `${g}.daten.json`);
-        await fuehreAus("Daten des Eingangs anlegen", ["node_modules/tsx/dist/cli.mjs", "e2e/eingang-daten.ts", datei], env);
-        env.DURCHLAUF_EINGANG = readFileSync(datei, "utf8");
+        await fuehreAus("Daten des Mieter-Images anlegen", ["node_modules/tsx/dist/cli.mjs", "e2e/mieter-daten.ts", datei], env);
+        env.DURCHLAUF_MIETER = readFileSync(datei, "utf8");
       }
-      const server = eingang
-        ? starte([EINGANG_SERVER], {
-            env: { ...Object.fromEntries(EINGANG_VARIABLEN.filter((v) => env[v]).map((v) => [v, env[v]])), NODE_ENV: "production", HOSTNAME: "localhost" },
-            datei: join(ORDNER, `${g}.server.log`),
-          })
-        : starte([NEXT, "dev", "--port", String(port)], { env, datei: join(ORDNER, `${g}.server.log`) });
-      const pidDatei = join(ORDNER, `${g}.pid`);
-      writeFileSync(pidDatei, String(server.kind.pid));
+      const next = (name, p, zusatz = {}) => merke(name, starte([NEXT, "dev", "--port", String(p)], { env: { ...env, ...zusatz }, datei: join(ORDNER, `${name}.server.log`) }));
       let code = 1;
       try {
-        await warteAufServer(port, server);
+        if (gegenImage) {
+          const url = Object.assign(new URL(env.DATABASE_URL), { username: env.MIETER_DB_NUTZER, password: MIETER_DB_PASSWORT }).toString();
+          const eigene = { ...Object.fromEntries(MIETER_IMAGE_VARIABLEN.filter((v) => env[v]).map((v) => [v, env[v]])), DATABASE_URL: url, AUTH_SECRET: MIETER_GEHEIMNIS, AUTH_URL: env.DURCHLAUF_BASIS };
+          const image = merke(g, starte([MIETER_IMAGE_SERVER], { env: { ...eigene, NODE_ENV: "production", HOSTNAME: "127.0.0.1" }, datei: join(ORDNER, `${g}.server.log`) }));
+          await warteAufServer(port, image, "127.0.0.1");
+          const name = `${g}-verwaltung`;
+          writeFileSync(join(ORDNER, `${name}.tsconfig.json`), JSON.stringify({ extends: "../tsconfig.json", include: [] }));
+          await warteAufServer(verwaltungsPort, next(name, verwaltungsPort, { DURCHLAUF_GRUPPE: name, PORT: String(verwaltungsPort), MIETER_URL: env.DURCHLAUF_BASIS }));
+        } else await warteAufServer(port, next(g, port));
         const ziele = zeilen ? zeilen.get(g).map((z) => `e2e/${g}.spec.ts:${z}`) : [`e2e/${g}.spec.ts`];
         const lauf = starte(["node_modules/@playwright/test/cli.js", "test", ...ziele, ...aufruf.weiter], {
           env,
@@ -249,9 +272,11 @@ async function haupt() {
       } catch (fehler) {
         console.error(`[${g}] ${fehler.message}\n${readFileSync(join(ORDNER, `${g}.server.log`), "utf8").slice(-2000)}`);
       } finally {
-        beende(server.kind.pid);
-        await server.ende;
-        rmSync(pidDatei, { force: true });
+        for (const s of server) {
+          beende(s.kind.pid);
+          await s.ende;
+        }
+        for (const d of pidDateien) rmSync(d, { force: true });
       }
       ergebnisse.push({ g, code, ms: Date.now() - start });
       if (abgebrochen) return;

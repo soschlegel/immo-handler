@@ -5,7 +5,10 @@
 
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
+import { istMieterImage } from "@/lib/mieter-image";
+import { SCHONFRIST_VORGABE } from "@/lib/mietkonto/verrechnung";
 import { db } from "@/server/db";
+import { leseMieterImageAngaben } from "@/server/mieter-image-angaben";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { erlaubteMietverhaeltnisse } from "./mieterportal";
 
@@ -16,7 +19,9 @@ export async function holeMeinMietkonto(akteur: Akteur, mietverhaeltnisId: strin
   if (!erlaubt.includes(mietverhaeltnisId)) throw new NichtGefundenFehler(UNBEKANNT);
   const mv = await db.mietverhaeltnis.findFirst({ where: { id: mietverhaeltnisId, mietkontoFuerMieter: true }, select: { id: true } });
   if (!mv) throw new NichtGefundenFehler(UNBEKANNT);
-  const konto = (await ladeMietkonten([mietverhaeltnisId])).get(mietverhaeltnisId);
+  // Das Mieter-Image liest die Einstellungen nicht selbst (src/server/mieter-image-angaben.ts).
+  const schonfristTage = istMieterImage() ? ((await leseMieterImageAngaben())?.schonfristTage ?? SCHONFRIST_VORGABE) : undefined;
+  const konto = (await ladeMietkonten([mietverhaeltnisId], { schonfristTage, fuerMieter: true })).get(mietverhaeltnisId);
   if (!konto) throw new NichtGefundenFehler(UNBEKANNT);
   return {
     saldoCent: konto.saldoCent,

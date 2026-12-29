@@ -48,6 +48,18 @@ export const MieterZugang: HilfeAbschnitt = {
         freigegeben ist. Freigegebenes trägt in den Listen das Abzeichen
         „für Mieter“.
       </p>
+      <p>
+        <strong>Eigene Mieter-Adresse:</strong> Auf Wunsch arbeiten Mieter und Interessenten unter einer eigenen Adresse,
+        getrennt von der Verwaltung. Eingestellt wird sie auf dem Server. Neue Links zeigen dann dorthin, und unter{" "}
+        <strong>Einstellungen › Mieter-Adresse</strong> stehen alle noch gültigen Links zum Neuverschicken. Mieter melden
+        sich dort mit ihrem bisherigen Passwort neu an; App, Mitteilungen aufs Gerät und zweiten Faktor richten sie neu
+        ein. Beim ersten Mal hilft statt des Codes der App ein Wiederherstellungscode; ohne Codes setzen Sie den zweiten Faktor wie oben zurück.
+      </p>
+      <p>
+        <strong>Mieterbereich ansehen:</strong> Mit eigener Mieter-Adresse steht dieser Knopf am Mietverhältnis bei jedem Mieter
+        (ab Rolle Bearbeiter). Er öffnet den Bereich so, wie der Mieter ihn sieht, für 15 Minuten und nur zum Lesen: keine Schadensmeldung, kein Hochladen, keine
+        Kontoeinstellungen. Der Link funktioniert einmal; wer ihn wann erzeugt und geöffnet hat, steht im AuditLog.
+      </p>
       <p className="text-gedaempft">
         Mieter-Konten erscheinen unter Einstellungen › Zugang als „Mieter-Konto“; sie lassen sich nicht zu
         Verwaltern machen und haben keine API-Keys. Einen zweiten Faktor (Code aus einer Authenticator-App)

@@ -8,7 +8,8 @@ import type { Akteur } from "@/server/access/regeln";
 import { istEingeschraenkt, ladeSicht, sichtFuerNutzer, verlangeZusatzrecht, type Bereich } from "@/server/access/sicht";
 import { EINLADUNG_GUELTIG_MS, einladungsPfad, erzeugeEinladungsToken } from "@/server/anmeldung/einladungs-token";
 import { normalisiereEmail } from "@/server/anmeldung/freischaltung";
-import { auditEintrag } from "@/server/audit";
+import { mieterAdresse } from "@/lib/mieter-image";
+import { auditEintrag, systemEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { loescheMieterAbosInTx } from "@/server/erinnerungen/abos";
 import { adminEmails } from "@/server/umgebung";
@@ -85,6 +86,29 @@ export async function einladungTrifftFremdes(tx: Tx | typeof db, erstelltVonId: 
   const m = await tx.mieter.findUnique({ where: { id: mieterId }, select: { mietverhaeltnis: { select: { wohnungId: true } } } });
   if (!m || !sicht.bereich.wohnungen.zusatz.has(m.mietverhaeltnis.wohnungId)) return true;
   return hatFremdeZugaenge(tx, sicht.bereich, email);
+}
+
+/**
+ * Nur mit gesetzter Mieter-Adresse, jede Minute im Worker: löscht offene Links, die die Verwaltung beim Einlösen ablehnen würde. Das Mieter-Image
+ * kann das nicht selbst prüfen (src/server/anmeldung/mieter-einladung.ts). Liefert die Zahl der gelöschten Links.
+ */
+export async function raeumeEinladungenAuf(jetzt: Date = new Date()): Promise<number> {
+  if (!mieterAdresse()) return 0;
+  const offen = await db.mieterEinladung.findMany({
+    where: { eingeloestAm: null, laeuftAbAm: { gt: jetzt } },
+    select: { id: true, mieterId: true, erstelltVonId: true, mieter: { select: { email: true } } },
+  });
+  let geloescht = 0;
+  for (const e of offen) {
+    const email = e.mieter.email && normalisiereEmail(e.mieter.email);
+    if (email && !(await adresseFuerMieterGesperrt(db, email)) && !(await einladungTrifftFremdes(db, e.erstelltVonId, e.mieterId, email))) continue;
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.mieterEinladung.deleteMany({ where: { id: e.id, eingeloestAm: null } });
+      if (count > 0) await systemEintrag(tx, "einladung-verworfen", "Mieter", e.mieterId, { einladungId: e.id });
+      geloescht += count;
+    });
+  }
+  return geloescht;
 }
 
 /** Zugangsstand je Mieter eines Mietverhältnisses (für die Seite des Mietverhältnisses). */
@@ -180,8 +204,10 @@ export async function erzeugeMieterEinladung(
 
     await tx.mieterEinladung.deleteMany({ where: { mieterId, eingeloestAm: null } });
     const laeuftAbAm = new Date(Date.now() + EINLADUNG_GUELTIG_MS);
+    // Für das Mieter-Image, das den Bereich der anlegenden Person nicht kennt (src/server/anmeldung/mieter-einladung.ts)
+    const zugaenge = await tx.mieterZugang.findMany({ where: { user: { email: { equals: email, mode: "insensitive" } } }, select: { id: true } });
     const e = await tx.mieterEinladung.create({
-      data: { mieterId, tokenHash: hash, laeuftAbAm, erstelltVonId: akteur.nutzer.id },
+      data: { mieterId, tokenHash: hash, laeuftAbAm, erstelltVonId: akteur.nutzer.id, eingeschraenktErstellt: istEingeschraenkt(akteur), bekannteZugaenge: zugaenge.map((z) => z.id) },
     });
     await auditEintrag(tx, akteur, m.zugang ? "passwort-zuruecksetzen" : "zugang-einladen", "Mieter", m.id, {
       einladungId: e.id,

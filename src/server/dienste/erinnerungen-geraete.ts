@@ -13,6 +13,7 @@ import { verlangeLesen, verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import { versucheMieterImageAngaben } from "@/server/mieter-image-angaben-nachfuehren";
 import { eigeneGeraete, entferneAbo, pruefeAbo, speichereAboInTx, sperreAbos } from "@/server/erinnerungen/abos";
 import { sendeAnGeraete, type VersandErgebnis } from "@/server/erinnerungen/push";
 import { mieterSchalterAn, pushErlaubt, speicherePushSchalter, vapidSchluessel } from "@/server/erinnerungen/push-stand";
@@ -81,6 +82,7 @@ export async function setzeMitteilungenErlaubt(akteur: Akteur, erlaubt: boolean)
     await speicherePushSchalter(tx, { pushAus: !erlaubt });
     await auditEintrag(tx, akteur, "aendern", "Einstellung", "erinnerungen", { mitteilungenAmGeraet: erlaubt });
   });
+  await versucheMieterImageAngaben();
 }
 
 /** Mieter über Neues zu ihren Schadensmeldungen benachrichtigen (nur ADMIN über die Web-Sitzung); ihre Geräte bleiben angemeldet. */
@@ -90,4 +92,5 @@ export async function setzeMieterMitteilungenErlaubt(akteur: Akteur, erlaubt: bo
     await speicherePushSchalter(tx, { mieterPushAus: !erlaubt });
     await auditEintrag(tx, akteur, "aendern", "Einstellung", "erinnerungen", { mitteilungenAnMieter: erlaubt });
   });
+  await versucheMieterImageAngaben();
 }

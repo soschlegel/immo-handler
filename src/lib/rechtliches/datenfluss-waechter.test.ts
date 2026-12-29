@@ -18,7 +18,8 @@ const MUSTER: Record<string, RegExp> = {
 /** Bekannte Stellen: „art datei“ → Anzahl. Jede Zeile mit Grund. */
 const BEKANNT: Record<string, number> = {
   // Sitzungs-Cookie der Test- und Passwort-Anmeldung (wie Auth.js).
-  "cookie src/server/anmeldung/cookie.ts": 1,
+  // Paket „mieteradresse“ (Fassung 32): dazu das Cookie der Ansicht der Verwaltung im Mieter-Image (15 Minuten).
+  "cookie src/server/anmeldung/cookie.ts": 2,
   // `immo-gmail-oauth` (10 min) beim Verbinden mit Gmail, beim Rückruf gelöscht.
   "cookie src/app/api/gmail/verbinden/route.ts": 1,
   "cookie src/app/api/gmail/callback/route.ts": 1,
@@ -31,7 +32,7 @@ const BEKANNT: Record<string, number> = {
   "speicher src/components/rahmen/sicht-hinweis.tsx": 1,
   // Service Worker: nur Abrufe zum eigenen Ursprung (Navigation, Build-Dateien).
   "abruf src/lib/pwa/service-worker.ts": 2,
-  // Bild eines Eintrags im Eingang vom eigenen Server laden, um es im Browser zuzuschneiden (Paket „nacharbeit8“).
+  // Bild eines Eintrags im Mieter-Image vom eigenen Server laden, um es im Browser zuzuschneiden (Paket „nacharbeit8“).
   "abruf src/components/eingang/eingangs-blatt.tsx": 1,
   // „Teilen“ in der Dateiansicht: Datei vom eigenen Server laden und dem Teilen-Menü des Geräts geben (Paket „dateiansicht“).
   "abruf src/components/datei/teilen-knopf.tsx": 1,

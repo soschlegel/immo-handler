@@ -1,21 +1,21 @@
-// Wächter für den schlanken Eingang der Mieter und Interessenten (eingang/): am Quelltext, ohne Build, bei jedem Testlauf. Den fertigen
-// Build prüft eingang/pruefen.mjs am Ende von `npm run build:eingang` (Dockerfile, Workflow, Gruppe „eingang“ des Browser-Durchlaufs).
+// Wächter für das Mieter-Image und Interessenten (mieter-image/): am Quelltext, ohne Build, bei jedem Testlauf. Den fertigen
+// Build prüft mieter-image/pruefen.mjs am Ende von `npm run build:mieter` (Dockerfile, Workflow, Gruppe „mieter“ des Browser-Durchlaufs).
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import { beforeAll, describe, expect, it } from "vitest";
-import { APP_ORDNER, gehoertInDenEingang, gesperrtWeil, ROUTEN } from "../eingang/inhalt.mjs";
+import { APP_ORDNER, gehoertInsMieterImage, gesperrtWeil, ROUTEN } from "../mieter-image/inhalt.mjs";
 
 const dateien = (ordner: string) =>
   readdirSync(ordner, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile())
     .map((e) => `${e.parentPath}/${e.name}`.replaceAll("\\", "/"));
 
-const appDateien = [...dateien("src/app").filter(gehoertInDenEingang), ...dateien("eingang/app")];
+const appDateien = [...dateien("src/app").filter(gehoertInsMieterImage), ...dateien("mieter-image/app")];
 
 /** Adresse einer Seite oder Route, wie Next sie bildet; null für alle anderen Dateien. */
 function adresse(datei: string): string | null {
-  const ab = datei.replace(/^(src|eingang)\/app\//, "");
+  const ab = datei.replace(/^(src|mieter-image)\/app\//, "");
   if (ab === "not-found.tsx") return "/_not-found";
   if (ab === "manifest.ts") return "/manifest.webmanifest";
   if (/^(apple-icon\.png|icon\.svg)$/.test(ab)) return `/${ab}`;
@@ -23,7 +23,7 @@ function adresse(datei: string): string | null {
   return m && `/${(m[1] ?? "").split("/").filter((t) => t && !/^\(.*\)$/.test(t)).join("/")}`;
 }
 
-describe("Eingang für Mieter: Inhalt", () => {
+describe("Mieter-Image: Inhalt", () => {
   it("hat genau die Adressen aus ROUTEN – eine neue Seite für Mieter dort eintragen, eine Seite der Verwaltung nie", () => {
     expect(appDateien.map(adresse).filter((a) => a !== null).sort()).toEqual([...ROUTEN].sort());
     for (const ordner of APP_ORDNER) expect(existsSync(`src/app/${ordner}`), ordner).toBe(true);
@@ -37,6 +37,7 @@ describe("Eingang für Mieter: Inhalt", () => {
         "Abruf fremder Adressen und Push-Versand",
         "Bank und Kontoabgleich",
         "Dateiansicht der Verwaltung",
+        "Einrichten des Mieter-Images durch die Verwaltung",
         "E-Mail-Abruf",
         "E-Mail-Versand",
         "KI",
@@ -80,7 +81,7 @@ describe("Eingang für Mieter: Inhalt", () => {
   });
 });
 
-describe("Eingang für Mieter: Importe", { timeout: 60_000 }, () => {
+describe("Mieter-Image: Importe", { timeout: 60_000 }, () => {
   let geladen: string[] = [];
   const extern = new Set<string>();
 
@@ -112,13 +113,14 @@ describe("Eingang für Mieter: Importe", { timeout: 60_000 }, () => {
     expect([...extern].filter((p) => /^(@anthropic-ai|@modelcontextprotocol|nodemailer|pdfkit|unpdf|node:child_process|node:https?)/.test(p))).toEqual([]);
   });
 
-  it("Server Actions kommen nur aus Anmeldung, Konto, Mieterbereich und Links für Interessenten", () => {
+  it("Server Actions kommen nur aus Anmeldung, Konto, Mieterbereich, Links für Interessenten und der Ansicht der Verwaltung", () => {
     expect(geladen.filter((p) => /\.tsx?$/.test(p) && /^\s*["']use server["']/m.test(readFileSync(p, "utf8"))).sort()).toEqual([
       "src/app/(auth)/abmelden.ts",
       "src/app/(auth)/anmelden/aktionen.ts",
       "src/app/(auth)/einladung/[token]/aktionen.ts",
       "src/app/(auth)/konto-aktionen.ts",
       "src/app/(oeffentlich)/angaben/[token]/aktionen.ts",
+      "src/app/(oeffentlich)/ansicht/[token]/aktionen.ts",
       "src/app/mein/[mv]/schaeden/aktionen.ts",
       "src/app/mein/konto/aktionen.ts",
     ]);

@@ -4,8 +4,8 @@
 # Next.js
 /.next/
 /out/
-# Arbeitsordner des zweiten Eingangs (npm run build:eingang)
-/.eingang/
+# Arbeitsordner des Mieter-Images (npm run build:mieter)
+/.mieter-image/
 /build
 # Gebündelter Worker (npm run build:worker)
 /dist/

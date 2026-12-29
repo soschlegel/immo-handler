@@ -1,10 +1,10 @@
-// Was in den schlanken Eingang für Mieter und Interessenten gehört (npm run build:eingang). Die einzige Liste: Danach stellt bauen.mjs
-// den Quelltext zusammen, danach prüfen src/eingang.test.ts (Quelltext) und pruefen.mjs (fertiger Build).
+// Was in das Mieter-Image gehört (npm run build:mieter). Die einzige Liste: Danach stellt bauen.mjs
+// den Quelltext zusammen, danach prüfen src/mieter-image.test.ts (Quelltext) und pruefen.mjs (fertiger Build).
 //
 // Eine neue Seite für Mieter kommt in ROUTEN dazu. Eine Seite oder Route der Verwaltung gehört nie hierher.
 
 /**
- * Ordner unter src/app, die der Eingang bekommt; dazu alle Dateien direkt in src/app (Rahmen, Manifest, Symbole, Fehlerseiten).
+ * Ordner unter src/app, die das Mieter-Image bekommt; dazu alle Dateien direkt in src/app (Rahmen, Manifest, Symbole, Fehlerseiten).
  * Ohne api/auth: Die Route brauchen nur GitHub und Google; Anmelden mit Passwort, Prüfen der Sitzung und Abmelden laufen über Seiten und
  * Server Actions.
  */
@@ -20,13 +20,14 @@ export const APP_ORDNER = [
   "sw.js",
 ];
 
-/** Alle Adressen des fertigen Eingangs, abschließend. */
+/** Alle Adressen des fertigen Mieter-Images, abschließend. */
 export const ROUTEN = [
   "/",
   "/_not-found",
   "/angaben/[token]",
   "/anmelden",
   "/anmelden/zweiter-faktor",
+  "/ansicht/[token]",
   "/api/health",
   "/api/mein/dokumente/[id]/datei",
   "/api/mein/schaeden/[id]/fotos/[fotoId]",
@@ -52,7 +53,7 @@ export const ROUTEN = [
 ];
 
 /**
- * Quelltext, der im Eingang nie liegen darf. bauen.mjs lässt diese Dateien schon beim Zusammenstellen weg: Zieht ein gemeinsamer Dienst
+ * Quelltext, der im Mieter-Image nie liegen darf. bauen.mjs lässt diese Dateien schon beim Zusammenstellen weg: Zieht ein gemeinsamer Dienst
  * eine davon herein, scheitert der Build. Dann den Import trennen, nicht die Liste kürzen.
  */
 export const GESPERRT = [
@@ -69,22 +70,23 @@ export const GESPERRT = [
   { grund: "Unterschriftsbild", muster: /^src\/server\/(unterschrift\/|dienste\/unterschrift)/ },
   { grund: "Worker und Arten der Hintergrundarbeit", muster: /^src\/(worker\/|server\/jobs\/arten\/)/ },
   { grund: "Texterkennung", muster: /^src\/server\/(texterkennung\/|dienste\/texterkennung)/ },
+  { grund: "Einrichten des Mieter-Images durch die Verwaltung", muster: /^src\/server\/(mieter-rolle\/|mieter-image-angaben-nachfuehren|dienste\/mieteransicht)/ },
   { grund: "Tests und Testhilfen", muster: /\.test\.tsx?$|^src\/server\/testdatenbank\/|test-hilfe\.ts$|^src\/server\/beispieldaten\// },
 ];
 
-/** Pakete, die im fertigen Eingang nicht liegen dürfen (Ordner unter node_modules). */
+/** Pakete, die im fertigen Mieter-Image nicht liegen dürfen (Ordner unter node_modules). */
 export const GESPERRTE_PAKETE = ["@anthropic-ai/sdk", "@modelcontextprotocol", "nodemailer", "pdfkit", "prisma", "unpdf"];
 
 const mitSchraegstrich = (pfad) => pfad.replaceAll("\\", "/");
 
-/** Grund, warum eine Datei (Pfad ab Repository) nicht in den Eingang darf, oder null. */
+/** Grund, warum eine Datei (Pfad ab Repository) nicht in das Mieter-Image darf, oder null. */
 export function gesperrtWeil(pfad) {
   const p = mitSchraegstrich(pfad);
   return GESPERRT.find((g) => g.muster.test(p))?.grund ?? null;
 }
 
-/** Gehört diese Datei (Pfad ab Repository, unter src/) in den Arbeitsordner des Eingangs? */
-export function gehoertInDenEingang(pfad) {
+/** Gehört diese Datei (Pfad ab Repository, unter src/) in den Arbeitsordner des Mieter-Images? */
+export function gehoertInsMieterImage(pfad) {
   const p = mitSchraegstrich(pfad);
   if (gesperrtWeil(p)) return false;
   if (!p.startsWith("src/app/")) return true;

@@ -63,7 +63,7 @@ export function LinkDialog({ adresse, knopf, knopfVariante, titel, beschreibung,
   const aktion = async (_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> => {
     const r = await erzeugeLinkAktion({ status: "start" }, daten);
     if (r.status !== "link") return r;
-    setLink({ url: `${window.location.origin}${r.pfad}`, bis: r.laeuftAbAm, pin: r.pin });
+    setLink({ url: `${r.basis ?? window.location.origin}${r.pfad}`, bis: r.laeuftAbAm, pin: r.pin });
     return { status: "ok", zeitpunkt: Date.now() };
   };
   return (

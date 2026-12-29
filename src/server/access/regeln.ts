@@ -33,9 +33,15 @@ export interface AkteurNutzer {
   zuschnittVorschlagen?: boolean;
 }
 
+/** Die Verwaltung sieht sich den Bereich eines Mieters an (Paket „mieteradresse“): nur dieses Mietverhältnis, nur lesen, nur im Mieter-Image. */
+export interface NurAnsicht {
+  mietverhaeltnisId: string;
+  bis: Date;
+}
+
 /** Wer handelt: angemeldete Person in der Web-Sitzung oder ein API-Key (ab Paket 3). */
 export type Akteur =
-  | { art: "sitzung"; nutzer: AkteurNutzer }
+  | { art: "sitzung"; nutzer: AkteurNutzer; nurAnsicht?: NurAnsicht }
   | { art: "key"; nutzer: AkteurNutzer; scope: KeyScope; keyPraefix: string };
 
 export const ROLLEN_BEZEICHNUNG: Record<Rolle, string> = {
@@ -79,6 +85,11 @@ export function wirksameRolle(akteur: Akteur): Rolle {
 /** true für Mieter-Konten (eigener Bereich /mein, keine Verwaltungsrechte). */
 export function istMieter(akteur: Akteur): boolean {
   return akteur.nutzer.rolle === "MIETER";
+}
+
+/** Nur Ansicht der Verwaltung im Mieter-Image: kein Konto, kein Schreiben. */
+export function istNurAnsicht(akteur: Akteur): boolean {
+  return akteur.art === "sitzung" && akteur.nurAnsicht !== undefined;
 }
 
 /** Lesen ab VIEWER. */

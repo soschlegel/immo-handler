@@ -65,6 +65,8 @@ export async function ladeMietkonten(
   p: {
     stichtag?: Date;
     schonfristTage?: number;
+    /** Mieterbereich: Notizen, Gründe und Beschreibungen gar nicht erst laden */
+    fuerMieter?: boolean;
     /** Vorschau mit anderem Kontobeginn (nichts wird gespeichert) */
     abweichend?: { kontoAb: Date | null; anfangssaldoCent: number };
   } = {},
@@ -78,15 +80,15 @@ export async function ladeMietkonten(
       where: { id: { in: [...ids] }, wohnung: { wohnobjekt: { status: "BESTAND" } } },
       select: { id: true, beginn: true, ende: true, kaltmieteCent: true, nebenkostenVorauszahlungCent: true, kontoAb: true, kontoAnfangssaldoCent: true },
     }),
-    db.mietstufe.findMany({ where: { mietverhaeltnisId: { in: [...ids] } }, orderBy: { gueltigAb: "asc" } }),
-    db.mietkontoAnpassung.findMany({ where: { mietverhaeltnisId: { in: [...ids] } } }),
+    db.mietstufe.findMany({ where: { mietverhaeltnisId: { in: [...ids] } }, omit: { notiz: p.fuerMieter, grund: p.fuerMieter }, orderBy: { gueltigAb: "asc" } }),
+    db.mietkontoAnpassung.findMany({ where: { mietverhaeltnisId: { in: [...ids] } }, omit: { grund: p.fuerMieter } }),
     db.abrechnung.findMany({
       where: { art: "NEBENKOSTEN", mietverhaeltnisId: { in: [...ids] }, status: { in: [...KONTO_ABRECHNUNGS_STATUS] }, ergebnisCent: { not: null } },
       select: { id: true, jahr: true, mietverhaeltnisId: true, status: true, ergebnisCent: true, versendetAm: true, ergebnisFaelligAm: true, geaendertAm: true },
     }),
     db.buchung.findMany({
       where: { mietverhaeltnisId: { in: [...ids] }, kategorie: { in: [...KONTO_KATEGORIEN] } },
-      select: { id: true, mietverhaeltnisId: true, art: true, kategorie: true, betragCent: true, datum: true, beschreibung: true },
+      select: { id: true, mietverhaeltnisId: true, art: true, kategorie: true, betragCent: true, datum: true, beschreibung: !p.fuerMieter },
       orderBy: [{ datum: "desc" }, { id: "asc" }],
     }),
   ]);
@@ -109,7 +111,7 @@ export async function ladeMietkonten(
       id: b.id,
       art: b.art,
       kategorie: b.kategorie,
-      beschreibung: b.beschreibung,
+      beschreibung: b.beschreibung ?? null,
       datum: b.datum,
       betragCent: b.art === "AUSGABE" ? -b.betragCent : b.betragCent,
       abrechnung: b.kategorie === "NEBENKOSTEN_ABRECHNUNG",
@@ -120,7 +122,7 @@ export async function ladeMietkonten(
         ende: mv.ende,
         // Staffeln nach dem Mietende wirken nicht (src/lib/mieterhoehung/mietende.ts)
         stufen: stufenBisEnde(eigene, mv.ende),
-        anpassungen: anpassungenVon.get(mv.id) ?? [],
+        anpassungen: (anpassungenVon.get(mv.id) ?? []).map((a) => ({ ...a, grund: a.grund ?? "" })),
         abrechnungen: (abrechnungenVon.get(mv.id) ?? []).map((a) => ({
           id: a.id,
           jahr: a.jahr,

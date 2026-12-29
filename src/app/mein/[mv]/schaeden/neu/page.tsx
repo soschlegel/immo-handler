@@ -5,6 +5,7 @@ import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { mieterFuerSeite } from "@/server/access/akteur";
+import { MELDUNG_NUR_ANSICHT } from "@/server/access/pruefen";
 import { oder404 } from "@/server/aktion";
 import { holeMeineVermieter, holeMeinMietverhaeltnis } from "@/server/dienste/mieterportal";
 import { darfSchadenMelden, MELDUNG_NICHT_AKTUELL } from "@/server/dienste/mieterportal-schaeden";
@@ -32,7 +33,7 @@ export default async function SchadenMeldenSeite({ params }: PageProps<"/mein/[m
           </KarteInhalt>
         </Karte>
       ) : (
-        <Meldung ton="hinweis">{MELDUNG_NICHT_AKTUELL}</Meldung>
+        <Meldung ton="hinweis">{akteur.nurAnsicht ? MELDUNG_NUR_ANSICHT : MELDUNG_NICHT_AKTUELL}</Meldung>
       )}
     </>
   );
