@@ -8,6 +8,7 @@ import { formularDaten } from "@/lib/formular-daten";
 import { ergebnis, ergebnisMitHinweis, fuehreAus, text } from "@/server/aktion";
 import { moeglicheDubletten } from "@/server/dienste/kontakt-dubletten";
 import { loeseKontaktVonObjekt, ordneKontaktZu, setzeKontaktFreigabe, setzeKontaktFuerAlle } from "@/server/dienste/kontakt-objekte";
+import { fuehreKontakteZusammen } from "@/server/dienste/kontakt-zusammenfuehren";
 import { aendereKontakt, legeKontaktAn, leseKontaktZiel, loescheKontakt } from "@/server/dienste/kontakte";
 
 const DUBLETTEN_MELDUNG = "Diesen Kontakt gibt es vielleicht schon. Bitte unten wählen.";
@@ -50,6 +51,14 @@ export async function loescheKontaktAktion(_: AktionsErgebnis, daten: FormData):
 export async function loescheKontaktUndZurueckAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   const ausgang = await fuehreAus((akteur) => loescheKontakt(akteur, text(daten, "id")));
   if (ausgang.ok) redirect("/kontakte");
+  return ergebnis(ausgang);
+}
+
+/** Führt den anderen Kontakt in diesem zusammen (Vorschau unter `/kontakte/[id]/zusammenfuehren`) und zeigt den bleibenden. */
+export async function fuehreKontakteZusammenAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const id = text(daten, "id");
+  const ausgang = await fuehreAus((akteur) => fuehreKontakteZusammen(akteur, id, text(daten, "andereId"), { bleibt: text(daten, "baseVersion"), weg: text(daten, "andereVersion") }));
+  if (ausgang.ok) redirect(`/kontakte/${id}`);
   return ergebnis(ausgang);
 }
 

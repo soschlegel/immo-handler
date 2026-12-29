@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daempfungFormel, indexFehler, indexFruehesterZugang, indexRechenweg, indexwertText, indexWirksamAb, leseIndexwert, leseMonat, rechneIndexmiete, type IndexEingabe, type IndexStand } from "./indexmiete";
+import { daempfungFormel, indexFehler, indexFruehesterZugang, indexRechenweg, indexwertText, indexWirksamAb, jahrestage, leseIndexwert, leseMonat, rechneIndexmiete, type IndexEingabe, type IndexStand } from "./indexmiete";
 import type { StufeMitGrund } from "./regeln";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -28,6 +28,14 @@ describe("Rechnung (§ 557b BGB)", () => {
   it("rechnet mit den Indexwerten, kaufmännisch auf den Cent", () => {
     // 800,00 × 124,8 / 121,5 = 821,7283…; 3,3 / 121,5 = 2,716 %
     expect(rechne(stand("2025-05", 1215), stand("2026-05", 1248))).toMatchObject({ neuCent: 82_173, aenderungBp: 272, angewendetBp: 272, monate: 12, daempfung: "aus", vorauszahlungCent: 15_000 });
+  });
+  it("lange keine Anpassung: gerechnet ab dem Stand der letzten Anpassung, das Jahr ist nur ein Mindestabstand", () => {
+    // Mietbeginn 2021, seitdem unverändert: 800,00 × 124,8 / 103,1 = 968,38 €
+    const r = rechne(stand("2021-01", 1031), stand("2026-11", 1248), { stufen: [stufe("2021-02-01", 80_000)] });
+    expect(r).toMatchObject({ neuCent: 96_838, monate: 70, zuFrueh: false, daempfung: "aus" });
+    expect(ein(r.fruehesterZugang)).toBe("2021-12-01");
+    // Teil-Mietzeit: Beginn mitten im Monat, elf Monate alt → zu früh, gleich wie alt der Indexstand ist
+    expect(rechne(stand("2021-01", 1031), stand("2026-11", 1248), { stufen: [stufe("2026-04-15", 80_000)] }).zuFrueh).toBe(true);
   });
   it("gefallener Index: Senkung", () => {
     expect(rechne(stand("2025-05", 1250), stand("2026-05", 1240))).toMatchObject({ neuCent: 79_360, aenderungBp: -80 });
@@ -70,9 +78,31 @@ describe("Dämpfung über 3 % (beschlossen, abgeschaltet)", () => {
     expect(rechne(alt, stand("2026-05", 1030), GILT)).toMatchObject({ neuCent: 82_400, daempfung: "bis-3-prozent" });
     expect(rechne(alt, stand("2026-05", 1031), GILT)).toMatchObject({ neuCent: 82_440, daempfung: "angewendet" });
   });
-  it("mehr als zwölf Monate Abstand: ungedämpft mit eigenem Zustand", () => {
-    expect(rechne(alt, neu, GILT).monate).toBe(12);
-    expect(rechne(stand("2025-04", 1000), neu, GILT)).toMatchObject({ monate: 13, neuCent: 86_400, daempfung: "zu-lang" });
+  it("mehr als zwölf Monate Abstand: je Jahr einzeln, angefangene Jahre anteilig; ohne Zwischenstände offen", () => {
+    const start = stand("2025-05", 1000);
+    const zw = (monat: string, wertZehntel: number) => ({ monat: tag(`${monat}-01`), wertZehntel });
+    expect(jahrestage(tag("2025-05-01"), tag("2026-05-01"))).toEqual([]);
+    expect(jahrestage(tag("2025-05-01"), tag("2026-06-01")).map(ein)).toEqual(["2026-05-01"]);
+    expect(jahrestage(tag("2024-05-01"), tag("2026-11-01")).map(ein)).toEqual(["2025-05-01", "2026-05-01"]);
+
+    // 100 → 108 (12 Monate) → 110 (6 Monate): Beispiel zu Regel 7
+    const ende = stand("2026-11", 1100);
+    const offen = rechne(start, ende, GILT);
+    expect(offen).toMatchObject({ monate: 18, daempfung: "zwischenwerte-fehlen", neuCent: 88_000, jahre: [] });
+    expect(offen.zwischenMonate.map(ein)).toEqual(["2026-05-01"]);
+    expect(rechne(start, ende, { ...GILT, zwischen: [zw("2026-04", 1070)] }).daempfung).toBe("zwischenwerte-fehlen");
+    const r = rechne(start, ende, { ...GILT, zwischen: [zw("2026-05", 1080)] });
+    expect(r).toMatchObject({ daempfung: "angewendet", neuCent: 85_814, ungedaempftCent: 88_000, aenderungBp: 1000, angewendetBp: 727 });
+    expect(r.jahre.map((j) => [j.monate, j.grenzeBp, j.aenderungBp, j.angewendetBp])).toEqual([[12, 300, 800, 550], [6, 150, 185, 168]]);
+
+    // Zwei ruhige Jahre: 5 % in 24 Monaten bleiben ungekürzt – als ein Jahr gerechnet wären es nur 4 %
+    expect(rechne(stand("2024-05", 1000), stand("2026-05", 1050), { ...GILT, zwischen: [zw("2025-05", 1025)] })).toMatchObject({ daempfung: "bis-3-prozent", neuCent: 84_000, angewendetBp: 500 });
+    // Fallender Index im zweiten Jahr: ebenfalls gedämpft (−8 % → −5,5 %)
+    expect(rechne(stand("2024-05", 1000), stand("2026-05", 920), { ...GILT, zwischen: [zw("2025-05", 1000)] })).toMatchObject({ neuCent: 75_600, angewendetBp: -550 });
+    // Gilt die Dämpfung nicht, braucht es keine Zwischenstände
+    expect(rechne(start, ende)).toMatchObject({ daempfung: "aus", neuCent: 88_000, zwischenMonate: [] });
+    const text = indexRechenweg(r, start, ende, tag("2027-01-18")).map((x) => x.erklaerung).join("\n").replace(/\u00a0/g, " ");
+    expect(text).toContain("Mai 2025 bis Mai 2026: 8,00 %, davon zählen 5,50 %; Mai 2026 bis November 2026 (6 Monate, Grenze 1,50 %): 1,85 %, davon zählen 1,68 %");
   });
   it("Rechenweg nennt beide Beträge", () => {
     const text = indexRechenweg(rechne(alt, neu, GILT), alt, neu, tag("2027-01-18")).map((x) => `${x.titel} ${x.wert} ${x.erklaerung}`).join("\n").replace(/\u00a0/g, " ");

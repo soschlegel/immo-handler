@@ -28,9 +28,11 @@ async function pruefeAnzahl(client: Tx | typeof db, z: UnterlageZiel) {
 
 /** `pruefe` sperrt und prüft zu Beginn der Transaktion, `danach` schreibt Vermerke und AuditLog. */
 export async function legeUnterlageAn(z: UnterlageZiel, quellen: readonly DateiQuelle[], o: { pruefe: (tx: Tx) => Promise<unknown>; danach: (tx: Tx) => Promise<unknown> }): Promise<void> {
-  const quelle = pruefeUnterlageAuswahl(quellen);
+  // Große Fotos nur von der Verwaltung (Paket „kleinkram“)
+  const grosseFotos = z.linkId === null;
+  const quelle = pruefeUnterlageAuswahl(quellen, grosseFotos);
   await pruefeAnzahl(db, z);
-  const fertig = await bereiteUnterlageAuf(quelle);
+  const fertig = await bereiteUnterlageAuf(quelle, grosseFotos);
   try {
     await db.$transaction(
       async (tx) => {

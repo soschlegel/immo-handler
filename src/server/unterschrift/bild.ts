@@ -5,8 +5,10 @@ import { stelleFrei } from "@/lib/unterschrift/freistellen";
 import { EingabeFehler } from "@/server/access/fehler";
 import { bildTypAmInhalt, flaecheErlaubt, masseAmInhalt, ORIGINAL_MAX_PIXEL } from "@/server/bildmasse";
 import { bildpunkte, punkteAlsPng } from "@/server/pdf/bilder";
+import { MAX_GROESSE } from "@/server/speicher";
 
-export const UNTERSCHRIFT_MAX_BYTE = 10 * 1024 * 1024;
+/** Grenze der Rohdatei; das Bild wird immer verkleinert (LESE_KANTE, ABLAGE_KANTE). */
+export const UNTERSCHRIFT_MAX_BYTE = MAX_GROESSE;
 /** Kante beim Lesen und beim Ablegen; im PDF steht das Bild höchstens rund 4,6 cm breit. */
 const [LESE_KANTE, ABLAGE_KANTE] = [2000, 900];
 const [MIN_BREITE, MIN_HOEHE] = [60, 15];
@@ -22,7 +24,7 @@ const fehler = (text: string) => new EingabeFehler({ datei: text }, text);
 /** Gleiche Eingabe ergibt dasselbe PNG: Die Vorschau zeigt genau, was gespeichert wird. */
 export async function bereiteUnterschriftVor(datei: Uint8Array | null, ohneHintergrund: boolean): Promise<FertigeUnterschrift> {
   if (!datei || datei.length === 0) throw fehler("Bitte ein Bild auswählen.");
-  if (datei.length > UNTERSCHRIFT_MAX_BYTE) throw fehler("Das Bild ist größer als 10 MB.");
+  if (datei.length > UNTERSCHRIFT_MAX_BYTE) throw fehler("Das Bild ist größer als 25 MB.");
   const typ = bildTypAmInhalt(datei);
   if (typ !== "image/png" && typ !== "image/jpeg") throw fehler("Bitte ein Bild im Format PNG oder JPEG wählen.");
   const masse = masseAmInhalt(datei);

@@ -37,15 +37,16 @@ export const Mieterhoehung: HilfeAbschnitt = {
         <strong>Indexmiete (§ 557b BGB).</strong> Tragen Sie unter <strong>Art ändern</strong> den Stand des Verbraucherpreisindex ein, auf dem die heutige Miete
         beruht (Monat, Wert, Basisjahr). Unter <strong>Indexanpassung prüfen</strong> geben Sie den neuen Stand ein; beide Werte müssen dasselbe Basisjahr haben,
         die App rechnet nicht um und ruft nichts ab. Die geänderte Miete ist ab Beginn des übernächsten Monats nach dem Zugang zu zahlen, die Miete muss dann
-        ein Jahr unverändert sein. Eine Zustimmung ist nicht nötig: Nach dem Versand übernehmen Sie die Miete mit <strong>Neue Miete übernehmen</strong>; der
+        ein Jahr unverändert sein. Das Jahr ist ein Mindestabstand: Haben Sie länger nicht angepasst, zählt die ganze Änderung seit dem eingetragenen Stand. Eine Zustimmung ist nicht nötig: Nach dem Versand übernehmen Sie die Miete mit <strong>Neue Miete übernehmen</strong>; der
         Indexstand am Mietverhältnis rückt mit. Ist der Index gefallen, rechnet die App eine niedrigere Miete und weist darauf hin.
       </p>
       <p>
         <strong>Begrenzung der Indexmiete.</strong> Der Bundestag hat am 17.12.2026 beschlossen, dass in Gebieten mit abgesenkter Kappungsgrenze von einer
         Änderung über 3 % innerhalb eines Jahres nur die Hälfte zählt (8 % werden zu 5,5 %). Im Dezember 2026 war das noch nicht verkündet; die Regel ist deshalb
         abgeschaltet. Gilt sie, trägt ein Administrator unter <strong>Einstellungen › Allgemein › Indexmiete</strong> das Datum ein. Die App wendet sie dann an, wenn
-        das Schreiben ab diesem Tag zugeht und das Wohnobjekt mit 15 % Kappungsgrenze eingetragen ist. Bei mehr als zwölf Monaten zwischen den beiden
-        Indexmonaten rechnet sie ohne Begrenzung und verlangt eine Bestätigung.
+        das Schreiben ab diesem Tag zugeht und das Wohnobjekt mit 15 % Kappungsgrenze eingetragen ist. Liegen mehr als zwölf Monate zwischen den
+        beiden Indexmonaten, gilt die Grenze für jedes Jahr einzeln, für angefangene Jahre anteilig nach vollen Monaten. Dann fragt das Formular zusätzlich nach
+        dem Indexstand an jedem Jahrestag.
       </p>
       <p>
         <strong>Staffelmiete (§ 557a BGB).</strong> Unter <strong>Staffeln erfassen</strong> tragen Sie alle vereinbarten Staffeln auf einmal ein. Sie stehen als

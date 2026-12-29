@@ -9,6 +9,7 @@ import { FormularDialog } from "@/components/formular/formular-dialog";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { Formularfeld } from "@/components/ui/formularfeld";
 import { cn } from "@/lib/cn";
+import { MAX_FOTOS_EINGABE } from "@/lib/fotos-dokument";
 import { UnterschriftAnzeige } from "./anzeige";
 
 type Vorschau = { bild: string; breite: number; hoehe: number; gezeigt: string };
@@ -29,6 +30,8 @@ function BildWahl({ eigentuemerId, fehler }: { eigentuemerId: string; fehler?: s
     setVorschau(null);
     setMeldung(null);
     if (!f) return;
+    // Mehr nimmt der Server nicht an; ohne diese Prüfung bräche die Anfrage ohne verständliche Meldung ab.
+    if (f.size > MAX_FOTOS_EINGABE) return setMeldung("Das Bild ist größer als 25 MB.");
     starte(async () => {
       const daten = new FormData();
       daten.set("eigentuemerId", eigentuemerId);
@@ -48,7 +51,7 @@ function BildWahl({ eigentuemerId, fehler }: { eigentuemerId: string; fehler?: s
         beschriftung="Bild der Unterschrift"
         pflicht
         fehler={meldung ?? (vorschau ? null : fehler)}
-        hinweis="PNG oder JPEG bis 10 MB: mit dunklem Stift auf weißes Papier unterschreiben, gerade von oben fotografieren. Ort und Gerät der Aufnahme werden nicht gespeichert."
+        hinweis="PNG oder JPEG bis 25 MB (die App verkleinert das Bild): mit dunklem Stift auf weißes Papier unterschreiben, gerade von oben fotografieren. Ort und Gerät der Aufnahme werden nicht gespeichert."
       >
         <input
           name="datei"

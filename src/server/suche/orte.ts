@@ -2,6 +2,7 @@
 // Mietverhältnisse und Abrechnungen; Wohnung umfasst ihre Mietverhältnisse und Abrechnungen; Mietverhältnis
 // umfasst seine Abrechnungen) und Bezeichnungen der Orte von Treffern. Rechte prüft der Dienst `suche`.
 
+import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
 import { ortGibtEsNicht, ortPfad } from "@/lib/dokument-ort";
 import { NichtGefundenFehler } from "@/server/access/fehler";
@@ -96,7 +97,7 @@ export async function benenneOrte(verweise: OrtVerweis[]): Promise<Map<string, O
     ids("mietverhaeltnis").length
       ? db.mietverhaeltnis.findMany({
           where: { id: { in: ids("mietverhaeltnis") } },
-          select: { id: true, beginn: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { name: true }, orderBy: { erstelltAm: "asc" } } },
+          select: { id: true, beginn: true, wohnung: { select: { bezeichnung: true } }, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } },
         })
       : leer,
     ids("abrechnung").length

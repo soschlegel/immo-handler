@@ -20,7 +20,7 @@ import { adresseText, briefForm, briefRahmen, kontaktSatz, kontoText, mietsacheT
 import type { Anschrift } from "@/lib/schreiben/empfaenger";
 import { namenListe } from "@/lib/schreiben/namen";
 import type { Begruendung } from "./arten";
-import { daempfungFormel, indexwertText, monatsText, type IndexErgebnis, type IndexStand } from "./indexmiete";
+import { daempfungFormel, daempfungJahreText, indexwertText, monatsText, type IndexErgebnis, type IndexStand } from "./indexmiete";
 import type { VergleichsmieteErgebnis } from "./regeln";
 
 export const MIETERHOEHUNG_VORLAGE = { version: "1.0", stand: "24.12.2026" } as const;
@@ -208,7 +208,7 @@ export function baueIndexSchreiben(e: IndexSchreibenEingabe): Brief {
   const [alt, neu] = [indexwertText(e.alt.wertZehntel), indexwertText(e.neu.wertZehntel)];
   const gedaempft = r.daempfung === "angewendet";
   const rechnung = gedaempft
-    ? `Nach der gesetzlichen Begrenzung für Indexmieten in Gebieten mit abgesenkter Kappungsgrenze zählt der Teil der Änderung über 3 % nur zur Hälfte: ${daempfungFormel(r)}. Die neue Kaltmiete beträgt damit ${euroText(r.bisherCent)} ${steigt ? "plus" : "minus"} ${formatiereBp(Math.abs(r.angewendetBp), "zwei")} = ${euroText(r.neuCent)} (mit ungerundeten Werten gerechnet).`
+    ? `Nach der gesetzlichen Begrenzung für Indexmieten in Gebieten mit abgesenkter Kappungsgrenze zählt der Teil der Änderung über 3 % ${r.jahre.length > 0 ? `im Jahr nur zur Hälfte. Je Jahr einzeln gerechnet, für angefangene Jahre mit anteiliger Grenze: ${daempfungJahreText(r)}. Zusammen sind das ${formatiereBp(r.angewendetBp, "zwei")}` : `nur zur Hälfte: ${daempfungFormel(r)}`}. Die neue Kaltmiete beträgt damit ${euroText(r.bisherCent)} ${steigt ? "plus" : "minus"} ${formatiereBp(Math.abs(r.angewendetBp), "zwei")} = ${euroText(r.neuCent)} (mit ungerundeten Werten gerechnet).`
     : `Die neue Kaltmiete beträgt ${euroText(r.bisherCent)} × ${neu} / ${alt} = ${euroText(r.neuCent)}.`;
   return {
     ...briefRahmen({ ...e, titel: "Anpassung der Miete" }),

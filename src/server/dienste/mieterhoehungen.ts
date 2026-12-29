@@ -16,7 +16,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, formatiereDatum, heute, leseDatum, plusTage } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { ERHOEHUNG_TEXT, ZUGANG_TAGE } from "@/lib/mieterhoehung/arten";
-import { HINWEIS_DAEMPFUNG, HINWEIS_ZU_LANG, indexFehler, indexRechenweg, indexWirksamAb, indexZuFruehText, rechneIndexmiete, type IndexStand } from "@/lib/mieterhoehung/indexmiete";
+import { HINWEIS_DAEMPFUNG, HINWEIS_ZWISCHENWERTE, indexFehler, indexRechenweg, indexWirksamAb, indexZuFruehText, rechneIndexmiete, zwischenMonateText, type IndexStand, type Zwischenwert } from "@/lib/mieterhoehung/indexmiete";
 import { einwaende, endeEinwand, fristenNachZugang, gebietHinweis, pruefeVergleichsmieterhoehung, rechenweg, type Einwand } from "@/lib/mieterhoehung/regeln";
 import { baueIndexSchreiben, baueVerlangen, MIETERHOEHUNG_VORLAGE } from "@/lib/mieterhoehung/schreiben";
 import { stufeAm } from "@/lib/mietkonto/stufen";
@@ -98,11 +98,11 @@ function rechneVergleich(g: ErhoehungsGrundlage, zugang: Date) {
   return r;
 }
 
-async function rechneIndex(g: ErhoehungsGrundlage, neu: IndexStand, zugang: Date) {
+async function rechneIndex(g: ErhoehungsGrundlage, neu: IndexStand, zugang: Date, zwischen: readonly Zwischenwert[] = []) {
   if (!g.index) throw new RegelFehler(MELDUNG_INDEXSTAND_FEHLT);
   const f = indexFehler(g.index, neu);
   if (f) throw new EingabeFehler({ [f.feld === "basisjahr" ? "indexBasisjahr" : "indexMonat"]: f.text }, f.text);
-  const r = rechneIndexmiete({ stufen: g.stufen, alt: g.index, neu, zugang, daempfung: { ab: await ladeDaempfungAb(), gebiet: g.gebiet.abgesenkt } });
+  const r = rechneIndexmiete({ stufen: g.stufen, alt: g.index, neu, zugang, daempfung: { ab: await ladeDaempfungAb(), gebiet: g.gebiet.abgesenkt }, zwischen });
   if (!r) throw new RegelFehler(MELDUNG_KEINE_STUFE);
   return { alt: g.index, r };
 }
@@ -136,7 +136,7 @@ export async function pruefeMieterhoehung(akteur: Akteur, mietverhaeltnisId: str
       ergebnis: r,
       schritte: indexRechenweg(r, alt, neu, zugang),
       einwaende: mitEnde(r.zuFrueh ? [{ feld: "zugang", text: indexZuFruehText(r) }] : [], g.ende, r.wirksamAb),
-      hinweise: nurDa([HINWEIS_DAEMPFUNG, r.daempfung === "zu-lang" ? HINWEIS_ZU_LANG : null, gebietHinweis(g.gebiet, zugang), spaetereStufeHinweis(r.spaetereStufe)]),
+      hinweise: nurDa([HINWEIS_DAEMPFUNG, r.daempfung === "zwischenwerte-fehlen" ? `${HINWEIS_ZWISCHENWERTE} Eintragen lassen sie sich in der Web-Oberfläche.` : null, gebietHinweis(g.gebiet, zugang), spaetereStufeHinweis(r.spaetereStufe)]),
     };
   }
   if (g.ausschluss558) return { ...basis, verfahren: "KEINES" as const, ergebnis: null, schritte: [], einwaende: [{ feld: "zugang" as const, text: g.ausschluss558 }], hinweise: [] };
@@ -276,10 +276,10 @@ export async function erstelleIndexerklaerung(akteur: Akteur, mietverhaeltnisId:
   if (g.art !== "INDEXMIETE") throw new RegelFehler(MELDUNG_NICHT_INDEX);
   const { datum, zugang } = pruefeDaten(d);
   const neu: IndexStand = { monat: d.indexMonat!, wertZehntel: d.indexWert!, basisjahr: d.indexBasisjahr! };
-  const { alt, r } = await rechneIndex(g, neu, zugang);
+  const { alt, r } = await rechneIndex(g, neu, zugang, d.indexZwischenwerte);
   wirfEinwaende(mitEnde(r.zuFrueh ? [{ feld: "zugang", text: indexZuFruehText(r) }] : [], g.ende, r.wirksamAb));
+  if (r.daempfung === "zwischenwerte-fehlen") throw new EingabeFehler({ indexZwischenwerte: `Bitte den Indexstand für ${zwischenMonateText(r)} angeben.` }, HINWEIS_ZWISCHENWERTE);
   if (r.neuCent === r.bisherCent) throw new EingabeFehler({ indexWert: "Mit diesem Indexstand ändert sich die Miete nicht." });
-  if (r.daempfung === "zu-lang" && d.ohneDaempfungBestaetigt !== true) throw new EingabeFehler({ ohneDaempfungBestaetigt: "Bitte bestätigen." }, HINWEIS_ZU_LANG);
 
   const brief = await briefDaten(mietverhaeltnisId, datum);
   const schreiben = baueIndexSchreiben({ ...brief, datum, zugang, zusatz: d.zusatz, ergebnis: r, alt, neu });
@@ -299,6 +299,7 @@ export async function erstelleIndexerklaerung(akteur: Akteur, mietverhaeltnisId:
       aenderungBp: r.aenderungBp,
       angewendetBp: r.angewendetBp,
       daempfung: r.daempfung,
+      ...(r.jahre.length > 0 ? { zwischenwerte: d.indexZwischenwerte.filter((z) => r.zwischenMonate.some((m) => m.getTime() === z.monat.getTime())).map((z) => ({ monat: datumZuEingabe(z.monat), wertZehntel: z.wertZehntel })) } : {}),
       letzteAenderung: datumZuEingabe(r.letzteAenderung.ab),
       fruehesterZugang: datumZuEingabe(r.fruehesterZugang),
     },

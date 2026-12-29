@@ -103,6 +103,7 @@ import * as kaufkandidaten from "./kaufkandidaten";
 import * as kaufkandidatenUebernahme from "./kaufkandidaten-uebernahme";
 import * as kontakte from "./kontakte";
 import * as kontaktObjekte from "./kontakt-objekte";
+import * as kontaktZusammenfuehren from "./kontakt-zusammenfuehren";
 import * as kontaktVerlauf from "./kontakt-verlauf";
 import * as kontaktDubletten from "./kontakt-dubletten";
 import * as adressbuch from "./adressbuch";
@@ -384,6 +385,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["listeKontakte (allgemein)", (a) => kontakte.listeKontakte(a, { art: "allgemein" })],
       ["verlangeKontakt", (a) => kontakte.verlangeKontakt(a, kontakt.id, "lesen")],
       ["kontaktRechte", (a) => kontakte.kontaktRechte(a, kontakt.id)],
+      ["verlangeKontaktLoeschen", (a) => kontakte.verlangeKontaktLoeschen(a, kontakt.id)],
+      ["kontakteZumZusammenfuehren", (a) => kontaktZusammenfuehren.kontakteZumZusammenfuehren(a, kontakt.id)],
+      ["holeKontaktZusammenfuehrung", (a) => kontaktZusammenfuehren.holeKontaktZusammenfuehrung(a, kontakt.id, kontakt.id)],
+      ["fuehreKontakteZusammen", (a) => kontaktZusammenfuehren.fuehreKontakteZusammen(a, kontakt.id, kontakt.id, { bleibt: 1, weg: 1 })],
       ["ordneKontaktZu", (a) => kontaktObjekte.ordneKontaktZu(a, kontakt.id, b.objekt.id)],
       ["loeseKontaktVonObjekt", (a) => kontaktObjekte.loeseKontaktVonObjekt(a, kontakt.id, b.objekt.id)],
       ["setzeKontaktFreigabe", (a) => kontaktObjekte.setzeKontaktFreigabe(a, kontakt.id, b.objekt.id, { fuerMieter: "ja" })],

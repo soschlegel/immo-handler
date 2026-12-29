@@ -4,9 +4,11 @@
 
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
+import type { AuszugSchritt } from "@/lib/kuendigung/aufgaben";
 import { VON_GENITIV, type KuendigungVon } from "@/lib/kuendigung/regeln";
 import { MAHN_ART_TEXT, type MahnArt } from "@/lib/mahnwesen/regeln";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
+import { WGB_SCHRITT } from "@/lib/wohnungsgeber/regeln";
 
 export type PunktTon = "neutral" | "warnung" | "fehler";
 
@@ -75,6 +77,19 @@ export function offenePunkte(d: PunkteDaten, heute: Date): OffenerPunkt[] {
     dazu("wohnungsgeber", "Wohnungsgeberbestätigung ausstellen", `Frist ${formatiereDatum(d.wohnungsgeberFrist)}`, zu("wohnungsgeber"), vorbei ? "fehler" : "warnung", vorbei ? "Frist abgelaufen" : null);
   }
   return dringendesZuerst(punkte);
+}
+
+/**
+ * Aufgaben, die die App zum Einzug und Auszug selbst anlegt und die denselben Anlass haben wie eine Zeile von `offenePunkte`. Die Zeile
+ * mit der gerechneten Frist hat Vorrang; die Aufgabe bleibt in der Aufgabenliste. Ist die Zeile weg (z. B. Frist nicht mehr bekannt),
+ * steht die Aufgabe wieder da. Bei den Nebenkosten nur mit demselben Termin: Sonst geht es um ein anderes Jahr.
+ */
+export function doppelteAufgaben(d: Pick<PunkteDaten, "wohnungsgeberFrist" | "kaution" | "frist">): (({ einzugSchritt: string } | { auszugSchritt: AuszugSchritt }) & { faelligAm?: Date })[] {
+  return [
+    ...(d.wohnungsgeberFrist ? [{ einzugSchritt: WGB_SCHRITT }] : []),
+    ...(d.kaution.nochAbzurechnen ? [{ auszugSchritt: "KAUTION" as const }] : []),
+    ...(d.frist ? [{ auszugSchritt: "NEBENKOSTEN" as const, faelligAm: d.frist.frist }] : []),
+  ];
 }
 
 const RANG: Record<PunktTon, number> = { fehler: 0, warnung: 1, neutral: 2 };

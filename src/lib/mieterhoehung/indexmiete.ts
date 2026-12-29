@@ -1,7 +1,7 @@
 // Indexmiete (§ 557b BGB, Paket „mieterhoehung“). Reine Funktionen in Cent; Indexwerte in Zehnteln (1204 = 120,4), Monate als
 // Monatserster (00:00 UTC). Index: Verbraucherpreisindex für Deutschland des Statistischen Bundesamts; beide Werte trägt
 // der Eigentümer ein, die App ruft nichts ab. Hinweise nach den eingetragenen Werten, keine Rechtsberatung.
-// Rechtsstand: Dezember 2026.
+// Rechtsstand: § 557b BGB, nachgelesen am 29.12.2026 unter https://www.gesetze-im-internet.de/bgb/__557b.html.
 //
 // Regeln:
 // 1. Neue Kaltmiete = bisherige × neuer Index / alter Index, kaufmännisch auf den Cent. Gerechnet wird mit den Indexwerten,
@@ -9,6 +9,8 @@
 // 2. Beide Werte brauchen dasselbe Basisjahr (kein Umrechnen), der neue Monat liegt nach dem alten.
 // 3. Zugang im Monat M → die geänderte Miete ist ab dem 1. von M + 2 zu zahlen (§ 557b Abs. 3). Beispiel: Zugang 18.01.2027
 //    → ab 01.03.2027.
+//    Der alte Index ist der Stand, auf dem die heutige Miete beruht (Vertragsbeginn oder letzte Anpassung), gleich wie lange das her
+//    ist. Das Jahr aus Regel 4 ist ein Mindestabstand, kein fester Abstand.
 // 4. Dann muss die Miete, von Erhöhungen nach §§ 559–560 abgesehen, mindestens ein Jahr unverändert sein (§ 557b Abs. 2).
 // 5. Ein gefallener Index ergibt eine niedrigere Miete; die App weist darauf hin.
 // 6. Dämpfung – beschlossen, aber abgeschaltet: Der Bundestag hat am 17.12.2026 beschlossen, dass in Gebieten mit abgesenkter
@@ -16,8 +18,12 @@
 //    Hälfte zählt, in beide Richtungen. Bundesrat und Verkündung standen im Dezember 2026 aus. Sie gilt hier nur, wenn unter
 //    Einstellungen ein Datum steht, der Zugang an oder nach diesem Tag liegt und das Objekt als solches Gebiet eingetragen
 //    ist. Beispiel: 100,0 → 108,0 = 8 % → 3 % + 5 % / 2 = 5,5 %; 800,00 € → 844,00 € statt 864,00 €.
-// 7. Liegen zwischen den Indexmonaten mehr als zwölf Monate, ist unklar, wie die Dämpfung zu rechnen ist: Die App rechnet
-//    ungedämpft und verlangt eine ausdrückliche Bestätigung.
+// 7. Liegen zwischen den Indexmonaten mehr als zwölf Monate, wirkt die Dämpfung für jedes Jahr einzeln, ab dem Stand der letzten
+//    Anpassung gezählt; für angefangene Jahre sinkt die Grenze auf 3 % × volle Monate / 12 (Begründung des Gesetzentwurfs, BT-Drs.
+//    21/6807, S. 25, zu Nummer 9 Buchstabe b; gelesen am 29.12.2026, https://dserver.bundestag.de/btd/21/068/2106807.pdf). Dafür
+//    braucht die App den Index an jedem Jahrestag; fehlt einer, gibt es kein Schreiben. Die Jahre werden verkettet: Die Änderung jedes
+//    Jahres bezieht sich auf den Index zu dessen Beginn (Agent; die Begründung nennt dafür kein Beispiel).
+//    Beispiel: 100,0 → 108,0 (12 Monate) → 110,0 (6 Monate): 5,5 % und 1,5 % + (1,85 % − 1,5 %) / 2 = 1,68 %; 800,00 € → 858,14 €.
 
 import { formatiereDatum, plusJahre } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
@@ -86,9 +92,25 @@ export function indexFruehesterZugang(letzte: Date): Date {
  * - `vor-stichtag`: der Zugang liegt vor dem Datum
  * - `bis-3-prozent`: Regel gilt, die Änderung liegt nicht über 3 %
  * - `angewendet`
- * - `zu-lang`: mehr als zwölf Monate zwischen den Indexmonaten (Regel 7)
+ * - `zwischenwerte-fehlen`: mehr als zwölf Monate zwischen den Indexmonaten, und ein Stand an einem Jahrestag fehlt (Regel 7)
  */
-export type DaempfungStand = "aus" | "kein-gebiet" | "vor-stichtag" | "bis-3-prozent" | "angewendet" | "zu-lang";
+export type DaempfungStand = "aus" | "kein-gebiet" | "vor-stichtag" | "bis-3-prozent" | "angewendet" | "zwischenwerte-fehlen";
+
+/** Index an einem Jahrestag zwischen altem und neuem Stand (Regel 7), gleiche Reihe und gleiches Basisjahr. */
+export interface Zwischenwert {
+  monat: Date;
+  wertZehntel: number;
+}
+
+/** Ein Jahr (oder der angefangene Rest) der Dämpfung. */
+export interface DaempfungsJahr {
+  von: Date;
+  bis: Date;
+  monate: number;
+  grenzeBp: number;
+  aenderungBp: number;
+  angewendetBp: number;
+}
 
 export interface IndexEingabe {
   stufen: readonly StufeMitGrund[];
@@ -96,6 +118,7 @@ export interface IndexEingabe {
   neu: IndexStand;
   zugang: Date;
   daempfung: { ab: Date | null; gebiet: boolean };
+  zwischen?: readonly Zwischenwert[];
 }
 
 export interface IndexErgebnis {
@@ -110,6 +133,10 @@ export interface IndexErgebnis {
   angewendetBp: number;
   monate: number;
   daempfung: DaempfungStand;
+  /** Monate, deren Indexstand die Dämpfung zusätzlich braucht (leer bis zwölf Monate und wenn sie nicht gilt) */
+  zwischenMonate: Date[];
+  /** Dämpfung je Jahr; leer bis zwölf Monate */
+  jahre: DaempfungsJahr[];
   letzteAenderung: LetzteAenderung;
   ausgenommenSeitLetzter: boolean;
   fruehesterZugang: Date;
@@ -117,12 +144,31 @@ export interface IndexErgebnis {
   spaetereStufe: Date | null;
 }
 
-function daempfungStand(e: IndexEingabe, monate: number): DaempfungStand {
-  if (!e.daempfung.ab) return "aus";
-  if (!e.daempfung.gebiet) return "kein-gebiet";
-  if (e.zugang.getTime() < e.daempfung.ab.getTime()) return "vor-stichtag";
-  if (monate > 12) return "zu-lang";
-  return Math.abs(e.neu.wertZehntel - e.alt.wertZehntel) * 100 > 3 * e.alt.wertZehntel ? "angewendet" : "bis-3-prozent";
+const abstand = (von: Date, bis: Date) => (bis.getUTCFullYear() - von.getUTCFullYear()) * 12 + bis.getUTCMonth() - von.getUTCMonth();
+
+/** Regel 7: Jahrestage des alten Indexmonats vor dem neuen. Beispiel: Mai 2024 → Nov. 2026: Mai 2025, Mai 2026. */
+export function jahrestage(alt: Date, neu: Date): Date[] {
+  const liste: Date[] = [];
+  for (let m = 12; m < abstand(alt, neu); m += 12) liste.push(erster(alt, m));
+  return liste;
+}
+
+/**
+ * Gedämpfter Faktor über `k` ≤ 12 Monate von Index a nach n als Bruch (Regeln 6 und 7). Grenze g = 3 % × k / 12 = k / 400:
+ * 1 ± g ± (|Änderung| − g) / 2 = 1 ± g / 2 + (n − a) / 2a = ((400 ± k) · a + 400 · n) / 800a; bis zur Grenze n / a.
+ */
+function faktor(a: number, n: number, k: number): { zaehler: number; nenner: number; gedaempft: boolean } {
+  if (400 * Math.abs(n - a) <= k * a) return { zaehler: n, nenner: a, gedaempft: false };
+  return { zaehler: (400 + (n >= a ? k : -k)) * a + 400 * n, nenner: 800 * a, gedaempft: true };
+}
+
+const bp = (zaehler: number, nenner: number) => rundeDiv((zaehler - nenner) * 10_000, nenner);
+
+/** Betrag × Produkt der Brüche, kaufmännisch gerundet; mit BigInt, weil Zähler und Nenner je Jahr wachsen. */
+function malFaktoren(betrag: number, f: readonly { zaehler: number; nenner: number }[]): number {
+  const zaehler = f.reduce((p, x) => p * BigInt(x.zaehler), BigInt(betrag));
+  const nenner = f.reduce((p, x) => p * BigInt(x.nenner), BigInt(1));
+  return Number((zaehler * BigInt(2) + nenner) / (nenner * BigInt(2)));
 }
 
 /** Rechnet die Anpassung (Regeln 1–7); vorher `indexFehler` prüfen. Null ohne Mietstufe. */
@@ -134,24 +180,34 @@ export function rechneIndexmiete(e: IndexEingabe): IndexErgebnis | null {
   if (!bisher || !letzte) return null;
   const a = e.alt.wertZehntel;
   const n = e.neu.wertZehntel;
-  const monate = (e.neu.monat.getUTCFullYear() - e.alt.monat.getUTCFullYear()) * 12 + e.neu.monat.getUTCMonth() - e.alt.monat.getUTCMonth();
-  const daempfung = daempfungStand(e, monate);
-  const aenderungBp = rundeDiv((n - a) * 10_000, a);
+  const monate = abstand(e.alt.monat, e.neu.monat);
   const ungedaempftCent = anteil(bisher.kaltmieteCent, n, a);
-  // Gedämpfter Faktor: 1 ± 3 % ± (|Änderung| − 3 %) / 2 = 1 ± 1,5 % + (n − a) / 2a = ((1000 ± 30) · a + 1000 · n) / 2000a
-  const richtung = n >= a ? 1 : -1;
-  const gilt = daempfung === "angewendet";
+  const gilt = e.daempfung.ab !== null && e.daempfung.gebiet && e.zugang.getTime() >= e.daempfung.ab.getTime();
+  const zwischenMonate = gilt ? jahrestage(e.alt.monat, e.neu.monat) : [];
+  const zwischen = zwischenMonate.map((m) => e.zwischen?.find((z) => z.monat.getTime() === m.getTime()));
+  const vollstaendig = zwischen.every((z) => z !== undefined);
+  // Stände, zwischen denen die Dämpfung je Jahr gilt; bis zwölf Monate zählt die volle Grenze von 3 %.
+  const staende = [e.alt, ...zwischen.filter((z) => z !== undefined), e.neu];
+  const teile = gilt && vollstaendig ? staende.slice(1).map((bis, i) => ({ von: staende[i], bis, k: zwischen.length > 0 ? abstand(staende[i].monat, bis.monat) : 12 })) : [];
+  const faktoren = teile.map((t) => faktor(t.von.wertZehntel, t.bis.wertZehntel, t.k));
+  const angewendet = faktoren.some((f) => f.gedaempft);
+  const daempfung: DaempfungStand = !e.daempfung.ab ? "aus" : !e.daempfung.gebiet ? "kein-gebiet" : !gilt ? "vor-stichtag" : !vollstaendig ? "zwischenwerte-fehlen" : angewendet ? "angewendet" : "bis-3-prozent";
   const zugangAb = indexFruehesterZugang(letzte.ab);
   return {
     wirksamAb,
     bisherCent: bisher.kaltmieteCent,
-    neuCent: gilt ? anteil(bisher.kaltmieteCent, (1000 + 30 * richtung) * a + 1000 * n, 2000 * a) : ungedaempftCent,
+    neuCent: angewendet ? malFaktoren(bisher.kaltmieteCent, faktoren) : ungedaempftCent,
     ungedaempftCent,
     vorauszahlungCent: stufeAm(sortiert, wirksamAb)?.nebenkostenVorauszahlungCent ?? null,
-    aenderungBp,
-    angewendetBp: gilt ? rundeDiv(150 * richtung * a + 5000 * (n - a), a) : aenderungBp,
+    aenderungBp: bp(n, a),
+    angewendetBp: angewendet ? malFaktoren(10_000, faktoren) - 10_000 : bp(n, a),
     monate,
     daempfung,
+    zwischenMonate,
+    jahre:
+      zwischen.length > 0
+        ? teile.map((t, i) => ({ von: t.von.monat, bis: t.bis.monat, monate: t.k, grenzeBp: t.k * 25, aenderungBp: bp(t.bis.wertZehntel, t.von.wertZehntel), angewendetBp: bp(faktoren[i].zaehler, faktoren[i].nenner) }))
+        : [],
     letzteAenderung: letzte,
     ausgenommenSeitLetzter: ausgenommeneErhoehungen(sortiert, letzte.ab, wirksamAb) > 0,
     fruehesterZugang: zugangAb,
@@ -167,8 +223,11 @@ export function indexZuFruehText(r: Pick<IndexErgebnis, "letzteAenderung" | "fru
 export const HINWEIS_DAEMPFUNG =
   "Der Bundestag hat am 17.12.2026 beschlossen, Indexmieten in Gebieten mit abgesenkter Kappungsgrenze zu begrenzen: Von einer Änderung über 3 % innerhalb eines Jahres soll nur die Hälfte zählen. Die Regel ist beschlossen, aber (Stand Dezember 2026) noch nicht verkündet. Bitte den aktuellen Stand selbst prüfen und unter Einstellungen das Datum eintragen, ab dem sie gilt.";
 
-export const HINWEIS_ZU_LANG =
-  "Zwischen den beiden Indexmonaten liegen mehr als zwölf Monate. Wie die Begrenzung dann zu rechnen ist, bildet die App nicht ab; sie rechnet hier ohne Begrenzung. Bitte prüfen lassen und unten bestätigen.";
+export const HINWEIS_ZWISCHENWERTE =
+  "Zwischen den beiden Indexmonaten liegen mehr als zwölf Monate. Die Begrenzung wirkt nach der Begründung des Gesetzentwurfs für jedes Jahr einzeln, für angefangene Jahre anteilig nach vollen Monaten. Dafür braucht die App den Indexstand an jedem Jahrestag; ohne ihn rechnet sie ohne Begrenzung und erzeugt kein Schreiben.";
+
+/** „Mai 2025, Mai 2026“ */
+export const zwischenMonateText = (r: Pick<IndexErgebnis, "zwischenMonate">) => r.zwischenMonate.map(monatsText).join(", ");
 
 export const DAEMPFUNG_TEXT: Record<DaempfungStand, string> = {
   aus: "Nicht angewendet: In den Einstellungen steht kein Datum, ab dem die Begrenzung gilt.",
@@ -176,8 +235,16 @@ export const DAEMPFUNG_TEXT: Record<DaempfungStand, string> = {
   "vor-stichtag": "Nicht angewendet: Der angenommene Zugang liegt vor dem Datum in den Einstellungen.",
   "bis-3-prozent": "Gilt nach den Einstellungen, wirkt aber nicht: Die Änderung liegt nicht über 3 %.",
   angewendet: "Angewendet: Der Teil über 3 % zählt nur zur Hälfte.",
-  "zu-lang": "Nicht angewendet: Zwischen den Indexmonaten liegen mehr als zwölf Monate.",
+  "zwischenwerte-fehlen": "Noch nicht gerechnet: Es fehlen Indexstände an den Jahrestagen.",
 };
+
+/** „Mai 2025 bis Mai 2026: 8,00 % → 5,50 %; Mai 2026 bis November 2026 (6 Monate, Grenze 1,50 %): 1,85 % → 1,68 %“ */
+export function daempfungJahreText(r: Pick<IndexErgebnis, "jahre">): string {
+  const prozent = (w: number) => formatiereBp(w, "zwei");
+  return r.jahre
+    .map((j) => `${monatsText(j.von)} bis ${monatsText(j.bis)}${j.monate < 12 ? ` (${j.monate} ${j.monate === 1 ? "Monat" : "Monate"}, Grenze ${prozent(j.grenzeBp)})` : ""}: ${prozent(j.aenderungBp)}${j.angewendetBp === j.aenderungBp ? "" : `, davon zählen ${prozent(j.angewendetBp)}`}`)
+    .join("; ");
+}
 
 /** „3 % + (8,00 % − 3 %) / 2 = 5,50 %“ */
 export function daempfungFormel(r: Pick<IndexErgebnis, "aenderungBp" | "angewendetBp">): string {
@@ -196,8 +263,8 @@ export function indexRechenweg(r: IndexErgebnis, alt: IndexStand, neu: IndexStan
     },
     {
       titel: "Begrenzung über 3 %",
-      wert: r.daempfung === "angewendet" ? formatiereBp(r.angewendetBp, "zwei") : "nicht angewendet",
-      erklaerung: r.daempfung === "angewendet" ? `${DAEMPFUNG_TEXT.angewendet} ${daempfungFormel(r)}.` : DAEMPFUNG_TEXT[r.daempfung],
+      wert: r.daempfung === "angewendet" ? formatiereBp(r.angewendetBp, "zwei") : r.daempfung === "zwischenwerte-fehlen" ? "offen" : "nicht angewendet",
+      erklaerung: r.daempfung === "angewendet" ? `${DAEMPFUNG_TEXT.angewendet} ${r.jahre.length > 0 ? `Je Jahr einzeln: ${daempfungJahreText(r)}` : daempfungFormel(r)}.` : r.daempfung === "zwischenwerte-fehlen" ? `${DAEMPFUNG_TEXT[r.daempfung]} Gebraucht: ${zwischenMonateText(r)}.` : DAEMPFUNG_TEXT[r.daempfung],
       vorschrift: "Beschluss des Bundestags vom 17.12.2026",
     },
     {

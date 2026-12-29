@@ -4,12 +4,13 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { MAX_UNTERLAGE_BYTES, MAX_UNTERLAGEN } from "@/lib/interessenten/arten";
+import { MAX_UNTERLAGE_BYTES, MAX_UNTERLAGE_FOTO_BYTES, MAX_UNTERLAGEN } from "@/lib/interessenten/arten";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
-import { testPng } from "@/server/pdf/test-hilfe";
+import { grossesFoto, testPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden } from "@/server/speicher";
 import { holeInteressent, setzeInteressentStand } from "./interessenten";
@@ -100,11 +101,28 @@ describe.skipIf(!hatTestDatenbank)("Nachweise durch die Verwaltung (Datenbank)",
     expect(await unterlagen(id)).toHaveLength(1);
   });
 
+  it("Fotos über 10 MB werden verkleinert und aufrecht gedreht, PDFs über 10 MB abgelehnt (Paket „kleinkram“)", async () => {
+    const ed = n.editor.sitzung;
+    const id = await mitAmt();
+    const gross = await grossesFoto(6); // quer aufgenommen, laut Kamera hochkant
+    expect(gross.length).toBeGreaterThan(MAX_UNTERLAGE_BYTES);
+    await ladeKostenuebernahmeHoch(ed, id, [quelle(gross, "handy.jpg")]);
+    const [u] = await unterlagen(id);
+    expect(u.groesse).toBeLessThan(MAX_UNTERLAGE_BYTES);
+    const { inhalt } = await ladeNachweis(ed, id, u.id);
+    expect(await sharp(inhalt).metadata()).toMatchObject({ format: "jpeg", width: 1600, height: 2400 });
+
+    const pdf = new Uint8Array(MAX_UNTERLAGE_BYTES + 1);
+    pdf.set(testPdf("Zu groß"));
+    expect(((await fehlerVon(ladeKostenuebernahmeHoch(ed, id, [quelle(pdf)]))) as Error).message).toContain("Das PDF ist größer als 10 MB");
+    expect(await unterlagen(id)).toHaveLength(1);
+  });
+
   it("dieselbe Dateiprüfung wie beim Link: Typ am Inhalt, Größe, eine Datei je Mal, Höchstzahl", async () => {
     const ed = n.editor.sitzung;
     const id = await mitAmt();
     const lese = vi.fn(async () => new Uint8Array(1));
-    for (const q of [[], [quelle(new Uint8Array(0), "blob")], [bescheid("a"), bescheid("b")], [quelle(new TextEncoder().encode("Klartext"))], [{ name: "x.pdf", groesse: MAX_UNTERLAGE_BYTES + 1, lese }]]) {
+    for (const q of [[], [quelle(new Uint8Array(0), "blob")], [bescheid("a"), bescheid("b")], [quelle(new TextEncoder().encode("Klartext"))], [{ name: "x.pdf", groesse: MAX_UNTERLAGE_FOTO_BYTES + 1, lese }]]) {
       expect(await fehlerVon(ladeKostenuebernahmeHoch(ed, id, q))).toBeInstanceOf(EingabeFehler);
     }
     expect(lese).not.toHaveBeenCalled();

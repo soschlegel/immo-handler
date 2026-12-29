@@ -17,12 +17,15 @@ import { setzeAufgabenStatus, legeAufgabeAn } from "./aufgaben";
 import { legeBuchungAn } from "./buchungen";
 import { legeDokumentAn } from "./dokumente";
 import { legeHausverwaltungAn } from "./hausverwaltungen";
+import { legeInteressentAn, setzeInteressentStand } from "./interessenten";
 import { legeKontaktAn } from "./kontakte";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
+import { ladeEin } from "./nutzer";
 import { legeVertragAn } from "./vertraege";
 import { suche, type SuchErgebnis } from "./suche";
 import { testPdf } from "./test-pdf";
-import { akteur, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
+import { admin, akteur, editor, hatTestDatenbank, mitLeererDatenbank, viewer } from "./test-hilfe";
+import { holeZugang, setzeZugang } from "./zugang";
 import { legeWohnobjektAn } from "./wohnobjekte";
 import { legeWohnungAn } from "./wohnungen";
 import { Prisma } from "@/generated/prisma/client";
@@ -151,6 +154,30 @@ describe.skipIf(!hatTestDatenbank)("Suche (Datenbank)", () => {
     expect((await suche(viewer, { q: "Allianz", quelle: "vertraege" })).gruppen.map((g) => g.quelle)).toEqual(["vertraege"]);
     await expect(suche(akteur("MIETER"), { q: "Rauchmelder", quelle: "aufgaben" })).rejects.toBeInstanceOf(VerbotenFehler);
     await expect(suche(akteur("MIETER"), { q: "Allianz", quelle: "vertraege" })).rejects.toBeInstanceOf(VerbotenFehler);
+  });
+
+  it("Interessenten: Name, E-Mail, Telefon; offene zuerst; gelöschte Angaben und fremde Einheiten nicht", async () => {
+    const b = await bestand();
+    const lege = async (wohnungId: string, vorname: string, telefon: string) => (await legeInteressentAn(editor, wohnungId, { personen: [{ vorname, name: "Zwiebelturm", telefon, email: `${vorname.toLowerCase()}@example.com` }], notiz: "Geheimnotiz" })).id;
+    const abgesagt = await lege(b.we1.id, "Ada", "0341 111222");
+    await setzeInteressentStand(editor, abgesagt, 1, { stand: "ABGESAGT" });
+    const offen = await lege(b.we1.id, "Bodo", "0341 333444");
+    const fremd = await lege(b.we2.id, "Cleo", "0341 555666");
+    const geloescht = await lege(b.we1.id, "Dora", "0341 777888");
+    await db.interessent.update({ where: { id: geloescht }, data: { pruefdatenGeloeschtAm: new Date() } });
+
+    const e = await suche(viewer, { q: "Zwiebelturm", ort: { art: "wohnobjekt", id: b.objekt.id } });
+    expect(ids(e, "interessenten")).toEqual([offen, abgesagt]);
+    expect(e.gruppen[0].treffer[0]).toMatchObject({ titel: "Bodo Zwiebelturm", untertitel: "Anfrage · bodo@example.com · 0341 333444", link: `/interessenten/${offen}`, ort: { art: "wohnung", id: b.we1.id } });
+    for (const q of ["cleo@example", "0341 555666", "0341555666", "Cleo Zwieb"]) expect(ids(await suche(viewer, { q }), "interessenten")).toEqual([fremd]);
+    expect(ids(await suche(viewer, { q: "Dora" }), "interessenten")).toEqual([]);
+    expect(ids(await suche(viewer, { q: "Geheimnotiz" }), "interessenten")).toEqual([]);
+
+    await ladeEin(admin, { email: "eng@example.com", rolle: "EDITOR", eingeschraenkt: "ja" });
+    await setzeZugang(admin, "eng@example.com", (await holeZugang(admin, "eng@example.com")).version, { eingeschraenkt: "ja", eigentuemerIds: [], freigaben: [{ wohnobjektId: b.objekt.id, recht: "LESEN" }] });
+    const u = await db.user.create({ data: { email: "eng@example.com", rolle: "EDITOR" } });
+    const eng = { art: "sitzung" as const, nutzer: { id: u.id, email: u.email, name: null, rolle: "EDITOR" as const, eingeschraenkt: true } };
+    expect(ids(await suche(eng, { q: "Zwiebelturm" }), "interessenten")).toEqual([offen, abgesagt]);
   });
 
   it("Filter nach Quelle und Ort (Wohnobjekt umfasst Wohnungen und Mietverhältnisse)", async () => {

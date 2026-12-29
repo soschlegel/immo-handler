@@ -43,6 +43,13 @@ export const Kontakte: HilfeAbschnitt = {
         erhalten. Ein Wohnobjekt oder Mietverhältnis mit Kontakten lässt sich erst löschen, wenn die Kontakte entfernt sind. Die
         Hausverwaltung als Firma bleibt wie bisher am Wohnobjekt.
       </p>
+      <p>
+        <strong>Doppelte Kontakte.</strong> Auf der Kontaktkarte führt <strong>Mit anderem Kontakt zusammenführen</strong> zwei Kontakte zu einem zusammen.
+        Der geöffnete bleibt; „Tauschen“ dreht das um. Die Vorschau zeigt, welche leeren Angaben gefüllt werden, welche abweichenden entfallen und was
+        umgehängt wird: Schäden, Aufgaben, E-Mails und Zuordnungen zu Häusern. Danach ist der andere Kontakt gelöscht; rückgängig machen lässt sich das nicht.
+        Es geht für zwei Kontakte an Häusern (oder allgemeine) und für zwei Kontakte am selben Mietverhältnis, wenn Sie den einen ändern und den anderen löschen
+        dürfen. Mieter, Eigentümer, Hausverwaltungen und Interessenten sind keine Kontakte und bleiben davon unberührt.
+      </p>
     </>
   ),
 };

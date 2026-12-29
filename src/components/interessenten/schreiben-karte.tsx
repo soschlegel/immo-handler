@@ -32,7 +32,7 @@ function BescheidHochladen({ id }: { id: string }) {
     <FormularDialog
       knopf="Bescheid hochladen"
       titel="Bescheid hochladen"
-      beschreibung="Kostenübernahme oder Zusicherung der öffentlichen Stelle, wenn Sie sie selbst haben. Ein PDF oder Foto bis 10 MB; mehrere Fotos werden ein PDF."
+      beschreibung="Kostenübernahme oder Zusicherung der öffentlichen Stelle, wenn Sie sie selbst haben. Ein PDF bis 10 MB oder ein Foto bis 25 MB (große Fotos verkleinert die App); mehrere Fotos werden ein PDF."
       aktion={ladeBescheidHochAktion}
       felder={[{ name: "datei", beschriftung: "Datei", typ: "datei", fotosAlsPdf: true, accept: "application/pdf,image/jpeg,image/png,image/webp", pflicht: true, breit: true, hinweis: "Liegt danach unter „Nachweise“, nicht unter Dokumente: keine Texterkennung, keine KI. Wird mit dem Interessenten gelöscht." }]}
       versteckt={{ id }}

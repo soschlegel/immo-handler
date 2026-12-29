@@ -29,7 +29,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "Ansprechpartner je Haus und je Mietverhältnis: WEG-Verwaltung, Hausmeister, Beirat, Handwerker, Bürgen. Ein Kontakt kann für mehrere Häuser gelten oder allgemein für alle, auf Wunsch zusätzlich an einem bestimmten Haus.",
-      "Adressbuch: Kontakte, Mieter, Eigentümer und Hausverwaltungen in einer Liste, durchsuchbar nach Name, Firma, Telefonnummer und E-Mail; Anruf und E-Mail mit einem Tipp.",
+      "Adressbuch: Kontakte, Mieter, Eigentümer und Hausverwaltungen in einer Liste, durchsuchbar nach Name, Firma, Telefonnummer und E-Mail; Anruf und E-Mail mit einem Tipp. Zwei doppelte Kontakte lassen sich nach einer Vorschau von Hand vereinen.",
       "Handwerker mit Gewerk und dem Kennzeichen „bevorzugt“: Bei einem Schaden stehen die passenden oben. Auf der Kontaktkarte steht, welche Schäden, Aufgaben und E-Mails mit ihnen laufen.",
       "Eigene Listen über alle Häuser hinweg: alle Wohnungen mit aktuellem Mieter und Wohnfläche, alle Mieter mit Zeitraum und Kaltmiete – sortier- und filterbar.",
       "Zähler je Wohnung mit Ständen und berechnetem Verbrauch; zu jedem Stand auf Wunsch ein Foto der Ablesung, am Handy direkt mit der Kamera.",
@@ -107,7 +107,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet. Fotos von Blättern schneidet die App dabei auf Wunsch zu.",
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
-      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
+      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Mietinteressenten, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
       "Wissen: kurze Fachartikel fürs Vermieten (Leistungsbezieher und Wohngeld, Vertrag und Kündigung, Mieterhöhung, Nebenkosten, Kaution) mit Stand und Quellen, dazu eigene Notizen, etwa örtliche Tabellen mit Prüfdatum. Eine Einordnung, keine Rechtsberatung.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
       "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; lange Listen zeigen die neuesten Einträge und klappen den Rest auf. Beim Ablegen schlägt die App einen lesbaren Titel vor.",

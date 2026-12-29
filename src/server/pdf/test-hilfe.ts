@@ -1,5 +1,6 @@
-// Hilfen für Tests rund um PDFs (nur in *.test.ts verwenden): Text je Seite auslesen, kleines PNG erzeugen.
+// Hilfen für Tests rund um PDFs (nur in *.test.ts verwenden): Text je Seite auslesen, kleines PNG und großes JPEG erzeugen.
 
+import { randomBytes } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { extractText, getDocumentProxy } from "unpdf";
 
@@ -47,4 +48,11 @@ export function riesenPng(breite = 20_000, hoehe = 20_000): Buffer {
   b.writeUInt32BE(hoehe, 20);
   b.writeUInt32BE(crc32(b.subarray(12, 29)) >>> 0, 29);
   return b;
+}
+
+/** JPEG mit Rauschen, 3600 × 2400 Pixel und damit über 10 MB groß; `ausrichtung` ist die Angabe der Kamera (EXIF, 6 = hochkant). */
+export async function grossesFoto(ausrichtung = 1): Promise<Uint8Array> {
+  const { default: sharp } = await import("sharp");
+  const roh = randomBytes(3600 * 2400 * 3);
+  return new Uint8Array(await sharp(roh, { raw: { width: 3600, height: 2400, channels: 3 } }).jpeg({ quality: 100 }).withMetadata({ orientation: ausrichtung }).toBuffer());
 }

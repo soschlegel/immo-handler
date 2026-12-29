@@ -60,6 +60,8 @@ export const MAX_OFFEN_JE_TAG = 20;
 export const MAX_OFFEN_GESAMT = 100;
 export const MAX_UNTERLAGEN = 5;
 export const MAX_UNTERLAGE_BYTES = 10 * 1024 * 1024;
+/** Fotos der Verwaltung: Der Server verkleinert sie ohnehin, begrenzt ist nur die Rohdatei (wie jeder Upload der App). */
+export const MAX_UNTERLAGE_FOTO_BYTES = 25 * 1024 * 1024;
 export const MAX_UNTERLAGE_SEITEN = 60;
 /** künftige Vertragspartner je Interessent */
 export const MAX_PERSONEN = 6;

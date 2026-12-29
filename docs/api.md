@@ -370,6 +370,7 @@ Quellen (`quelle`):
 - `dokumente`
 - `emails`
 - `mieter`
+- `interessenten` (Name, E-Mail, Telefon; beendete nach den offenen, ohne solche mit gelöschten Angaben; Texte Dritter)
 - `kontakte`
 - `wohnobjekte`
 - `wohnungen`
