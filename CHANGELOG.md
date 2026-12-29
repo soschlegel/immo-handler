@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (kopfzeile)
+
+### Neu
+
+- **Kopfzeile je Wohnung:** Über Einheit, Mietverhältnis, Mietvertrag, Aufhebungsvertrag, Übergabe, Neuvermietung und Interessent (samt Unterseiten wie „Bearbeiten“) steht dieselbe Leiste. Ein Klick wechselt zwischen Wohnung, Mieter, Mietvertrag, Mietkonto und Neuvermietung; die offene Stelle ist markiert. Fehlt etwas und passt es zum Stand, steht dort der nächste Schritt („Mietvertrag erstellen“, „Neuvermietung beginnen“). „Alle Mieter“ führt zu früheren und künftigen.
+
+### Geändert
+
+- **Menüpunkt:** Auf all diesen Seiten ist „Objekte“ aktiv. Die Listen „Mieter“, „Interessenten“ und „Offene Links“ bleiben unter „Mieter“.
+- **Brotkrumen:** Sie entfallen, wo die Leiste sie ersetzt. Adressen bleiben gleich.
+
 ## 0.2.121 – 29.12.2026
 
 ### Neu

@@ -1,4 +1,4 @@
-import { FileText, Printer } from "lucide-react";
+import { ArrowLeft, FileText, Printer } from "lucide-react";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,12 +6,12 @@ import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-d
 import { Aufnahme } from "@/components/uebergabe/aufnahme";
 import { ProtokollAnsicht } from "@/components/uebergabe/protokoll-ansicht";
 import type { AufnahmeDaten } from "@/components/uebergabe/typen";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
+import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt } from "@/lib/datum";
 import { UEBERGABE_ART_BEZEICHNUNG } from "@/lib/uebergabe";
 import { letzterFruehererStand, ZAEHLER_ART_BEZEICHNUNG } from "@/lib/zaehler";
@@ -24,7 +24,6 @@ import { protokollAnsicht } from "@/server/uebergabe/ansicht";
 import type { ProtokollRoh } from "@/server/uebergabe/laden";
 import { darfProtokollAufnehmen, holeUebergabeprotokoll } from "@/server/dienste/uebergabeprotokolle";
 import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
-import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 export const metadata: Metadata = { title: "Übergabeprotokoll" };
 
@@ -86,16 +85,10 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
   const akteur = await akteurFuerSeite();
   const p = await oder404(holeUebergabeprotokoll(akteur, id));
   const ansicht = protokollAnsicht(p);
-  const w = p.mietverhaeltnis.wohnung;
   const vorzeile = (
-    <Brotkrumen
-      pfad={[
-        { text: w.wohnobjekt.name, href: `/wohnobjekte/${w.wohnobjekt.id}` },
-        { text: w.bezeichnung, href: einheitAbschnittHref(w.id, "zaehler") },
-        { text: "Mietverhältnis", href: mvAbschnittHref(p.mietverhaeltnisId, "uebergaben") },
-        { text: "Übergabe" },
-      ]}
-    />
+    <Verweis imText symbol={ArrowLeft} href={mvAbschnittHref(p.mietverhaeltnisId, "uebergaben")} className="min-h-9">
+      Übergaben
+    </Verweis>
   );
   const dateiBasis = `/api/uebergaben/${p.id}`;
   // Eingeschränkte Sicht (Paket „zugang“): aufnehmen nur mit Änderungsrecht am Ort, löschen nur an eigenen Orten.
@@ -106,7 +99,7 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
     const dokumente = await ladeAuswahlDokumente(akteur, `protokoll:${p.mietverhaeltnisId}`);
     return (
       <>
-        <Seitenkopf vorzeile={vorzeile} titel={`Übergabe ${UEBERGABE_ART_BEZEICHNUNG[p.art]}`} beschreibung={`${w.wohnobjekt.name} · ${w.bezeichnung} · ${ansicht.mieter.join(", ")}`} />
+        <Seitenkopf vorzeile={vorzeile} titel={`Übergabe ${UEBERGABE_ART_BEZEICHNUNG[p.art]}`} beschreibung={ansicht.mieter.join(", ")} />
         {p.perKey && <PerKeyHinweis perKey={p.perKey} />}
         <Aufnahme
           daten={aufnahmeDaten(p, akteur.nutzer.name ?? "", dokumente)}
@@ -121,7 +114,7 @@ export default async function UebergabeSeite({ params }: PageProps<"/uebergaben/
       <Seitenkopf
         vorzeile={vorzeile}
         titel={`Übergabe ${UEBERGABE_ART_BEZEICHNUNG[p.art]}`}
-        beschreibung={`${w.wohnobjekt.name} · ${w.bezeichnung} · ${ansicht.datum}`}
+        beschreibung={ansicht.datum}
         aktionen={
           <>
             {p.status === "ABGESCHLOSSEN" && p.dokumentId && (

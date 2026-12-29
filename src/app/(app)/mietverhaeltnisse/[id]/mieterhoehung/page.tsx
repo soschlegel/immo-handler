@@ -33,11 +33,6 @@ export default async function MieterhoehungSeite({ params, searchParams }: PageP
   const o = mv.wohnung.wohnobjekt;
   const kopf = (titel: string) => ({
     titel,
-    pfad: [
-      { text: o.name, href: `/wohnobjekte/${o.id}` },
-      { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-      { text: mv.mieter.map((m) => m.name).join(", ") || "Mietverhältnis", href: `/mietverhaeltnisse/${mv.id}` },
-    ],
     zurueck,
   });
   const werte = alsWerte(stand);

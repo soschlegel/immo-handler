@@ -1,12 +1,10 @@
 import { FileSignature, FileText } from "lucide-react";
-import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { MietvertragFormular } from "@/components/mietvertrag/mietvertrag-formular";
 import { VertragsVorschau } from "@/components/mietvertrag/vorschau";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -103,16 +101,6 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
   return (
     <>
       <Seitenkopf
-        vorzeile={
-          <Brotkrumen
-            pfad={[
-              { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
-              { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-              { text: "Mietverhältnis", href: mvAbschnittHref(mv.id, "mietvertrag") },
-              { text: "Mietvertrag" },
-            ]}
-          />
-        }
         titel={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             Mietvertrag
@@ -122,7 +110,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
         }
         beschreibung={
           <>
-            {`${mieter} · ${mv.wohnung.bezeichnung}, ${mv.wohnung.wohnobjekt.name}`}
+            {mieter}
             {herkunft && (
               <span className="mt-1 block">
                 Entstanden aus: <HerkunftVerweise h={herkunft} ohneBedingungen={e.bedingungen !== null} />

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BedingungenFormular } from "@/components/neuvermietung/bedingungen-formular";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
@@ -23,7 +22,6 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
   return (
     <>
       <Seitenkopf
-        vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: `Neuvermietung ${o.name} · ${b.wohnung.bezeichnung}`, href: `/neuvermietungen/${id}` }, { text: "Vertragsbedingungen" }]} />}
         titel="Vertragsbedingungen"
         beschreibung="Was schon vor der Übernahme feststeht. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, Mieter und Personen bei Einzug vom Interessenten."
       />

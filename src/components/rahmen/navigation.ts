@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { VERTRAEGE_TITEL } from "@/lib/vertraege";
+import { leistenSeite } from "@/lib/einheit-leiste";
 import { zeigt, type Ansicht, type AnsichtBereich } from "@/lib/ansicht/bereiche";
 
 // Hauptnavigation (Paket „navigation“, Entscheidung des Eigentümers): zehn Menüpunkte in vier Gruppen, verwandte Seiten
@@ -90,7 +91,8 @@ export const NAVIGATION: NavGruppe[] = [
         titel: "Objekte",
         icon: Building2,
         reiter: [einfach("wohnobjekte", "Wohnobjekte", "/wohnobjekte"), einfach("einheiten", "Einheiten", "/wohnungen")],
-        auch: ["/dokumente"],
+        // Alles rund um eine Einheit (Paket „kopfzeile“); dazu /interessenten/[id], siehe `punkteFuer`.
+        auch: ["/dokumente", "/mietverhaeltnisse", "/mietvertraege", "/aufhebungsvertraege", "/uebergaben", "/neuvermietungen"],
       },
       {
         id: "mieter",
@@ -101,7 +103,6 @@ export const NAVIGATION: NavGruppe[] = [
           einfach("interessenten", "Interessenten", "/interessenten", "interessenten"),
           einfach("einladungslinks", "Offene Links", "/interessenten/links", "interessenten"),
         ],
-        auch: ["/mietverhaeltnisse", "/mietvertraege", "/aufhebungsvertraege", "/uebergaben", "/neuvermietungen"],
       },
       {
         id: "kontakte",
@@ -215,6 +216,8 @@ export function passtReiter(r: NavReiter, pfad: string, suche: NavSuche, exakt =
 
 /** Alle Menüpunkte, zu denen die Adresse gehört (soll genau einer sein; der Test prüft jede Seite). */
 export function punkteFuer(pfad: string, suche: NavSuche = {}): NavPunkt[] {
+  // Seiten mit der Kopfzeile je Wohnung haben alle denselben Menüpunkt wie die Einheit; die Listen der Mieter und Interessenten bleiben unter „Mieter“.
+  if (leistenSeite(pfad)) return ALLE_PUNKTE.filter((p) => p.id === "objekte");
   return ALLE_PUNKTE.filter((p) => p.reiter.some((r) => passtReiter(r, pfad, suche)) || (p.auch ?? []).some((a) => pfadPasst(pfad, a, false)));
 }
 

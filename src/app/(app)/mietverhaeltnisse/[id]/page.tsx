@@ -10,7 +10,6 @@ import { mietzeitFrageDaten } from "@/components/stammdaten/werte";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { AlterAnker } from "@/components/ui/alter-anker";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { ReiterLeiste } from "@/components/ui/reiter-leiste";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
@@ -96,15 +95,6 @@ export default async function MietverhaeltnisSeite({ params, searchParams }: Pag
   return (
     <>
       <Seitenkopf
-        vorzeile={
-          <Brotkrumen
-            pfad={[
-              { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
-              { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-              { text: "Mietverhältnis" },
-            ]}
-          />
-        }
         titel={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {namen}

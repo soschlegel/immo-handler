@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ErmittlungAnsicht } from "@/components/neuvermietung/ermittlung-ansicht";
 import { ErmittlungFormular } from "@/components/neuvermietung/ermittlung-formular";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
@@ -26,11 +25,7 @@ export default async function ErmittlungSeite({ params }: PageProps<"/neuvermiet
   const e = await oder404(holeNebenkostenErmittlung(akteur, id));
   const bearbeiten = n.offen && akteur.art === "sitzung" && (await rechteAmOrt(akteur, { wohnungId: n.wohnungId })).schreiben;
   const zurueck = `/neuvermietungen/${id}`;
-  const pfad = [
-    { text: "Interessenten", href: "/interessenten" },
-    { text: `Neuvermietung ${n.wohnung.wohnobjekt.name} · ${n.wohnung.bezeichnung}`, href: zurueck },
-  ];
-  const kopf = <Seitenkopf vorzeile={<Brotkrumen pfad={[...pfad, { text: "Ermittlung" }]} />} titel={TITEL} />;
+  const kopf = <Seitenkopf titel={TITEL} />;
   if (!e.abrechnung) {
     return (
       <>
@@ -62,7 +57,7 @@ export default async function ErmittlungSeite({ params }: PageProps<"/neuvermiet
     </div>
   );
   const bisher = { kaltmieteCent: n.kaltmieteCent, KALT: n.kalteNebenkostenCent, HEIZUNG: n.heizkostenCent, STROM: n.haushaltsstromCent };
-  if (bearbeiten) return <ErmittlungFormular titel={TITEL} beschreibung="Ein Vorschlag fürs Angebot. Übernommen wird erst mit Ihrem Klick." pfad={pfad} zurueck={zurueck} id={id} version={n.version} eingabe={e.eingabe} bisher={bisher} vorspann={vorspann} />;
+  if (bearbeiten) return <ErmittlungFormular titel={TITEL} beschreibung="Ein Vorschlag fürs Angebot. Übernommen wird erst mit Ihrem Klick." zurueck={zurueck} id={id} version={n.version} eingabe={e.eingabe} bisher={bisher} vorspann={vorspann} />;
   return (
     <>
       {kopf}

@@ -47,6 +47,14 @@ export const Kurzanleitung: HilfeAbschnitt = {
         <strong>Vorgänge</strong> (Schäden, Aufgaben). Am Handy wischen Sie die Leiste zur Seite. Ältere Links führen auf den passenden Reiter.
       </p>
       <p>
+        <strong>Kopfzeile je Wohnung:</strong> Über allen Seiten zu einer Einheit steht dieselbe Leiste: oben Einheit und Wohnobjekt, darunter{" "}
+        <strong>Wohnung</strong>, <strong>Mieter</strong>, <strong>Mietvertrag</strong>, <strong>Mietkonto</strong> und{" "}
+        <strong>Neuvermietung</strong>. Ein Klick wechselt, die offene Stelle ist markiert. Gemeint ist das laufende Mietverhältnis, sonst das
+        nächste, sonst das letzte; stehen Sie auf einem früheren oder künftigen, gilt dieses. Weitere finden Sie unter{" "}
+        <strong>Alle Mieter</strong>. Fehlt etwas und passt es zum Stand, steht dort der nächste Schritt, z. B.{" "}
+        <strong>Mietvertrag erstellen</strong>. Im Menü ist auf all diesen Seiten <strong>Objekte</strong> aktiv.
+      </p>
+      <p>
         <strong>Anlegen und Bearbeiten:</strong> Einträge wie Buchungen, Aufgaben, Verträge oder Kontakte öffnen rechts
         neben der Liste. Die Liste bleibt bedienbar, der gewählte Eintrag ist markiert; ein Klick auf einen anderen Eintrag
         wechselt dorthin. Am Handy und in schmalen Fenstern füllt das Formular den Bildschirm, oben führt{" "}

@@ -20,16 +20,10 @@ export default async function ExposeBearbeitenSeite({ params, searchParams }: Pa
   const x = await oder404(holeExpose(akteur, id));
   if (!(await rechteAmOrt(akteur, { wohnungId: id })).schreiben) notFound();
   const angebot = parameter(s, "teil") === "angebot";
-  const objekt = x.wohnung.wohnobjekt;
   return (
     <AngabenFormular
       key={angebot ? "angebot" : "texte"}
       titel={angebot ? "Angebot und Kontakt" : "Beschreibung und Ausstattung"}
-      pfad={[
-        { text: objekt.name, href: `/wohnobjekte/${objekt.id}` },
-        { text: x.wohnung.bezeichnung, href: `/wohnungen/${id}` },
-        { text: "Exposé", href: `/wohnungen/${id}?reiter=expose` },
-      ]}
       zurueck={ruecksprung(s.von, `/wohnungen/${id}?reiter=expose`)}
       wohnungId={id}
       version={x.angaben.version}

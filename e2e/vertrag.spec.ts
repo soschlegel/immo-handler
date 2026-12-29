@@ -232,6 +232,61 @@ test("Mietverhältnis nutzt einen breiten Monitor und bleibt am Handy einspaltig
   await expect(page.getByRole("navigation", { name: "Bereiche des Mietverhältnisses" }).getByRole("link", { name: /^Vorgänge/ })).toBeInViewport({ ratio: 0.9 });
 });
 
+// Paket „kopfzeile“: dieselbe Leiste über Einheit, Mietverhältnis, Mietvertrag, Mietkonto, Neuvermietung und Interessent; jeder Wechsel ein Klick.
+test("Kopfzeile je Wohnung: ein Klick zwischen Wohnung, Mieter, Mietvertrag, Mietkonto und Neuvermietung, auch am Handy", async ({ page }) => {
+  const ids = { wohnung: randomUUID(), mv: randomUUID(), neuvermietung: randomUUID(), interessent: randomUUID() };
+  const [einheit, mieter] = [`WE Leiste ${lauf}`, `Lina Leiste${lauf}`];
+  await inDatenbank([
+    ['INSERT INTO "Wohnung" (id, "wohnobjektId", bezeichnung, "geaendertAm") SELECT $1, "wohnobjektId", $2, now() FROM "Wohnung" WHERE id = $3', [ids.wohnung, einheit, wohnungPfad.split("/").at(-1)]],
+    ['INSERT INTO "Mietverhaeltnis" (id, "wohnungId", beginn, ende, "kaltmieteCent", "geaendertAm") VALUES ($1, $2, \'2024-01-01\', current_date + 60, 70000, now())', [ids.mv, ids.wohnung]],
+    ['INSERT INTO "Mieter" (id, "mietverhaeltnisId", name, "geaendertAm") VALUES ($1, $2, $3, now())', [randomUUID(), ids.mv, mieter]],
+    ['INSERT INTO "Neuvermietung" (id, "wohnungId", "begonnenAm", "kaltmieteCent", "geaendertAm") VALUES ($1, $2, now(), 70000, now())', [ids.neuvermietung, ids.wohnung]],
+    ['INSERT INTO "Interessent" (id, "wohnungId", "neuvermietungId", stand, "standSeit", "geaendertAm") VALUES ($1, $2, $3, \'ANFRAGE\', now(), now())', [ids.interessent, ids.wohnung, ids.neuvermietung]],
+    ['INSERT INTO "InteressentPerson" (id, "interessentId", reihenfolge, vorname, name) VALUES ($1, $2, 0, \'Ivo\', $3)', [randomUUID(), ids.interessent, `Neu${lauf}`]],
+  ]);
+  await alsAdmin(page);
+  const leiste = page.getByRole("navigation", { name: `Seiten zu ${einheit}` });
+  const wechsle = async (name: string | RegExp, pfad: string | RegExp) => {
+    const ziel = leiste.getByRole("link", { name, exact: true });
+    await ziel.click();
+    await expect(page).toHaveURL((u) => (typeof pfad === "string" ? u.pathname + u.search === pfad : pfad.test(u.pathname)));
+    await expect(ziel).toHaveAttribute("aria-current", "page");
+    await expect(leiste.locator("[aria-current]")).toHaveCount(1);
+    await expect(page.getByRole("complementary").getByRole("navigation", { name: "Hauptnavigation" }).locator('[aria-current="page"]')).toHaveText("Objekte");
+  };
+
+  await page.goto(`/wohnungen/${ids.wohnung}`);
+  await expect(leiste.getByRole("link")).toHaveText(["Wohnung", `Mieter: ${mieter}`, "Mietvertrag erstellen", "Mietkonto", "Neuvermietung"]);
+  await wechsle("Mietvertrag erstellen", `/mietverhaeltnisse/${ids.mv}?reiter=vertrag`);
+  await page.getByRole("region", { name: "Mietvertrag", exact: true }).getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
+  await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
+  await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
+  await expect(leiste.getByRole("link", { name: "Mietvertrag", exact: true })).toHaveAttribute("aria-current", "page");
+
+  // Wohnung → Mieter → Mietvertrag → Wohnung → Neuvermietung: vier Klicks, vier Seitenwechsel
+  await wechsle("Wohnung", `/wohnungen/${ids.wohnung}`);
+  await wechsle(`Mieter: ${mieter}`, `/mietverhaeltnisse/${ids.mv}`);
+  await wechsle("Mietvertrag", /^\/mietvertraege\/[^/]+$/);
+  await wechsle("Wohnung", `/wohnungen/${ids.wohnung}`);
+  await wechsle("Neuvermietung", `/neuvermietungen/${ids.neuvermietung}`);
+  await wechsle("Mietkonto", `/mietverhaeltnisse/${ids.mv}?reiter=geld`);
+
+  // Unterseite: Der Bereich bleibt markiert, ist aber nicht die Seite selbst.
+  await page.goto(`/neuvermietungen/${ids.neuvermietung}/bedingungen`);
+  await expect(leiste.getByRole("link", { name: "Neuvermietung", exact: true })).toHaveAttribute("aria-current", "true");
+
+  // Handy: markiertes Ziel im Bild, höchstens zwei Zeilen, Tippflächen ab 40 px, die Seite scrollt nicht quer
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/interessenten/${ids.interessent}`);
+  const interessent = leiste.getByRole("link", { name: `Interessent: Ivo Neu${lauf}` });
+  await expect(interessent).toBeInViewport({ ratio: 0.9 });
+  for (const link of await page.getByTestId("einheit-leiste").getByRole("link").all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  expect((await page.getByTestId("einheit-leiste").boundingBox())!.height).toBeLessThan(115);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await leiste.getByRole("link", { name: "Neuvermietung", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/neuvermietungen/${ids.neuvermietung}$`));
+});
+
 test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -908,7 +963,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await expect(page.getByRole("heading", { level: 1 })).toContainText("will anmieten");
   // Von hier direkt zur Einheit und zu den Vertragsbedingungen
   await expect(page.locator(`header a[href="${new URL(neuvermietung).pathname}/bedingungen"]`)).toBeVisible();
-  await expect(page.locator('header a[href$="?reiter=mietverhaeltnisse"]')).toHaveText(new RegExp(einheit));
+  await expect(page.getByTestId("einheit-leiste").getByRole("link", { name: einheit, exact: true })).toBeVisible();
   const phase = page.locator('[data-phase="ANMIETUNG"]');
   await expect(page.locator('[data-phase="ENTSCHEIDUNG"]').getByRole("button")).toHaveCount(0);
   await phase.getByRole("button", { name: "Link erzeugen", exact: true }).click();
@@ -1071,7 +1126,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   const vorgang = new URL(neuvermietung).pathname;
   await expect(page.locator(`main a[href="${new URL(interessent).pathname}"]`)).toHaveText("Interessent");
   await expect(page.locator(`main a[href="${vorgang}/bedingungen"]`)).toHaveText("Vertragsbedingungen");
-  await page.locator(`main a[href="${vorgang}"]`).click();
+  await page.getByRole("main").getByRole("link", { name: "Neuvermietung abgeschlossen", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("vermietet");
   await expect(page.getByRole("link", { name: "Interessent anlegen" })).toHaveCount(0);
   await page.goto(uebernommen);

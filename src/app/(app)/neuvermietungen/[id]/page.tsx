@@ -16,7 +16,6 @@ import { BedingungenKarte } from "@/components/neuvermietung/bedingungen-karte";
 import { NeuvermietungAbzeichen, zeitraumNeuvermietung } from "@/components/neuvermietung/neuvermietungen-liste";
 import { zeitraumText } from "@/components/stammdaten/zeitstrahl";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { Datenliste } from "@/components/ui/datenliste";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -159,18 +158,16 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
       ? wasFehlt({ angebot: n, vermieterVollstaendig: !vorgaben.vermieterFehlt, exposeVorhanden: expose.fotos.length > 0 || !!expose.angaben.beschreibung, vertragGeschlossen: !!mitVertrag, bedingungenOffen: !!bedingungen?.offen.length })
       : [];
   const versteckt = { id, baseVersion: String(n.version) };
-  const ort = `${n.wohnung.wohnobjekt.name} · ${n.wohnung.bezeichnung}`;
   return (
     <>
       <Seitenkopf
-        vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: ort, href: `/wohnungen/${n.wohnungId}?reiter=mietverhaeltnisse` }, { text: "Neuvermietung" }]} />}
         titel={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="min-w-0 break-words">Neuvermietung {n.wohnung.bezeichnung}</span>
             <NeuvermietungAbzeichen n={n} />
           </span>
         }
-        beschreibung={`${ort} · ${zeitraumNeuvermietung(n)} · ${n.anfragen} ${n.anfragen === 1 ? "Anfrage" : "Anfragen"}`}
+        beschreibung={`${zeitraumNeuvermietung(n)} · ${n.anfragen} ${n.anfragen === 1 ? "Anfrage" : "Anfragen"}`}
         aktionen={
           bearbeiten && (
             <>

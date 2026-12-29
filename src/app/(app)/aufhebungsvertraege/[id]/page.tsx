@@ -1,4 +1,4 @@
-import { FileSignature, FileText } from "lucide-react";
+import { ArrowLeft, FileSignature, FileText } from "lucide-react";
 import { mvAbschnittHref, mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +10,6 @@ import { Vertragsdokumente } from "@/components/mietvertrag/vertragsdokumente";
 import { VertragsVorschau } from "@/components/mietvertrag/vorschau";
 import { mietzeitFrageDaten } from "@/components/stammdaten/werte";
 import { Abzeichen } from "@/components/ui/abzeichen";
-import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { buttonKlassen } from "@/components/ui/button";
 import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
@@ -75,23 +74,14 @@ export default async function AufhebungsvertragSeite({ params }: PageProps<"/auf
   return (
     <>
       <Seitenkopf
-        vorzeile={
-          <Brotkrumen
-            pfad={[
-              { text: mv.wohnung.wohnobjekt.name, href: `/wohnobjekte/${mv.wohnung.wohnobjekt.id}` },
-              { text: mv.wohnung.bezeichnung, href: `/wohnungen/${mv.wohnung.id}?reiter=mietverhaeltnisse` },
-              { text: "Mietverhältnis", href: mvAbschnittHref(mv.id, "kuendigung") },
-              { text: "Aufhebungsvertrag" },
-            ]}
-          />
-        }
+        vorzeile={<Verweis imText symbol={ArrowLeft} href={mvAbschnittHref(mv.id, "kuendigung")} className="min-h-9">Kündigung und Auszug</Verweis>}
         titel={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             Aufhebungsvertrag
             <Abzeichen ton={zustand === "unterschrieben" ? "erfolg" : zustand === "erzeugt" ? "neutral" : "warnung"}>{ZUSTAND_TEXT[zustand]}</Abzeichen>
           </span>
         }
-        beschreibung={`${mv.mieter.map((m) => m.name).join(", ")} · ${mv.wohnung.bezeichnung}, ${mv.wohnung.wohnobjekt.name}`}
+        beschreibung={mv.mieter.map((m) => m.name).join(", ")}
         aktionen={
           <>
             <Kopieren id={a.id} />

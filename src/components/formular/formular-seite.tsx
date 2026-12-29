@@ -18,8 +18,8 @@ import { useWaechter } from "./ungespeichert";
 export interface FormularSeiteKopf {
   titel: string;
   beschreibung?: ReactNode;
-  /** Weg zur Seite, ohne sie selbst (der Titel kommt dazu) */
-  pfad: { text: string; href?: string }[];
+  /** Weg zur Seite, ohne sie selbst (der Titel kommt dazu); entfällt unter der Kopfzeile je Wohnung (Paket „kopfzeile“) */
+  pfad?: { text: string; href?: string }[];
   /** Herkunft (`ruecksprung`): Ziel von „Zurück“, „Abbrechen“ und nach dem Speichern */
   zurueck: string;
 }
@@ -100,7 +100,7 @@ export function FormularSeitenRahmen({
         vorzeile={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <Verweis imText symbol={ArrowLeft} href={zurueck} className="min-h-9">Zurück</Verweis>
-            <Brotkrumen pfad={[...pfad, { text: titel }]} />
+            {pfad && <Brotkrumen pfad={[...pfad, { text: titel }]} />}
           </div>
         }
       />
