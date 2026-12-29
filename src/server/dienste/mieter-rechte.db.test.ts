@@ -92,6 +92,7 @@ import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as emails from "./emails";
+import * as alsNaechstes from "./als-naechstes";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
 import * as einrichtung from "./einrichtung";
@@ -135,6 +136,7 @@ import * as nutzer from "./nutzer";
 import * as steuerReport from "./steuer-report";
 import * as selbstnutzungen from "./selbstnutzungen";
 import * as suche from "./suche";
+import * as schnellsuche from "./schnellsuche";
 import * as szenarien from "./szenarien";
 import * as texterkennung from "./texterkennung";
 import * as wartung from "./wartung";
@@ -357,6 +359,11 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["ordneMietbuchungenZu", (a) => mietkontoZuordnen.ordneMietbuchungenZu(a, b.mvA.id)],
       // Paket „erinnerungen“
       ["listeMeineErinnerungen", (a) => erinnerungen.listeMeineErinnerungen(a)],
+      ["listeHinweiseMitBezug", (a) => erinnerungen.listeHinweiseMitBezug(a)],
+      // Paket „startseite“
+      ["ladeAlsNaechstes", (a) => alsNaechstes.ladeAlsNaechstes(a)],
+      ["ladeWasStehtAn", (a) => alsNaechstes.ladeWasStehtAn(a)],
+      ["zaehleKontoVorschlaege", (a) => kontoabgleichPruefliste.zaehleKontoVorschlaege(a)],
       ["holeMeineErinnerung", (a) => erinnerungen.holeMeineErinnerung(a, erin.id)],
       ["zaehleMeineErinnerungen", (a) => erinnerungen.zaehleMeineErinnerungen(a)],
       ["markiereErinnerungGelesen", (a) => erinnerungen.markiereErinnerungGelesen(a, erin.id)],
@@ -626,6 +633,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["fassungenFuer", (a) => dokumente.fassungenFuer(a, [])],
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
+      // Paket „suche“
+      ["schlageVor", (a) => schnellsuche.schlageVor(a, "Erika")],
+      ["funktionenFuer", (a) => schnellsuche.funktionenFuer(a, "Mietkonto Erika")],
+      ["schnellzieleFuer", (a) => schnellsuche.schnellzieleFuer(a, [{ quelle: "wohnungen", id: b.wohnungA.id, ort: null }])],
       ["suche (Ort eigenes Mietverhältnis)", (a) => suche.suche(a, { q: "Erika", ort: { art: "mietverhaeltnis", id: b.mvA.id } })],
       ["listeZaehler", (a) => zaehler.listeZaehler(a, { art: "wohnung", id: b.wohnungA.id })],
       ["holeZaehler", (a) => zaehler.holeZaehler(a, za.id)],

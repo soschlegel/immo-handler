@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (gefuehrt)
+## 0.2.125 – 29.12.2026
 
 ### Neu
 
@@ -14,6 +14,36 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - **Ersetzt:** „Was noch fehlt“ an der Neuvermietung, „Nächster Schritt: Link an die Person“ (heißt jetzt „Links an die Person“, freiwillig), die drei Schritte „Wenn das Amt die Miete übernimmt“, der Knopf „Als Mieter übernehmen“ im Kopf und der Hinweis „Mietvertrag als Entwurf anlegen“ stehen jetzt in der Schrittleiste.
 - **Vertragsbedingungen:** Von der Schrittleiste aus führt „Speichern und weiter“ zurück.
+
+## 0.2.124 – 29.12.2026
+
+### Neu
+
+- **„Als Nächstes“ oben auf der Übersicht:** die fünf dringendsten Punkte über alle Bereiche, je mit Termin, Ort und einem Knopf zur Stelle. Fristen mit Rechtsfolge stehen vor Rückständen, überfälligen Aufgaben und bald Fälligem. Gleichartiges wird zu einer Zeile („3 Mieter im Rückstand“), „Alle anzeigen“ führt zu „Was steht an“.
+- **Aufgaben direkt erledigen:** „Erledigt“ in „Als Nächstes“ und „Was steht an“, mit „Rückgängig machen“. Der Hinweis und die Zahl an der Glocke verschwinden sofort, nicht erst beim nächsten Prüfen.
+- **Kontoumsätze:** „3 Umsätze zu prüfen“ steht auf der Übersicht und unter „Was steht an“ und führt zur Prüfliste (nur eigene Umsätze, nur mit Recht zum Bearbeiten).
+- **„Außerdem offen“** unter „Was steht an“: Aufgaben der nächsten sieben Tage, dringende ohne Termin, Kontoumsätze und E-Mails ohne Ort.
+- **Sprung mit Hervorhebung:** Wer zu einer Aufgabe, einem Vertrag, einem Darlehen oder einem Abschnitt springt, landet am Eintrag; er ist kurz markiert. Eingeklappte Zeilen klappen dafür auf.
+
+### Geändert
+
+- **Übersicht kürzer:** „Nebenkostenabrechnungen offen“ und „Offene Abrechnungen“ sind eine Karte. Die Karten lassen weg, was oben steht, entfallen ohne Einträge und zeigen am Handy drei Zeilen. „Einrichten“ steht am Ende, solange etwas ansteht. „Verträge mit Handlungsbedarf“ heißt „Versorger & Wartung“.
+- **„Gelesen“ heißt „Als gelesen“**, damit es sich von „Erledigt“ unterscheidet.
+
+## 0.2.123 – 29.12.2026
+
+### Neu
+
+- **Suche von jeder Seite:** „Suche“ im Menü, am Handy in der Leiste unten, am Rechner auch die Taste „/“ öffnen ein Feld mit Vorschlägen beim Tippen. Pfeiltasten wählen, Enter öffnet, Esc schließt; ohne Auswahl führt Enter zur Suchseite.
+- **Ziele zuerst:** Wohnungen, Häuser, Mieter, Interessenten und Kontakte stehen vor Dokumenten, E-Mails und Texten, der am besten passende Name vorn. „WE 1“, „we1“ und „Lindenhof WE 1“ zeigen zuerst die Wohnung.
+- **Schnellziele:** Neben einer Wohnung bzw. einem Mieter stehen Mieter, Mietkonto, Mietvertrag, Neuvermietung und Dokumente, soweit es sie gibt.
+- **Funktionen finden:** „Schlüssel eintragen“, „Bescheid hochladen“, „Kontoauszug einlesen“, „Steuererklärung“ und viele mehr. Mit Wohnung oder Name dazu („Schlüssel WE 1“, „Mietkonto Müller“) geht es direkt an die Stelle.
+- **Leiste unten am Handy:** Start, Wohnungen, Hinzufügen, Suche, Menü. „Hinzufügen“ führt zu Beleg oder Dokument, Mietzahlung, Aufgabe, Schaden, Zählerstand und Anfahrt. In Formularen mit klebenden Knöpfen und beim Tippen macht sie Platz.
+
+### Geändert
+
+- **Suche, kurze Wörter:** Ein bis zwei Zeichen treffen bei Stammdaten nur noch am Wortanfang; „WE 1“ findet nicht mehr den „Mühlweg 21“.
+- **REST und MCP:** `suche` ordnet die Gruppen jetzt nach Zielen und Texten. Aufbau und Quellen bleiben.
 
 ## 0.2.122 – 29.12.2026
 

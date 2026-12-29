@@ -29,7 +29,7 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         am Wohnobjekt oder übergreifend (z. B. Rechtsschutz). Als Beleg wählen Sie ein Dokument desselben Orts. Aus Ende
         und Frist ergibt sich der späteste Kündigungstermin; verlängert sich ein Vertrag automatisch, rechnet das
         Programm mit dem nächsten Ende. Liegt der Kündigungstermin in den nächsten 90 Tagen, erscheint das Abzeichen{" "}
-        <strong>Kündigung bis …</strong>, und die Übersicht zeigt den Vertrag unter „Verträge mit Handlungsbedarf“. Die
+        <strong>Kündigung bis …</strong>, und die Übersicht zeigt den Vertrag unter „Versorger &amp; Wartung“ oder „Als Nächstes“. Die
         Liste summiert die Jahreskosten. „Umlagefähig“ ist nur eine Angabe; es wird nichts automatisch gekündigt,
         gebucht oder in Abrechnungen übernommen. Mietverträge stehen nicht hier, sondern am Mietverhältnis im Reiter{" "}
         <strong>Vertrag</strong>.

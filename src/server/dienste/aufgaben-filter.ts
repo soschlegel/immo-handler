@@ -31,6 +31,8 @@ export interface AufgabenFilter {
   faellig?: FaelligFilter;
   /** ohne Aufgaben zu diesen Anlässen, weil sie daneben schon als Frist stehen (Übersicht des Mietverhältnisses, Startseite) */
   ohneAnlaesse?: readonly AufgabenAnlass[];
+  /** ohne diese Aufgaben (Startseite: stehen schon unter „Als Nächstes“) */
+  ausserIds?: readonly string[];
   seite?: number;
   proSeite?: number;
   /** statt `seite`: ab diesem Eintrag (REST/MCP, Paket „pflege3“) */
@@ -46,6 +48,7 @@ export function aufgabenBedingung(f: AufgabenFilter, heute: Date): Prisma.Aufgab
   if (f.mietverhaeltnisId) und.push({ mietverhaeltnisId: f.mietverhaeltnisId });
   if (f.faellig === "ueberfaellig") und.push({ status: { not: "ERLEDIGT" }, faelligAm: { lt: heute } });
   if (f.faellig === "bald") und.push({ status: { not: "ERLEDIGT" }, faelligAm: { gte: heute, lte: plusTage(heute, BALD_FAELLIG_TAGE) } });
+  if (f.ausserIds?.length) und.push({ id: { notIn: [...f.ausserIds] } });
   for (const a of f.ohneAnlaesse ?? []) und.push(nichtZuAnlass(a));
   return und.length ? { AND: und } : {};
 }

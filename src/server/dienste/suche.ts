@@ -4,14 +4,15 @@
 
 import { datumZuEingabe } from "@/lib/datum";
 import { ortGibtEsNicht } from "@/lib/dokument-ort";
+import { istZielQuelle, namensStufe, ordneGruppen } from "@/lib/such-rang";
 import { bereiteSuchanfrageAuf, gruppiere, zerlegeAuszug, type Abschnitt } from "@/lib/suche";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { anWohnungBedingung, hausverwaltungBedingung, ladeSicht, verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
-import { db } from "@/server/db";
-import { benenneOrte, ladeBereich, ortSchluessel, SUCH_ORT_ARTEN, type OrtAngabe, type SuchOrt, type SuchSicht } from "@/server/suche/orte";
+import { verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
+import { benenneOrte, ladeBereich, ortSchluessel, SUCH_ORT_ARTEN, type OrtAngabe, type SuchOrt } from "@/server/suche/orte";
 import { QUELLEN, type RohTreffer } from "@/server/suche/quellen";
+import { suchSicht } from "@/server/suche/such-sicht";
 
 /** Treffer je Gruppe ohne Quellen-Filter bzw. mit Quellen-Filter; Höchstwert. */
 export const ANZAHL_UEBERSICHT = 5;
@@ -65,29 +66,6 @@ function pruefeOrt(ort: SuchOrt | null | undefined): SuchOrt | null {
   return ort;
 }
 
-/** Eingeschränkte Sicht (Paket „zugang“) als Id-Listen für die Abfragen der Quellen; null = uneingeschränkt. */
-async function suchSicht(akteur: Akteur): Promise<SuchSicht | null> {
-  const s = await ladeSicht(akteur);
-  const b = s.bereich;
-  if (!b) return null;
-  const nurIds = (l: { id: string }[]) => l.map((x) => x.id);
-  const [mvs, abrechnungen, hvs] = await Promise.all([
-    db.mietverhaeltnis.findMany({ where: anWohnungBedingung(s), select: { id: true } }),
-    db.abrechnung.findMany({ where: anWohnungBedingung(s), select: { id: true } }),
-    db.hausverwaltung.findMany({ where: hausverwaltungBedingung(s), select: { id: true } }),
-  ]);
-  return {
-    wohnobjekte: [...b.objekte.lesen],
-    wohnungen: [...b.wohnungen.lesen],
-    mietverhaeltnisse: nurIds(mvs),
-    abrechnungen: nurIds(abrechnungen),
-    hausverwaltungen: nurIds(hvs),
-    huellen: [...b.huellen],
-    eigentuemer: b.eigentuemerIds,
-    nutzerId: s.nutzerId,
-  };
-}
-
 /** Ein Ort-Filter außerhalb der eingeschränkten Sicht verhält sich wie ein unbekannter Ort (404). */
 async function verlangeSuchOrt(akteur: Akteur, ort: SuchOrt) {
   if (ort.art === "wohnobjekt") return verlangeWohnobjekt(akteur, ort.id, "lesen");
@@ -118,10 +96,13 @@ export async function suche(akteur: Akteur, eingabe: SuchEingabe): Promise<SuchE
   for (const q of quellen) {
     roh[q.name] = (await q.suche(kontext)).map((t) => ({ ...t, datumIso: t.datum ? t.datum.toISOString() : null }));
   }
-  const gruppen = gruppiere(
-    quellen,
-    Object.fromEntries(Object.entries(roh).map(([n, l]) => [n, l.map((t) => ({ ...t, datum: t.datumIso }))])),
-    anzahl,
+  const gruppen = ordneGruppen(
+    a.text,
+    gruppiere(
+      quellen,
+      Object.fromEntries(Object.entries(roh).map(([n, l]) => [n, l.map((t) => ({ ...t, datum: t.datumIso, stufe: istZielQuelle(n) ? namensStufe(t.titel, a.text) : 0 }))])),
+      anzahl,
+    ),
   );
   // Eingeschränkte Sicht: erkannte Hausverwaltungen an E-Mails nur nennen, wenn sie sichtbar sind.
   const verweise = gruppen

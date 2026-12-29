@@ -86,6 +86,32 @@ export function ohnePruefung(akteur: { nutzer: { ansicht?: Ansicht } }): (pruefu
   return (id) => id in PRUEFUNG_BEREICH && !sichtbar(PRUEFUNG_BEREICH[id]);
 }
 
+/** Punkte in „Als Nächstes“ (Quellen aus src/lib/als-naechstes/dringlichkeit.ts), die nur einen Bereich betreffen. */
+export const QUELLE_BEREICH: Record<string, AnsichtBereich> = {
+  // Eine Quelle je Zeile.
+  rueckstand: "mietkonto",
+  mahnfrist: "mietkonto",
+  "kaution-offen": "mietkonto",
+  "kaution-abrechnen": "mietkonto",
+  nebenkosten: "nebenkosten",
+  befristung: "mietverhaeltnisse",
+  "unterschrift-fehlt": "mietvertraege",
+  "unterschrift-verknuepfen": "mietvertraege",
+  "mieterhoehung-frist": "mietanpassung",
+  "index-uebernehmen": "mietanpassung",
+  staffel: "mietanpassung",
+  "interessent-angaben": "interessenten",
+  "interessent-loeschen": "interessenten",
+  "interessent-link-gesperrt": "interessenten",
+  "interessent-link-ablauf": "interessenten",
+};
+
+/** Fehlt diese Quelle in der Ansicht der Person? */
+export function ohneQuelle(akteur: { nutzer: { ansicht?: Ansicht } }): (quelle: string) => boolean {
+  const sichtbar = sichtbarFuer(akteur);
+  return (q) => q in QUELLE_BEREICH && !sichtbar(QUELLE_BEREICH[q]);
+}
+
 /** Gruppen des Adressbuchs (Ids aus src/lib/kontakte/adressbuch.ts), die nur einen Bereich betreffen. */
 export const ADRESSGRUPPE_BEREICH: Record<string, AnsichtBereich> = {
   mieter: "mietverhaeltnisse",

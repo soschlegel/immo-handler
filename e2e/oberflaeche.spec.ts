@@ -1134,3 +1134,140 @@ test("Wissen: Artikel öffnen, eigene Notiz anlegen, über die Suche finden", as
   await expect(page).toHaveURL(/\/wissen\/kaution#notiz-/);
   await expect(notiz).toBeVisible();
 });
+
+// Paket „suche“: Vorschläge von jeder Seite (Taste „/“, Menü), Ziele zuerst, Funktionen mit direktem Sprung.
+test("Suche: „/“ öffnet Vorschläge, die Wohnung steht zuerst mit Schnellzielen, „Schlüssel“ führt zur Funktion, Tastatur und Fokus", async ({ page }) => {
+  await alsAdmin(page);
+  const wohnungId = wohnungPfad.split("/").pop()!;
+  const suche = page.locator("[data-schnellsuche]");
+  const eingabe = suche.getByRole("combobox", { name: "Suchen" });
+  const vorschlaege = suche.locator("[data-vorschlag]");
+
+  await page.goto("/kontakte");
+  // Beim Tippen in ein Feld bleibt „/“ ein Zeichen.
+  const feldDerSeite = page.locator("main input[type=search], main input[type=text]").first();
+  await feldDerSeite.focus();
+  await page.keyboard.press("/");
+  await expect(suche).toBeHidden();
+  await expect(feldDerSeite).toHaveValue("/");
+  await feldDerSeite.fill("");
+  const menue = page.getByRole("complementary").locator('a[href="/suche"]');
+  await menue.focus();
+  await page.keyboard.press("/");
+  await expect(eingabe).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(suche).toBeHidden();
+  await expect(menue).toBeFocused();
+
+  // Mit den Pfeiltasten: Wohnung, dann ihr Schnellziel „Mietkonto“
+  await menue.click();
+  await eingabe.fill(wohnungName);
+  await expect(vorschlaege.first()).toHaveAttribute("data-vorschlag", `wohnungen-${wohnungId}`);
+  await expect(vorschlaege.first().getByRole("option", { name: `Mietkonto, ${wohnungName}` })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(vorschlaege.first().getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(vorschlaege.first().getByRole("option", { name: `Mietkonto, ${wohnungName}` })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`${mietverhaeltnisPfad}\\?reiter=geld#mietkonto$`));
+  await expect(suche).toBeHidden();
+
+  // Funktion mit genannter Wohnung: direkt ins Formular
+  await menue.click();
+  await expect(eingabe).toHaveValue("");
+  await eingabe.fill("Schlüssel");
+  await expect(vorschlaege.first()).toHaveAttribute("data-vorschlag", "funktion-schluessel");
+  await expect(vorschlaege.first()).toContainText("an der Einheit, Überblick");
+  await eingabe.fill(`Schlüssel ${wohnungName}`);
+  const sprung = vorschlaege.first().locator(`a[href="${wohnungPfad}/bearbeiten#schluessel"]`);
+  await sprung.click();
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}/bearbeiten#schluessel$`));
+  await expect(page.getByTestId("schluessel-felder")).toBeVisible();
+
+  // Enter ohne Wahl: Suchseite, Wohnung vor Dokumenten und E-Mails
+  await page.goto("/");
+  await menue.click();
+  await eingabe.fill(wohnungName);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/suche\?q=/);
+  await expect(page.locator("main h2").first()).toHaveText("Einheiten");
+  await expect(page.locator(`main a[href="${wohnungPfad}"]`)).toBeVisible();
+  await page.goto("/suche?q=Kontoabgleich");
+  await expect(page.locator("main h2").first()).toHaveText("Funktionen");
+  await page.locator('main [data-linkzeile] a[href="/kontoabgleich"]').first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kontoabgleich" })).toBeVisible();
+});
+
+test("Leiste am Handy: Start, Wohnungen, Hinzufügen, Suche, Menü; weicht vor klebenden Knöpfen und beim Tippen", async ({ page }) => {
+  await alsAdmin(page);
+  const leiste = page.getByRole("navigation", { name: "Schnellzugriff" });
+  await expect(leiste).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(leiste).toBeVisible();
+  const ziele = leiste.locator("a, button");
+  await expect(ziele).toHaveText(["Start", "Wohnungen", "Hinzufügen", "Suche", "Menü"]);
+  for (const kasten of await ziele.evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON() as { width: number; height: number; bottom: number }))) {
+    expect(kasten.width).toBeGreaterThanOrEqual(44);
+    expect(kasten.height).toBeGreaterThanOrEqual(44);
+    expect(kasten.bottom).toBeLessThanOrEqual(844);
+  }
+  await expect(leiste.getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page");
+
+  await leiste.getByRole("link", { name: "Wohnungen" }).click();
+  await expect(page).toHaveURL(/\/wohnungen$/);
+  await expect(leiste.getByRole("link", { name: "Wohnungen" })).toHaveAttribute("aria-current", "page");
+  // Das Ende der Seite liegt über der Leiste.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const unten = await page.locator("main > div").first().evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(unten).toBeLessThanOrEqual((await leiste.boundingBox())!.y + 1);
+
+  // Menü über die Leiste: Esc bringt den Fokus zurück auf ihren Knopf.
+  await leiste.getByRole("button", { name: "Menü" }).click();
+  await expect(page.getByRole("dialog", { name: "Menü" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(leiste.getByRole("button", { name: "Menü" })).toBeFocused();
+
+  // Hinzufügen: Beleg öffnet das Formular im Eingang; Zählerstand fragt erst nach der Wohnung.
+  const blatt = page.getByRole("dialog", { name: "Hinzufügen" });
+  await leiste.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(blatt.getByRole("listitem")).toHaveCount(6);
+  await blatt.getByRole("link", { name: /^Beleg oder Dokument/ }).click();
+  await expect(page).toHaveURL(/\/eingang\?formular=eingang-neu$/);
+  const eingang = page.getByRole("dialog", { name: "Dateien in den Eingang legen" });
+  await expect(eingang).toBeVisible();
+  await eingang.getByRole("button", { name: "Zurück", exact: true }).click();
+  await expect(eingang).toBeHidden();
+  await leiste.getByRole("button", { name: "Hinzufügen" }).click();
+  await blatt.getByRole("button", { name: /^Zählerstand/ }).click();
+  const suche = page.locator("[data-schnellsuche]");
+  await expect(suche.locator('[data-vorschlag="funktion-zaehlerstand"]')).toBeVisible();
+  await suche.getByRole("combobox").fill(`Zählerstand ${wohnungName}`);
+  await suche.locator(`a[href="${wohnungPfad}?reiter=dokumente#zaehler"]`).click();
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=dokumente#zaehler$`));
+
+  await leiste.getByRole("button", { name: "Suche" }).click();
+  await expect(suche.getByRole("combobox")).toBeFocused();
+  expect((await suche.boundingBox())!.width).toBe(390);
+  await suche.getByRole("button", { name: "Suche schließen" }).click();
+  await expect(suche).toBeHidden();
+
+  // Beim Tippen in ein Feld der Seite ist sie weg, danach wieder da.
+  await page.goto("/suche?q=Haus");
+  await page.getByRole("searchbox", { name: "Suchbegriff" }).focus();
+  await expect(leiste).toBeHidden();
+  await page.getByRole("searchbox", { name: "Suchbegriff" }).blur();
+  await expect(leiste).toBeVisible();
+
+  // Formularseite: Die Leiste weicht, „Speichern“ klebt unten und ist zu treffen.
+  await page.goto(`${wohnungPfad}/bearbeiten`);
+  await expect(leiste).toBeHidden();
+  const formularseite = page.locator("[data-formularseite]");
+  const speichern = formularseite.getByRole("button", { name: "Speichern", exact: true });
+  await feld(formularseite, "Lage").fill(`Hinterhaus ${lauf}`);
+  await expect(speichern).toBeInViewport({ ratio: 1 });
+  await speichern.click();
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}$`));
+  await expect(page.locator("main").getByText(`Hinterhaus ${lauf}`).first()).toBeVisible();
+  await expect(leiste).toBeVisible();
+});

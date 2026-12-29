@@ -1,39 +1,39 @@
-import { Building2, DoorOpen, Inbox, KeyRound, Receipt, Wallet } from "lucide-react";
+import { Building2, DoorOpen, KeyRound, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
-import { abrechnungTitel, STATUS } from "@/components/abrechnungen/felder";
-import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "@/components/emails/anzeige";
+import { OffeneAbrechnungenKarte } from "@/components/abrechnungen/offene-karte";
+import { AufgabenVertraegeKarten } from "@/components/aufgaben/uebersicht-karten";
+import { ErsterTag } from "@/components/einrichtung/erster-tag";
+import { EinrichtungsKarte } from "@/components/einrichtung/uebersicht-karte";
+import { NeuesteEmailsKarte } from "@/components/emails/neueste-karte";
+import { RueckstaendeKarte } from "@/components/mietkonto/rueckstaende-karte";
 import { InstallHinweis } from "@/components/pwa/install-hinweis";
 import { SichtHinweis } from "@/components/rahmen/sicht-hinweis";
-import { Abzeichen } from "@/components/ui/abzeichen";
-import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
+import { AlsNaechstesKarte } from "@/components/uebersicht/als-naechstes-karte";
+import { KARTEN_ZEILEN } from "@/components/uebersicht/kurze-karte";
+import { Karte } from "@/components/ui/karte";
+import { Meldung } from "@/components/ui/meldung";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
-import { cn } from "@/lib/cn";
+import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { ohnePruefung, ohneQuelle, sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
+import { heute as heuteBerechnen } from "@/lib/datum";
+import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
 import { formatiereEuro } from "@/lib/geld";
-import { ohnePruefung, sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { doppelteZuFristen } from "@/lib/mietverhaeltnis/offene-punkte";
 import { akteurFuerSeite } from "@/server/access/akteur";
+import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
-import { RueckstaendeKarte } from "@/components/mietkonto/rueckstaende-karte";
-import { listeMietrueckstaende } from "@/server/dienste/mietkonto";
-import { FristenKarte } from "@/components/nebenkosten/fristen-karte";
-import { nebenkostenFristen } from "@/server/dienste/nebenkosten-fristen";
-import { neuesteEmails } from "@/server/dienste/emails";
-import { ladeKennzahlen } from "@/server/dienste/uebersicht";
-import { AufgabenVertraegeKarten } from "@/components/aufgaben/uebersicht-karten";
-import { heute as heuteBerechnen } from "@/lib/datum";
-import { doppelteZuFristen } from "@/lib/mietverhaeltnis/offene-punkte";
+import { ladeAlsNaechstes } from "@/server/dienste/als-naechstes";
 import { listeAufgaben } from "@/server/dienste/aufgaben";
-import { listeVertraege } from "@/server/dienste/vertraege";
-import { Meldung } from "@/components/ui/meldung";
-import { Verweis, ZeilenLink } from "@/components/ui/verweis";
-import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
-import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
-import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
-import { EinrichtungsKarte } from "@/components/einrichtung/uebersicht-karte";
-import { ErsterTag } from "@/components/einrichtung/erster-tag";
 import { einrichtungsKarte, ladeErsteSchritte } from "@/server/dienste/einrichtung";
+import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
+import { neuesteEmails } from "@/server/dienste/emails";
+import { listeMietrueckstaende } from "@/server/dienste/mietkonto";
+import { nebenkostenFristen } from "@/server/dienste/nebenkosten-fristen";
+import { ladeKennzahlen } from "@/server/dienste/uebersicht";
+import { listeVertraege } from "@/server/dienste/vertraege";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -51,14 +51,18 @@ export default async function UebersichtSeite() {
   const sichtbar = sichtbarFuer(akteur);
   const mitMiete = sichtbar("mietkonto");
   const mitNebenkosten = sichtbar("nebenkosten");
-  // Was als Frist in der Karte daneben steht, erscheint nicht noch einmal als Aufgabe (und zählt dort nicht mit).
+  const ladeMails = neuesteEmails(akteur, KARTEN_ZEILEN);
   const ladeFristen = mitNebenkosten ? nebenkostenFristen(akteur) : Promise.resolve([]);
-  const [zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste] = await Promise.all([
+  const ladeNaechstes = ladeAlsNaechstes(akteur, { ohne: ohneQuelle(akteur), emailsOhneOrt: ladeMails.then((m) => m.nichtZugeordnet) });
+  const [naechstes, zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste] = await Promise.all([
+    ladeNaechstes,
     ladeKennzahlen(akteur),
-    listeOffeneAbrechnungen(akteur, undefined, { nurHausgeld: !mitNebenkosten }),
-    neuesteEmails(akteur, 5),
-    ladeFristen.then((f) => listeAufgaben(akteur, { status: "offen", proSeite: 5, ohneAnlaesse: doppelteZuFristen(f) })),
-    listeVertraege(akteur, { handeln: true, proSeite: 5 }),
+    // Entwürfe mit Frist stehen in derselben Karte schon als Frist.
+    ladeFristen.then((f) => listeOffeneAbrechnungen(akteur, KARTEN_ZEILEN, { nurHausgeld: !mitNebenkosten, ausser: f.flatMap((x) => x.abrechnungId ?? []) })),
+    ladeMails,
+    // Was als Frist dasteht, erscheint nicht noch einmal als Aufgabe (und zählt nicht mit). Oben Stehendes fällt schon in der Abfrage weg.
+    Promise.all([ladeFristen, ladeNaechstes]).then(([f, n]) => listeAufgaben(akteur, { status: "offen", proSeite: KARTEN_ZEILEN, ausserIds: [...(n.gezeigt.get("aufgabe") ?? [])], ohneAnlaesse: [...doppelteZuFristen(f), ...n.ohneAnlaesse] })),
+    listeVertraege(akteur, { handeln: true, proSeite: 50 }),
     admin ? listeUnbestaetigteEmails(akteur) : [],
     mitMiete ? listeMietrueckstaende(akteur) : [],
     ladeFristen,
@@ -66,6 +70,11 @@ export default async function UebersichtSeite() {
     einrichtungsKarte(akteur, { ohne: ohnePruefung(akteur) }),
     ladeErsteSchritte(akteur),
   ]);
+  // Paket „startseite“: Was oben steht (einzeln oder in einer Sammelzeile), lassen die Karten darunter weg.
+  const oben = (quelle: string) => naechstes.gezeigt.get(quelle) ?? new Set<string>();
+  const weitereFristen = fristen.filter((f) => !oben("nebenkosten").has(f.mietverhaeltnisId));
+  const weitereVertraege = vertraege.eintraege.filter((v) => !oben("vertrag").has(v.id)).slice(0, KARTEN_ZEILEN);
+  const weitereRueckstaende = rueckstaende.filter((r) => !oben("rueckstand").has(r.id)).length;
   const ersterTag = !erste.schritte.some((s) => s.id === "objekt" && s.stand === "erledigt");
   const bestaetigung = bestaetigungsHinweis(unbestaetigt.length, admin);
   const heute = heuteBerechnen();
@@ -97,42 +106,52 @@ export default async function UebersichtSeite() {
     ...(mitMiete ? [{ titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent), href: undefined }] : []),
   ];
 
+  // „Einrichten“ hat nie einen Termin: oben nur, wenn sonst nichts ansteht.
+  const einrichtungOben = naechstes.zeilen.length === 0;
+  const einrichtungsKarteAnzeige = einrichtung && <EinrichtungsKarte karte={einrichtung} wegklicken={akteur.art === "sitzung"} knapp={!einrichtungOben} className={einrichtungOben ? "mb-6" : undefined} />;
+
   // Paket „breitbild2“: geschätzte Höhen der Karten (px) in ihrer Reihenfolge, damit keine kurze Karte allein in einer Spalte steht.
-  const zeilen = (anzahl: number) => 80 + Math.max(1, anzahl) * 60;
+  const zeilen = (anzahl: number) => (anzahl > 0 ? 80 + Math.min(anzahl, KARTEN_ZEILEN) * 60 : 0);
   const spalten = ausgewogeneSpalten(
     [
-      mitMiete ? zeilen(Math.min(rueckstaende.length, 6)) : 0,
-      fristen.length > 0 ? 40 + zeilen(new Set(fristen.map((f) => f.wohnung.wohnobjekt)).size) : 0,
-      zeilen(offen.liste.length),
+      zeilen(weitereRueckstaende),
+      zeilen(new Set(weitereFristen.map((f) => f.wohnung.wohnobjekt)).size + offen.liste.length),
+      zeilen(aufgaben.eintraege.length),
+      zeilen(weitereVertraege.length),
       zeilen(mails.eintraege.length),
-      aufgaben.eintraege.length > 0 ? zeilen(aufgaben.eintraege.length) : 0,
-      vertraege.eintraege.length > 0 ? zeilen(vertraege.eintraege.length) : 0,
+      einrichtung && !einrichtungOben ? 220 : 0,
     ].filter((h) => h > 0),
   );
 
-  return (
+  const hinweise = (
     <>
-      <Seitenkopf
-        titel={`${begruessung(stunde)}${vorname ? `, ${vorname}` : ""}`}
-        beschreibung="Ihr Bestand auf einen Blick."
-      />
-      <InstallHinweis hilfe="/hilfe#app-installieren" className="-mt-2 mb-6" />
-      {istEingeschraenkt(akteur) && <SichtHinweis className="-mt-2 mb-6" />}
+      <InstallHinweis hilfe="/hilfe#app-installieren" className="mb-6" />
+      {istEingeschraenkt(akteur) && <SichtHinweis className="mb-6" />}
       {bestaetigung && (
         <Meldung ton="hinweis" className="mb-6">
           {bestaetigung}{" "}
           <Verweis imText href={BESTAETIGUNG_HREF}>E-Mail-Zuordnung bestätigen</Verweis>
         </Meldung>
       )}
+    </>
+  );
 
+  return (
+    <>
+      <Seitenkopf
+        titel={`${begruessung(stunde)}${vorname ? `, ${vorname}` : ""}`}
+      />
       {ersterTag ? (
-        <ErsterTag daten={erste} />
+        <>
+          {hinweise}
+          <ErsterTag daten={erste} />
+        </>
       ) : (
         <>
-      {/* Paket „breitbild“: „Einrichten“ und die Kennzahlen nebeneinander, darunter alle Karten in ausgeglichenen Spalten. */}
-      <div className={cn("mb-6 grid gap-6", einrichtung && "xl:grid-cols-2")}>
-      {einrichtung && <EinrichtungsKarte karte={einrichtung} wegklicken={akteur.art === "sitzung"} />}
-      <section aria-label="Kennzahlen" className={einrichtung ? "grid grid-cols-2 gap-3 sm:gap-4" : "raster-kennzahl"}>
+      <AlsNaechstesKarte zeilen={naechstes.zeilen} gesamt={naechstes.gesamt} umsaetze={naechstes.umsaetze} />
+      {einrichtungOben && einrichtungsKarteAnzeige}
+      {hinweise}
+      <section aria-label="Kennzahlen" className="raster-kennzahl mb-6">
         {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {
           const inhalt = (
             <Karte className="h-full p-3.5 transition-colors sm:p-5">
@@ -150,86 +169,13 @@ export default async function UebersichtSeite() {
           );
         })}
       </section>
-      </div>
 
       <div className="spalten-breit" style={{ "--anzahl": spalten } as CSSProperties}>
-      {mitMiete && <RueckstaendeKarte eintraege={rueckstaende} />}
-      <FristenKarte fristen={fristen} schreiben={darfSchreiben(akteur)} />
-        <Karte>
-          <KarteKopf
-            titel="Offene Abrechnungen"
-            beschreibung={offen.gesamt > 0 ? `${offen.gesamt} im Entwurf, erhalten oder versendet` : undefined}
-            aktionen={
-              offen.gesamt > offen.liste.length && (
-                <Verweis href={mitNebenkosten ? "/abrechnungen" : "/abrechnungen?art=HAUSGELD"} className="text-sm">Alle</Verweis>
-              )
-            }
-          />
-          {offen.liste.length === 0 ? (
-            <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
-              <Receipt className="size-4 shrink-0" aria-hidden />
-              Keine offenen Abrechnungen.
-            </KarteInhalt>
-          ) : (
-            <ul className="divide-y divide-rand">
-              {offen.liste.map((a) => (
-                <li key={a.id}>
-                  <ZeilenLink art="zeile"
-                    href={`/abrechnungen/${a.id}`}>
-                    <span className="min-w-0">
-                      <span className="block font-medium">{abrechnungTitel(a)}</span>
-                      <span className="block truncate text-xs text-gedaempft">
-                        {a.wohnung.wohnobjekt.name} · {a.wohnung.bezeichnung}
-                        {a.mietverhaeltnis && ` · an ${a.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`}
-                      </span>
-                    </span>
-                    <Abzeichen ton={STATUS[a.status].ton}>{STATUS[a.status].text}</Abzeichen>
-                  </ZeilenLink>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Karte>
-        <Karte>
-          <KarteKopf
-            titel="Neueste E-Mails"
-            beschreibung={mails.nichtZugeordnet > 0 ? `${mails.nichtZugeordnet} ohne Ort` : undefined}
-            aktionen={
-              mails.eintraege.length > 0 && (
-                <Verweis href="/postfach" className="text-sm">Postfach</Verweis>
-              )
-            }
-          />
-          {mails.eintraege.length === 0 ? (
-            <KarteInhalt className="flex items-center gap-3 text-sm text-gedaempft">
-              <Inbox className="size-4 shrink-0" aria-hidden />
-              {!istEingeschraenkt(akteur)
-                ? "Noch keine E-Mails. Gmail verbindet ein Administrator unter Einstellungen › Automatik."
-                : "Noch keine E-Mails zu Ihren Objekten. Ein eigenes Gmail-Postfach (falls für Sie freigeschaltet) verbinden Sie unter Konto."}
-            </KarteInhalt>
-          ) : (
-            <ul className="divide-y divide-rand">
-              {mails.eintraege.map((e) => {
-                const ort = emailZuordnung(e);
-                return (
-                  <li key={e.id}>
-                    <ZeilenLink art="zeile" href={`/postfach/${e.id}`}>
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{e.betreff || "(ohne Betreff)"}</span>
-                        <span className="block truncate text-xs text-gedaempft">
-                          {ZEITPUNKT.format(e.datum)} · {absenderAnzeige(e.von)}
-                          {ort && ` · ${ort.text}`}
-                        </span>
-                      </span>
-                      {!ort && <Abzeichen ton="warnung">nicht zugeordnet</Abzeichen>}
-                    </ZeilenLink>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Karte>
-      <AufgabenVertraegeKarten aufgaben={aufgaben} vertraege={vertraege} heute={heute} />
+        {mitMiete && <RueckstaendeKarte eintraege={rueckstaende} ohne={oben("rueckstand")} />}
+        <OffeneAbrechnungenKarte fristen={weitereFristen} uebrige={offen} schreiben={darfSchreiben(akteur)} href={mitNebenkosten ? "/abrechnungen" : "/abrechnungen?art=HAUSGELD"} />
+        <AufgabenVertraegeKarten aufgaben={aufgaben} vertraege={{ ...vertraege, eintraege: weitereVertraege }} heute={heute} />
+        <NeuesteEmailsKarte mails={mails} />
+        {!einrichtungOben && einrichtungsKarteAnzeige}
       </div>
         </>
       )}

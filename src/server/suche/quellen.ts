@@ -191,6 +191,7 @@ const wohnobjekte: SuchQuelle = {
       rang: Number(z.rang),
       ort: null,
       link: `/wohnobjekte/${z.id}`,
+      nachrangig: z.status !== "BESTAND",
     }));
   },
 };
@@ -202,7 +203,8 @@ const wohnungen: SuchQuelle = {
     const imBereich = imBereichUndSicht(k, (b) => Prisma.sql`AND ${inListe(raw("w.id"), b.wohnungen)}`);
     const zeilen = await einfacheAbfrage<{ bezeichnung: string; lage: string | null; wohnobjektId: string; art: string; status: string }>(
       k,
-      `concat_ws(' ', w.bezeichnung, w.lage)`,
+      // Paket „suche“: auch „we1“ ohne Leerzeichen und „Lindenhof WE 1“ mit dem Namen des Objekts
+      `concat_ws(' ', w.bezeichnung, w.lage, replace(w.bezeichnung, ' ', ''), (SELECT n.name FROM "Wohnobjekt" n WHERE n.id = w."wohnobjektId"))`,
       "w.bezeichnung",
       (bedingung, rang) => Prisma.sql`
         SELECT w.id, w.bezeichnung, w.lage, w."wohnobjektId", w.art::text AS art,
@@ -220,6 +222,7 @@ const wohnungen: SuchQuelle = {
       rang: Number(z.rang),
       ort: { art: "wohnobjekt" as const, id: z.wohnobjektId },
       link: `/wohnungen/${z.id}`,
+      nachrangig: z.status !== "BESTAND",
     }));
   },
 };
@@ -393,17 +396,17 @@ const buchungen: SuchQuelle = {
   },
 };
 
-/** Alle Quellen in Anzeige-Reihenfolge. */
+/** Alle Quellen: zuerst die Ziele (Reihenfolge wie `ZIEL_QUELLEN`), dann die Texte. Je Eingabe ordnet `ordneGruppen` (src/lib/such-rang.ts). */
 export const QUELLEN: readonly SuchQuelle[] = [
-  dokumente,
-  emails,
+  wohnungen,
+  wohnobjekte,
   mieter,
   interessenten,
   kontakte,
-  wohnobjekte,
-  wohnungen,
   hausverwaltungen,
   eigentuemer,
+  dokumente,
+  emails,
   abrechnungen,
   buchungen,
   aufgaben,

@@ -26,6 +26,7 @@ import {
 } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { fuehreAufgabenHinweisNachInTx } from "@/server/erinnerungen/aufgabe-status";
 import { waehlbarAmObjekt } from "@/server/kontakte/zuordnung";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { type AufgabenFilter, aufgabenBedingung } from "./aufgaben-filter";
@@ -208,6 +209,7 @@ export async function aendereAufgabe(akteur: Akteur, id: string, baseVersion: un
       },
     });
     await pruefeAktualisiert(count, () => tx.aufgabe.findUnique({ where: { id } }), UNBEKANNT);
+    await fuehreAufgabenHinweisNachInTx(tx, alt, { status, faelligAm: daten.faelligAm === undefined ? alt.faelligAm : daten.faelligAm });
     await auditEintrag(tx, akteur, "aendern", "Aufgabe", id, {
       felder: Object.keys(daten),
       ...(status !== alt.status ? { von: alt.status, nach: status } : {}),
@@ -222,7 +224,7 @@ export async function setzeAufgabenStatus(akteur: Akteur, id: string, baseVersio
   const version = pruefeVersion(baseVersion);
   const { status } = pruefe(aufgabenStatusSchema, eingabe);
   return db.$transaction(async (tx) => {
-    const alt = await tx.aufgabe.findUnique({ where: { id }, select: { status: true, erledigtAm: true, wohnobjektId: true, wohnungId: true } });
+    const alt = await tx.aufgabe.findUnique({ where: { id }, select: { id: true, status: true, faelligAm: true, erledigtAm: true, wohnobjektId: true, wohnungId: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     const neu = status!;
@@ -231,6 +233,7 @@ export async function setzeAufgabenStatus(akteur: Akteur, id: string, baseVersio
       data: { status: neu, erledigtAm: erledigtAmNach(alt, neu, heuteBerechnen()), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.aufgabe.findUnique({ where: { id } }), UNBEKANNT);
+    await fuehreAufgabenHinweisNachInTx(tx, alt, { status: neu, faelligAm: alt.faelligAm });
     await auditEintrag(tx, akteur, "status", "Aufgabe", id, { von: alt.status, nach: neu });
     return tx.aufgabe.findUniqueOrThrow({ where: { id } });
   });

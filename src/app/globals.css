@@ -517,6 +517,36 @@
 }
 
 /*
+ * Leiste unten am Handy (Paket „suche“, src/components/rahmen/handy-leiste.tsx). Eine Regel für alle Seiten: Sie nimmt der Seite unten den
+ * Platz, den sie braucht (`--leiste-unten`). Wo unten schon etwas klebt – Knöpfe einer Formularseite, `data-klebt-unten`, Detailfeld neben
+ * der Seite –, weicht sie ganz; der Menü-Knopf oben bleibt. Dialoge, Blätter und das Detailfeld über der ganzen Fläche liegen darüber.
+ * Solange ein Feld den Fokus hat, ist sie ausgeblendet, damit sie nicht über der Bildschirmtastatur schwebt; danach kommt sie leicht
+ * verzögert wieder, sonst träfe ein Tipp auf einen Knopf darunter die Leiste.
+ */
+:root {
+  --leiste-unten: 0px;
+}
+@media (width < 64rem) {
+  :root:has([data-handyleiste]):not(:has([data-klebt-unten], [data-formularseite], .detailplatz-neben)) {
+    --leiste-unten: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--leiste-unten);
+  }
+  :root:has([data-klebt-unten], [data-formularseite], .detailplatz-neben) [data-handyleiste] {
+    display: none;
+  }
+  #inhalt {
+    padding-bottom: var(--leiste-unten);
+  }
+  [data-handyleiste] {
+    transition: visibility 0s 0.2s;
+  }
+  :root:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"], [type="color"]), textarea, [contenteditable="true"]):focus) [data-handyleiste] {
+    visibility: hidden;
+    transition: none;
+  }
+}
+
+/*
  * Links (Paket „ansicht“, Bausteine in src/components/ui/verweis.tsx, Regeln in docs/entwurf.md, Abschnitt 6 „Links und Aktionen“).
  * Ohne Ebene, damit Farbe und Pfeil gegen Klassen der Umgebung gelten.
  */

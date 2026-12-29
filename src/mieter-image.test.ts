@@ -45,6 +45,7 @@ describe("Mieter-Image: Inhalt", () => {
         "REST, MCP und API-Keys",
         "Schnittstellen und Datei-Routen der Verwaltung",
         "Steuer",
+        "Suche der Verwaltung",
         "Tests und Testhilfen",
         "Texterkennung",
         "Unterschriftsbild",

@@ -6,6 +6,67 @@ import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
 import { hausName, lauf, mieterEmail, mieterPasswort, objektName, wohnungName, wohnungPfad } from "./grundlage";
 import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, legeInDenEingang, mvReiter, nachgestelltesAbonnement, waehleOrt } from "./hilfen";
 
+// Paket „startseite“: Die dringendste Aufgabe steht oben, der Knopf führt zum hervorgehobenen Eintrag, „Erledigt“ mit Rückweg; auch in „Was steht an“.
+// Steht am Anfang der Gruppe, damit noch keine anderen Aufgaben da sind, die sie bündeln würden.
+test("Als Nächstes: dringende Aufgabe oben, Sprung mit Hervorhebung, Erledigt und Rückgängig, auch unter „Was steht an“ und am Handy", async ({ page }) => {
+  const titel = `Dachrinne ${lauf}`;
+  const tag = (abstand: number) => new Date(Date.now() + abstand * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await alsAdmin(page);
+  // Zeilen über der Grenze der Kurzliste: Das Ziel des Sprungs ist zuerst eingeklappt.
+  for (const [name, faellig] of [[titel, tag(-3)], ...Array.from({ length: 6 }, (_, i) => [`Später ${i} ${lauf}`, tag(40 + i)])]) {
+    await page.goto(`${wohnungPfad}?reiter=ueberblick`);
+    await page.getByRole("button", { name: "Aufgabe anlegen" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Aufgabe anlegen" });
+    await feld(dialog, "Titel").fill(name);
+    await feld(dialog, "Fällig am").fill(faellig);
+    await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const karte = page.locator("[data-als-naechstes]");
+  const zeile = karte.locator("[data-naechstes=aufgabe]").filter({ hasText: titel });
+  await expect(zeile).toBeVisible();
+  await expect(zeile).toContainText("überfällig seit");
+  expect(await karte.locator("[data-naechstes]").count()).toBeLessThanOrEqual(5);
+  await expect(page.getByRole("heading", { name: "Offene Aufgaben" }).locator("xpath=ancestor::div[2]").getByText(titel)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  for (const knopf of await zeile.locator("a, button").all()) expect((await knopf.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+
+  // Der Knopf führt zum Eintrag: im Bild, über der Leiste unten und hervorgehoben
+  await zeile.getByRole("link", { name: /^Aufgabe öffnen/ }).click();
+  await expect(page).toHaveURL(/\?reiter=ueberblick#aufgabe-/);
+  const eintrag = page.locator("[id^=aufgabe-]").filter({ hasText: titel });
+  await expect(eintrag).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => eintrag.evaluate((el) => el.getAnimations().some((a) => a.id === "ziel"))).toBe(true);
+  // Eingeklapptes klappt der Sprung auf
+  const letzte = page.locator("[id^=aufgabe-]").filter({ hasText: `Später 5 ${lauf}` });
+  await expect(letzte).toBeHidden();
+  await page.goto(`${wohnungPfad}?reiter=ueberblick#${await letzte.getAttribute("id")}`);
+  await expect(letzte).toBeInViewport();
+
+  // Erledigen und zurück
+  await page.goto("/");
+  await zeile.getByRole("button", { name: /als erledigt markieren/ }).click();
+  await expect(zeile).toHaveCount(0);
+  const status = page.getByRole("status");
+  await status.getByRole("button", { name: "Rückgängig machen" }).click();
+  await expect(status.getByText("Wieder offen")).toBeVisible();
+  await expect(zeile).toBeVisible();
+
+  // „Was steht an“: „Erledigt“ neben „Als gelesen“; danach ist der Hinweis ohne neuen Lauf weg
+  erinnerungslauf();
+  await page.goto("/was-steht-an");
+  const hinweis = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
+  await expect(hinweis.getByRole("button", { name: "Als gelesen" })).toBeVisible();
+  await hinweis.getByRole("button", { name: /als erledigt markieren/ }).click();
+  await expect(hinweis).toHaveCount(0);
+  await page.goto("/");
+  await expect(karte).toBeVisible();
+  await expect(zeile).toHaveCount(0);
+});
+
 test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -73,17 +134,17 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     await glocke.click();
     await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
     const eintrag = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
-    await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", `${wohnungPfad}?reiter=ueberblick#aufgaben`);
-    await eintrag.getByRole("button", { name: "Gelesen" }).click();
-    await expect(eintrag.getByRole("button", { name: "Gelesen" })).toHaveCount(0);
+    await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", new RegExp(`^${wohnungPfad}\\?reiter=ueberblick#aufgabe-`));
+    await eintrag.getByRole("button", { name: "Als gelesen" }).click();
+    await expect(eintrag.getByRole("button", { name: "Als gelesen" })).toHaveCount(0);
     // Paket „einstieg“: „Rückgängig machen“ in der Rückmeldung setzt den Hinweis wieder auf ungelesen
     const rueckgaengig = page.getByRole("status").getByRole("button", { name: "Rückgängig machen" });
     await expect(rueckgaengig).toBeVisible();
     await rueckgaengig.click();
-    await expect(eintrag.getByRole("button", { name: "Gelesen" })).toBeVisible();
+    await expect(eintrag.getByRole("button", { name: "Als gelesen" })).toBeVisible();
     await expect(page.getByRole("status").getByText("Wieder ungelesen")).toBeVisible();
-    await eintrag.getByRole("button", { name: "Gelesen" }).click();
-    await expect(eintrag.getByRole("button", { name: "Gelesen" })).toHaveCount(0);
+    await eintrag.getByRole("button", { name: "Als gelesen" }).click();
+    await expect(eintrag.getByRole("button", { name: "Als gelesen" })).toHaveCount(0);
 
     // Mitteilungen auf diesem Gerät mit nachgestelltem Abonnement: anmelden, in der Liste sehen, wieder ausschalten.
     await nachgestelltesAbonnement(page);

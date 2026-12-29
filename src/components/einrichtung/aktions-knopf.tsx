@@ -39,7 +39,7 @@ export function AktionsKnopf({
       {Object.entries(felder).map(([name, wert]) => (
         <input key={name} type="hidden" name={name} value={wert} />
       ))}
-      <Button type="submit" variante="geist" groesse={nurSymbol ? "icon" : "klein"} disabled={laeuft} aria-label={label ?? (nurSymbol ? text : undefined)} title={nurSymbol ? text : undefined}>
+      <Button type="submit" variante="geist" groesse={nurSymbol ? "icon" : "klein"} className={nurSymbol ? "min-h-10 min-w-10" : undefined} disabled={laeuft} aria-label={label ?? (nurSymbol ? text : undefined)} title={nurSymbol ? text : undefined}>
         <Icon aria-hidden />
         {!nurSymbol && text}
       </Button>

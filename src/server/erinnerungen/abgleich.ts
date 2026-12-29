@@ -1,5 +1,6 @@
 // Abgleich der Hinweise einer Person mit den Anlässen zum Stichtag (Paket „erinnerungen“). Einzige Stelle, die
-// Hinweise anlegt, nachführt und zurückzieht.
+// Hinweise anlegt, nachführt und zurückzieht. Einzige Ausnahme: Wechselt eine Aufgabe auf „Erledigt“ oder zurück, folgt ihr
+// Hinweis sofort (`aufgabe-status.ts`, Paket „startseite“).
 //
 // - Neu: Fund ohne aktiven Hinweis mit gleichem Schlüssel oder gleicher Kette → Hinweis (je Person und Schlüssel genau
 //   einmal; ein früher zurückgezogener Schlüssel entsteht nicht neu).

@@ -4,6 +4,7 @@ import { AlarmClock, Bell, CalendarClock, CircleCheck, FileClock, Gauge, Landmar
 import { startTransition, useActionState } from "react";
 import { markiereGelesenAktion, markiereGelesenBeimOeffnen, type GelesenErgebnis } from "@/app/(app)/was-steht-an/aktionen";
 import { zeigeGelesenMitRueckgaengig } from "./rueckgaengig";
+import { ErledigtKnopf, type ErledigbareAufgabe } from "@/components/aufgaben/erledigt-knopf";
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 import { ZeilenLink } from "@/components/ui/verweis";
@@ -16,6 +17,8 @@ export interface HinweisZeile {
   text: string;
   ziel: string;
   gelesen: boolean;
+  /** Aufgabe, die sich hier erledigen lässt (Paket „startseite“) */
+  aufgabe: ErledigbareAufgabe | null;
 }
 
 const SYMBOL: Record<string, LucideIcon> = {
@@ -54,8 +57,8 @@ function GelesenKnopf({ id }: { id: string }) {
       className="shrink-0"
     >
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variante="geist" groesse="klein" disabled={laeuft}>
-        Gelesen
+      <Button type="submit" variante="geist" className="max-sm:px-2.5! max-sm:text-xs!" disabled={laeuft} title="Nimmt nur die Zahl an der Glocke weg; der Punkt bleibt stehen.">
+        Als gelesen
       </Button>
       {zustand.status === "fehler" && (
         <p role="alert" className="text-xs text-fehler">
@@ -66,7 +69,7 @@ function GelesenKnopf({ id }: { id: string }) {
   );
 }
 
-/** Hinweise einer Gruppe (so viele Spalten, wie in die Karte passen, zeilenweise zu lesen): Sprung zum Ziel (markiert als gelesen), „Gelesen“ für ungelesene. */
+/** Hinweise einer Gruppe (so viele Spalten, wie in die Karte passen, zeilenweise zu lesen): Sprung zum Ziel (markiert als gelesen), „Als gelesen“ für ungelesene, „Erledigt“ für Aufgaben. */
 export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
   return (
     <ul className="-mb-px grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--min-breit)),1fr))]">
@@ -75,7 +78,9 @@ export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
         return (
           <li key={h.id} data-hinweis={h.anlass} data-linkzeile className="flex items-start gap-3 border-b border-rand px-4 py-3 sm:px-5">
             <Icon className={cn("mt-0.5 size-4 shrink-0", h.gelesen ? "text-gedaempft" : "text-akzent")} aria-hidden />
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 flex-wrap items-start justify-end gap-x-3 gap-y-2">
+            {/* „Als gelesen“ allein passt auch am Handy daneben, mit „Erledigt“ stehen beide darunter. */}
+            <div className={cn("min-w-0 grow", h.aufgabe ? "basis-56" : "basis-32")}>
               <ZeilenLink
                 href={h.ziel}
                 onClick={() => {
@@ -88,7 +93,13 @@ export function HinweisListe({ hinweise }: { hinweise: HinweisZeile[] }) {
               </ZeilenLink>
               {h.text && <p className="mt-0.5 text-xs text-gedaempft">{h.text}</p>}
             </div>
-            {!h.gelesen && <GelesenKnopf id={h.id} />}
+              {(h.aufgabe || !h.gelesen) && (
+                <div className="flex items-start gap-2">
+                  {h.aufgabe && <ErledigtKnopf aufgabe={h.aufgabe} />}
+                  {!h.gelesen && <GelesenKnopf id={h.id} />}
+                </div>
+              )}
+            </div>
           </li>
         );
       })}

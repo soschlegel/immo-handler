@@ -10,7 +10,10 @@ import { Glocke } from "@/components/erinnerungen/glocke";
 import { DetailfeldProvider, useDetailfeldZustand } from "@/components/formular/detailfeld";
 import { UngespeichertProvider } from "@/components/formular/ungespeichert";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
+import { SchnellsucheAnbieter, useSchnellsuche } from "@/components/suche/schnellsuche";
+import { ZielMarkierung } from "@/components/ui/ziel-markierung";
 import { cn } from "@/lib/cn";
+import { HandyLeiste } from "./handy-leiste";
 import { aktiverPunkt, reiterHref, sichtbareNavigation, SUCHE, type NavPunkt } from "./navigation";
 import { NutzerMenue, type NutzerAnzeige } from "./nutzer-menue";
 import { Reiterleiste } from "./reiterleiste";
@@ -76,6 +79,35 @@ function NavLink({
   );
 }
 
+/** „Suche“ im Menü öffnet die Vorschläge (auch mit „/“); mit Strg oder mittlerer Taste und ohne Skript die Suchseite. */
+function SuchLink({ beiKlick }: { beiKlick?: () => void }) {
+  const aktiv = aktiverPunkt(usePathname(), useSearchParams()) === SUCHE.id;
+  const suche = useSchnellsuche();
+  return (
+    <Link
+      href={reiterHref(SUCHE.reiter[0])}
+      aria-current={aktiv ? "page" : undefined}
+      aria-keyshortcuts="/"
+      onClick={(e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        suche();
+        beiKlick?.();
+      }}
+      className={cn(
+        "flex min-w-0 items-center gap-3 rounded-lg border border-rand px-3 py-2 text-sm font-medium transition-colors lg:py-1",
+        aktiv ? "bg-akzent-weich text-akzent-weich-text" : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
+      )}
+    >
+      <SUCHE.icon className="size-4 shrink-0" aria-hidden />
+      <span className="truncate">{SUCHE.titel}</span>
+      <kbd aria-hidden className="ml-auto hidden rounded border border-rand px-1.5 font-sans text-xs leading-4 lg:block">
+        /
+      </kbd>
+    </Link>
+  );
+}
+
 /**
  * Seitenleiste in drei Teilen (Paket „schnell“): oben fest die Suche, in der Mitte die Gruppen (scrollt für sich, mit
  * Verlauf am Rand, solange etwas verborgen ist), unten fest Einstellungen und Hilfe nebeneinander. Paket „navigation“:
@@ -111,7 +143,7 @@ function NavListe({ beiKlick, eingang }: { beiKlick?: () => void; eingang: numbe
 
   return (
     <nav aria-label="Hauptnavigation" className="flex min-h-0 flex-1 flex-col gap-2">
-      <NavLink punkt={SUCHE} href={reiterHref(SUCHE.reiter[0])} beiKlick={beiKlick} eingang={eingang} />
+      <SuchLink beiKlick={beiKlick} />
       <div ref={bereich} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto lg:gap-1.5" style={{ maskImage: maske }} data-testid="nav-mitte">
         {gruppen
           .filter((g) => !g.unten)
@@ -187,7 +219,9 @@ export function Rahmen({ persoenlich, ...props }: RahmenProps & { persoenlich: P
   return (
     <PersoenlichProvider wert={persoenlich}>
       <UngespeichertProvider>
-        <RahmenInhalt {...props} />
+        <SchnellsucheAnbieter>
+          <RahmenInhalt {...props} />
+        </SchnellsucheAnbieter>
       </UngespeichertProvider>
     </PersoenlichProvider>
   );
@@ -219,7 +253,12 @@ function RahmenInhalt({
   // Deckt das Detailfeld alles ab (Handy), ist die Seite dahinter für Tastatur und Vorleseprogramme gesperrt.
   const verdeckt = sichtbar === "voll";
   const [menueOffen, setMenueOffen] = useState(false);
+  /** Knopf, der das Menü geöffnet hat (oben oder in der Leiste unten): Dorthin geht der Fokus zurück. */
   const oeffnenKnopf = useRef<HTMLButtonElement>(null);
+  const oeffneMenue = (knopf: HTMLButtonElement) => {
+    oeffnenKnopf.current = knopf;
+    setMenueOffen(true);
+  };
   const schliessenKnopf = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -256,9 +295,8 @@ function RahmenInhalt({
       {/* Handy: Kopfzeile */}
       <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden" inert={verdeckt}>
         <button
-          ref={oeffnenKnopf}
           type="button"
-          onClick={() => setMenueOffen(true)}
+          onClick={(e) => oeffneMenue(e.currentTarget)}
           aria-label="Menü öffnen"
           aria-expanded={menueOffen}
           aria-controls="mobiles-menue"
@@ -315,6 +353,8 @@ function RahmenInhalt({
         </DetailfeldProvider>
         <div ref={setPlatz} className={cn("detailplatz", sichtbar && `detailplatz-${sichtbar}`)} />
       </main>
+      <ZielMarkierung />
+      <HandyLeiste schreiben={eingang !== null} menueOffen={menueOffen} onMenue={oeffneMenue} inert={verdeckt} />
     </div>
   );
 }

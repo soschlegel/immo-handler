@@ -319,6 +319,7 @@ export function Aufnahme({ daten, zusammenfassung }: { daten: AufnahmeDaten; zus
           "z-10 -mx-4 mt-6 flex gap-3 border-t border-rand bg-grund/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border",
           !letzter && "sticky bottom-0",
         )}
+        data-klebt-unten
         data-testid="aufnahme-leiste"
       >
         <Button variante="sekundaer" className={cn(GROSS, "flex-1")} disabled={schritt === 0 || laeuft} onClick={() => gehe(schritt - 1)}>

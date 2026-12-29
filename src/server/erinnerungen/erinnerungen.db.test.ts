@@ -184,7 +184,8 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
     // Aufgabe erledigt → zurückgezogen; wieder geöffnet → kein neuer Hinweis für denselben Schlüssel
     await aufgaben.setzeAufgabenStatus(admin, a.eigeneAufgabe.id, 1, { status: "ERLEDIGT" });
     const r = await fuehreErinnerungslaufAus({ jetzt: JETZT, ohneVersand: true, nurNutzerId: n.admin.id });
-    expect(r.zurueckgezogen).toBe(1);
+    // Paket „startseite“: Der Statuswechsel hat den Hinweis schon selbst zurückgezogen, für den Lauf bleibt nichts.
+    expect(r.zurueckgezogen).toBe(0);
     expect((await hinweise(n.admin.id)).some((h) => h.bezugId === a.eigeneAufgabe.id)).toBe(false);
     // Teilzahlung: Rückstand besteht weiter (Beginn verschiebt sich) → derselbe Hinweis, nachgeführt
     const konto = (await ladeMietkonten([b.eigen.mv1.id], { stichtag: tag("2026-12-22") })).get(b.eigen.mv1.id)!;

@@ -116,6 +116,8 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Entscheidung zu einem gesetzlichen Stichtag am Posten (Paket „stichtage“: Aufteilung übernehmen, bestätigen, nicht umlagefähig, zurücknehmen) | `nebenkosten/stichtag-hinweis.tsx` | 0 |
 | CO2-Angaben „Trifft nicht zu“ mit Grund, zurücknehmen (Paket „co2angaben“) | `nebenkosten/co2-hinweis.tsx` | 0–2 |
 | „Änderungen verwerfen?“ | `formular/ungespeichert.tsx` | 0 |
+| Suche mit Vorschlägen (Paket „suche“; eigener Dialog, am Handy die ganze Fläche; kein Formular) | `suche/schnellsuche.tsx` | 1 |
+| „Hinzufügen“ in der Leiste am Handy (Paket „suche“; Blatt mit Verweisen) | `rahmen/handy-leiste.tsx` | 0 |
 | Status, Versand und Fälligkeit, Notiz einer Abrechnung | `app/abrechnungen/[id]/page.tsx` | 1–2 |
 | Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |
 | Nebenkostenabrechnung erstellen (Jahr), Mietverhältnis beenden | `app/mietverhaeltnisse/[id]/page.tsx`, `app/mietverhaeltnisse/[id]/reiter-weitere.tsx`, `nebenkosten/fristen-karte.tsx` | 0–1 |

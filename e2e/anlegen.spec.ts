@@ -309,9 +309,9 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await expect(page.getByText(/Rückstand [\d.]+,\d\d\s€ seit/).first()).toBeVisible();
     await expect(page.locator("[data-monat]").filter({ hasText: "teilweise" }).or(page.locator("[data-monat]").filter({ hasText: "Rest rückständig" })).first()).toBeVisible();
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
-    // Die Karte zeigt nur die größten Rückstände; die Test-Datenbank sammelt Mietverhältnisse aus früheren Läufen.
-    // Vollständig ist die Mieterliste mit dem Filter „mit Rückstand“ (Ziel von „Alle“ auf der Karte).
+    await expect(page.locator("[data-als-naechstes] [data-naechstes=rueckstand]").first()).toBeVisible();
+    // Oben stehen nur die dringendsten, mehrere als eine Zeile; die Test-Datenbank sammelt Mietverhältnisse aus früheren Läufen.
+    // Vollständig ist die Mieterliste mit dem Filter „mit Rückstand“ (Ziel der gemeinsamen Zeile).
     await page.goto("/mieter?konto=rueckstand&status=alle");
     await expect(page.getByText(mieterName).first()).toBeVisible();
 
@@ -327,7 +327,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await expect(zahlung).toBeHidden();
     await expect(page.getByText("ausgeglichen", { exact: true })).toBeVisible();
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Mietrückstände" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Als Nächstes" })).toBeVisible();
     await page.goto("/mieter?konto=rueckstand&status=alle");
     await expect(page.getByRole("heading", { name: "Mieter", exact: true })).toBeVisible();
     await expect(page.getByText(mieterName)).toHaveCount(0);

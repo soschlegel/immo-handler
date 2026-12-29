@@ -60,6 +60,7 @@ export const GESPERRT = [
   { grund: "Oberfläche und Server Actions der Verwaltung", muster: /^src\/app\/\((app|druck)\)\// },
   { grund: "Dateiansicht der Verwaltung", muster: /^src\/app\/\(datei\)\/datei\// },
   { grund: "Schnittstellen und Datei-Routen der Verwaltung", muster: /^src\/app\/api\/(?!(health|mein)\/)/ },
+  { grund: "Suche der Verwaltung", muster: /^src\/(server\/suche\/|server\/dienste\/(schnell)?suche\.|components\/(suche\/|rahmen\/(rahmen|handy-leiste)))/ },
   { grund: "E-Mail-Versand", muster: /^src\/server\/(mail\/|dienste\/(mail-|versandwege))/ },
   { grund: "E-Mail-Abruf", muster: /^src\/server\/(gmail\/|dienste\/(gmail-|emails?[.-]))/ },
   { grund: "Abruf fremder Adressen und Push-Versand", muster: /^src\/server\/(abruf\/|erinnerungen\/(push|lauf|mieter-lauf)\.ts|dienste\/anzeige-abruf)/ },

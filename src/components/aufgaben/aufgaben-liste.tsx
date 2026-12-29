@@ -108,7 +108,7 @@ export function AufgabenListe({
             mieter,
           ].filter(Boolean);
           return (
-            <Zeile key={a.id}>
+            <Zeile key={a.id} id={`aufgabe-${a.id}`} data-ziel className="scroll-mt-20">
               <Zelle className="w-full max-w-0 align-top @6xl:w-auto @6xl:max-w-none">
                 <span className={`block font-medium break-words ${erledigt ? "text-gedaempft line-through decoration-rand-stark" : ""}`}>{a.titel}</span>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">

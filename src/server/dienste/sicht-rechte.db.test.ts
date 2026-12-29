@@ -139,6 +139,8 @@ import * as selbstnutzungen from "./selbstnutzungen";
 import { bauePruefbestand, ernaAkteur, fingerabdruck, fremdesIn, MARKE, type Pruefbestand } from "./sicht-test-hilfe";
 import * as steuerReport from "./steuer-report";
 import * as suche from "./suche";
+import * as schnellsuche from "./schnellsuche";
+import * as alsNaechstes from "./als-naechstes";
 import { hatTestDatenbank } from "./test-hilfe";
 import * as texterkennung from "./texterkennung";
 import * as wartung from "./wartung";
@@ -970,6 +972,24 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     // Die Antwort wiederholt die Anfrage; geprüft werden die Treffer.
     ["suche (Marke)", (a) => suche.suche(a, { q: MARKE }).then((r) => r.gruppen)],
     ["suche (Mieter)", (a) => suche.suche(a, { q: "Zacharias", anzahl: 50 })],
+    ["ladeAlsNaechstes", (a) => alsNaechstes.ladeAlsNaechstes(a).then((r) => ({ ...r, gezeigt: [...r.gezeigt].map(([q, ids]) => [q, ...ids]) }))],
+    ["listeHinweiseMitBezug", (a) => erinnerungen.listeHinweiseMitBezug(a)],
+    ["zaehleKontoVorschlaege", (a) => kontoabgleichPruefliste.zaehleKontoVorschlaege(a)],
+    ["ladeWasStehtAn", (a) => alsNaechstes.ladeWasStehtAn(a)],
+    ["schlageVor (Marke)", (a) => schnellsuche.schlageVor(a, MARKE)],
+    ["schlageVor (Mieter)", (a) => schnellsuche.schlageVor(a, "Zacharias")],
+    ["schlageVor (Funktion ohne Ort)", (a) => schnellsuche.schlageVor(a, "Schlüssel eintragen")],
+    ["funktionenFuer (fremder Mieter)", (a) => schnellsuche.funktionenFuer(a, "Mietkonto Zacharias")],
+    [
+      "schnellzieleFuer (fremde Ids: leer)",
+      (a) =>
+        schnellsuche
+          .schnellzieleFuer(a, [
+            { quelle: "wohnungen", id: b.fremd.w2.id, ort: null },
+            { quelle: "mieter", id: "x", ort: { art: "mietverhaeltnis", id: b.fremd.mv2.id } },
+          ])
+          .then((m) => [...m]),
+    ],
     ["suche (Fritz)", (a) => suche.suche(a, { q: "Fritz" })],
     ["suche (Hülle als Ort)", (a) => suche.suche(a, { q: "Misch", ort: { art: "wohnobjekt", id: e.o3.id } })],
     ["listeEigentuemer", (a) => eigentuemer.listeEigentuemer(a)],

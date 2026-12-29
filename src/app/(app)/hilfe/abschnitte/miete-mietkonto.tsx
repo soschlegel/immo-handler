@@ -74,8 +74,8 @@ export const MieteMietkonto: HilfeAbschnitt = {
         Mietverhältnis zugeordnet (Buchungen am Wohnobjekt bleiben unverändert).
       </p>
       <p>
-        <strong>Übersicht und Mieterliste.</strong> Die Karte <strong>Mietrückstände</strong> auf der Startseite zeigt nur,
-        was nach der Schonfrist offen ist – je Mietverhältnis mit Betrag und seit wann. In der Liste{" "}
+        <strong>Übersicht und Mieterliste.</strong> Die Startseite nennt unter <strong>Als Nächstes</strong> bzw. in der Karte{" "}
+        <strong>Mietrückstände</strong> nur, was nach der Schonfrist offen ist, mit Betrag und seit wann. In der Liste{" "}
         <strong>Mieter</strong> steht der Stand des Kontos; der Filter „Mietkonto: mit Rückstand“ zeigt nur diese.
       </p>
       <p>

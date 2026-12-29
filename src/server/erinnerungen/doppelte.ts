@@ -7,17 +7,22 @@
 // gerechneten Hinweis; ihre Aufgabe bleibt deshalb immer.
 
 import { doppelteAufgaben } from "@/lib/mietverhaeltnis/offene-punkte";
-import { zuAnlass } from "@/server/dienste/aufgaben-filter";
+import { zuAnlass, type AufgabenAnlass } from "@/server/dienste/aufgaben-filter";
 import { db } from "@/server/db";
 import type { Fund } from "./typen";
 
-export async function ohneDoppelteAufgaben(funde: readonly Fund[]): Promise<Fund[]> {
-  const aufgabenIds = funde.flatMap((f) => (f.anlass === "aufgabe" && f.bezugId ? [f.bezugId] : []));
-  const doppelt = funde.flatMap((f) => {
+/** Aufgaben, die denselben Anlass haben wie eine der gefundenen Fristen (auch als Filter der Aufgabenliste, Startseite). */
+export function doppelteAnlaesse(funde: readonly Fund[]): AufgabenAnlass[] {
+  return funde.flatMap((f) => {
     if (!f.bezugId || (f.anlass !== "kaution-abrechnen" && f.anlass !== "nebenkosten")) return [];
     const anlaesse = doppelteAufgaben({ wohnungsgeberFrist: null, kaution: { nochAbzurechnen: f.anlass === "kaution-abrechnen" }, frist: f.anlass === "nebenkosten" ? { frist: f.datum } : null });
-    return [{ mietverhaeltnisId: f.bezugId, OR: anlaesse.map(zuAnlass) }];
+    return anlaesse.map((a) => ({ ...a, mietverhaeltnisId: f.bezugId! }));
   });
+}
+
+export async function ohneDoppelteAufgaben(funde: readonly Fund[]): Promise<Fund[]> {
+  const aufgabenIds = funde.flatMap((f) => (f.anlass === "aufgabe" && f.bezugId ? [f.bezugId] : []));
+  const doppelt = doppelteAnlaesse(funde).map(zuAnlass);
   if (aufgabenIds.length === 0 || doppelt.length === 0) return [...funde];
   const weg = new Set((await db.aufgabe.findMany({ where: { id: { in: aufgabenIds }, OR: doppelt }, select: { id: true } })).map((a) => a.id));
   return funde.filter((f) => f.anlass !== "aufgabe" || !f.bezugId || !weg.has(f.bezugId));

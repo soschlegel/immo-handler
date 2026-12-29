@@ -25,6 +25,7 @@ export function KurzLeiste({ ergebnis }: { ergebnis: Ergebnis }) {
       href="#ergebnis"
       aria-label="Zum Ergebnis"
       data-kurzleiste
+      data-klebt-unten
       className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-rand bg-flaeche/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-karte backdrop-blur lg:hidden"
     >
       <span className="grid min-w-0 flex-1 grid-cols-3 gap-2">

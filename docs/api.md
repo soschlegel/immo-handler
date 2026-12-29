@@ -382,7 +382,7 @@ Quellen (`quelle`):
 - `aufgaben`
 - `vertraege`
 
-Antwort: `anfrage`, `quelle`, `ort`, `gruppen` (je Quelle mit Treffern: `bezeichnung`, `treffer`, `mehr`). Treffer: `quelle`, `id`, `titel`, `untertitel`, `auszug`, `datum`, `rang`, `ort` (`art`, `id`, `bezeichnung`, `link`), `link` (Seite der Oberfläche; bei Aufgaben und Verträgen die gefilterte Liste). Aufgaben (Titel, Beschreibung, Kategorie; `untertitel` mit Status und Fälligkeit) stehen innerhalb ihrer Gruppe offen vor erledigt; Verträge (Name, Anbieter, Vertragsnummer, Notiz; `untertitel` mit Kategorie und Anbieter). `auszug` ist eine Liste von Abschnitten `{ "text": …, "treffer": true|false }` – fremder Inhalt (Dokumenttext, E-Mails): als Text ausgeben, nie als HTML.
+Antwort: `anfrage`, `quelle`, `ort`, `gruppen` (je Quelle mit Treffern: `bezeichnung`, `treffer`, `mehr`; Einheiten, Wohnobjekte und Personen vor Dokumenten und E-Mails, die Gruppe mit dem am besten passenden Namen zuerst – Gruppen über `quelle` ansprechen, nicht über ihre Stelle). Treffer: `quelle`, `id`, `titel`, `untertitel`, `auszug`, `datum`, `rang`, `ort` (`art`, `id`, `bezeichnung`, `link`), `link` (Seite der Oberfläche; bei Aufgaben und Verträgen die gefilterte Liste). Aufgaben (Titel, Beschreibung, Kategorie; `untertitel` mit Status und Fälligkeit) stehen innerhalb ihrer Gruppe offen vor erledigt; Verträge (Name, Anbieter, Vertragsnummer, Notiz; `untertitel` mit Kategorie und Anbieter). `auszug` ist eine Liste von Abschnitten `{ "text": …, "treffer": true|false }` – fremder Inhalt (Dokumenttext, E-Mails): als Text ausgeben, nie als HTML.
 
 ## MCP `/api/mcp`
 

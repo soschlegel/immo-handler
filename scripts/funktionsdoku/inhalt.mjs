@@ -18,7 +18,7 @@ export function schreibeInhalt(s, { version, stand }) {
     "Sie läuft im Browser, lässt sich wie eine App auf dem Handy installieren und hat eine Schnittstelle für KI-Assistenten, die Unterlagen hochladen, lesen und einsortieren können. Dateien öffnen sich dort in einer eigenen Ansicht mit „Zurück“ und „Herunterladen“. Alle Bilder in diesem Dokument zeigen erfundene Beispieldaten.",
   );
   s.bild("start", 400);
-  s.unterschrift("Die Übersicht: Bestand, offene Abrechnungen, neueste E-Mails, fällige Aufgaben und Verträge mit Kündigungstermin.");
+  s.unterschrift("Die Übersicht: oben das Dringendste mit direktem Knopf, darunter Bestand, Abrechnungen, Aufgaben und E-Mails.");
 
   // ── Bestand ───────────────────────────────────────────────────────────────
   doc.addPage();
@@ -107,7 +107,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet. Fotos von Blättern schneidet die App dabei auf Wunsch zu.",
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
-      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Mietinteressenten, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
+      "Suche von jeder Seite: Schon beim Tippen erscheinen Wohnungen, Mieter und Kontakte mit kurzen Wegen zu Mietkonto, Mietvertrag und Dokumenten, dazu Funktionen der App – „Schlüssel WE 1“ führt direkt an die richtige Stelle.",
+      "Volltext über Dokumente (auch ihren Text), E-Mails, Bestand, Mietinteressenten, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
       "Wissen: kurze Fachartikel fürs Vermieten (Leistungsbezieher und Wohngeld, Vertrag und Kündigung, Mieterhöhung, Nebenkosten, Kaution) mit Stand und Quellen, dazu eigene Notizen, etwa örtliche Tabellen mit Prüfdatum. Eine Einordnung, keine Rechtsberatung.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
       "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; lange Listen zeigen die neuesten Einträge und klappen den Rest auf. Beim Ablegen schlägt die App einen lesbaren Titel vor.",
@@ -223,6 +224,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Was ansteht, muss man nicht suchen: Eine Glocke zeigt die Zahl neuer Hinweise, die Seite „Was steht an“ ordnet sie nach überfällig, diese Woche und später. Jede Person stellt selbst ein, woran sie erinnert werden will, und bekommt nur Hinweise zu den Objekten, die sie sieht.",
     );
     s.punkte([
+      "„Als Nächstes“ auf der Übersicht zeigt die fünf dringendsten Punkte über alle Bereiche: Fristen mit Rechtsfolge zuerst, dann Rückstände, überfällige Aufgaben und was bald fällig ist, dazu offene Kontoumsätze. Ein Knopf führt an die Stelle, Aufgaben hakt man direkt ab.",
       "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, Schadensmeldungen von Mietern und offene Schäden, montags eine Wochenübersicht. Zum selben Anlass steht nur ein Hinweis da, nicht Frist und Aufgabe nebeneinander.",
       "Auf Wunsch als Mitteilung am Handy oder Computer – auch auf dem iPhone, wenn die App installiert ist. Nachts ist Ruhe, danach kommen die Hinweise gebündelt. Die Texte nennen weder Mieter noch Beträge; Einzelheiten stehen in der App.",
       "Ein KI-Assistent kann fragen „Was steht an?“ und bekommt dieselbe Liste.",
@@ -312,6 +314,7 @@ export function schreibeInhalt(s, { version, stand }) {
         );
         s.punkte(
           [
+            "Leiste am unteren Rand: Start, Wohnungen, Hinzufügen (Beleg fotografieren, Mietzahlung, Aufgabe, Schaden, Zählerstand, Anfahrt), Suche und Menü.",
             "Teilen an die App: Ein PDF oder Foto aus einer anderen App landet per Teilen-Menü direkt im Eingang (Android).",
             "Übergabeprotokoll vor Ort aufnehmen, mit Kamera und Unterschrift.",
             "Lange Beschreibungen und Notizen in Listen sind auf drei Zeilen gekürzt und lassen sich mit „mehr anzeigen“ aufklappen.",
