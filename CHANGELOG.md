@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (vertragpdf)
+## 0.2.113 – 29.12.2026
 
 ### Neu
 
