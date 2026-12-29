@@ -46,6 +46,8 @@ async function lade(akteur: Akteur, id: string) {
     },
     [{ name: "Interessent" }],
   );
+  // Wie viele einziehen, steht erst mit dem Interessenten fest; der Platzhalter ist keine Angabe (Paket „belegung“).
+  bestand.angaben.mietsache.personen = "";
   if (n.kaltmieteCent === null) {
     bestand.angaben.miete.grundmiete = "";
     bestand.angaben.kleinreparaturen.jahr = "";

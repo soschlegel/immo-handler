@@ -140,7 +140,7 @@ export async function erzeugeVertragsentwurf(akteur: Akteur, id: string, eingabe
   const pdf = await vertragsentwurfPdf(
     akteur,
     g.wohnungId,
-    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, haushaltsstromCent: a.haushaltsstromCent, kautionCent: a.kautionCent },
+    { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, haushaltsstromCent: a.haushaltsstromCent, kautionCent: a.kautionCent, personen: g.erwachsene === null ? null : g.erwachsene + (g.kinder ?? 0) },
     g.personen.map((p) => ({ name: personName(p), geburtsdatum: datumZuEingabe(p.geburtsdatum), anschrift: p.anschrift ?? "" })),
     g.neuvermietung?.vertragsbedingungen,
   );

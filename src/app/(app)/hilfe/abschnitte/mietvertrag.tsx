@@ -53,6 +53,12 @@ export const Mietvertrag: HilfeAbschnitt = {
         tragen Sie. Nicht für Solaranlagen und nicht mit einer Pauschale.
       </p>
       <p>
+        <strong>Belegung</strong> (ab Vorlage 1.6): Im Abschnitt Mietsache steht <strong>Personen bei Einzug</strong> (freiwillig, 1 bis 20), vorbelegt mit
+        den „Personen im Haushalt“ des Mietverhältnisses, sonst mit der Zahl der Mieter. Der Vertrag nennt diese Zahl und regelt immer, dass der Mieter
+        mitteilt, wenn weitere Personen auf Dauer einziehen, und dass eine Überbelegung nicht gestattet ist – ohne feste Grenze je Zimmer. Das Recht, nahe
+        Angehörige aufzunehmen, bleibt. Ältere Entwürfe bekommen den Absatz beim nächsten Erzeugen, ohne Zahl, solange das Feld leer ist.
+      </p>
+      <p>
         <strong>Aus einer Neuvermietung:</strong> Entstand das Mietverhältnis über „Als Mieter übernehmen“, ist der Entwurf aus deren Vertragsbedingungen
         vorbelegt. Alles bleibt änderbar; was abweicht, steht oben und am Feld.
       </p>

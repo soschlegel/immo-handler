@@ -17,6 +17,7 @@ import { leseAbgelegteDatei } from "@/server/speicher";
 import { legeAbrechnungAn } from "./abrechnungen";
 import { setzeBankverbindungAmOrt } from "./bankverbindung";
 import { linkVorgaben } from "./interessenten-links";
+import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { erzeugeMietangebot, erzeugeVertragsentwurf, ladeInteressentSchreiben } from "./interessenten-schreiben";
 import { setzeInteressentStand } from "./interessenten";
 import { interessentenBestand, neuerInteressent, version } from "./interessenten-test-hilfe";
@@ -91,7 +92,7 @@ describe.skipIf(!hatTestDatenbank)("Strom aus einer Anlage des Hauses (Datenbank
     const { mietverhaeltnisId } = await uebernimmAlsMieter(ed, id, await version(id), { beginn: "2099-03-01", kaltmiete: "600", nebenkostenVorauszahlung: "240", kaution: "1800", mieter: [{ name: "Mara Muster" }] });
     expect(await db.mietstufe.findFirstOrThrow({ where: { mietverhaeltnisId } })).toMatchObject({ nebenkostenVorauszahlungCent: 24_000 });
     const e = await holeMietvertragsentwurf(ed, (await legeMietvertragsentwurfAn(ed, mietverhaeltnisId)).id);
-    expect(e).toMatchObject({ vorlageVersion: "1.5", angaben: { strom: { aktiv: true, anlage: "Blockheizkraftwerk im Keller" }, betriebskosten: { betrag: "160,00", heizBetrag: "80,00" } } });
+    expect(e).toMatchObject({ vorlageVersion: VORLAGE.version, angaben: { strom: { aktiv: true, anlage: "Blockheizkraftwerk im Keller" }, betriebskosten: { betrag: "160,00", heizBetrag: "80,00" } } });
     const { dokumentId } = await erzeugeMietvertrag(ed, e.id, e.version);
     const dok = await db.dokument.findUniqueOrThrow({ where: { id: dokumentId } });
     expect(normal((await lesePdf(await leseAbgelegteDatei(dok.sha256))).text)).toContain("Monatlich insgesamt 840,00 €");

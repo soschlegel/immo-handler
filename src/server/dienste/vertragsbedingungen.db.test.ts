@@ -118,7 +118,7 @@ describe.skipIf(!hatTestDatenbank)("Vertragsbedingungen (Datenbank)", () => {
     await expect(speichereVertragsbedingungen(ed, nv, 1, {})).rejects.toBeInstanceOf(KonfliktFehler);
     await brichNeuvermietungAb(ed, nv, 2);
     await expect(speichereVertragsbedingungen(ed, nv, 3, {})).rejects.toBeInstanceOf(RegelFehler);
-    expect(await holeVertragsbedingungen(ed, nv)).toMatchObject({ offen: false, gespeichert: true });
+    expect(await holeVertragsbedingungen(ed, nv)).toMatchObject({ offen: false, gespeichert: true, angaben: { mietsache: { personen: "" } } });
   });
 
   it("Haushaltsstrom steht nie still im Vertrag: abgezogen, und ohne gesehenen Hinweis entsteht keiner", async () => {

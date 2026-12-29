@@ -118,6 +118,14 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     await fuelleMietvertrag(page);
     for (const [pfad, wert] of [["mietsache.wohnflaeche", "50"], ["mietsache.zimmer", "2"], ["betriebskosten.betrag", "100"], ["kaution.betrag", "1000"], ["abschluss.datum", ""]]) await page.locator(`[id$="-${pfad}"]`).fill(wert);
 
+    // Paket „belegung“: vorbelegt mit der Zahl der Mieter; weniger Personen als Mieter ist nur eine Warnung
+    const personen = page.getByLabel("Personen bei Einzug");
+    await expect(personen).toHaveValue("2");
+    await personen.fill("1");
+    await expect(page.getByText("Im Vertrag stehen 2 Mieter, also mehr als hier Personen.")).toBeVisible();
+    await personen.fill("3");
+    await expect(page.getByText("also mehr als hier Personen")).toHaveCount(0);
+
     // Indexmiete verlangt Schriftform: kein Haken, sondern der Grund
     const erhoehung = page.getByRole("group").filter({ has: page.getByRole("radio", { name: /^Indexmiete/ }) }).last();
     await erhoehung.getByRole("radio", { name: /^Indexmiete/ }).check();
@@ -144,6 +152,7 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     expect(pdf.seiten[0]).toContain("Seite 1 von");
     expect(pdf.text).not.toContain("Hinweise zu diesem Vertragsmuster");
     expect(pdf.text).toContain("Ort, Datum (Vermieter):");
+    expect(pdf.text.replace(/\s+/g, " ")).toContain("von 3 Personen bewohnt");
     expect(await bilderImPdf(page, href)).toBe(1);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

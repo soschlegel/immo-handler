@@ -47,6 +47,11 @@ export function pruefeAngaben({ werte: w, fehler }: Gelesen, o: PruefOptionen): 
   const vertragsschluss = w.abschlussDatum ?? o.heute;
   const zeitmiete = a.mietzeit.art === "ZEITMIETVERTRAG";
 
+  // Belegung (Vorlage 1.6)
+  if (w.personen !== null && w.personen < w.mieter.length) {
+    warnung("mietsache.personen", `Im Vertrag stehen ${w.mieter.length} Mieter, also mehr als hier Personen. Das passt nur, wenn nicht alle Mieter einziehen.`);
+  }
+
   // Kaution (§ 551 Abs. 1 BGB)
   if (w.kaution !== null && w.grundmiete !== null && w.kaution > 3 * w.grundmiete) {
     fehlerAn(

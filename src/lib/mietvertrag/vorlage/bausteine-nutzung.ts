@@ -155,16 +155,31 @@ export function erhaltung(k: Kontext): Baustein {
   };
 }
 
+/**
+ * Vorlage 1.6 (Paket „belegung“): Belegung der Mietsache. Bewusst ohne feste Grenze je Zimmer und ohne eigene Rechtsfolge. § 540 und § 553 BGB
+ * (übermäßige Belegung als Grund, die Erlaubnis zu versagen: § 553 Abs. 1 Satz 2) gelesen am 29.12.2026 auf gesetze-im-internet.de.
+ */
+function belegung(k: Kontext): Absatz {
+  const n = k.w.personen;
+  return {
+    text:
+      (n === null ? "" : `Zu Beginn des Mietverhältnisses wird die Mietsache von ${n === 1 ? "einer Person" : `${n} Personen`} bewohnt. `) +
+      "Ziehen weitere Personen auf Dauer ein, teilt der Mieter dies dem Vermieter mit. Eine Überbelegung ist nicht gestattet. Sie liegt vor, " +
+      "wenn die Zahl der Bewohner im Verhältnis zu Größe und Zuschnitt der Räume den vertragsgemäßen Gebrauch überschreitet. Das gesetzliche " +
+      `Recht des Mieters, Ehegatten, Lebenspartner, Kinder und andere nahe Angehörige in ${k.einheit} aufzunehmen, und § 553 BGB bleiben unberührt.`,
+  };
+}
+
 export function nutzung(k: Kontext): Baustein {
   return {
     id: "nutzung",
-    titel: "Untervermietung, Tierhaltung und bauliche Veränderungen",
+    titel: "Belegung, Untervermietung, Tierhaltung und bauliche Veränderungen",
     absaetze: [
+      belegung(k),
       {
         text:
           "Der Mieter darf die Mietsache oder Teile davon Dritten nur mit Erlaubnis des Vermieters überlassen, insbesondere " +
-          "untervermieten. Ein Anspruch auf Erlaubnis besteht nach § 553 BGB; verweigert der Vermieter sie, gilt § 540 Abs. 1 BGB. " +
-          `Das gesetzliche Recht, nahe Angehörige in ${k.einheit} aufzunehmen, bleibt unberührt.`,
+          "untervermieten. Ein Anspruch auf Erlaubnis besteht nach § 553 BGB; verweigert der Vermieter sie, gilt § 540 Abs. 1 BGB.",
       },
       {
         text:

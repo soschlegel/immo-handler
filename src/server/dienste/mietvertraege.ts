@@ -63,6 +63,8 @@ const MV_AUSWAHL = {
   kaltmieteCent: true,
   nebenkostenVorauszahlungCent: true,
   kautionCent: true,
+  // Paket „belegung“: Vorschlag für „Personen bei Einzug“
+  personen: true,
   // Paket „mietkonto“: der Vertrag gilt ab Mietbeginn – Vorbelegung aus der ersten Mietstufe, nicht der heutigen.
   mietstufen: { select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true }, orderBy: { gueltigAb: "asc" }, take: 1 },
   mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true }, orderBy: { erstelltAm: "asc" } },

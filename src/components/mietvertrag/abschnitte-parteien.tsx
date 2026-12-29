@@ -114,6 +114,13 @@ function MietsacheAngaben() {
       <Feld pfad="mietsache.ort" beschriftung="Ort" pflicht />
       <Feld pfad="mietsache.wohnflaeche" beschriftung="Wohnfläche in m²" typ="zahl" />
       <Feld pfad="mietsache.zimmer" beschriftung="Zimmer" typ="zahl" />
+      <Feld
+        pfad="mietsache.personen"
+        beschriftung="Personen bei Einzug"
+        typ="zahl"
+        hinweis="Optional: alle, die einziehen, auch Kinder. Leer = der Vertrag nennt keine Zahl; die Regeln zur Belegung stehen immer darin."
+        breit
+      />
     </>
   );
 }

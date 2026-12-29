@@ -46,6 +46,9 @@ export const GRUNDSTUECK = ["GANZ", "TEIL"] as const;
 /** OFFEN = keine Regelung im Vertrag (es gilt das Gesetz). */
 export const HAUS_PFLICHT = ["OFFEN", "MIETER", "VERMIETER"] as const;
 
+/** Größte Zahl für „Personen bei Einzug“ (Vorlage 1.6) */
+export const MAX_PERSONEN = 20;
+
 export type Raum = (typeof RAEUME)[number];
 
 /** Beschriftungen für Formular und Vertragstext. */
@@ -108,6 +111,8 @@ export const angabenSchema = z.object({
       ort: text(200),
       wohnflaeche: text(20),
       zimmer: text(20),
+      /** Vorlage 1.6 (Paket „belegung“): Personen bei Einzug, freiwillig; fehlt in älteren Entwürfen = keine Angabe */
+      personen: text(5),
       raeume: z.array(z.enum(RAEUME)).max(RAEUME.length).catch([]).default([]),
       raeumeText: text(500),
       schluessel: z
@@ -213,6 +218,8 @@ export interface Werte {
   mieter: { name: string; geburtsdatum: Date | null; anschrift: string }[];
   wohnflaeche: string | null;
   zimmer: string | null;
+  /** Personen bei Einzug; null = keine Angabe */
+  personen: number | null;
   grundstueckFlaeche: string | null;
   schluessel: { art: string; anzahl: number | null }[];
   beginn: Date | null;
@@ -274,6 +281,10 @@ export function werteAus(angaben: Angaben): Gelesen {
     }
     return { art: s.art.trim(), anzahl: Number(t) };
   });
+  let personen: number | null = null;
+  const personenText = a.mietsache.personen.trim();
+  if (/^\d{1,2}$/.test(personenText) && Number(personenText) >= 1 && Number(personenText) <= MAX_PERSONEN) personen = Number(personenText);
+  else if (personenText) fehler["mietsache.personen"] = `Bitte eine ganze Zahl von 1 bis ${MAX_PERSONEN} angeben oder das Feld leer lassen.`;
   let iban: string | null = null;
   if (a.zahlung.iban.trim()) {
     const g = leseIban(a.zahlung.iban);
@@ -289,6 +300,7 @@ export function werteAus(angaben: Angaben): Gelesen {
     })),
     wohnflaeche: dezimal("mietsache.wohnflaeche", a.mietsache.wohnflaeche, 10000),
     zimmer: dezimal("mietsache.zimmer", a.mietsache.zimmer, 100),
+    personen,
     grundstueckFlaeche: dezimal("haus.grundstueckFlaeche", a.haus.grundstueckFlaeche, 1_000_000),
     schluessel,
     beginn: datum("mietzeit.beginn", a.mietzeit.beginn),

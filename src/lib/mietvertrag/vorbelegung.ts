@@ -4,7 +4,7 @@ import { datumZuEingabe } from "@/lib/datum";
 import { centZuEingabe } from "@/lib/geld";
 import { formatiereIban } from "@/lib/iban";
 import { alsVertragsschluessel, type Schluesselangabe } from "@/lib/schluessel";
-import { leereAngaben, type Angaben, type Umlage } from "./angaben";
+import { leereAngaben, MAX_PERSONEN, type Angaben, type Umlage } from "./angaben";
 
 export interface VermieterPartei {
   name: string;
@@ -48,6 +48,8 @@ export interface VorbelegungsModell {
     /** in der Vorauszahlung enthaltener Haushaltsstrom laut Angebot (Paket „bedingungen“): Er steht nie in der Vorauszahlung auf Betriebskosten */
     haushaltsstromCent?: number | null;
     kautionCent: number | null;
+    /** Personen im Haushalt (Mietverhältnis) bzw. Erwachsene und Kinder (Interessent); fehlt = Zahl der Mieter (Paket „belegung“) */
+    personen?: number | null;
   };
   /** Umlageschlüssel, die am Wohnobjekt vorgegeben sind (Paket „bedingungen“); null = keine */
   umlage?: Umlage | null;
@@ -58,6 +60,12 @@ export interface VorbelegungsModell {
 /** Zahl aus der Datenbank („65.5“) für das Formular („65,5“). */
 function dezimal(wert: string | null): string {
   return wert ? wert.replace(".", ",") : "";
+}
+
+/** Personen bei Einzug: bekannte Zahl, sonst die Zahl der Mieter; außerhalb des Felds bleibt es leer. */
+function personenBeiEinzug(m: VorbelegungsModell): string {
+  const n = m.mietverhaeltnis.personen || m.mieter.length;
+  return n >= 1 && n <= MAX_PERSONEN ? String(n) : "";
 }
 
 /** Jahresgrenze für Kleinreparaturen als Vorgabe: 6 % der Jahresgrundmiete, auf volle 10 € abgerundet. */
@@ -96,6 +104,7 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     ort: m.mietsache.ort,
     wohnflaeche: dezimal(m.wohnung.wohnflaecheQm),
     zimmer: dezimal(m.wohnung.zimmer),
+    personen: personenBeiEinzug(m),
     raeume: ["KUECHE", "BAD"],
     schluessel: m.wohnung.schluessel?.length
       ? alsVertragsschluessel(m.wohnung.schluessel)

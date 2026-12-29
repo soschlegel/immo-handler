@@ -111,6 +111,14 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
     await rm(ablage, { recursive: true, force: true });
   });
 
+  it("Personen bei Einzug: Zahl der Mieter, sonst „Personen im Haushalt“ des Mietverhältnisses (Paket „belegung“)", async () => {
+    const { mv } = await bestand();
+    const personen = async () => (await holeMietvertragsentwurf(editor, (await legeMietvertragsentwurfAn(editor, mv.id)).id)).angaben.mietsache.personen;
+    expect(await personen()).toBe("2");
+    await db.mietverhaeltnis.update({ where: { id: mv.id }, data: { personen: 4 } });
+    expect(await personen()).toBe("4");
+  });
+
   it("legt einen Entwurf mit Vorbelegung an (Eigentümer der Einheit vor den Angaben des Betreibers)", async () => {
     const { objekt, mv } = await bestand();
     await legeVermieterangabenAn(admin, VERMIETER);

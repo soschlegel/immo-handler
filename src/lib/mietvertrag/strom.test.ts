@@ -11,15 +11,20 @@ import { vorbelegung } from "./vorbelegung";
 import { setzeVertrag } from "./zusammenbau";
 
 const VARIANTEN: [string, (a: Angaben) => void, string][] = [
-  ["Wohnung, Vorauszahlung", () => {}, "367f7bc6c27ee31d"],
-  ["Heizkosten getrennt, Umlage je Kostenart, neue Kosten", (a) => Object.assign(a.betriebskosten, { heizung: "GETRENNT", heizBetrag: "80", jeKostenart: [{ nr: 8, schluessel: "EINHEITEN" }], neueKosten: true, sonstige: "Dachrinnenreinigung" }), "f3119bfa4b05d81d"],
-  ["Pauschale, Staffelmiete, Lastschrift", (a) => (Object.assign(a.betriebskosten, { art: "PAUSCHALE" }), Object.assign(a.miete, { erhoehung: "STAFFEL", staffeln: [{ ab: "2028-02-01", betrag: "820" }] }), (a.zahlung.lastschrift = true)), "c5fb4b46eeae5027"],
-  ["Haus, Indexmiete", (a) => ((a.mietsache.art = "HAUS"), (a.miete.erhoehung = "INDEX")), "4229d4d50fb8dbaa"],
+  ["Wohnung, Vorauszahlung", () => {}, "424cd772bb82f93e"],
+  ["Heizkosten getrennt, Umlage je Kostenart, neue Kosten", (a) => Object.assign(a.betriebskosten, { heizung: "GETRENNT", heizBetrag: "80", jeKostenart: [{ nr: 8, schluessel: "EINHEITEN" }], neueKosten: true, sonstige: "Dachrinnenreinigung" }), "d52fa78968522d40"],
+  ["Pauschale, Staffelmiete, Lastschrift", (a) => (Object.assign(a.betriebskosten, { art: "PAUSCHALE" }), Object.assign(a.miete, { erhoehung: "STAFFEL", staffeln: [{ ab: "2028-02-01", betrag: "820" }] }), (a.zahlung.lastschrift = true)), "68e35a9a34a00b80"],
+  ["Haus, Indexmiete", (a) => ((a.mietsache.art = "HAUS"), (a.miete.erhoehung = "INDEX")), "83d043990f6397b7"],
 ];
-const hash = (a: Angaben) => createHash("sha256").update(JSON.stringify(setzeVertrag(werte(a)).paragraphen)).digest("hex").slice(0, 16);
+const hash = (a: Angaben) =>
+  createHash("sha256")
+    .update(JSON.stringify(setzeVertrag(werte(a)).paragraphen.map((p) => (p.id === "nutzung" ? p.absaetze.slice(-2) : p))))
+    .digest("hex")
+    .slice(0, 16);
 
 describe("Schalter aus", () => {
-  // Prüfsummen des vollständigen Vertragstexts mit Vorlage 1.4 (vor diesem Paket erzeugt).
+  // Prüfsummen des Vertragstexts, vor Vorlage 1.6 erzeugt; seit 1.4 gleich. Ausgenommen ist, was 1.6 ändert: Titel und Anfang von § Nutzung
+  // (./belegung.test.ts), dort zählen nur die Absätze zu Tieren und baulichen Veränderungen.
   it.each(VARIANTEN)("wortgleich zu 1.4: %s", (_, aendern, summe) => {
     expect(hash(vollstaendig(aendern))).toBe(summe);
   });

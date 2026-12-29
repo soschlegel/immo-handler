@@ -11,7 +11,10 @@
 // 1.4 (26.12.2026) „Betriebskosten“: Umlageschlüssel je Kostenart, „wie in der Eigentümergemeinschaft“ (§ 556a Abs. 3 BGB) und die wahlweise
 // Klausel für neu entstehende Kosten. Ohne diese drei Angaben ist der Text wortgleich zu 1.3; erzeugte Verträge ändern sich nicht;
 // 1.5 (26.12.2026) „Betriebskosten“: wahlweise ein Absatz zum Strom der Wohnung aus einer Anlage des Hauses, der dann in der Vorauszahlung steckt.
-// Ohne den Schalter ist der Text wortgleich zu 1.4 (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht.
+// Ohne den Schalter ist der Text wortgleich zu 1.4 (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht;
+// 1.6 (29.12.2026) Paragraph „Untervermietung, Tierhaltung …“ heißt „Belegung, Untervermietung, Tierhaltung …“ und beginnt mit einem Absatz zur Belegung
+// (auf Wunsch mit der Zahl der Personen bei Einzug); der Satz zur Aufnahme naher Angehöriger ist dorthin gezogen. Alle übrigen Texte und die
+// Paragraphennummern sind gleich (Prüfsummen in ../strom.test.ts); erzeugte Verträge ändern sich nicht.
 
 import type { Baustein, Kontext } from "../vertrag";
 import { hausUndGrundstueck } from "./bausteine-haus";
@@ -31,7 +34,7 @@ import {
   zustand,
 } from "./bausteine-nutzung";
 
-export const VORLAGE = { version: "1.5", stand: "26.12.2026" } as const;
+export const VORLAGE = { version: "1.6", stand: "29.12.2026" } as const;
 
 /** Reihenfolge der Paragraphen; ein Baustein liefert null, wenn er nach den Angaben entfällt. */
 export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [

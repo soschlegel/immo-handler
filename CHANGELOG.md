@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (belegung)
+
+### Neu
+
+- **Belegung im Mietvertrag (Vorlage 1.6):** Der Paragraph zu Untervermietung und Tierhaltung heißt jetzt „Belegung, Untervermietung, Tierhaltung und bauliche Veränderungen“ und beginnt mit einem Absatz zur Belegung: Der Mieter teilt mit, wenn weitere Personen auf Dauer einziehen, und eine Überbelegung ist nicht gestattet (ohne feste Grenze je Zimmer). Der Satz zur Aufnahme naher Angehöriger steht nun dort. Alle anderen Texte und die Paragraphennummern bleiben gleich.
+- Neues freiwilliges Feld **Personen bei Einzug** im Abschnitt Mietsache; die Zahl steht dann im Vertrag. Vorbelegt mit den „Personen im Haushalt“ des Mietverhältnisses, beim Vertragsentwurf für Interessenten mit deren Angabe, sonst mit der Zahl der Mieter. Sind es weniger Personen als Mieter, warnt das Formular.
+- Noch nicht erzeugte Entwürfe bekommen den neuen Absatz beim Erzeugen (ohne Zahl, solange das Feld leer ist). Schon erzeugte Verträge ändern sich nicht.
+
 ## 0.2.113 – 29.12.2026
 
 ### Neu
