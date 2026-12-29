@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (mieterkontakt)
+## 0.2.115 – 29.12.2026
 
 ### Neu
 
