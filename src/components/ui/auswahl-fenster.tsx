@@ -80,9 +80,12 @@ export function AuswahlFenster({
       const breite = Math.min(Math.max(r.width, mindestBreite), innerWidth - 16);
       el.style.width = `${breite}px`;
       el.style.left = `${Math.max(8, Math.min(r.left, innerWidth - breite - 8))}px`;
-      el.style.top = hoch ? "auto" : `${r.bottom + 4}px`;
-      el.style.bottom = hoch ? `${innerHeight - r.top + 4}px` : "auto";
-      el.style.maxHeight = `${Math.min(hoehe, Math.max(160, hoch ? r.top - 12 : unten))}px`;
+      // Nie über den Rand des Fensters hinaus: Bei wenig Platz rückt das Feld vom Anker weg, statt Einträge unerreichbar zu lassen.
+      const max = Math.min(hoehe, Math.max(160, hoch ? r.top - 12 : unten), innerHeight - 16);
+      const rand = Math.max(8, innerHeight - max - 8);
+      el.style.top = hoch ? "auto" : `${Math.max(8, Math.min(r.bottom + 4, rand))}px`;
+      el.style.bottom = hoch ? `${Math.max(8, Math.min(innerHeight - r.top + 4, rand))}px` : "auto";
+      el.style.maxHeight = `${max}px`;
     };
     lege();
     (sucheRef.current ?? listeRef.current)?.focus({ preventScroll: true });
