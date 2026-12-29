@@ -870,7 +870,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await page.getByTestId("angebot-karte").getByRole("button", { name: "Ändern" }).click();
   await expect(await dialogAbschicken(page, "Angebot ändern", { "Haushaltsstrom über die Nebenkosten": "30" }, "Speichern")).toBeHidden();
   await expect(page.getByTestId("angebot-karte")).toContainText(/820,00\s€/); // Bruttokaltmiete
-  // Vertragsbedingungen: gelten für den Entwurf fürs Amt und später für den Mietvertrag
+  // Vertragsbedingungen: gelten für den Vertragsentwurf und später für den Mietvertrag
   await expect(page.getByTestId("fehlt-karte")).toContainText("Zustand bei Übergabe");
   await page.getByTestId("bedingungen-karte").getByRole("link", { name: "Festlegen" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Vertragsbedingungen" })).toBeVisible();
@@ -1021,16 +1021,16 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
   await page.goto(interessent);
   await page.getByRole("button", { name: "Alle übernehmen" }).click();
   await expect(page.getByTestId("vorschlaege")).toHaveCount(0);
-  // Entwurf fürs Amt aus Angebot und Vertragsbedingungen
-  await page.getByRole("button", { name: "Entwurf fürs Amt erzeugen" }).click();
-  const entwurfDialog = page.getByRole("dialog", { name: "Entwurf fürs Amt erzeugen?" });
+  // Vertragsentwurf aus Angebot und Vertragsbedingungen
+  await page.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
+  const entwurfDialog = page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" });
   // Paket „vertragrest“: Personenzahl hier ändern; sie bleibt am Interessenten und geht bis in den Mietvertrag mit
   await feld(entwurfDialog, "Einziehende Erwachsene").fill("2");
   await feld(entwurfDialog, "Einziehende Kinder").fill("3");
   await entwurfDialog.getByRole("button", { name: "PDF erzeugen", exact: true }).click();
   await expect(entwurfDialog).toBeHidden();
   await expect(page.getByTestId("interessent-angaben")).toContainText("2 Erwachsene, 3 Kinder");
-  const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Entwurf fürs Amt/ }).getAttribute("href");
+  const entwurfHref = await page.getByTestId("schreiben-karte").getByRole("link", { name: /^Vertragsentwurf/ }).getAttribute("href");
   const entwurfPdf = (await lesePdf(await (await page.request.get(entwurfHref!)).body())).text.replace(/\s+/g, " ");
   for (const t of ["von 5 Personen bewohnt", "zu gleichen Teilen je Wohneinheit", "übergibt die Wohnung renoviert", "aus einer Anlage des Hauses (Blockheizkraftwerk im Keller)", "eine monatliche Vorauszahlung von 150,00 €", "Monatlich insgesamt 930,00 €"]) expect(entwurfPdf).toContain(t);
   await page.getByRole("link", { name: "Als Mieter übernehmen" }).click();
@@ -1107,7 +1107,7 @@ test("Neuvermietung beginnen; Interessent: Link erzeugen, ohne Anmeldung ausfül
 });
 
 // Paket „unterschrift“: Bild am Eigentümer mit Vorschau hinterlegen, Haken vorbelegen, Schreiben mit und ohne Bild; bei der
-// Wohnungsgeberbestätigung (Schriftform) und beim Entwurf fürs Amt fehlt der Haken, beim Mietangebot gibt es ihn.
+// Wohnungsgeberbestätigung (Schriftform) und beim Vertragsentwurf fehlt der Haken, beim Mietangebot gibt es ihn.
 test("Schlüssel an der Einheit pflegen; Vertragsbedingungen und Übergabeprotokoll schlagen sie vor", async ({ page }) => {
   await alsAdmin(page);
   const einheit = `Schlüssel ${lauf}`;
@@ -1369,11 +1369,11 @@ test("Unterschriftsbild: am Eigentümer hinterlegen, per Haken ins Schreiben set
   await expect(wgb.getByRole("checkbox", { name: /festhalten/ })).toBeVisible();
   await expect(wgb.getByRole("checkbox", { name: /Unterschriftsbild/ })).toHaveCount(0);
 
-  // Mietangebot: mit Haken; Entwurf fürs Amt: ohne
+  // Mietangebot: mit Haken; Vertragsentwurf: ohne
   await page.goto(`/interessenten/${interessent}`);
   const schreiben = page.getByTestId("schreiben-karte");
-  await schreiben.getByRole("button", { name: "Entwurf fürs Amt erzeugen" }).click();
-  const entwurf = page.getByRole("dialog", { name: "Entwurf fürs Amt erzeugen?" });
+  await schreiben.getByRole("button", { name: "Vertragsentwurf erzeugen" }).click();
+  const entwurf = page.getByRole("dialog", { name: "Vertragsentwurf erzeugen?" });
   await expect(entwurf.getByRole("button", { name: "PDF erzeugen", exact: true })).toBeVisible();
   await expect(entwurf.getByRole("checkbox")).toHaveCount(0);
   await entwurf.getByRole("button", { name: "Abbrechen", exact: true }).click();

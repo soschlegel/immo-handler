@@ -35,10 +35,10 @@ export const jobcenterVorDemVertrag: WissenArtikel = {
       titel: "Was die App dazu kann",
       text: `Die [Neuvermietung](/interessenten) begleitet den ganzen Weg ([Hilfe](/hilfe#neuvermietung)):
 - **Angebot:** Kaltmiete, kalte Nebenkosten, Heizung mit Warmwasser und gegebenenfalls Haushaltsstrom stehen getrennt; die Bruttokaltmiete rechnet die App aus. Die Nebenkosten lassen sich aus der letzten Abrechnung ermitteln.
-- **Mietangebot zur Vorlage beim Amt:** eine Seite als PDF, sobald die Person „will anmieten“ ist. Auf Wunsch gibt es auch den **Entwurf fürs Amt**: den Vertragstext, unverbindlich und ohne Unterschrift.
+- **Mietangebot zur Vorlage beim Amt:** eine Seite als PDF, sobald die Person „will anmieten“ ist. Auf Wunsch gibt es auch den **Vertragsentwurf**: den Vertragstext, unverbindlich und ohne Unterschrift.
 - **Schrittfolge:** Zahlt eine öffentliche Stelle, führt die Seite des Interessenten durch Mietangebot, Bescheid und Übernahme als Mieter. Den Bescheid lädt die Person über ihren Link hoch oder Sie selbst mit „Bescheid hochladen“.
 
-Von selbst verschickt die App nichts; Mietangebot und Entwurf fürs Amt lassen sich nach einer Vorschau per E-Mail an die Person senden. Sie sagt nicht, ob das Amt zustimmt. Ansprechpartner und örtliche Vordrucke halten Sie am besten unten als eigene Notiz fest.`,
+Von selbst verschickt die App nichts; Mietangebot und Vertragsentwurf lassen sich nach einer Vorschau per E-Mail an die Person senden. Sie sagt nicht, ob das Amt zustimmt. Ansprechpartner und örtliche Vordrucke halten Sie am besten unten als eigene Notiz fest.`,
     },
     {
       id: "offen",

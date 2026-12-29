@@ -13,7 +13,7 @@ import { holeVertragsbedingungen } from "@/server/dienste/vertragsbedingungen";
 
 export const metadata: Metadata = { title: "Vertragsbedingungen" };
 
-/** Vertragsbedingungen einer Neuvermietung: Grundlage für Entwurf fürs Amt und Mietvertrag. */
+/** Vertragsbedingungen einer Neuvermietung: Grundlage für Vertragsentwurf und Mietvertrag. */
 export default async function BedingungenSeite({ params }: PageProps<"/neuvermietungen/[id]/bedingungen">) {
   const { id } = await params;
   const akteur = await akteurFuerSeite();
@@ -25,7 +25,7 @@ export default async function BedingungenSeite({ params }: PageProps<"/neuvermie
       <Seitenkopf
         vorzeile={<Brotkrumen pfad={[{ text: "Interessenten", href: "/interessenten" }, { text: `Neuvermietung ${o.name} · ${b.wohnung.bezeichnung}`, href: `/neuvermietungen/${id}` }, { text: "Vertragsbedingungen" }]} />}
         titel="Vertragsbedingungen"
-        beschreibung="Was schon vor der Übernahme feststeht. Entwurf fürs Amt und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, Mieter und Personen bei Einzug vom Interessenten."
+        beschreibung="Was schon vor der Übernahme feststeht. Vertragsentwurf und Mietvertrag sind daraus vorbelegt; Miete, Nebenkosten und Kaution kommen aus dem Angebot, Mieter und Personen bei Einzug vom Interessenten."
       />
       <div className="mb-6 flex flex-col gap-3">
         <Meldung ton="hinweis">

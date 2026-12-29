@@ -112,7 +112,7 @@ function FehltKarte({ fehlt, id, wohnungId, offeneBedingungen }: { fehlt: Fehlen
     aufteilung: <>Aufteilung prüfen: Die Nebenkosten stammen aus einem Gesamtbetrag. Sind Heizkosten darin enthalten? {angebot} oder <Verweis imText href={`/neuvermietungen/${id}/ermittlung`}>aus der letzten Abrechnung ermitteln</Verweis></>,
     bedingungen: (
       <>
-        Vertragsbedingungen. Im Entwurf fürs Amt stünde als offen: {offeneBedingungen.join(", ")}. <Verweis imText href={`/neuvermietungen/${id}/bedingungen`}>Bedingungen festlegen</Verweis>
+        Vertragsbedingungen. Im Vertragsentwurf stünde als offen: {offeneBedingungen.join(", ")}. <Verweis imText href={`/neuvermietungen/${id}/bedingungen`}>Bedingungen festlegen</Verweis>
       </>
     ),
     expose: (

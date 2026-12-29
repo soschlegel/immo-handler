@@ -15,7 +15,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 ### Geändert
 
-- **Eindeutige Namen:** „Verträge“ neben Aufgaben und Schäden heißt jetzt „Versorger & Wartung“, „Vertragsentwurf“ am Interessenten „Entwurf fürs Amt“. Adressen und Schnittstellen bleiben.
+- **Eindeutige Namen:** „Verträge“ neben Aufgaben und Schäden heißt jetzt „Versorger & Wartung“. Adressen und Schnittstellen bleiben.
 - **Hinweis nach „Als Mieter übernehmen“:** „Mietvertrag als Entwurf anlegen“ bleibt am Mietverhältnis stehen, bis es einen Mietvertrag gibt.
 - **Hervorgehobene Knöpfe passen zum Stand:** „Neuvermietung beginnen“ nicht bei laufender Nutzung ohne Ende, „Protokoll aufnehmen“ nur rund um Einzug bzw. Auszug, „Mietzahlung erfassen“ ab Mietbeginn. Die Knöpfe selbst bleiben.
 - **Kontoabgleich:** Nach dem Einlesen geht es gleich zur Prüfliste, mit der Zusammenfassung darüber.
