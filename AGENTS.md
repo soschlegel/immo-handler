@@ -285,6 +285,13 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Neue Mieterseite in `mieter-image/inhalt.mjs`:** Seiten und Routen für Mieter oder Interessenten kommen in `ROUTEN`; Verwaltungsrouten nie.
 - **Sperre des Mieter-Images nie lockern:** Meldet `src/mieter-image.test.ts` einen gesperrten Import, wird der gemeinsame Dienst geteilt, nicht `GESPERRT` gekürzt.
 - **Neue Ordner sperren:** Neue Ordner für Post, KI, Bank oder Schnittstellen bekommen im selben Commit ein Muster in `GESPERRT` (`mieter-image/inhalt.mjs`).
+- **Links an Mieter nur über `mieterAdresse()`:** Links für Mieter und Interessenten (Einladungen, Mailtexte, Einmal-Links) entstehen über `mieterAdresse()` und `mieterwegeHier()` in `src/lib/mieter-image.ts`, nie aus der Adresse der Verwaltung.
+- **Neue Tabellen und Spalten in `rechte.ts`:** Jede neue Tabelle oder Spalte bekommt ihren Eintrag in `src/server/mieter-rolle/rechte.ts` (im Zweifel gesperrt); Dienste des Mieter-Images lesen immer mit `select`.
+- **Schreibwege im Mieterbereich mit eigener Anmeldung:** Jeder Schreibweg dort beginnt mit `verlangeEigeneAnmeldung`; die Ansicht der Verwaltung liest nur.
+- **Dateien für Mieter nur über `mieter-sicht.ts`:** Eine neue Art von Datei im Mieterbereich bekommt ihre Bedingung in `src/server/mieter-sicht.ts` und eine Zeile in `src/server/mieter-ablage/freigabe.ts`; sonst findet das Mieter-Image sie nicht.
+- **Uploads aus dem Mieter-Image tragen `imEingang`:** Neue Upload-Tabellen bekommen das Feld, eine Prüfung in `neueZeilen` (`rechte.ts`) und die Übernahme in `src/server/mieter-ablage/uebernahme.ts`; die Verwaltung liest solche Dateien nur mit `imEingang: false`.
+- **Aufgaben der App mit dem Anlass erledigen:** Legt die App zu einem Anlass selbst eine Aufgabe an, hakt der Dienst, der den Anlass erledigt, sie über `erledigeAppAufgabenInTx` (`src/server/dienste/aufgaben-erledigen.ts`) in derselben Transaktion ab.
+- **Fehlendes nennen statt schätzen:** Fehlen Angaben für eine Berechnung, liefern REST und MCP `null` und nennen das Fehlende; nie einen geschätzten Wert ausgeben.
 
 ## Sparsam mit Kontext arbeiten
 
