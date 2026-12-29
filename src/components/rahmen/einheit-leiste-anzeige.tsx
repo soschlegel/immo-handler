@@ -10,7 +10,7 @@ import { aktivesZiel, type EinheitLeisteDaten } from "@/lib/einheit-leiste";
 export function EinheitLeisteAnzeige({ daten }: { daten: EinheitLeisteDaten }) {
   const pfad = usePathname();
   const reiter = useSearchParams().get("reiter");
-  const { einheit, objekt, ziele, alleMieter } = daten;
+  const { einheit, objekt, ziele, alleMieter, alleInteressenten } = daten;
   const aktiv = aktivesZiel(ziele, pfad, reiter);
   return (
     <div className="-mt-3 mb-3 flex flex-col gap-0.5 border-b border-rand pb-2 sm:-mt-4 sm:mb-6 sm:gap-1 sm:pb-3 print:hidden" data-testid="einheit-leiste">
@@ -25,8 +25,20 @@ export function EinheitLeisteAnzeige({ daten }: { daten: EinheitLeisteDaten }) {
         <Verweis imText href={`/wohnobjekte/${objekt.id}`} className="min-w-0 truncate py-2.5">
           {objekt.name}
         </Verweis>
-        {alleMieter && (
-          <Verweis imText href={alleMieter.href} className="ml-auto shrink-0 py-2.5 pl-2">{`Alle Mieter (${alleMieter.anzahl})`}</Verweis>
+        {(alleMieter || alleInteressenten) && (
+          <div className="ml-auto flex shrink-0 items-center gap-3 pl-2">
+            {/* Am Handy ist nur für einen Platz; die Mieter stehen auch hinter dem Ziel „Wohnung“. */}
+            {alleMieter && (
+              <span className={alleInteressenten ? "hidden sm:inline" : undefined}>
+                <Verweis imText href={alleMieter.href} className="py-2.5">{`Alle Mieter (${alleMieter.anzahl})`}</Verweis>
+              </span>
+            )}
+            {alleInteressenten && (
+              <Verweis imText href={alleInteressenten.href} className="py-2.5">
+                Alle Interessenten
+              </Verweis>
+            )}
+          </div>
         )}
       </div>
       {ziele.length > 1 && (

@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { chromium, devices } from "@playwright/test";
+import { sichtbareAktionen, type AktionsArt } from "../src/lib/kopf-aktionen";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { kamerabild, lesePdf, testPng, ZETTEL } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, waehleDokument, warteAufHydrierung } from "./fixtures";
@@ -283,8 +284,32 @@ test("Kopfzeile je Wohnung: ein Klick zwischen Wohnung, Mieter, Mietvertrag, Mie
   for (const link of await page.getByTestId("einheit-leiste").getByRole("link").all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40);
   expect((await page.getByTestId("einheit-leiste").boundingBox())!.height).toBeLessThan(115);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  // Paket „feinschliff“: „Stand und Notiz“ frei, „Bearbeiten“ und „Löschen“ im Menü; CSS und Regel sagen dasselbe
+  const kopf = page.locator("[data-kopfaktionen]");
+  for (const [breite, schmal] of [[1280, false], [390, true]] as const) {
+    await page.setViewportSize({ width: breite, height: 844 });
+    const knoepfe = await kopf.locator(":scope > :is(a, button):not(.kopf-mehr)").evaluateAll((alle) =>
+      alle.map((k) => ({ text: k.textContent, sichtbar: k.checkVisibility(), art: k.classList.contains("knopf-primaer") ? "hervorgehoben" : ((k as HTMLElement).dataset.aktion ?? "sonst") })),
+    );
+    expect(knoepfe.map((k) => k.text)).toEqual(["Stand und Notiz", "Bearbeiten", "Löschen"]);
+    expect(knoepfe.flatMap((k, i) => (k.sichtbar ? [i] : []))).toEqual(sichtbareAktionen(knoepfe.map((k) => k.art as AktionsArt), schmal));
+  }
+  await expect(kopf.getByRole("button", { name: "Stand und Notiz" })).toBeVisible();
+  await kopf.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await expect(page.getByRole("menu", { name: "Weitere Aktionen" }).getByRole("menuitem")).toHaveText(["Bearbeiten", "Löschen"]);
+  await page.keyboard.press("Escape");
+
+  // Zurück zur Liste der Interessenten, von hier und von der Neuvermietung
+  const zurListe = page.getByTestId("einheit-leiste").getByRole("link", { name: "Alle Interessenten" });
+  await zurListe.click();
+  await expect(page).toHaveURL(/\/interessenten$/);
+  await page.goto(`/interessenten/${ids.interessent}`);
   await leiste.getByRole("link", { name: "Neuvermietung", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/neuvermietungen/${ids.neuvermietung}$`));
+  await expect(zurListe).toHaveAttribute("href", "/interessenten");
+  await page.goto(`/mietverhaeltnisse/${ids.mv}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(zurListe).toHaveCount(0);
 });
 
 test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
@@ -1382,6 +1407,10 @@ test("Neuvermietung geführt: Schritt für Schritt über die Schrittleiste bis z
   await expect(wegSchritt(page, "uebergabe")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1440, height: 900 });
+  // Rechner: Erledigtes in einer Zeile, Gesperrtes mit Grund, zusammen höchstens gut halb so hoch wie früher (390 px)
+  expect((await leiste.boundingBox())!.height).toBeLessThan(260);
+  await expect(wegSchritt(page, "angebot").getByRole("link", { name: "Angebot: Ändern" })).toBeVisible();
+  await expect(wegSchritt(page, "uebergabe")).toContainText("Geht erst nach der Übernahme als Mieter.");
 
   await dran.getByRole("link", { name: "Interessent anlegen" }).click();
   await dialogAbschicken(page, "Interessent anlegen", { Vorname: "Nora", Name: nachname, Telefon: "030 333" }, "Anlegen");

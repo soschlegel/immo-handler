@@ -9,8 +9,8 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { NaechstesZeilen } from "@/components/uebersicht/naechstes-zeilen";
-import { ladeWasStehtAn } from "@/server/dienste/als-naechstes";
-import { aktualisiereMeineErinnerungenVorgemerkt, GRUPPEN, type ErinnerungsGruppe } from "@/server/dienste/erinnerungen";
+import { ladeWasStehtAn, type HinweisMitAufgabe } from "@/server/dienste/als-naechstes";
+import { aktualisiereMeineErinnerungenVorgemerkt, type ErinnerungsGruppe } from "@/server/dienste/erinnerungen";
 
 export const metadata: Metadata = { title: "Was steht an" };
 
@@ -21,6 +21,8 @@ const GRUPPEN_TITEL: Record<ErinnerungsGruppe, { titel: string; beschreibung?: s
   spaeter: { titel: "Später" },
 };
 
+const alsZeile = ({ id, anker, anlass, titel, text, ziel, gelesen, aufgabe, vertrag }: HinweisMitAufgabe) => ({ id, anker, anlass, titel, text, ziel, gelesen, aufgabe, vertrag });
+
 /** „Was steht an“ (Paket „erinnerungen“): eigene Hinweise nach Gruppen, mit Sprung zum Ziel. */
 export default async function WasStehtAnSeite() {
   const akteur = await akteurFuerSeite();
@@ -28,7 +30,7 @@ export default async function WasStehtAnSeite() {
   // statt bis zum nächsten Lauf des Workers zu warten. Nur in der eigenen Web-Sitzung; ohne Mitteilung ans Gerät.
   // Dieselbe Anfrage wie die Glocke im Layout: Das Ergebnis ist geteilt, gerechnet wird einmal.
   const geradeGeprueft = akteur.art === "sitzung" ? await aktualisiereMeineErinnerungenVorgemerkt(akteur) : false;
-  const { hinweise: liste, ausserdem } = await ladeWasStehtAn(akteur);
+  const { hinweise: liste, gruppen, ausserdem } = await ladeWasStehtAn(akteur);
   const ungelesen = liste.filter((h) => !h.gelesen).length;
   return (
     <>
@@ -61,17 +63,13 @@ export default async function WasStehtAnSeite() {
       ) : (
         // Paket „breitbild2“: Gruppen untereinander, die Hinweise darin in Spalten – so bleibt neben einer kurzen Gruppe nichts leer.
         <div className="flex flex-col gap-6">
-          {GRUPPEN.map((g) => {
-            const hinweise = liste.filter((h) => h.gruppe === g);
-            if (hinweise.length === 0) return null;
-            return (
-              // höchstens so breit, wie die Hinweise der Gruppe Spalten füllen
-              <Karte key={g} className="overflow-hidden" style={{ maxWidth: `${hinweise.length * 44}rem` }}>
-                <KarteKopf titel={`${GRUPPEN_TITEL[g].titel} (${hinweise.length})`} beschreibung={GRUPPEN_TITEL[g].beschreibung} />
-                <HinweisListe hinweise={hinweise.map(({ id, anlass, titel, text, ziel, gelesen, aufgabe, vertrag }) => ({ id, anlass, titel, text, ziel, gelesen, aufgabe, vertrag }))} />
-              </Karte>
-            );
-          })}
+          {gruppen.map(({ gruppe: g, anzahl, zeilen }) => (
+            // höchstens so breit, wie die Zeilen der Gruppe Spalten füllen; ein aufgeklapptes Bündel nutzt die ganze Breite
+            <Karte key={g} className="overflow-hidden" style={{ maxWidth: `${(zeilen.some((z) => z.art === "buendel") ? Math.max(2, zeilen.length) : zeilen.length) * 44}rem` }}>
+              <KarteKopf titel={`${GRUPPEN_TITEL[g].titel} (${anzahl})`} beschreibung={GRUPPEN_TITEL[g].beschreibung} />
+              <HinweisListe zeilen={zeilen.map((z) => (z.art === "einzeln" ? { art: z.art, hinweis: alsZeile(z.hinweis) } : { ...z, hinweise: z.hinweise.map(alsZeile) }))} />
+            </Karte>
+          ))}
           {ausserdem.length > 0 && (
             <Karte className="max-w-[44rem] overflow-hidden" data-ausserdem>
               <KarteKopf titel={`Außerdem offen (${ausserdem.length})`} beschreibung="Bald fällige Aufgaben und Sammelpunkte; dafür meldet sich die Glocke nicht." />

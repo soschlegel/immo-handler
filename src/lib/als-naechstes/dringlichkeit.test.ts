@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANLAESSE } from "@/lib/erinnerungen/anlaesse";
-import { alsNaechstes, ordne, stufeVon, ZUSATZ_QUELLEN, type Punkt, type Quelle } from "./dringlichkeit";
-import { buendelTitel, QUELLEN_TEXT, umsaetzeTitel, wann } from "./texte";
+import { alsNaechstes, buendle, ordne, stufeVon, ZUSATZ_QUELLEN, type Punkt, type Quelle } from "./dringlichkeit";
+import { buendelTitel, listenBuendelText, listenBuendelTitel, QUELLEN_TEXT, umsaetzeTitel, wann } from "./texte";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
 const HEUTE = tag("2026-12-29");
@@ -100,6 +100,33 @@ describe("Als Nächstes", () => {
   it("gleiche Quelle in verschiedenen Stufen ist nicht gleichartig", () => {
     const punkte = [...n(3, "nebenkosten", "2026-12-31"), ...n(3, "nebenkosten", "2027-03-31")];
     expect(kurz(punkte)).toEqual(["nebenkosten", "nebenkosten", "nebenkosten", "nebenkosten", "+2×nebenkosten"]);
+  });
+});
+
+describe("Bündel der ganzen Liste („Was steht an“)", () => {
+  const n = (anzahl: number, quelle: Quelle, termin: string | null) => Array.from({ length: anzahl }, () => punkt(quelle, termin));
+  const kurz = (punkte: Punkt[]) => buendle(punkte, HEUTE).map((z) => (z.art === "einzeln" ? z.punkt.quelle : `${z.punkte.length}×${z.quelle}`));
+
+  it("ab drei gleichartigen eine Zeile an der Stelle der ersten, auch wenn wenig dasteht; die Reihenfolge bleibt", () => {
+    expect(kurz([...n(3, "nebenkosten", "2026-12-31"), ...n(2, "aufgabe", "2026-12-20")])).toEqual(["3×nebenkosten", "aufgabe", "aufgabe"]);
+    const [a, b, c] = n(3, "rueckstand", "2026-12-04");
+    const liste = [a, punkt("vertrag", "2027-01-05"), b, punkt("befristung", "2027-01-06"), c];
+    expect(kurz(liste)).toEqual(["3×rueckstand", "vertrag", "befristung"]);
+    expect(kurz(n(2, "nebenkosten", "2026-12-31"))).toEqual(["nebenkosten", "nebenkosten"]);
+    expect(kurz([])).toEqual([]);
+  });
+  it("andere Stufe, andere Zeile: Frist in zwei Tagen nicht mit einer in drei Monaten; kein Punkt geht verloren", () => {
+    const punkte = [...n(3, "nebenkosten", "2026-12-31"), ...n(4, "nebenkosten", "2027-03-31"), ...n(1, "aufgabe", "2026-12-20")];
+    expect(kurz(punkte)).toEqual(["3×nebenkosten", "4×nebenkosten", "aufgabe"]);
+    expect(buendle(punkte, HEUTE).flatMap((z) => (z.art === "einzeln" ? [z.punkt] : z.punkte))).toEqual(punkte);
+  });
+  it("Überschrift mit gemeinsamer Frist, sonst Spanne darunter; Zustände nennen den ältesten", () => {
+    const gleich = n(15, "nebenkosten", "2026-12-31");
+    expect([listenBuendelTitel("nebenkosten", gleich), listenBuendelText("nebenkosten", gleich)]).toEqual(["15 Nebenkostenabrechnungen mit Frist 31.12.2026", ""]);
+    const zwei = [punkt("nebenkosten", "2026-12-31"), punkt("nebenkosten", "2027-01-31")];
+    expect([listenBuendelTitel("nebenkosten", zwei), listenBuendelText("nebenkosten", zwei)]).toEqual(["2 Nebenkostenabrechnungen mit Frist", "Termine 31.12.2026 bis 31.01.2027"]);
+    expect(listenBuendelText("rueckstand", [punkt("rueckstand", "2026-12-04"), punkt("rueckstand", "2026-10-05")])).toBe("ältester seit 05.10.2026");
+    expect(listenBuendelText("unterschrift-fehlt", n(3, "unterschrift-fehlt", null))).toBe("");
   });
 });
 

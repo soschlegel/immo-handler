@@ -1,4 +1,4 @@
-import { Building2, DoorOpen, KeyRound, Wallet } from "lucide-react";
+import { Building2, ChartColumn, DoorOpen, KeyRound, Wallet, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { OffeneAbrechnungenKarte } from "@/components/abrechnungen/offene-karte";
@@ -17,6 +17,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { ohnePruefung, ohneQuelle, sichtbarFuer } from "@/lib/ansicht/bereiche";
 import { ausgewogeneSpalten } from "@/lib/ausgewogene-spalten";
+import { cn } from "@/lib/cn";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { BESTAETIGUNG_HREF, bestaetigungsHinweis } from "@/lib/email-bestaetigung-hinweis";
 import { formatiereEuro } from "@/lib/geld";
@@ -27,6 +28,7 @@ import { istEingeschraenkt } from "@/server/access/sicht";
 import { listeOffeneAbrechnungen } from "@/server/dienste/abrechnungen";
 import { ladeAlsNaechstes } from "@/server/dienste/als-naechstes";
 import { listeAufgaben } from "@/server/dienste/aufgaben";
+import { ladeUeberschussDiesesJahr } from "@/server/dienste/auswertungen";
 import { einrichtungsKarte, ladeErsteSchritte } from "@/server/dienste/einrichtung";
 import { listeUnbestaetigteEmails } from "@/server/dienste/email-bestaetigung";
 import { neuesteEmails } from "@/server/dienste/emails";
@@ -36,6 +38,9 @@ import { ladeKennzahlen } from "@/server/dienste/uebersicht";
 import { listeVertraege } from "@/server/dienste/vertraege";
 
 export const metadata: Metadata = { title: "Übersicht" };
+
+/** Am Handy stehen die Kacheln zu zweit; eine übrige letzte nimmt die ganze Zeile. */
+const LETZTE_BREIT = "max-sm:last:odd:col-span-full";
 
 function begruessung(stunde: number): string {
   if (stunde < 11) return "Guten Morgen";
@@ -53,8 +58,8 @@ export default async function UebersichtSeite() {
   const mitNebenkosten = sichtbar("nebenkosten");
   const ladeMails = neuesteEmails(akteur, KARTEN_ZEILEN);
   const ladeFristen = mitNebenkosten ? nebenkostenFristen(akteur) : Promise.resolve([]);
-  const ladeNaechstes = ladeAlsNaechstes(akteur, { ohne: ohneQuelle(akteur), emailsOhneOrt: ladeMails.then((m) => m.nichtZugeordnet) });
-  const [naechstes, zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste] = await Promise.all([
+  const ladeNaechstes = ladeAlsNaechstes(akteur, { ohne: ohneQuelle(akteur) });
+  const [naechstes, zahlen, offen, mails, aufgaben, vertraege, unbestaetigt, rueckstaende, fristen, einrichtung, erste, ueberschuss] = await Promise.all([
     ladeNaechstes,
     ladeKennzahlen(akteur),
     // Entwürfe mit Frist stehen in derselben Karte schon als Frist.
@@ -69,6 +74,8 @@ export default async function UebersichtSeite() {
     // Paket „einstieg“: Karte „Einrichten“, solange Nötiges fehlt; ohne Wohnobjekt der geführte Einstieg
     einrichtungsKarte(akteur, { ohne: ohnePruefung(akteur) }),
     ladeErsteSchritte(akteur),
+    // Paket „feinschliff“: wie der Menüpunkt „Auswertungen“ nicht in der Ansicht „Eigenheim“
+    sichtbar("steuerVermietung") ? ladeUeberschussDiesesJahr(akteur) : null,
   ]);
   // Paket „startseite“: Was oben steht (einzeln oder in einer Sammelzeile), lassen die Karten darunter weg.
   const oben = (quelle: string) => naechstes.gezeigt.get(quelle) ?? new Set<string>();
@@ -85,7 +92,7 @@ export default async function UebersichtSeite() {
   );
   const vorname = akteur.nutzer.name?.split(" ")[0];
 
-  const kennzahlen = [
+  const kennzahlen: { titel: string; icon: LucideIcon; wert: string; href?: string; negativ?: boolean }[] = [
     { titel: "Wohnobjekte", icon: Building2, wert: String(zahlen.wohnobjekte), href: "/wohnobjekte" },
     { titel: "Einheiten", icon: DoorOpen, wert: String(zahlen.wohnungen), href: "/wohnungen" },
     ...(!sichtbar("mietverhaeltnisse")
@@ -104,6 +111,7 @@ export default async function UebersichtSeite() {
       : { titel: "Vermietet / leer", icon: KeyRound, wert: `${zahlen.vermietet} / ${zahlen.leer}`, href: "/mieter" },
       ]),
     ...(mitMiete ? [{ titel: "Kaltmiete im Monat", icon: Wallet, wert: formatiereEuro(zahlen.kaltmieteCent), href: undefined }] : []),
+    ...(ueberschuss ? [{ titel: "Überschuss dieses Jahr", icon: ChartColumn, wert: formatiereEuro(ueberschuss.ueberschussCent), href: `/auswertungen?reiter=ueberschuss&von=${ueberschuss.jahr}&bis=${ueberschuss.jahr}`, negativ: ueberschuss.ueberschussCent < 0 }] : []),
   ];
 
   // „Einrichten“ hat nie einen Termin: oben nur, wenn sonst nichts ansteht.
@@ -152,20 +160,20 @@ export default async function UebersichtSeite() {
       {einrichtungOben && einrichtungsKarteAnzeige}
       {hinweise}
       <section aria-label="Kennzahlen" className="raster-kennzahl mb-6">
-        {kennzahlen.map(({ titel, icon: Icon, wert, href }) => {
+        {kennzahlen.map(({ titel, icon: Icon, wert, href, negativ }) => {
           const inhalt = (
             <Karte className="h-full p-3.5 transition-colors sm:p-5">
               <div className="flex items-start justify-between gap-2 text-gedaempft">
                 <span className="text-xs font-medium sm:text-sm">{titel}</span>
                 <Icon className="size-4 shrink-0" aria-hidden />
               </div>
-              <p className="mt-2 text-lg font-semibold tracking-tight tabular-nums sm:mt-3 sm:text-2xl">{wert}</p>
+              <p className={cn("mt-2 text-lg font-semibold tracking-tight tabular-nums sm:mt-3 sm:text-2xl", negativ && "text-fehler")}>{wert}</p>
             </Karte>
           );
           return href ? (
-            <ZeilenLink art="kachel" key={titel} href={href}>{inhalt}</ZeilenLink>
+            <ZeilenLink art="kachel" key={titel} href={href} className={LETZTE_BREIT}>{inhalt}</ZeilenLink>
           ) : (
-            <div key={titel}>{inhalt}</div>
+            <div key={titel} className={LETZTE_BREIT}>{inhalt}</div>
           );
         })}
       </section>

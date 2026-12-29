@@ -892,6 +892,14 @@ test.describe("Kette: Wirtschaftsgut und Anfahrten", () => {
     await page.goto(`/datei/auswertung/steuer/2026-2026/wohnobjekt-${idObjekt}/alle`);
     await expect(page.getByText(/^Auswertung_Steuer-im-Überblick_2026/).first()).toBeVisible();
 
+    // Kachel der Übersicht (Paket „feinschliff“): dieselbe Zahl, der Klick führt zur Auswertung des laufenden Jahres
+    await page.goto("/");
+    const kachel = page.getByRole("region", { name: "Kennzahlen" }).getByRole("link", { name: /^Überschuss dieses Jahr/ });
+    const wert = (await kachel.locator("p").innerText()).trim();
+    await kachel.click();
+    await expect(page.getByRole("heading", { level: 1, name: "Überschuss und Rendite" })).toBeVisible();
+    await expect(kennzahlen.locator("div").filter({ has: page.getByText("Überschuss", { exact: true }) }).locator("dd > span").first()).toHaveText(wert);
+
     // Handy: nichts scrollt waagerecht
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/auswertungen?von=2022&bis=2026&ort=wohnobjekt:${idObjekt}`);

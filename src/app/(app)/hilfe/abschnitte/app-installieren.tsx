@@ -40,7 +40,7 @@ export const AppInstallieren: HilfeAbschnitt = {
       <p>
         <strong>Leiste am Handy:</strong> Unten stehen <strong>Start</strong>, <strong>Wohnungen</strong>, <strong>Hinzufügen</strong>,{" "}
         <strong>Suche</strong> und <strong>Menü</strong>. „Hinzufügen“ (ab der Rolle Bearbeiter) führt zu Beleg oder Dokument, Mietzahlung, Aufgabe,
-        Schaden, Zählerstand und Anfahrt. In Formularen macht die Leiste den Knöpfen unten Platz; das Menü öffnen Sie dort oben links.
+        Schaden, Zählerstand und Anfahrt. Bei der Mietzahlung wählen Sie zuerst den Mieter, dann öffnet sich gleich das Formular. In Formularen macht die Leiste den Knöpfen unten Platz; das Menü öffnen Sie dort oben links.
       </p>
       <p>
         <strong>Dateien ansehen:</strong> In der installierten App und am Handy öffnen sich Dateien in einer eigenen Ansicht.{" "}

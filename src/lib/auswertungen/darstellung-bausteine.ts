@@ -34,7 +34,7 @@ export interface KennzahlKarte {
 export interface UmfangEintrag {
   /** „Brutto- und Nettomietrendite 2025“ */
   kennzahl: string;
-  /** „über 5 von 7 Einheiten“ */
+  /** „über 5 von 7 Einheiten“ bzw. „außerdem“ */
   ueber: string;
   ohne: { grund: string; orte: { text: string; eintragen: string | null; ansehen: string | null }[] }[];
 }
@@ -76,30 +76,41 @@ function eintragenHref(w: Weggelassen): string | null {
   return w.grund.startsWith("Mietbuchungen") || w.grund === "bekannte Restschuld" ? einheitReiterHref(w.wohnungId, "geld") : null;
 }
 
-/** Baustein „Nicht alles enthalten“; Kennzahlen mit demselben Umfang stehen in einer Zeile */
+function nachGrund(liste: readonly Weggelassen[]): UmfangEintrag["ohne"] {
+  const gruende = new Map<string, UmfangEintrag["ohne"][number]>();
+  for (const w of liste) {
+    const g = gruende.get(w.grund) ?? { grund: w.grund, orte: [] };
+    g.orte.push({ text: w.ort, eintragen: eintragenHref(w), ansehen: w.wohnungId ? `/wohnungen/${w.wohnungId}` : null });
+    gruende.set(w.grund, g);
+  }
+  return [...gruende.values()];
+}
+
+/**
+ * Baustein „Nicht alles enthalten“. Fehlen einer Kennzahl dieselben Einheiten wie einer davor, steht sie bei ihr; was ihr darüber hinaus fehlt
+ * (Buchungen am Objekt), folgt als eigener Eintrag mit „außerdem“.
+ */
 export function umfangBaustein(kennzahlen: readonly { titel: string; k: Kennzahl }[]): Baustein[] {
-  const eintraege = new Map<string, UmfangEintrag>();
+  const gleich = (a: Weggelassen, b: Weggelassen) => a.grund === b.grund && a.ort === b.ort && a.wohnungId === b.wohnungId;
+  const eintraege: { roh: KennzahlUmfang; e: UmfangEintrag }[] = [];
+  const dazu: UmfangEintrag[] = [];
   for (const { titel, k } of kennzahlen) {
-    if (!k.umfang) continue;
-    const schluessel = JSON.stringify(k.umfang);
-    const schon = eintraege.get(schluessel);
-    if (schon) {
-      schon.kennzahl += ` und ${titel}`;
+    const u = k.umfang;
+    if (!u) continue;
+    const schon = eintraege.find((x) => x.roh.ueber === u.ueber && x.roh.von === u.von && x.roh.ohne.every((a) => u.ohne.some((b) => gleich(a, b))));
+    if (!schon) {
+      eintraege.push({ roh: u, e: { kennzahl: titel, ueber: ueberText(u), ohne: nachGrund(u.ohne) } });
       continue;
     }
-    const gruende = new Map<string, UmfangEintrag["ohne"][number]>();
-    for (const w of k.umfang.ohne) {
-      const g = gruende.get(w.grund) ?? { grund: w.grund, orte: [] };
-      g.orte.push({ text: w.ort, eintragen: eintragenHref(w), ansehen: w.wohnungId ? `/wohnungen/${w.wohnungId}` : null });
-      gruende.set(w.grund, g);
-    }
-    eintraege.set(schluessel, { kennzahl: titel, ueber: ueberText(k.umfang), ohne: [...gruende.values()] });
+    schon.e.kennzahl += ` und ${titel}`;
+    const mehr = u.ohne.filter((b) => !schon.roh.ohne.some((a) => gleich(a, b)));
+    if (mehr.length > 0) dazu.push({ kennzahl: titel, ueber: "außerdem", ohne: nachGrund(mehr) });
   }
-  return eintraege.size > 0 ? [{ art: "umfang", titel: "Nicht alles enthalten", eintraege: [...eintraege.values()] }] : [];
+  return eintraege.length > 0 ? [{ art: "umfang", titel: "Nicht alles enthalten", eintraege: [...eintraege.map((x) => x.e), ...dazu] }] : [];
 }
 
 /** „Bruttomietrendite 2025: über 5 von 7 Einheiten; ohne Kaufpreis: A, B“ (PDF) */
-export const umfangSatz = (e: UmfangEintrag) => `${e.kennzahl}: ${[e.ueber, ...e.ohne.map((g) => `ohne ${g.grund}: ${g.orte.map((o) => o.text).join(", ")}`)].join("; ")}`;
+export const umfangSatz = (e: UmfangEintrag) => `${e.kennzahl}: ${[e.ueber, ...e.ohne.map((g) => `ohne ${g.grund}: ${g.orte.map((o) => o.text).join(", ")}`)].join("; ").replace("außerdem; ", "außerdem ")}`;
 export const jahrName = (jahr: number, a: Auswertung) => (a.laufendesJahr && jahr === a.wahl.bis ? `${jahr} (bis heute)` : String(jahr));
 
 export function karte(titel: string, k: Kennzahl, text: (k: Kennzahl) => string, zusatz?: string): KennzahlKarte {

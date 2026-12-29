@@ -9,7 +9,7 @@ import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { db } from "@/server/db";
 import { lesePdf } from "@/server/pdf/test-hilfe";
 import { legeAbschreibungAn } from "./abschreibungen";
-import { auswertungsJahre, auswertungsOrte, ladeAuswertung } from "./auswertungen";
+import { auswertungsJahre, auswertungsOrte, ladeAuswertung, ladeUeberschussDiesesJahr } from "./auswertungen";
 import { auswertungPdfAngaben, erzeugeAuswertungPdf } from "./auswertungen-pdf";
 import { legeBuchungAn, listeBuchungen } from "./buchungen";
 import { legeDarlehenAn } from "./darlehen";
@@ -72,6 +72,17 @@ describe.skipIf(!hatTestDatenbank)("Auswertungen (Datenbank)", () => {
     expect(u.orte.reduce((s, o) => s + o.gesamt.ueberschussCent, 0)).toBe(u.gesamt.ueberschussCent);
     // Haus mit einer Einheit: Buchungen am Objekt zählen bei ihr
     expect(u.orte.map((o) => o.titel)).toEqual(["Einzelhaus · Haus", "Lindenhof · WE 1", "Lindenhof · WE 2", "Lindenhof (am Objekt)"]);
+  });
+
+  it("Kachel der Startseite = Überschuss der Auswertung für das laufende Jahr", async () => {
+    await bestand();
+    for (const jahr of ["2024", "2025"]) {
+      const heute = new Date(`${jahr}-12-31T00:00:00Z`);
+      const u = (await ladeAuswertung(viewer, wahl("ueberschuss", { von: Number(jahr), bis: Number(jahr) }), heute)).daten as UeberschussDaten;
+      const { einnahmenCent, ausgabenCent, ueberschussCent } = u.gesamt;
+      expect(await ladeUeberschussDiesesJahr(viewer, heute)).toEqual({ jahr: Number(jahr), einnahmenCent, ausgabenCent, ueberschussCent });
+      expect(ueberschussCent).not.toBe(0);
+    }
   });
 
   it("ein einzelnes Jahr je Monat, Jahreswechsel eingeschlossen", async () => {

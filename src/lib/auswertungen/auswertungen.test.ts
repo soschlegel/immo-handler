@@ -280,6 +280,9 @@ describe("Texte", () => {
     const [b] = umfangBaustein([{ titel: "Bruttomietrendite 2025", k: { wert: 300, fehlt: [], umfang } }, { titel: "Nettomietrendite 2025", k: { wert: 200, fehlt: [], umfang } }]);
     if (b?.art !== "umfang") throw new Error("Umfang erwartet");
     expect(b.eintraege.map(umfangSatz)).toEqual(["Bruttomietrendite 2025 und Nettomietrendite 2025: über 5 von 7 Einheiten; ohne Kaufpreis: Haus · b, Haus · c; ohne Buchungen am Objekt: Haus"]);
+    const mehr = { ...umfang, ohne: [...umfang.ohne, { grund: "Buchungen am Objekt", ort: "Hof", wohnungId: null }] };
+    const [c] = umfangBaustein([{ titel: "Brutto", k: { wert: 300, fehlt: [], umfang } }, { titel: "Netto", k: { wert: 200, fehlt: [], umfang: mehr } }]);
+    expect(c.art === "umfang" && c.eintraege.map(umfangSatz)).toEqual(["Brutto und Netto: über 5 von 7 Einheiten; ohne Kaufpreis: Haus · b, Haus · c; ohne Buchungen am Objekt: Haus", "Netto: außerdem ohne Buchungen am Objekt: Hof"]);
     expect(b.eintraege[0].ohne[0].orte[0].eintragen).toBe("/wohnungen/b/bearbeiten#feld-kaufpreis");
     expect(umfangBaustein([{ titel: "x", k: { wert: 1, fehlt: [] } }])).toEqual([]);
     expect(mitUmfangText({ wert: 300, fehlt: [], umfang }, bpText)).toBe("3,00\u00a0% (5 von 7)");

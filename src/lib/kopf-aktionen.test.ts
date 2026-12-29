@@ -11,6 +11,13 @@ describe("Aktionen im Seitenkopf", () => {
     expect(namen(["hervorgehoben", "hervorgehoben"], true)).toEqual(["0:hervorgehoben"]);
   });
 
+  it("eine Seite kann eine andere Aktion bevorzugen: vor Bearbeiten, nach der hervorgehobenen; am Rechner immer sichtbar", () => {
+    expect(namen(["bevorzugt", "bearbeiten", "loeschen"], true)).toEqual(["0:bevorzugt"]);
+    expect(namen(["bearbeiten", "bevorzugt"], true)).toEqual(["1:bevorzugt"]);
+    expect(namen(["bevorzugt", "bearbeiten", "hervorgehoben"], true)).toEqual(["2:hervorgehoben"]);
+    expect(sichtbareAktionen(["sonst", "bearbeiten", "sonst", "sonst", "sonst", "bevorzugt", "loeschen"], false)).toEqual([0, 1, 2, 3, 5, 6]);
+  });
+
   it("stellt Löschen am Handy nie frei, auch nicht allein", () => {
     expect(sichtbareAktionen(["loeschen"], true)).toEqual([]);
     expect(namen(["loeschen", "sonst"], true)).toEqual(["1:sonst"]);

@@ -20,7 +20,7 @@ export const Auswertungen: HilfeAbschnitt = {
         <strong>Überschuss und Rendite:</strong> Einnahmen, Ausgaben und Überschuss laut Buchungen im Jahr der Zahlung, mit Zinsen
         und Tilgung. Bruttomietrendite heißt: gebuchte Kaltmieten geteilt durch den Kaufpreis. Nettomietrendite: Einnahmen minus
         Ausgaben ohne Zinsen und Tilgung, geteilt durch den Kaufpreis (ohne Nebenkosten des Kaufs). Dazu Leerstand in Tagen und
-        Kaltmiete je m².
+        Kaltmiete je m². Den Überschuss des laufenden Jahres über alle Objekte zeigt auch eine Kachel auf der Übersicht.
       </p>
       <p>
         <strong>Ausgaben nach Kategorie:</strong> Anteile, Verlauf und die zehn größten Posten. Ob etwas umlagefähig ist, steht nicht

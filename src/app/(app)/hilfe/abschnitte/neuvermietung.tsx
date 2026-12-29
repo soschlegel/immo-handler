@@ -20,7 +20,7 @@ export const Neuvermietung: HilfeAbschnitt = {
         <strong>Schritte bis zum Einzug.</strong> Oben auf der Neuvermietung und am Interessenten steht, was erledigt ist, was fehlt und was als Nächstes
         kommt: Angebot, Interessent, Selbstauskunft, Vertragsbedingungen, Mietangebot und Bescheid, Übernahme, Mietvertrag, Übergabe. Der Knopf am
         hervorgehobenen Schritt führt an die richtige Stelle. Die übrigen gehen meist auch schon; nur was gesperrt ist, muss warten, und der Grund steht
-        dabei. Am Handy klappen Sie mit <strong>Alle Schritte</strong> die übrigen auf. Die Selbstauskunft über einen Link ist freiwillig. Mietangebot
+        dabei. Am Rechner steht der hervorgehobene Schritt ausführlich da, erledigte und spätere daneben in einer Zeile. Am Handy klappen Sie mit <strong>Alle Schritte</strong> die übrigen auf. Die Selbstauskunft über einen Link ist freiwillig. Mietangebot
         und Bescheid zählen nur, wenn ein Amt zahlen soll; bei Stellplätzen entfallen Vertragsbedingungen und Mietvertrag. Nach der Übernahme stehen
         die letzten beiden Schritte in der Übersicht des Mietverhältnisses, bis der Vertrag unterschrieben und das Protokoll zum Einzug abgeschlossen ist.
       </p>

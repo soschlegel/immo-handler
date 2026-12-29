@@ -14,7 +14,7 @@ export const Erinnerungen: HilfeAbschnitt = {
         Ganz oben auf der Übersicht steht <strong>Als Nächstes</strong>: höchstens fünf Punkte, das Dringendste zuerst, je mit einem Knopf zur
         Stelle, an der es weitergeht. Zuerst kommen offene Notfälle, dann Fristen mit Rechtsfolge (abgelaufen oder in höchstens sieben Tagen), dann Geld
         (Mietrückstand, abgelaufene Zahlungsfrist, fehlende Kaution), überfällige Aufgaben, wartende Mieter und Interessenten, alles
-        Weitere nach Termin (auch Kündigungstermine unter „Versorger &amp; Wartung“) und zuletzt „Umsätze zu prüfen“ aus dem Kontoabgleich und E-Mails ohne Ort. Gibt es mehr als fünf Punkte, werden ab drei
+        Weitere nach Termin (auch Kündigungstermine unter „Versorger &amp; Wartung“) und zuletzt „Umsätze zu prüfen“ aus dem Kontoabgleich. E-Mails ohne Ort stehen dort nicht, sie eilen nie; Sie finden sie unter „Was steht an“ und in der Karte „Neueste E-Mails“. Gibt es mehr als fünf Punkte, werden ab drei
         gleichartige zu einer Zeile („3 Mieter im Rückstand“). Was oben steht, wiederholen die Karten darunter nicht. „Alle anzeigen“ führt zu{" "}
         <strong>Was steht an</strong>.
       </p>
@@ -31,7 +31,9 @@ export const Erinnerungen: HilfeAbschnitt = {
         <strong>Was steht an</strong>. Dort stehen die Hinweise in Gruppen: <strong>Neu</strong> (Wochenübersicht,
         ausgeglichene Rückstände), <strong>Überfällig</strong>, <strong>Diese Woche</strong> (bis Sonntag) und{" "}
         <strong>Später</strong>. Ein Klick auf einen Hinweis öffnet die passende Seite und markiert ihn als gelesen;
-        „Als gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Danach steht unten 10 Sekunden lang <strong>Rückgängig machen</strong>: Es setzt genau die eben markierten Hinweise wieder auf ungelesen. Unter <strong>Außerdem offen</strong> stehen Aufgaben der nächsten sieben Tage und Sammelpunkte, für die sich die Glocke nicht meldet.
+        „Als gelesen“ und „Alle gelesen“ gehen auch ohne Öffnen. Ab drei gleichartigen Hinweisen steht dort nur eine Zeile, etwa „15 Nebenkostenabrechnungen mit Frist
+        31.12.2026“: Ein Klick klappt sie auf, dann stehen die einzelnen wie sonst da. „Als gelesen“ an dieser Zeile gilt für alle darin; „Erledigt“ gibt es nur
+        an der einzelnen Aufgabe. Die Glocke zählt weiter jeden Hinweis. Danach steht unten 10 Sekunden lang <strong>Rückgängig machen</strong>: Es setzt genau die eben markierten Hinweise wieder auf ungelesen. Unter <strong>Außerdem offen</strong> stehen Aufgaben der nächsten sieben Tage und Sammelpunkte (Umsätze zu prüfen, E-Mails ohne Ort), für die sich die Glocke nicht meldet.
       </p>
       <p>Woran erinnert wird (je Person einzeln abschaltbar):</p>
       <ul className="list-disc space-y-1 pl-5">

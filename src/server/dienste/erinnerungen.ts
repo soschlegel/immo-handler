@@ -52,17 +52,18 @@ function aktivBedingung(nutzerId: string) {
   return { nutzerId, erledigtAm: null, OR: [{ anlass: { notIn: [...EREIGNISSE] } }, { gelesenAm: null }] };
 }
 
-const AUSWAHL = { id: true, anlass: true, bezugId: true, datum: true, daten: true, gelesenAm: true, erzeugtAm: true } as const;
+const AUSWAHL = { id: true, schluessel: true, anlass: true, bezugId: true, datum: true, daten: true, gelesenAm: true, erzeugtAm: true } as const;
 
-async function anzeigen(akteur: Akteur, zeilen: { id: string; anlass: string; bezugId: string | null; datum: Date; daten: unknown; gelesenAm: Date | null; erzeugtAm: Date }[]) {
+async function anzeigen(akteur: Akteur, zeilen: { id: string; schluessel: string; anlass: string; bezugId: string | null; datum: Date; daten: unknown; gelesenAm: Date | null; erzeugtAm: Date }[]) {
   const texte = await beschreibe(akteur, zeilen);
   const heute = heuteBerechnen();
-  const liste: (ErinnerungsAnzeige & { bezugId: string | null })[] = [];
+  const liste: (ErinnerungsAnzeige & { bezugId: string | null; schluessel: string })[] = [];
   for (const z of zeilen) {
     const t = texte.get(z.id);
     if (!t) continue;
     liste.push({
       id: z.id,
+      schluessel: z.schluessel,
       anlass: z.anlass,
       bezugId: z.bezugId,
       gruppe: istEreignis(z.anlass) ? "neu" : gruppeVon(z.datum, heute),
@@ -80,8 +81,8 @@ export async function listeMeineErinnerungen(akteur: Akteur): Promise<Erinnerung
   return listeHinweiseMitBezug(akteur);
 }
 
-/** Dasselbe mit dem Bezug (Id der Aufgabe, des Mietverhältnisses …) für die Seite „Was steht an“ (Paket „startseite“). */
-export async function listeHinweiseMitBezug(akteur: Akteur): Promise<(ErinnerungsAnzeige & { bezugId: string | null })[]> {
+/** Dasselbe mit Schlüssel und Bezug (Id der Aufgabe, des Mietverhältnisses …) für die Seite „Was steht an“ (Paket „startseite“). */
+export async function listeHinweiseMitBezug(akteur: Akteur): Promise<(ErinnerungsAnzeige & { bezugId: string | null; schluessel: string })[]> {
   verlangeLesen(akteur);
   const zeilen = await db.erinnerung.findMany({ where: aktivBedingung(akteur.nutzer.id), select: AUSWAHL, orderBy: [{ datum: "asc" }, { id: "asc" }] });
   return anzeigen(akteur, zeilen);
@@ -117,20 +118,33 @@ export async function markiereErinnerungGelesen(akteur: Akteur, id: string): Pro
   return count > 0 ? [id] : [];
 }
 
+const RUECKGAENGIG_MAX = 1000;
+const idsSchema = z.array(z.string().trim().min(1).max(64)).max(RUECKGAENGIG_MAX, "Zu viele Hinweise auf einmal.");
+
+/**
+ * „Als gelesen“ an einer Sammelzeile (Paket „feinschliff“): genau diese eigenen Hinweise. Fremde, zurückgezogene und schon gelesene Ids werden still
+ * übergangen. Liefert die Ids, die dabei wirklich gelesen wurden (für „Rückgängig machen“).
+ */
+export async function markiereErinnerungenGelesen(akteur: Akteur, ids: unknown): Promise<string[]> {
+  verlangeEigeneSitzung(akteur);
+  const liste = pruefe(idsSchema, ids);
+  return setzeGelesen(akteur.nutzer.id, { id: { in: liste } });
+}
+
 /** „Alle gelesen“: liefert die Ids, die dabei geändert wurden (für „Rückgängig machen“). */
 export async function markiereAlleGelesen(akteur: Akteur): Promise<string[]> {
   verlangeEigeneSitzung(akteur);
-  const nutzerId = akteur.nutzer.id;
+  return setzeGelesen(akteur.nutzer.id, {});
+}
+
+function setzeGelesen(nutzerId: string, auswahl: { id?: { in: string[] } }): Promise<string[]> {
   return db.$transaction(async (tx) => {
-    const offen = await tx.erinnerung.findMany({ where: { nutzerId, erledigtAm: null, gelesenAm: null }, select: { id: true } });
+    const offen = await tx.erinnerung.findMany({ where: { ...auswahl, nutzerId, erledigtAm: null, gelesenAm: null }, select: { id: true } });
     const ids = offen.map((e) => e.id);
     if (ids.length > 0) await tx.erinnerung.updateMany({ where: { id: { in: ids }, nutzerId, gelesenAm: null }, data: { gelesenAm: new Date() } });
     return ids;
   });
 }
-
-const RUECKGAENGIG_MAX = 1000;
-const idsSchema = z.array(z.string().trim().min(1).max(64)).max(RUECKGAENGIG_MAX, "Zu viele Hinweise auf einmal.");
 
 /**
  * „Rückgängig machen“ nach „Gelesen“ bzw. „Alle gelesen“ (Paket „einstieg“): setzt genau diese eigenen Hinweise wieder

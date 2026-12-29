@@ -82,11 +82,11 @@ function Umfang({ titel, eintraege, bearbeiten }: { titel: string; eintraege: Um
     <section className="lesebreite -mt-2 text-sm text-gedaempft" data-testid="auswertung-nicht-enthalten">
       <h2 className="font-semibold text-text">{titel}</h2>
       {eintraege.map((e) => (
-        <p key={e.kennzahl} className="mt-0.5">
+        <p key={`${e.kennzahl}-${e.ueber}`} className="mt-0.5">
           {e.kennzahl}: {e.ueber}
-          {e.ohne.map((g) => (
+          {e.ohne.map((g, n) => (
             <Fragment key={g.grund}>
-              ; ohne {g.grund}:{" "}
+              {n > 0 || e.ueber !== "außerdem" ? "; " : " "}ohne {g.grund}:{" "}
               {g.orte.map((o, i) => {
                 const href = bearbeiten ? (o.eintragen ?? o.ansehen) : o.ansehen;
                 return (

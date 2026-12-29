@@ -1,10 +1,11 @@
 // Browser-Durchlauf, Gruppe „personen“: eingeschränkte Personen, Erinnerungen, erster Tag und Einrichten, Schäden aus Sicht von
 // Mieter und Verwaltung, Mitteilungen aufs Gerät, Adressbuch.
 
+import { randomUUID } from "node:crypto";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
 import { hausName, lauf, mieterEmail, mieterPasswort, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, legeInDenEingang, mvReiter, nachgestelltesAbonnement, waehleOrt } from "./hilfen";
+import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, legeInDenEingang, mvReiter, inDatenbank, nachgestelltesAbonnement, waehleOrt, zeigeHinweis } from "./hilfen";
 
 // Paket „startseite“: Die dringendste Aufgabe steht oben, der Knopf führt zum hervorgehobenen Eintrag, „Erledigt“ mit Rückweg; auch in „Was steht an“.
 // Steht am Anfang der Gruppe, damit noch keine anderen Aufgaben da sind, die sie bündeln würden.
@@ -59,12 +60,58 @@ test("Als Nächstes: dringende Aufgabe oben, Sprung mit Hervorhebung, Erledigt u
   erinnerungslauf();
   await page.goto("/was-steht-an");
   const hinweis = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
+  await zeigeHinweis(hinweis);
   await expect(hinweis.getByRole("button", { name: "Als gelesen" })).toBeVisible();
   await hinweis.getByRole("button", { name: /als erledigt markieren/ }).click();
   await expect(hinweis).toHaveCount(0);
   await page.goto("/");
   await expect(karte).toBeVisible();
   await expect(zeile).toHaveCount(0);
+});
+
+// Paket „feinschliff“: gleichartige Hinweise in einer Zeile; „Als gelesen“ gilt allen darin, die Glocke zählt einzeln, ein Sprung klappt auf.
+test("Was steht an: drei fällige Aufgaben stehen in einer Zeile, aufklappen, gemeinsam gelesen mit Rückweg, Sprung zum einzelnen Hinweis", async ({ page }) => {
+  const namen = [1, 2, 3].map((n) => `Bündel ${n} ${lauf}`);
+  const wohnung = wohnungPfad.split("/").at(-1)!;
+  await inDatenbank(namen.map((titel) => ['INSERT INTO "Aufgabe" (id, titel, "wohnungId", "faelligAm", "geaendertAm") VALUES ($1, $2, $3, current_date - 5, now())', [randomUUID(), titel, wohnung]]));
+  try {
+    await alsAdmin(page);
+    erinnerungslauf();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/was-steht-an");
+    const einzeln = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: namen[1] });
+    const buendel = page.locator("li[data-buendel=aufgabe]").filter({ has: page.getByText(namen[1]) });
+    await expect(einzeln).toBeHidden();
+    const kopf = buendel.getByRole("button", { name: /^\d+ fällige Aufgaben$/ });
+    await expect(kopf).toHaveAttribute("aria-expanded", "false");
+    const darin = await buendel.locator("li[data-hinweis]").count();
+    expect(darin).toBeGreaterThanOrEqual(3);
+    await expect(kopf).toHaveText(new RegExp(`^${darin} `));
+
+    const glocke = page.locator('a[href="/was-steht-an"] [data-zaehler]').first();
+    const vorher = Number(await glocke.textContent());
+    const ungelesen = await buendel.locator("li[data-hinweis]").getByRole("button", { name: "Als gelesen", includeHidden: true }).count();
+    await buendel.getByRole("button", { name: /^Als gelesen: \d+ fällige Aufgaben$/ }).click();
+    await expect(buendel.getByRole("button", { name: /^Als gelesen/ })).toHaveCount(0);
+    if (vorher > ungelesen) await expect(glocke).toHaveText(String(vorher - ungelesen));
+    await page.getByRole("status").getByRole("button", { name: "Rückgängig machen" }).click();
+    await expect(buendel.getByRole("button", { name: /^Als gelesen: / })).toBeVisible();
+
+    await kopf.click();
+    await expect(einzeln.getByRole("button", { name: /als erledigt markieren/ })).toBeVisible();
+    await expect(buendel.getByRole("button", { name: /^\d+ .*erledigt/ })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    // Sprung aus einer Mitteilung oder aus „Als Nächstes“
+    const anker = await einzeln.getAttribute("id");
+    await page.goto("/hilfe");
+    await page.goto(`/was-steht-an#${anker}`);
+    await expect(einzeln).toBeInViewport();
+    await expect.poll(() => einzeln.evaluate((el) => el.getAnimations().some((a) => a.id === "ziel"))).toBe(true);
+  } finally {
+    await inDatenbank([['DELETE FROM "Aufgabe" WHERE titel = ANY($1)', [namen]]]);
+    erinnerungslauf();
+  }
 });
 
 // Paket „weiterlaufen“: „Diesmal nicht kündigen“ nimmt den Kündigungstermin weg und bringt ihn mit „Rückgängig machen“ zurück; „Soll weiterlaufen“
@@ -102,10 +149,11 @@ test("Vertrag mit Kündigungstermin: diesmal nicht kündigen mit Rückweg, soll 
   // „Was steht an“: ohne neuen Lauf des Workers weg und zurück
   await page.goto("/was-steht-an");
   const hinweis = page.locator("li[data-hinweis=vertrag]").filter({ hasText: name });
+  await zeigeHinweis(hinweis);
   await hinweis.getByRole("button", { name: /diesmal nicht kündigen/ }).click();
   await expect(hinweis).toHaveCount(0);
   await status.getByRole("button", { name: "Rückgängig machen" }).click();
-  await expect(hinweis).toBeVisible();
+  await zeigeHinweis(hinweis);
 
   // Vertragsliste am Handy: beide Wege im Menü der Zeile, später wieder aufhebbar
   await page.goto("/vertraege");
@@ -203,6 +251,7 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
     const eintrag = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
     await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", new RegExp(`^${wohnungPfad}\\?reiter=vorgaenge#aufgabe-`));
+    await zeigeHinweis(eintrag);
     await eintrag.getByRole("button", { name: "Als gelesen" }).click();
     await expect(eintrag.getByRole("button", { name: "Als gelesen" })).toHaveCount(0);
     // Paket „einstieg“: „Rückgängig machen“ in der Rückmeldung setzt den Hinweis wieder auf ungelesen
@@ -232,7 +281,7 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     await person.getByRole("button", { name: "Als Testperson anmelden" }).click();
     await expect(person).toHaveURL((u) => u.pathname === "/");
     await person.goto("/was-steht-an");
-    await expect(person.getByText(titel)).toBeVisible();
+    await zeigeHinweis(person.getByText(titel));
     await expect(person.getByText(hausName)).toHaveCount(0);
     await expect(person.getByText(/Lindenhof|Musterstraße/)).toHaveCount(0);
     await kontext.close();
@@ -585,7 +634,7 @@ test("Admin ordnet einer Person ein Objekt zu → sie sieht sofort ihren Hinweis
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
   await person.goto("/was-steht-an");
-  await expect(person.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel })).toBeVisible();
+  await zeigeHinweis(person.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel }));
   await expect(person.locator('a[href="/was-steht-an"] [data-zaehler]').first()).toBeVisible();
   await kontext.close();
 });

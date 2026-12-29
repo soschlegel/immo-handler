@@ -4,6 +4,8 @@
 // - Mietverhältnis: Steht man auf einem bestimmten (auch über Vertrag, Übergabe, Interessent oder Neuvermietung), gilt dieses. Sonst das
 //   laufende, sonst das nächste künftige, sonst das letzte – das letzte nicht, solange die Einheit selbst genutzt ist.
 // - Ein Ziel, das es nicht gibt, zeigt den nächsten Schritt, wenn er zum Stand passt und die Person ihn gehen darf; sonst fehlt es.
+// - Am Interessenten und an der Neuvermietung führt „Alle Interessenten“ zur Liste; sehen darf sie jede Person der Verwaltung, außer die Ansicht
+//   blendet den Bereich aus.
 // - Außerhalb des Bestands (Kaufkandidat, verworfen) gibt es kein Mietkonto und keine Schritte zum Anlegen.
 
 import { einheitReiterHref } from "@/lib/einheit-reiter";
@@ -55,6 +57,8 @@ export interface EinheitLeisteDaten {
   ziele: LeistenZiel[];
   /** Verweis auf die Liste, wenn es weitere Mietverhältnisse gibt */
   alleMieter: { anzahl: number; href: string } | null;
+  /** Zurück zur Liste der Interessenten; nur am Interessenten und an der Neuvermietung (Paket „feinschliff“) */
+  alleInteressenten: { href: string } | null;
 }
 
 export interface LeistenMietverhaeltnis extends Zeitraum {
@@ -138,6 +142,7 @@ export function baueEinheitLeiste(a: LeistenAngaben, ansicht: Ansicht, heute: Da
     objekt: a.objekt,
     ziele: ziele.filter((z) => z !== null),
     alleMieter: weitere ? { anzahl: a.mietverhaeltnisse.length, href: einheitReiterHref(a.einheit.id, "vermietung") } : null,
+    alleInteressenten: (a.hier.interessent || a.hier.neuvermietung) && sichtbar("interessenten") ? { href: "/interessenten" } : null,
   };
 }
 

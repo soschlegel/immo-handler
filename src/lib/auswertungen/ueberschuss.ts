@@ -10,7 +10,8 @@ import { renditeBasis, kaltmieteJeQm, leerstand, rendite } from "./kennzahlen";
 import { summe, type Gezaehlt } from "./bewegungen";
 import type { EinheitStamm, Kennzahl, Rahmen, Summe, UeberschussDaten, UeberschussJahr, UeberschussOrt, Weggelassen } from "./typen";
 
-function summen(liste: readonly Gezaehlt[]): Summe {
+/** Einnahmen, Ausgaben und Überschuss (Regel 1); auch für die Kachel der Startseite */
+export function summen(liste: readonly Gezaehlt[]): Summe {
   const einnahmenCent = summe(liste, (b) => (b.art === "EINNAHME" ? b.cent : 0));
   const ausgabenCent = summe(liste, (b) => (b.art === "AUSGABE" ? b.cent : 0));
   return { einnahmenCent, ausgabenCent, ueberschussCent: einnahmenCent - ausgabenCent };

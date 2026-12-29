@@ -4,7 +4,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { RUBRIK_SEITE, RUBRIK_TEXT, type Rubrik } from "@/lib/steuer/rubriken";
 import { centText, jahresTabelle, karte, jahrName, mitUmfangText, STRICH, UMFANG_ERKLAERUNG, umfangBaustein, zinsText, type Baustein, type ThemaDarstellung } from "./darstellung-bausteine";
-import type { Auswertung, DarlehenDaten, Restschuld, SteuerDaten } from "./typen";
+import type { Auswertung, DarlehenDaten, Kennzahl, Restschuld, SteuerDaten, VermoegenJahr } from "./typen";
 
 const GRUPPEN: { name: string; rubriken: Rubrik[] }[] = [
   { name: "Abschreibung", rubriken: ["AFA", "AFA_BEWEGLICH"] },
@@ -108,6 +108,9 @@ export function steuer(d: SteuerDaten, a: Auswertung): ThemaDarstellung {
 const RESTSCHULD_ZUSATZ: Record<NonNullable<Restschuld["art"]>, string> = { eingetragen: "", gerechnet: " (gerechnet)", vorBeginn: " (vor Beginn)", beendet: " (beendet)" };
 const restText = (r: Restschuld | null) => (r === null || r.cent === null ? STRICH : `${euroText(r.cent)}${r.art ? RESTSCHULD_ZUSATZ[r.art] : ""}`);
 
+/** Steht der Umfang schon am Kaufpreis der Zeile? */
+const gleicherUmfang = (j: VermoegenJahr) => j.kaufpreisCent.umfang?.ueber === j.eigenkapitalCent.umfang?.ueber && j.kaufpreisCent.umfang?.von === j.eigenkapitalCent.umfang?.von;
+
 export function darlehen(d: DarlehenDaten, a: Auswertung): ThemaDarstellung {
   const sicht = "Stand am 31.12. jedes Jahres, im laufenden Jahr heute; Zinsen und Tilgung laut Buchungen im Jahr der Zahlung.";
   const erklaerungen = [
@@ -150,11 +153,11 @@ export function darlehen(d: DarlehenDaten, a: Auswertung): ThemaDarstellung {
       art: "diagramm",
       id: "restschuld",
       titel: "Restschuld und Kaufpreis",
-      text: teilweise ? `Der Kaufpreis zählt nur Einheiten, bei denen er samt Kaufdatum eingetragen ist, die Restschuld alle Darlehen. ${UMFANG_ERKLAERUNG}` : undefined,
+      text: teilweise ? `Der Kaufpreis zählt nur Einheiten, bei denen er samt Kaufdatum eingetragen ist, die Restschuld alle Darlehen. ${UMFANG_ERKLAERUNG} Das gilt ebenso für das Eigenkapital.` : undefined,
       diagramm: { art: "linie", kategorien, reihen: linien },
       tabelle: {
         spalten: ["Jahr", "Restschuld", "Kaufpreis", "Rechnerisches Eigenkapital"].map((titel) => ({ titel })),
-        zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), centText(j.restschuldCent), mitUmfangText(j.kaufpreisCent, centText), mitUmfangText(j.eigenkapitalCent, centText)] })),
+        zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), centText(j.restschuldCent), mitUmfangText(j.kaufpreisCent, centText), (gleicherUmfang(j) ? centText : (k: Kennzahl) => mitUmfangText(k, centText))(j.eigenkapitalCent)] })),
       },
     });
   }

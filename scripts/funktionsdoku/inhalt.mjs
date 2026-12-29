@@ -142,7 +142,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Für den Steuerberater gibt es je Jahr ein PDF mit einer Summe: Einnahmen und Werbungskosten je Wohnung, Abschreibungen, offene Punkte, alle Buchungen mit Beleg-Kennung und eine Überleitung, die den Unterschied zu den vollen Belegbeträgen erklärt – auf Wunsch als ZIP zusammen mit den Belegen.",
     );
     s.absatz(
-      "Auswertungen zeigen mehrere Jahre in Grafiken: Einnahmen, Ausgaben und Überschuss je Wohnung mit Mietrendite und Leerstand, Ausgaben nach Kategorie, die Summen des Steuer-Reports und den Verlauf der Restschuld gegenüber dem Kaufpreis. Fehlt eine Angabe, sagt die App das, statt zu schätzen. Die gewählte Auswertung gibt es als PDF für Bank oder Steuerberater.",
+      "Auswertungen zeigen mehrere Jahre in Grafiken: Einnahmen, Ausgaben und Überschuss je Wohnung mit Mietrendite und Leerstand, Ausgaben nach Kategorie, die Summen des Steuer-Reports und den Verlauf der Restschuld gegenüber dem Kaufpreis. Fehlt bei einzelnen Wohnungen eine Angabe, rechnet die App mit den übrigen und sagt, über wie viele, statt zu schätzen. Die gewählte Auswertung gibt es als PDF für Bank oder Steuerberater.",
     );
     s.bild("finanzen", 430);
     s.absatz(
@@ -228,6 +228,7 @@ export function schreibeInhalt(s, { version, stand }) {
     );
     s.punkte([
       "„Als Nächstes“ auf der Übersicht zeigt die fünf dringendsten Punkte über alle Bereiche: Fristen mit Rechtsfolge zuerst, dann Rückstände, überfällige Aufgaben und was bald fällig ist, dazu offene Kontoumsätze. Ein Knopf führt an die Stelle, Aufgaben hakt man direkt ab.",
+      "Gleichartige Hinweise stehen in einer aufklappbaren Zeile, etwa „15 Nebenkostenabrechnungen mit Frist 31.12.“.",
       "Anlässe: fällige und überfällige Aufgaben, Kündigungstermine von Verträgen (Vorlauf einstellbar), Mietrückstände nach der Schonfrist und wann sie ausgeglichen sind, Ende der Zinsbindung, Ablauf des Energieausweises, Ende befristeter Mietverhältnisse, Frist der Nebenkostenabrechnung, Schadensmeldungen von Mietern und offene Schäden, montags eine Wochenübersicht. Zum selben Anlass steht nur ein Hinweis da, nicht Frist und Aufgabe nebeneinander.",
       "Auf Wunsch als Mitteilung am Handy oder Computer – auch auf dem iPhone, wenn die App installiert ist. Nachts ist Ruhe, danach kommen die Hinweise gebündelt. Die Texte nennen weder Mieter noch Beträge; Einzelheiten stehen in der App.",
       "Ein KI-Assistent kann fragen „Was steht an?“ und bekommt dieselbe Liste.",

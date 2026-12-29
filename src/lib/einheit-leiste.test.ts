@@ -88,6 +88,14 @@ describe("Ziele", () => {
     expect(texte({ mietverhaeltnisse: [laufend] }).filter((t) => t.startsWith("Neuvermietung"))).toEqual([]);
   });
 
+  it("„Alle Interessenten“ nur am Interessenten und an der Neuvermietung, nicht in der Ansicht „Eigenheim“", () => {
+    const nv = { neuvermietung: { id: "n", offen: true } };
+    expect(baue({ hier: nv }).alleInteressenten).toEqual({ href: "/interessenten" });
+    expect(baue({ hier: { interessent: { id: "i", name: "Mara Muster" } } }).alleInteressenten).toEqual({ href: "/interessenten" });
+    expect(baue({ offeneNeuvermietung: { id: "n" } }).alleInteressenten).toBeNull();
+    expect(baue({ hier: nv }, "EIGENHEIM").alleInteressenten).toBeNull();
+  });
+
   it("Ansicht „Eigenheim“: nur die Einheit", () => {
     const l = baue({ mietverhaeltnisse: [frueher, laufend], offeneNeuvermietung: { id: "n" } }, "EIGENHEIM");
     expect(l.ziele.map((z) => z.id)).toEqual(["wohnung"]);

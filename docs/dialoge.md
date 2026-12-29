@@ -96,6 +96,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Ausgabe, Dokument, Aufgabe zum Schaden | `schaeden/bezuege-karten.tsx` | Schaden | Buchung 12, 3 (`mindestens`), Aufgabe 9 | `schadenausgabe-neu`, `schadendokument-neu`, `schadenaufgabe-neu` | neu |
 | Stand und Notiz zum Interessenten (Paket „interessenten“) | `app/interessenten/[id]/page.tsx`, Felder `interessenten/felder.ts` | Interessent | 4 (`mindestens`) | `interessentenstand-neu` | neu |
 | Link für Interessenten erzeugen (je Zeitpunkt; danach Popup mit Link und PIN zum Kopieren) | `interessenten/link-dialog.tsx`, `interessenten/links-karte.tsx` | Interessent, Offene Links (Verweis) | 7–10 | `interessentenlink-besichtigung-neu`, `interessentenlink-anmietung-neu`, `interessentenlink-entscheidung-neu` | neu |
+| Mietzahlung erfassen, mit Aufteilung zur Bestätigung (Paket „feinschliff“: Adresse, damit „Hinzufügen“ und Suche es direkt öffnen) | `mietkonto/mietzahlung-dialog.tsx` | Mietverhältnis (Kopf, jeder Reiter) | 3, danach Aufteilung | `mietzahlung-neu` | umgestellt |
 | Mietangebot erzeugen, Bescheid hochladen (die Schrittleiste öffnet sie über ihre Adresse, Paket „gefuehrt“) | `interessenten/schreiben-karte.tsx` | Interessent | 1–2, 1 (`mindestens`) | `mietangebot-neu`, `bescheid-neu` | umgestellt |
 | Neuvermietung beginnen (Paket „neuvermietung“) | `neuvermietung/beginnen-dialog.tsx`, Felder `neuvermietung/felder.ts` | Einheit, Exposé, endendes Mietverhältnis | 6 | `neuvermietung-neu` | neu |
 | Angebot der Neuvermietung ändern | `neuvermietung/angebot-karte.tsx`, Felder `neuvermietung/felder.ts` | Neuvermietung | 13 | `angebot` | neu |
@@ -122,7 +123,6 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Grundsteuer als Posten übernehmen bzw. verknüpfen | `abrechnungen/grundsteuer-hinweis.tsx` | 0 |
 | Nebenkostenabrechnung erstellen (Jahr), Mietverhältnis beenden | `app/mietverhaeltnisse/[id]/page.tsx`, `app/mietverhaeltnisse/[id]/reiter-weitere.tsx`, `nebenkosten/fristen-karte.tsx` | 0–1 |
 | Vorauszahlungen wählen, neue Vorauszahlung, als versendet markieren | `nebenkosten/schritte-ergebnis.tsx` | 0–3 |
-| Mietzahlung erfassen (mit Aufteilung zur Bestätigung) | `mietkonto/mietzahlung-dialog.tsx` | 3 |
 | Konto führen ab … (mit Vorschau zur Bestätigung) | `mietkonto/konto-ab-dialog.tsx` | 2 |
 | Monat anpassen, Mietkonto für Mieter, Mietbuchungen zuordnen | `mietkonto/mietkonto-bereich.tsx` | 0–4 |
 | Kaution als erledigt markieren, Markierung zurücknehmen (Paket „kaution2“) | `kaution/kaution-bereich.tsx` | 0–2 |

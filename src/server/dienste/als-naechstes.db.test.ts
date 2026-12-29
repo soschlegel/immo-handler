@@ -2,14 +2,17 @@
 // eigene und nur für Bearbeiter, Erledigen mit Rückweg samt Hinweis.
 
 import { describe, expect, it } from "vitest";
+import type { UeberschussDaten } from "@/lib/auswertungen/typen";
 import { datumZuEingabe, heute as heuteBerechnen, plusTage } from "@/lib/datum";
 import { leseEinstellungen } from "@/lib/erinnerungen/einstellungen";
 import { db } from "@/server/db";
 import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
 import { mitNutzern, type TestNutzer } from "@/server/schnittstellen/test-hilfe";
 import { ladeAlsNaechstes, ladeWasStehtAn } from "./als-naechstes";
+import { ladeAuswertung, ladeUeberschussDiesesJahr } from "./auswertungen";
+import { legeBuchungAn } from "./buchungen";
 import { aendereAufgabe, legeAufgabeAn, listeAufgaben, setzeAufgabenStatus } from "./aufgaben";
-import { zaehleMeineErinnerungen } from "./erinnerungen";
+import { markiereErinnerungenGelesen, markiereErinnerungGelesen, markiereUngelesen, zaehleMeineErinnerungen } from "./erinnerungen";
 import { interessentenBestand } from "./interessenten-test-hilfe";
 import { legeMietverhaeltnisAn } from "./mietverhaeltnisse";
 import { bauePruefbestand } from "./sicht-test-hilfe";
@@ -39,7 +42,7 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
     expect(await titel(n.admin)).toEqual(["dringend ohne Termin"]);
   });
 
-  it("eine Reihenfolge über Rückstand, Aufgaben, Kontoumsätze und E-Mails; Knopf führt zum Eintrag; Betrachter ohne Erledigen und Sammelpunkte", async () => {
+  it("eine Reihenfolge über Rückstand, Aufgaben und Kontoumsätze; Knopf führt zum Eintrag; Betrachter ohne Erledigen und Sammelpunkte", async () => {
     const ad = n.admin.sitzung;
     const { w1, objekt } = await interessentenBestand(ad);
     const mv = await legeMietverhaeltnisAn(ad, w1.id, { beginn: tag(-100), kaltmiete: "600", mieter: [{ name: "Mara Muster" }] });
@@ -55,8 +58,10 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
       ["überfällig", "Aufgabe öffnen"],
       ["bald", "Aufgabe öffnen"],
       ["3 Umsätze zu prüfen", "Umsätze prüfen"],
-      ["1 E-Mail ohne Ort", "E-Mails zuordnen"],
     ]);
+    // E-Mails ohne Ort zählen dort nicht mit, stehen aber unter „Was steht an“ › „Außerdem offen“
+    expect(a.gesamt).toBe(4);
+    expect((await ladeWasStehtAn(ad)).ausserdem.map((z) => z.titel).slice(-2)).toEqual(["3 Umsätze zu prüfen", "1 E-Mail ohne Ort"]);
     expect(a.zeilen[0].ziel).toBe(`/mietverhaeltnisse/${mv.id}?reiter=geld#mietkonto`);
     expect(a.zeilen[1]).toMatchObject({ ziel: `/wohnungen/${w1.id}?reiter=vorgaenge#aufgabe-${alt.id}`, aufgabe: { id: alt.id, version: 1, status: "OFFEN" } });
     expect(a.zeilen[2].ziel).toContain(`/wohnobjekte/${objekt.id}`);
@@ -72,7 +77,7 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
     expect((await ladeAlsNaechstes(ad, { ohne: (q) => q === "rueckstand" })).zeilen[0].titel).toBe("überfällig");
     const e = leseEinstellungen(null);
     await db.user.update({ where: { id: n.admin.id }, data: { erinnerungsEinstellungen: { ...e, anlaesse: { ...e.anlaesse, aufgaben: false } } } });
-    expect(await titel(n.admin)).toEqual(["Mietrückstand: Mara Muster", "3 Umsätze zu prüfen", "1 E-Mail ohne Ort"]);
+    expect(await titel(n.admin)).toEqual(["Mietrückstand: Mara Muster", "3 Umsätze zu prüfen"]);
   });
 
   it("gebündelt: die dringendste Aufgabe bleibt mit „Erledigt“ stehen, die nächste rückt nach", async () => {
@@ -141,6 +146,56 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
     expect((await ladeWasStehtAn(ad)).hinweise.some((h) => h.anlass === "aufgabe")).toBe(false);
     await aendereAufgabe(ad, a.id, 4, { titel: "Rinne reinigen", faelligAm: tag(5), status: "OFFEN" });
     expect((await ladeWasStehtAn(ad)).hinweise.some((h) => h.anlass === "aufgabe")).toBe(false);
+  });
+
+  it("nur E-Mails ohne Ort: „Als Nächstes“ ist leer", async () => {
+    await db.email.create({ data: { gmailId: "g2", threadId: "t2", von: "a@example.com", an: "b@example.com", betreff: "Werbung", datum: new Date(), text: "x" } as never });
+    expect(await ladeAlsNaechstes(n.admin.sitzung)).toMatchObject({ zeilen: [], gesamt: 0 });
+    expect((await ladeWasStehtAn(n.admin.sitzung)).ausserdem.map((z) => z.titel)).toEqual(["1 E-Mail ohne Ort"]);
+  });
+
+  it("„Was steht an“ fasst Gleichartiges zusammen; „Als gelesen“ gilt allen darin und nur den eigenen, mit Rückweg", async () => {
+    const ad = n.admin.sitzung;
+    const { w1 } = await interessentenBestand(ad);
+    for (const [i, abstand] of [-9, -8, -7, 0].entries()) await legeAufgabeAn(ad, { wohnungId: w1.id, titel: `A${i}`, faelligAm: tag(abstand) });
+    await lauf();
+    const w = await ladeWasStehtAn(ad);
+    const alle = w.gruppen.flatMap((g) => g.zeilen);
+    const buendel = alle.find((z) => z.art === "buendel");
+    if (buendel?.art !== "buendel") throw new Error("Bündel erwartet");
+    expect(buendel).toMatchObject({ titel: "3 fällige Aufgaben", anlass: "aufgabe" });
+    expect(buendel.hinweise.map((h) => h.titel)).toEqual(["A0", "A1", "A2"]);
+    expect(buendel.hinweise.every((h) => h.aufgabe !== null)).toBe(true);
+    // Heute fällig ist eine andere Stufe und Gruppe
+    expect(alle.some((z) => z.art === "einzeln" && z.hinweis.titel === "A3")).toBe(true);
+    expect(w.gruppen.reduce((s, g) => s + g.anzahl, 0)).toBe(w.hinweise.length);
+    // Die Glocke zählt weiter einzeln
+    const glocke = await zaehleMeineErinnerungen(ad);
+    expect(glocke).toBe(w.hinweise.length);
+
+    const ids = buendel.hinweise.map((h) => h.id);
+    expect(await markiereErinnerungenGelesen(n.editor.sitzung, ids)).toEqual([]);
+    await markiereErinnerungGelesen(ad, ids[0]);
+    const geaendert = await markiereErinnerungenGelesen(ad, [...ids, "gibt-es-nicht"]);
+    expect(geaendert.sort()).toEqual(ids.slice(1).sort());
+    expect(await zaehleMeineErinnerungen(ad)).toBe(glocke - 3);
+    expect(await markiereUngelesen(ad, geaendert)).toBe(2);
+    expect(await zaehleMeineErinnerungen(ad)).toBe(glocke - 1);
+    // Anker gleich dem der live gerechneten Punkte
+    expect(new Set(w.hinweise.map((h) => h.anker)).size).toBe(w.hinweise.length);
+    expect(buendel.hinweise[0].anker).toContain(buendel.hinweise[0].aufgabe!.id);
+  });
+
+  it("Kachel „Überschuss dieses Jahr“: eingeschränkte Person nur mit ihren Orten, gleich ihrer Auswertung", async () => {
+    const ad = n.admin.sitzung;
+    const b = await bauePruefbestand(ad);
+    const jahr = heute.getUTCFullYear();
+    for (const [wohnobjektId, betrag] of [[b.eigen.o1.id, "111,00"], [b.fremd.o2.id, "999,00"]]) await legeBuchungAn(ad, { wohnobjektId, art: "EINNAHME", kategorie: "SONSTIGE", betrag, datum: `${jahr}-01-01` });
+    for (const a of [b.erna, ad]) {
+      const u = (await ladeAuswertung(a, { thema: "ueberschuss", von: jahr, bis: jahr, ort: null, eigentuemerId: null })).daten as UeberschussDaten;
+      expect((await ladeUeberschussDiesesJahr(a)).ueberschussCent).toBe(u.gesamt.ueberschussCent);
+    }
+    expect((await ladeUeberschussDiesesJahr(ad)).einnahmenCent - (await ladeUeberschussDiesesJahr(b.erna)).einnahmenCent).toBeGreaterThanOrEqual(99_900);
   });
 
   it("eingeschränkte Person: nur ihre Orte, „Erledigt“ nur mit Recht am Ort", async () => {

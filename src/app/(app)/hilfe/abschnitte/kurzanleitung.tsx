@@ -55,7 +55,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
         <strong>Wohnung</strong>, <strong>Mieter</strong>, <strong>Mietvertrag</strong>, <strong>Mietkonto</strong> und{" "}
         <strong>Neuvermietung</strong>. Ein Klick wechselt, die offene Stelle ist markiert. Gemeint ist das laufende Mietverhältnis, sonst das
         nächste, sonst das letzte; stehen Sie auf einem früheren oder künftigen, gilt dieses. Weitere finden Sie unter{" "}
-        <strong>Alle Mieter</strong>. Fehlt etwas und passt es zum Stand, steht dort der nächste Schritt, z. B.{" "}
+        <strong>Alle Mieter</strong>; von einem Interessenten und einer Neuvermietung führt <strong>Alle Interessenten</strong> zurück zur Liste. Fehlt etwas und passt es zum Stand, steht dort der nächste Schritt, z. B.{" "}
         <strong>Mietvertrag erstellen</strong>. Im Menü ist auf all diesen Seiten <strong>Objekte</strong> aktiv.
       </p>
       <p>
