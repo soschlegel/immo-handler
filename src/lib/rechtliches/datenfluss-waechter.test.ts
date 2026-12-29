@@ -36,6 +36,8 @@ const BEKANNT: Record<string, number> = {
   "abruf src/components/eingang/eingangs-blatt.tsx": 1,
   // „Teilen“ in der Dateiansicht: Datei vom eigenen Server laden und dem Teilen-Menü des Geräts geben (Paket „dateiansicht“).
   "abruf src/components/datei/teilen-knopf.tsx": 1,
+  // Vorschläge der Suche beim Tippen: Eingabe an den eigenen Server, dort weder gespeichert noch protokolliert (Paket „suche“).
+  "abruf src/components/suche/vorschlaege.ts": 1,
   // Gmail-API und Google-OAuth (nur wenn verbunden); Paket „mailversand“: darüber auch das Senden (Fassung 27).
   "abruf src/server/gmail/http.ts": 1,
   // Paket „mailversand“: SMTP-Versand über den eingetragenen Server, nur nach Vorschau und Klick (Fassung 27); mime.ts baut nur die Nachricht.

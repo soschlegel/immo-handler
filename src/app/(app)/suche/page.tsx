@@ -1,25 +1,11 @@
-import {
-  BookOpen,
-  Building2,
-  Calculator,
-  ClipboardCheck,
-  Contact,
-  DoorOpen,
-  FileSignature,
-  FileText,
-  Landmark,
-  Mail,
-  Receipt,
-  Search,
-  SearchX,
-  UserRound,
-  UserRoundSearch,
-  type LucideIcon,
-} from "lucide-react";
+import { Compass, Search, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ortOptionen } from "@/components/emails/optionen";
 import { Auszug } from "@/components/suche/auszug";
+import { Schnellziele } from "@/components/suche/schnellziele";
+import { QUELLEN_SYMBOLE } from "@/components/suche/symbole";
 import { Auswahl } from "@/components/ui/auswahl";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { buttonKlassen } from "@/components/ui/button";
@@ -31,9 +17,11 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { ZeilenLink } from "@/components/ui/verweis";
 import { formatiereDatum, leseDatum } from "@/lib/datum";
 import { bereiteSuchanfrageAuf, MAX_LAENGE } from "@/lib/suche";
+import { istZielQuelle } from "@/lib/such-rang";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { EingabeFehler, NichtGefundenFehler } from "@/server/access/fehler";
 import { listeOrte } from "@/server/dienste/dokumente";
+import { funktionenFuer, schnellzieleFuer, type FunktionsVorschlag } from "@/server/dienste/schnellsuche";
 import { suche, type SuchErgebnis } from "@/server/dienste/suche";
 import { SUCH_ORT_ARTEN, type SuchOrt } from "@/server/suche/orte";
 import { QUELLEN_INFO } from "@/server/suche/quellen";
@@ -42,21 +30,31 @@ export const metadata: Metadata = { title: "Suche" };
 
 type Suche = Record<string, string | string[] | undefined>;
 
-const SYMBOLE: Record<string, LucideIcon> = {
-  dokumente: FileText,
-  emails: Mail,
-  mieter: UserRound,
-  interessenten: UserRoundSearch,
-  kontakte: Contact,
-  wohnobjekte: Building2,
-  wohnungen: DoorOpen,
-  hausverwaltungen: Landmark,
-  abrechnungen: Calculator,
-  buchungen: Receipt,
-  aufgaben: ClipboardCheck,
-  vertraege: FileSignature,
-  wissen: BookOpen,
-};
+/** Funktionen der App zur Eingabe, mit direkten Sprüngen an genannte Orte (Paket „suche“). */
+function FunktionenKarte({ funktionen }: { funktionen: FunktionsVorschlag[] }) {
+  return (
+    <Karte>
+      <KarteKopf
+        titel={
+          <span className="inline-flex items-center gap-2">
+            <Compass className="size-4 text-gedaempft" aria-hidden />
+            Funktionen
+          </span>
+        }
+      />
+      <ul className="divide-y divide-rand">
+        {funktionen.map((f) => (
+          <li key={f.id} data-linkzeile className="px-5 py-3">
+            <ZeilenLink href={f.link}>{f.titel}</ZeilenLink>
+            {f.wo && <p className="mt-0.5 text-xs text-gedaempft">{f.wo}</p>}
+            <Schnellziele ziele={f.orte} zu={f.titel} />
+            {f.weitere && <p className="mt-2 text-xs text-gedaempft">Weitere Einheiten: Bezeichnung oder Namen dazuschreiben.</p>}
+          </li>
+        ))}
+      </ul>
+    </Karte>
+  );
+}
 
 function wert(s: Suche, name: string): string {
   const w = s[name];
@@ -93,21 +91,29 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
     }
   }
 
+  const treffer = ergebnis?.gruppen.flatMap((g) => g.treffer) ?? [];
+  const [schnellziele, funktionen] = await Promise.all([
+    schnellzieleFuer(akteur, treffer),
+    // Mit einem Filter ist nach Einträgen gefragt, nicht nach Funktionen.
+    ergebnis && !quelle && !ort ? funktionenFuer(akteur, q, treffer.filter((t) => istZielQuelle(t.quelle))) : { funktionen: [], zuerst: false },
+  ]);
+  const funktionenKarte = funktionen.funktionen.length > 0 && <FunktionenKarte funktionen={funktionen.funktionen} />;
+
   const link = (p: Record<string, string>) => `/suche?${new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString()}`;
-  const anzahl = ergebnis?.gruppen.reduce((n, g) => n + g.treffer.length, 0) ?? 0;
+  const anzahl = treffer.length;
 
   return (
     <>
       <Seitenkopf
         titel="Suche"
-        beschreibung="Volltext über Dokumente (auch den ausgelesenen Text), E-Mails, Mieter, Interessenten, Kontakte, Objekte, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen."
+        beschreibung="Wohnungen, Mieter und Kontakte zuerst, dann Dokumente (auch der ausgelesene Text), E-Mails, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen. Findet auch Funktionen wie „Schlüssel eintragen“."
       />
 
       <Karte className="mb-6 p-4">
         <form method="get" action="/suche" role="search" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
           <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2 lg:col-span-3">
             Suchbegriff
-            <Eingabefeld type="search" name="q" defaultValue={q} placeholder="z. B. Wärmezähler, Müller, Hausgeld 2025" autoFocus={!q} maxLength={MAX_LAENGE} />
+            <Eingabefeld type="search" name="q" defaultValue={q} placeholder="z. B. WE 1, Müller, Schlüssel eintragen" autoFocus={!q} maxLength={MAX_LAENGE} />
           </label>
           <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             Quelle
@@ -138,7 +144,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
         />
       )}
 
-      {ergebnis && anzahl === 0 && (
+      {ergebnis && anzahl === 0 && !funktionenKarte && (
         <LeererZustand
           icon={SearchX}
           titel="Nichts gefunden"
@@ -150,12 +156,17 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
         />
       )}
 
-      {ergebnis && anzahl > 0 && (
+      {ergebnis && (anzahl > 0 || funktionenKarte) && (
         <div className="flex flex-col gap-6">
-          {ergebnis.gruppen.map((g) => {
-            const Symbol = SYMBOLE[g.quelle] ?? Search;
+          {funktionen.zuerst && funktionenKarte}
+          {ergebnis.gruppen.map((g, i) => {
+            // Funktionen nach den Zielen, aber vor Dokumenten und E-Mails
+            const davor = !funktionen.zuerst && !istZielQuelle(g.quelle) && (i === 0 || istZielQuelle(ergebnis.gruppen[i - 1].quelle));
+            const Symbol = QUELLEN_SYMBOLE[g.quelle] ?? Search;
             return (
-              <Karte key={g.quelle}>
+              <Fragment key={g.quelle}>
+              {davor && funktionenKarte}
+              <Karte>
                 <KarteKopf
                   titel={
                     <span className="inline-flex items-center gap-2">
@@ -186,6 +197,7 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
                         </p>
                       )}
                       {t.auszug && <Auszug abschnitte={t.auszug} />}
+                      <Schnellziele ziele={schnellziele.get(`${t.quelle}:${t.id}`) ?? []} zu={t.titel} />
                     </li>
                   ))}
                 </ul>
@@ -195,8 +207,10 @@ export default async function SucheSeite({ searchParams }: PageProps<"/suche">) 
                   </p>
                 )}
               </Karte>
+              </Fragment>
             );
           })}
+          {!funktionen.zuerst && ergebnis.gruppen.every((g) => istZielQuelle(g.quelle)) && funktionenKarte}
         </div>
       )}
     </>

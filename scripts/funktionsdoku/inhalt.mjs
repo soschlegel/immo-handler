@@ -107,7 +107,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Eingang: Dateien, die man vom Handy an die App teilt oder die ein Assistent hochlädt, landen in einem persönlichen Eingang und werden von dort zugeordnet. Fotos von Blättern schneidet die App dabei auf Wunsch zu.",
       "Mehrere Fotos eines Schreibens werden beim Hochladen ein PDF: Seiten am Handy nacheinander aufnehmen, Reihenfolge ändern, fertig.",
       "Fotografierte Blätter und Belege schneidet die App auf Vorschlag zu und entzerrt sie; die Ecken lassen sich mit dem Finger nachziehen, das Original bleibt auf Wunsch.",
-      "Suche über Dokumente (auch ihren Text), E-Mails, Bestand, Mietinteressenten, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
+      "Suche von jeder Seite: Schon beim Tippen erscheinen Wohnungen, Mieter und Kontakte mit kurzen Wegen zu Mietkonto, Mietvertrag und Dokumenten, dazu Funktionen der App – „Schlüssel WE 1“ führt direkt an die richtige Stelle.",
+      "Volltext über Dokumente (auch ihren Text), E-Mails, Bestand, Mietinteressenten, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
       "Wissen: kurze Fachartikel fürs Vermieten (Leistungsbezieher und Wohngeld, Vertrag und Kündigung, Mieterhöhung, Nebenkosten, Kaution) mit Stand und Quellen, dazu eigene Notizen, etwa örtliche Tabellen mit Prüfdatum. Eine Einordnung, keine Rechtsberatung.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
       "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; lange Listen zeigen die neuesten Einträge und klappen den Rest auf. Beim Ablegen schlägt die App einen lesbaren Titel vor.",
@@ -311,6 +312,7 @@ export function schreibeInhalt(s, { version, stand }) {
         );
         s.punkte(
           [
+            "Leiste am unteren Rand: Start, Wohnungen, Hinzufügen (Beleg fotografieren, Mietzahlung, Aufgabe, Schaden, Zählerstand, Anfahrt), Suche und Menü.",
             "Teilen an die App: Ein PDF oder Foto aus einer anderen App landet per Teilen-Menü direkt im Eingang (Android).",
             "Übergabeprotokoll vor Ort aufnehmen, mit Kamera und Unterschrift.",
             "Lange Beschreibungen und Notizen in Listen sind auf drei Zeilen gekürzt und lassen sich mit „mehr anzeigen“ aufklappen.",

@@ -38,6 +38,11 @@ export const AppInstallieren: HilfeAbschnitt = {
         </li>
       </ul>
       <p>
+        <strong>Leiste am Handy:</strong> Unten stehen <strong>Start</strong>, <strong>Wohnungen</strong>, <strong>Hinzufügen</strong>,{" "}
+        <strong>Suche</strong> und <strong>Menü</strong>. „Hinzufügen“ (ab der Rolle Bearbeiter) führt zu Beleg oder Dokument, Mietzahlung, Aufgabe,
+        Schaden, Zählerstand und Anfahrt. In Formularen macht die Leiste den Knöpfen unten Platz; das Menü öffnen Sie dort oben links.
+      </p>
+      <p>
         <strong>Dateien ansehen:</strong> In der installierten App und am Handy öffnen sich Dateien in einer eigenen Ansicht.{" "}
         <strong>Zurück</strong> führt dorthin, wo Sie waren, <strong>Herunterladen</strong> speichert die Datei auf dem Gerät. Bilder
         vergrößern Sie durch Antippen. Ein PDF zeigt das Handy meist nicht innerhalb der Ansicht: <strong>Anzeigen</strong> öffnet es dann im

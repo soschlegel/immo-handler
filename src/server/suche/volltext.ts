@@ -41,20 +41,26 @@ export function auszug(quelle: Prisma.Sql, text: string): Prisma.Sql {
 
 /**
  * Trefferbedingung für kleine Tabellen (Stammdaten, Abrechnungen, Buchungen) über einen Text-Ausdruck:
- * Volltext (Wortformen) oder jedes Wort als Teilwort (`ILIKE`, damit auch das angefangene letzte Wort trifft).
+ * Volltext (Wortformen) oder jedes Wort als Teilwort (`ILIKE`, damit auch das angefangene letzte Wort trifft). Ein bis zwei Zeichen
+ * zählen nur am Wortanfang: „WE 1“ soll nicht den „Mühlweg 21“ finden.
  */
 export function trifft(ausdruck: Prisma.Sql, text: string, woerter: string[]): Prisma.Sql {
   const teilwoerter =
-    woerter.length > 0 ? Prisma.join(woerter.map((w) => Prisma.sql`${ausdruck} ILIKE ${likeMuster(w)}`), " AND ") : Prisma.sql`false`;
+    woerter.length > 0 ? Prisma.join(woerter.map((w) => (/^[\p{L}\p{N}]{1,2}$/u.test(w) ? Prisma.sql`${ausdruck} ~* ${`\\m${w}`}` : Prisma.sql`${ausdruck} ILIKE ${likeMuster(w)}`)), " AND ") : Prisma.sql`false`;
   return Prisma.sql`(to_tsvector('german'::regconfig, ${ausdruck}) @@ ${tsquery(text)} OR (${teilwoerter}))`;
 }
 
 /**
- * Rang für kleine Tabellen: Volltext-Rang, dazu +1, wenn der Titel mit der ganzen Eingabe beginnt (Präfix).
+ * Rang für kleine Tabellen: Volltext-Rang, dazu ein Zuschlag für den Namen: +3 derselbe Name (auch ohne Leerzeichen, „we1“), +2 die
+ * Eingabe steht als ganzes Wort darin, +1 der Name beginnt damit. Die feine Reihenfolge macht `namensStufe` (src/lib/such-rang.ts); der
+ * Zuschlag sorgt dafür, dass der genaue Treffer nicht an der Höchstzahl der Zeilen scheitert.
  */
 export function rangEinfach(ausdruck: Prisma.Sql, titel: Prisma.Sql, text: string): Prisma.Sql {
-  const praefix = `${text.replace(/[\\%_]/g, "\\$&")}%`;
-  return Prisma.sql`(ts_rank(to_tsvector('german'::regconfig, ${ausdruck}), ${tsquery(text)}) + CASE WHEN ${titel} ILIKE ${praefix} THEN 1 ELSE 0 END)`;
+  const muster = text.replace(/[\\%_]/g, "\\$&");
+  return Prisma.sql`(ts_rank(to_tsvector('german'::regconfig, ${ausdruck}), ${tsquery(text)}) + CASE
+    WHEN replace(${titel}, ' ', '') ILIKE ${muster.replaceAll(" ", "")} THEN 3
+    WHEN (' ' || ${titel} || ' ') ILIKE ${`% ${muster} %`} THEN 2
+    WHEN ${titel} ILIKE ${`${muster}%`} THEN 1 ELSE 0 END)`;
 }
 
 /** `spalte = ANY(ids)`; leere Liste → false. */

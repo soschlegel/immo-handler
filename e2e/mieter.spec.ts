@@ -59,6 +59,11 @@ test("Mieter-Image: Mieter meldet sich an, öffnet ein Dokument, meldet einen Sc
   await page.goto(`${mein}?reiter=schaeden`);
   await expect(page.getByText(`Eingangstür klemmt ${lauf}`).first()).toBeVisible();
 
+  // Paket „suche“: Leiste und Suche der Verwaltung gibt es hier nicht, auch nicht am Handy.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("[data-handyleiste], [data-schnellsuche]")).toHaveCount(0);
+  expect((await page.request.post("/api/suche/vorschlaege", { data: { q: "WE" } })).status()).toBe(404);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/mein/konto");
   await expect(page.getByTestId("mieter-mitteilungen")).toBeVisible();
   await page.getByRole("button", { name: "Abmelden" }).first().click();

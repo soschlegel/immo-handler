@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (suche)
+
+### Neu
+
+- **Suche von jeder Seite:** „Suche“ im Menü, am Handy in der Leiste unten, am Rechner auch die Taste „/“ öffnen ein Feld mit Vorschlägen beim Tippen. Pfeiltasten wählen, Enter öffnet, Esc schließt; ohne Auswahl führt Enter zur Suchseite.
+- **Ziele zuerst:** Wohnungen, Häuser, Mieter, Interessenten und Kontakte stehen vor Dokumenten, E-Mails und Texten, der am besten passende Name vorn. „WE 1“, „we1“ und „Lindenhof WE 1“ zeigen zuerst die Wohnung.
+- **Schnellziele:** Neben einer Wohnung bzw. einem Mieter stehen Mieter, Mietkonto, Mietvertrag, Neuvermietung und Dokumente, soweit es sie gibt.
+- **Funktionen finden:** „Schlüssel eintragen“, „Bescheid hochladen“, „Kontoauszug einlesen“, „Steuererklärung“ und viele mehr. Mit Wohnung oder Name dazu („Schlüssel WE 1“, „Mietkonto Müller“) geht es direkt an die Stelle.
+- **Leiste unten am Handy:** Start, Wohnungen, Hinzufügen, Suche, Menü. „Hinzufügen“ führt zu Beleg oder Dokument, Mietzahlung, Aufgabe, Schaden, Zählerstand und Anfahrt. In Formularen mit klebenden Knöpfen und beim Tippen macht sie Platz.
+
+### Geändert
+
+- **Suche, kurze Wörter:** Ein bis zwei Zeichen treffen bei Stammdaten nur noch am Wortanfang; „WE 1“ findet nicht mehr den „Mühlweg 21“.
+- **REST und MCP:** `suche` ordnet die Gruppen jetzt nach Zielen und Texten. Aufbau und Quellen bleiben.
+
 ## 0.2.121 – 29.12.2026
 
 ### Neu

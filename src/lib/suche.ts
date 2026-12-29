@@ -94,13 +94,16 @@ export interface RangTreffer {
   rang: number;
   /** ISO-Datum oder -Zeitpunkt, null = ohne Datum (zuletzt). */
   datum: string | null;
+  /** Wie gut der Name zur Eingabe passt (`namensStufe`, nur Ziele wie Einheiten und Mieter); fehlt = 0. */
+  stufe?: number;
   /** Nach allen übrigen Treffern der Quelle einreihen (z. B. erledigte Aufgaben). */
   nachrangig?: boolean;
 }
 
-/** Rangfolge innerhalb einer Quelle: nachrangige zuletzt, sonst Relevanz absteigend, dann Datum absteigend (ohne Datum zuletzt), dann Id. */
+/** Rangfolge innerhalb einer Quelle: nachrangige zuletzt, sonst der besser passende Name, Relevanz absteigend, dann Datum absteigend (ohne Datum zuletzt), dann Id. */
 export function vergleicheTreffer(a: RangTreffer, b: RangTreffer): number {
   if (Boolean(a.nachrangig) !== Boolean(b.nachrangig)) return a.nachrangig ? 1 : -1;
+  if ((a.stufe ?? 0) !== (b.stufe ?? 0)) return (b.stufe ?? 0) - (a.stufe ?? 0);
   if (b.rang !== a.rang) return b.rang - a.rang;
   if (a.datum !== b.datum) {
     if (a.datum === null) return 1;

@@ -237,7 +237,7 @@ export function MietvertragFormular({
         <AbschnittAbschluss />
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-t border-rand bg-flaeche/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-t-xl sm:border-x">
+      <div data-klebt-unten className="sticky bottom-0 z-10 -mx-4 border-t border-rand bg-flaeche/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-t-xl sm:border-x">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-gedaempft" aria-live="polite">
             {laeuft ? "Bitte warten …" : geaendert ? "Ungespeicherte Änderungen" : "Alles gespeichert"}

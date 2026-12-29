@@ -53,7 +53,7 @@ export function Rueckmeldungen() {
 
   const aktion = meldung?.aktion;
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+var(--leiste-unten))] z-50 flex justify-center px-4">
       {meldung && (
         <p
           key={meldung.nr}
