@@ -12,7 +12,8 @@ import * as mcp from "@/app/api/mcp/route";
 import * as einzel from "@/app/api/v1/[art]/[id]/route";
 import * as unter from "@/app/api/v1/[art]/[id]/[unterpfad]/route";
 import * as liste from "@/app/api/v1/[art]/route";
-import { datumZuEingabe, heute, plusTage } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, heute, plusTage } from "@/lib/datum";
+import type { Angaben } from "@/lib/mietvertrag/angaben";
 import { MELDUNG_KI_UNTERSCHRIFT } from "@/lib/ki-grundlage";
 import { testUnterschrift } from "@/lib/unterschrift/test-hilfe";
 import { EingabeFehler, KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from "@/server/access/fehler";
@@ -20,7 +21,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { kiAuswertung } from "@/server/jobs/arten/dokumente";
 import { setzeKiAufruf } from "@/server/ki/aufruf";
-import { riesenPng } from "@/server/pdf/test-hilfe";
+import { lesePdf, riesenPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern, neuerKey } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { ladeDokumentDatei } from "./dokumente";
@@ -33,11 +34,14 @@ import { uebernahmeVorgaben, uebernimmAlsMieter } from "./interessenten-uebernah
 import { rechneKautionAb } from "./kaution-abrechnung";
 import { erstelleMahnschreiben } from "./mahnwesen";
 import { erzeugeHandwerkerauftrag, erzeugeTerminankuendigung } from "./schaeden-schreiben";
+import { holeMailStand } from "./mail-listen";
+import { aendereMietvertragsentwurf, erzeugeMietvertrag, holeMietvertragsentwurf, legeMietvertragsentwurfAn } from "./mietvertraege";
 import { beginneNeuvermietung } from "./neuvermietungen";
 import { bauePruefbestand, ernaAkteur, type Pruefbestand } from "./sicht-test-hilfe";
 import { hatTestDatenbank, mieterEingabe } from "./test-hilfe";
-import { einsetzerAusFormular, einsetzerAusWerten, holeUnterschriftWahl, unterschriftEinsetzer } from "./unterschrift-einsetzen";
+import { einsetzerAusFormular, einsetzerAusWerten, holeUnterschriftWahl, MELDUNG_ART, MELDUNG_VERMIETER, unterschriftEinsetzer } from "./unterschrift-einsetzen";
 import { holeUnterschriftsbild, loescheUnterschriftsbild, setzeUnterschriftVorgaben, speichereUnterschriftsbild, zeigeUnterschriftVorschau } from "./unterschriftsbild";
+import { ladeVertragsakte } from "./vertragsakte";
 import { erzeugeAuszugsbestaetigung, erzeugeWohnungsgeberbestaetigung } from "./wohnungsgeber";
 
 const fehlerVon = (p: Promise<unknown>) => p.then(() => null, (e: Error) => e);
@@ -157,7 +161,7 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
         () => unterschriftEinsetzer(a, { einsetzen: true, eigentuemerId: id })!.lade("MAHNUNG", [{ id }]),
       ]) expect(await fehlerVon(p())).toBeInstanceOf(VerbotenFehler);
     }
-    for (const a of [n.admin.sitzung, ernaAkteur(b.ernaId)]) expect(await holeUnterschriftWahl(a, ort)).toEqual({ eigentuemerId: id, name: "Erna Eigen", vorgaben: [] });
+    for (const a of [n.admin.sitzung, ernaAkteur(b.ernaId)]) expect(await holeUnterschriftWahl(a, ort)).toEqual({ eigentuemerId: id, name: "Erna Eigen", vertretenDurch: null, vorgaben: [] });
     // Fremder Eigentümer (Erna): 403, nie das Bild
     expect(await fehlerVon(loescheUnterschriftsbild(ernaAkteur(b.ernaId), b.fremd.F.id))).toBeInstanceOf(Error);
     expect(await db.unterschriftsbild.count()).toBe(2);
@@ -213,7 +217,7 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
     // Schriftform: Der Dienst nimmt keinen Einsetzer, ein Feld in der Eingabe bewirkt nichts; der Einsetzer lehnt die Art auch selbst ab.
     const wgb = await erzeugeWohnungsgeberbestaetigung(erna(), mv, { einzug: "2024-01-01", unterschriftsbild: "ja", unterschriftVon: b.eigen.E.id });
     expect(await bilderIm(await pdfVon(wgb.dokumentId))).toBe(0);
-    expect(await fehlerVon(mitBild(erna(), b)!.lade("MIETVERTRAG" as never, [{ id: b.eigen.E.id }]))).toBeInstanceOf(RegelFehler);
+    expect(await fehlerVon(mitBild(erna(), b)!.lade("MIETVERTRAG", [{ id: b.eigen.E.id }]))).toBeInstanceOf(RegelFehler);
 
     // Formular: Haken über alle Werte, das versteckte „nein“ steht vorweg
     const f = new FormData();
@@ -226,6 +230,80 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
     // Bild gelöscht, während der Dialog offen war: kein Schreiben
     await loescheUnterschriftsbild(erna(), b.eigen.E.id);
     expect(await fehlerVon(erstelleMahnschreiben(erna(), mv, { art: "ERINNERUNG" }, mitBild(erna(), b)))).toBeInstanceOf(NichtGefundenFehler);
+  });
+
+  it("Mietvertrag mit Bild: nur unbefristet ohne Staffel und Index, nur mit Erna als einziger Vermieterin; Zustand bleibt „erzeugt“; Datei nicht per Key, nie an eine KI", async () => {
+    const b = await bauePruefbestand(n.admin.sitzung);
+    const erna = () => ernaAkteur(b.ernaId);
+    await hinterlege(erna(), b.eigen.E.id, 0, await foto());
+    const mv = b.eigen.mv1.id;
+    const entwurf = async (aendern: (a: Angaben) => void = () => {}) => {
+      const { id } = await legeMietvertragsentwurfAn(erna(), mv);
+      const a = structuredClone((await holeMietvertragsentwurf(erna(), id)).angaben);
+      a.mieter = [{ name: "Tom Tinte", geburtsdatum: "", anschrift: "" }];
+      a.vermieter = { ...a.vermieter, anschrift: "Federweg 1, 12345 Musterstadt", vertreter: "" };
+      a.mietsache = { ...a.mietsache, wohnflaeche: "50", zimmer: "2", schluessel: [{ art: "Haustür", anzahl: "2" }] };
+      a.miete.grundmiete = "500";
+      a.betriebskosten.betrag = "100";
+      a.kaution.betrag = "1000";
+      a.zustand.art = "UNRENOVIERT";
+      a.zahlung = { iban: "DE89370400440532013000", inhaber: "Erna Eigen", bank: "", lastschrift: false };
+      a.abschluss = { ort: "", datum: "" };
+      a.mietzeit.beginn = "2099-02-01";
+      aendern(a);
+      await aendereMietvertragsentwurf(erna(), id, 1, { angaben: a });
+      return id;
+    };
+    const erzeuge = (id: string, a = erna(), e = mitBild(a, b)) => erzeugeMietvertrag(a, id, 2, {}, e);
+
+    // Abgelehnt: nichts entsteht, der Entwurf bleibt offen
+    const vorher = await db.dokument.count();
+    const gesperrt: [string, (a: Angaben) => void, string][] = [
+      ["Zeitmietvertrag", (a) => (a.mietzeit = { ...a.mietzeit, art: "ZEITMIETVERTRAG", ende: "2101-01-31", grund: "EIGENNUTZUNG", grundText: "Einzug der Tochter" }), MELDUNG_ART],
+      ["Staffel", (a) => (a.miete = { ...a.miete, erhoehung: "STAFFEL", staffeln: [{ ab: "2100-02-01", betrag: "520" }] }), MELDUNG_ART],
+      ["Index", (a) => (a.miete.erhoehung = "INDEX"), MELDUNG_ART],
+      ["anderer Vermieter", (a) => (a.vermieter.name = "Petra Beispiel"), MELDUNG_VERMIETER],
+      ["zweiter Vermieter", (a) => (a.weitereVermieter = [{ name: "Petra Beispiel", anschrift: "Ahornweg 1, 12345 Musterstadt" }]), MELDUNG_VERMIETER],
+    ];
+    for (const [name, aendern, meldung] of gesperrt) {
+      const id = await entwurf(aendern);
+      const f = await fehlerVon(erzeuge(id));
+      expect(f, name).toBeInstanceOf(RegelFehler);
+      expect(f!.message, name).toBe(meldung);
+      expect((await db.mietvertragsentwurf.findUniqueOrThrow({ where: { id } })).status, name).toBe("ENTWURF");
+      if (name === "Index") await erzeugeMietvertrag(erna(), id, 2).then((d) => db.dokument.delete({ where: { id: d.dokumentId } })); // ohne Bild geht es
+    }
+    expect(await db.dokument.count()).toBe(vorher);
+    // Bearbeiter ohne Verknüpfung und Keys: nie; ein Feld in den Optionen bewirkt nichts
+    const id = await entwurf();
+    expect(await fehlerVon(erzeuge(id, n.editor.sitzung))).toBeInstanceOf(VerbotenFehler);
+    expect(await fehlerVon(erzeuge(id, ernaAkteur(b.ernaId, "key")))).toBeInstanceOf(VerbotenFehler);
+
+    const { dokumentId } = await erzeuge(id);
+    const pdf = await pdfVon(dokumentId);
+    expect(await bilderIm(pdf)).toBe(1);
+    expect((await lesePdf(pdf)).text.replace(/\s+/g, " ")).toContain(`Ort, Datum (Vermieter): Musterstadt, ${formatiereDatum(heute())}`);
+    expect(await db.dokument.findUnique({ where: { id: dokumentId } })).toMatchObject({ mitUnterschriftsbild: true });
+    const audit = await db.auditLog.findMany({ where: { details: { path: ["dokumentId"], equals: dokumentId }, aktion: { in: ["erzeugen", "einsetzen"] } } });
+    expect(audit.find((x) => x.aktion === "erzeugen")?.details).toMatchObject({ unterschriftsbild: true, unterschriftVonEigentuemerId: b.eigen.E.id });
+    expect(audit.find((x) => x.aktion === "einsetzen")).toMatchObject({ objektArt: "Unterschriftsbild", objektId: b.eigen.E.id, details: { schreiben: "Mietvertrag" } });
+    expect((await ladeVertragsakte(erna(), mv)).vertraege.find((v) => v.id === id)).toMatchObject({ zustand: "erzeugt", exemplar: null, mitBild: true });
+
+    const ohneFeld = await erzeugeMietvertrag(erna(), await entwurf(), 2, { unterschriftsbild: "ja" } as never);
+    expect(await bilderIm(await pdfVon(ohneFeld.dokumentId))).toBe(0);
+
+    // Dieselben Sperren wie bei den anderen Schreiben mit Bild
+    const { key } = await neuerKey(n.admin, "WRITE");
+    const datei = (d: string) => unter.GET(new Request(`${BASIS}/dokumente/${d}/datei`, { headers: { authorization: `Bearer ${key}` } }), ctx({ art: "dokumente", id: d, unterpfad: "datei" }));
+    expect((await datei(dokumentId)).status).toBe(403);
+    expect((await datei(ohneFeld.dokumentId)).status).toBe(200);
+    const rest = await einzel.GET(new Request(`${BASIS}/mietverhaeltnisse/${mv}`, { headers: { authorization: `Bearer ${key}` } }), ctx({ art: "mietverhaeltnisse", id: mv }));
+    expect(rest.status).toBe(200);
+    expect(await rest.text()).not.toMatch(/unterschriftsbild|mitBild/i);
+    setzeKiAufruf(async () => ({}));
+    expect(String(await fehlerVon(sendeDokumentAnKi(n.admin.sitzung, dokumentId)))).toContain(MELDUNG_KI_UNTERSCHRIFT);
+    // Als Schreiben an die Mieter per E-Mail sendbar (Knopf; gesendet wird nur aus der Vorschau)
+    expect((await holeMailStand(erna(), [dokumentId])).mailbar.has(dokumentId)).toBe(true);
   });
 
   it("Keys, REST und MCP: kein Schreiben, kein Bild, kein Hinweis darauf; die Datei eines Schreibens mit Bild gibt es nur im Web", async () => {

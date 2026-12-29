@@ -27,8 +27,10 @@ export interface AkteVertrag {
   /** Id des Entwurfs; null = extern erstellter Vertrag */
   id: string | null;
   erzeugtAm: Date | null;
-  /** erzeugtes PDF (Fassung ohne Unterschrift) */
+  /** erzeugtes PDF, nie das unterschriebene Exemplar */
   dokumentId: string | null;
+  /** Das erzeugte PDF trägt das Unterschriftsbild des Vermieters (Paket „vertragpdf“); nur für Texte, der Zustand hängt nicht daran */
+  mitBild: boolean;
   erinnerungAus: boolean;
   namen: { vermieter: string[]; mieter: string[] };
   zustand: ReturnType<typeof vertragsZustand>["zustand"];
@@ -49,7 +51,7 @@ export async function ladeVertragsakte(akteur: Akteur, mietverhaeltnisId: string
     listeVertragsdokumente(akteur, mietverhaeltnisId),
     db.mietvertragsentwurf.findMany({
       where: { mietverhaeltnisId, status: "ERZEUGT" },
-      select: { id: true, erzeugtAm: true, dokumentId: true, unterschriftErinnerungAus: true, angaben: true },
+      select: { id: true, erzeugtAm: true, dokumentId: true, unterschriftErinnerungAus: true, angaben: true, dokument: { select: { mitUnterschriftsbild: true } } },
       orderBy: [{ erzeugtAm: "desc" }, { id: "asc" }],
     }),
     vermieterDerEinheit(db, mv.wohnungId),
@@ -64,6 +66,7 @@ export async function ladeVertragsakte(akteur: Akteur, mietverhaeltnisId: string
     id: e.id,
     erzeugtAm: e.erzeugtAm,
     dokumentId: e.dokumentId,
+    mitBild: e.dokument?.mitUnterschriftsbild ?? false,
     erinnerungAus: e.unterschriftErinnerungAus,
     namen: parteienAusAngaben(e.angaben),
     ...zu(e.id),
@@ -75,6 +78,7 @@ export async function ladeVertragsakte(akteur: Akteur, mietverhaeltnisId: string
           id: null,
           erzeugtAm: null,
           dokumentId: null,
+          mitBild: false,
           erinnerungAus: false,
           namen: { vermieter: vermieter.vermieter.map((v) => v.name), mieter: mv.mieter.map((m) => m.name) },
           ...externTeile,

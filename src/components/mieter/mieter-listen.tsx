@@ -9,7 +9,7 @@ import { KopfZelle, Tabelle, TabellenKopf, TabellenRumpf, Zeile, Zelle } from "@
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
 import { formatiereDatum } from "@/lib/datum";
-import { ART_BEZEICHNUNG, type VertragsdokumentArt } from "@/lib/mietvertrag/unterschrift";
+import { ART_BEZEICHNUNG, fassungText, type VertragsdokumentArt } from "@/lib/mietvertrag/unterschrift";
 import { kontaktAnzeigeName, KONTAKT_ROLLE_BEZEICHNUNG, type KontaktRolle } from "@/lib/kontakt-rolle";
 
 export interface MeinDokument {
@@ -25,13 +25,14 @@ export interface MeinDokument {
   /** Paket „vertrag“ */
   vertragsunterschrift?: { art: VertragsdokumentArt; unterschriebenAm: Date } | null;
   mietvertragsentwuerfe?: { id: string }[];
+  mitUnterschriftsbild?: boolean;
 }
 
 /** Paket „vertrag“: „Mietvertrag (unterschrieben) · unterschrieben am …“ bzw. Art und Datum; sonst die Kategorie. */
 function artText(d: MeinDokument): string {
   const u = d.vertragsunterschrift;
   if (u) return `${ART_BEZEICHNUNG[u.art]} · unterschrieben am ${formatiereDatum(u.unterschriebenAm)}`;
-  if (d.mietvertragsentwuerfe && d.mietvertragsentwuerfe.length > 0) return "Mietvertrag (Fassung ohne Unterschrift)";
+  if (d.mietvertragsentwuerfe && d.mietvertragsentwuerfe.length > 0) return `Mietvertrag (${fassungText(d.mitUnterschriftsbild)})`;
   return KATEGORIE_BEZEICHNUNG[d.kategorie];
 }
 

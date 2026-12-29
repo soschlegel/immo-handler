@@ -5,10 +5,11 @@ import { bildErlaubt, UNTERSCHRIFT_ARTEN } from "@/lib/unterschrift/arten";
 import type { HilfeAbschnitt } from "./typ";
 
 const arten = Object.entries(UNTERSCHRIFT_ARTEN);
-const liste = (mit: boolean) => (
+const gruppe = (art: string, form: string) => (form === "bedingt" ? "bedingt" : bildErlaubt(art) ? "mit" : "ohne");
+const liste = (welche: "mit" | "bedingt" | "ohne") => (
   <ul className="list-disc space-y-1 pl-5">
     {arten
-      .filter(([art]) => bildErlaubt(art) === mit)
+      .filter(([art, e]) => gruppe(art, e.form) === welche)
       .map(([art, e]) => (
         <li key={art}>
           {e.text} <span className="text-gedaempft">– {e.norm}</span>
@@ -40,7 +41,7 @@ export const Unterschriftsbild: HilfeAbschnitt = {
       <p>
         <strong>Einsetzen:</strong> Beim Erzeugen eines Schreibens erscheint der Haken <strong>Unterschriftsbild einsetzen</strong>. Das Bild
         steht dann im PDF zwischen Gruß und Namen, im Mietangebot auf der Unterschriftszeile. Unter <strong>Vorgaben ändern</strong> legen Sie fest, bei welchen Schreiben der Haken
-        schon gesetzt ist; ohne Vorgabe ist er aus, und ändern lässt er sich immer. Das Dokument vermerkt, dass ein Bild eingesetzt wurde.
+        schon gesetzt ist (nicht beim Mietvertrag); ohne Vorgabe ist er aus, und ändern lässt er sich immer. Das Dokument vermerkt, dass ein Bild eingesetzt wurde.
       </p>
       <p>
         <strong>Mehrere Eigentümer:</strong> Der Haken erscheint nur, wenn das Schreiben genau einen Vermieter hat und das ein Eigentümer mit
@@ -54,13 +55,26 @@ export const Unterschriftsbild: HilfeAbschnitt = {
         jedes Einsetzen steht im Protokoll. Löschen Sie das Bild, bleiben schon erzeugte Schreiben, wie sie sind.
       </p>
       <p>
-        <strong>Schreiben mit Bild</strong> (Gesetze gelesen am 27.12.2026):
+        <strong>Schreiben mit Bild</strong> (Gesetze gelesen am 27. und 29.12.2026):
       </p>
-      {liste(true)}
+      {liste("mit")}
+      <p>
+        <strong>Nur unter Bedingungen:</strong>
+      </p>
+      {liste("bedingt")}
+      <p id="unterschriftsbild-mietvertrag">
+        <strong>Mietvertrag:</strong> Der Haken <strong>Meine Unterschrift einsetzen</strong> steht in der Rückfrage „Vertrag erzeugen?“, wenn
+        der Vertrag unbefristet ist, weder Staffel- noch Indexmiete enthält und ein Kündigungsverzicht höchstens ein Jahr ab Mietbeginn dauert.
+        Sonst verlangt das Gesetz Schriftform, und ein Bild erfüllt sie nicht: Die Befristung, die Staffel oder der Index könnte unwirksam
+        sein. Die Rückfrage nennt dann den Grund. Der Haken ist nie vorbelegt. Das Bild steht im Feld des Vermieters, das Feld des Mieters
+        bleibt leer; fehlen Ort oder Datum in den Angaben, stehen dort der Ort aus der Anschrift des Vermieters und der heutige Tag. Freie
+        Sondervereinbarungen prüft die App nicht: Steht dort eine feste Laufzeit oder eine vereinbarte Mieterhöhung, unterschreiben Sie selbst.
+        Als unterschrieben gilt der Vertrag in der App erst mit dem angehängten Exemplar.
+      </p>
       <p>
         <strong>Immer ohne Bild:</strong>
       </p>
-      {liste(false)}
+      {liste("ohne")}
       <p>
         Verlangt Ihr Mietvertrag für Erklärungen eine strengere Form als das Gesetz, lassen Sie den Haken weg und unterschreiben Sie selbst.
         Das ist keine Rechtsberatung.

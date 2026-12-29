@@ -58,7 +58,7 @@ export async function UnterschriftKarte({ akteur, eigentuemerId }: { akteur: Akt
           </>
         )}
         <p className="text-xs text-gedaempft">
-          Das Bild ersetzt keine eigenhändige Unterschrift. Verträge, Kündigungen und die Wohnungsgeberbestätigung bekommen es nie. <Verweis imText href="/hilfe#unterschriftsbild">Mehr dazu</Verweis>
+          Das Bild ersetzt keine eigenhändige Unterschrift. Kündigungen, Aufhebungsverträge und die Wohnungsgeberbestätigung bekommen es nie, ein Mietvertrag nur unbefristet und ohne Staffel- oder Indexmiete. <Verweis imText href="/hilfe#unterschriftsbild">Mehr dazu</Verweis>
         </p>
       </KarteInhalt>
     </Karte>

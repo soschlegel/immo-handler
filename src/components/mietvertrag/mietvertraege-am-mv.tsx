@@ -12,6 +12,8 @@ import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import type { ReactNode } from "react";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
+import type { MailStand } from "@/server/dienste/mail-listen";
 import { ZustandAbzeichen } from "./vertragsdokumente";
 import { zeigtVertragsLeerzustand, type VertragsZustand } from "@/lib/mietvertrag/unterschrift";
 
@@ -22,7 +24,7 @@ export interface MietvertragsEintrag {
   vorlageVersion: string;
   erzeugtAm: Date | null;
   geaendertAm: Date;
-  dokument: { id: string; titel: string } | null;
+  dokument: { id: string; titel: string; mitUnterschriftsbild: boolean } | null;
   /** Paket „vertrag“: Zustand mit unterschriebenem Exemplar und Anzeige bzw. Knöpfe dazu */
   zustand?: VertragsZustand;
   exemplar?: ReactNode;
@@ -74,6 +76,7 @@ export function MietvertraegeAmMv({
   extern,
   geltend,
   zusatz,
+  mail,
 }: {
   mietverhaeltnisId: string;
   eintraege: MietvertragsEintrag[];
@@ -85,6 +88,8 @@ export function MietvertraegeAmMv({
   geltend: boolean;
   /** Paket „vertrag“: geltender Vertrag und extern erstellter Vertrag unter der Liste */
   zusatz?: ReactNode;
+  /** Paket „vertragpdf“: „Per E-Mail senden“ und Versandvermerke der erzeugten PDFs */
+  mail: MailStand;
 }) {
   const sichtbar = darfSchreiben ? eintraege : eintraege.filter((e) => e.status === "ERZEUGT");
   const schreiben = darfSchreiben && !stellplatz;
@@ -131,13 +136,18 @@ export function MietvertraegeAmMv({
                   <p className="mt-0.5 text-xs text-gedaempft">
                     {e.status === "ERZEUGT" && e.erzeugtAm ? `erzeugt ${formatiereZeitpunkt(e.erzeugtAm)}` : `zuletzt geändert ${formatiereZeitpunkt(e.geaendertAm)}`}
                     {` · Vorlage ${e.vorlageVersion}`}
+                    {e.dokument?.mitUnterschriftsbild && " · mit Unterschriftsbild des Vermieters"}
                   </p>
+                  {e.dokument && <VersandVermerke dokumentId={e.dokument.id} stand={mail} />}
                   {e.exemplar && <div className="mt-2">{e.exemplar}</div>}
                 </div>
                 {e.dokument ? (
-                  <Verweis symbol={FileText}
-                    href={`/dokumente/${e.dokument.id}`} className="text-sm">PDF
-                  </Verweis>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Verweis symbol={FileText} href={`/dokumente/${e.dokument.id}`} className="text-sm">
+                      PDF
+                    </Verweis>
+                    <SchreibenSendenKnopf dokumentId={e.dokument.id} stand={mail} />
+                  </div>
                 ) : (
                   e.status === "ERZEUGT" && <span className="text-xs text-gedaempft">Dokument gelöscht</span>
                 )}

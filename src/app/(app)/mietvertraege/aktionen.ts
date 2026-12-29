@@ -15,6 +15,7 @@ import {
   legeMietvertragsentwurfAn,
   verwerfeMietvertragsentwurf,
 } from "@/server/dienste/mietvertraege";
+import { einsetzerAusWerten } from "@/server/dienste/unterschrift-einsetzen";
 import { aendereVertragsdokument, haengeVertragsdokumentAn, loeseVertragsdokument, setzeUnterschriftErinnerung } from "@/server/dienste/vertragsdokumente";
 import { dateienAus } from "@/server/formular-dateien";
 import { formularDaten } from "@/lib/formular-daten";
@@ -35,9 +36,9 @@ export async function speichereMietvertragsentwurfAktion(id: string, baseVersion
   return { status: "gespeichert", version: a.wert.version, zeitpunkt: Date.now() };
 }
 
-/** Erzeugt den Vertrag aus dem gespeicherten Stand. */
-export async function erzeugeMietvertragAktion(id: string, baseVersion: number, trotzUnterschrift = false, haushaltsstromCent: number | null = null): Promise<AktionsErgebnis> {
-  return ergebnis(await fuehreAus((akteur) => erzeugeMietvertrag(akteur, id, baseVersion, { trotzUnterschrift, haushaltsstromCent })));
+/** Erzeugt den Vertrag aus dem gespeicherten Stand; `unterschrift`: Haken aus der Rückfrage (Paket „vertragpdf“). */
+export async function erzeugeMietvertragAktion(id: string, baseVersion: number, trotzUnterschrift = false, haushaltsstromCent: number | null = null, unterschrift: Record<string, unknown> = {}): Promise<AktionsErgebnis> {
+  return ergebnis(await fuehreAus((akteur) => erzeugeMietvertrag(akteur, id, baseVersion, { trotzUnterschrift, haushaltsstromCent }, einsetzerAusWerten(akteur, unterschrift))));
 }
 
 export async function kopiereMietvertragsentwurfAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {

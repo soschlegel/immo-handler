@@ -49,11 +49,14 @@ describe("Unterschriftsbild nur aus der Web-Oberfläche", { timeout: 60_000 }, (
       "src/app/(app)/mietverhaeltnisse/kuendigung-aktionen.ts",
       "src/app/(app)/mietverhaeltnisse/mieterhoehung-aktionen.ts",
       "src/app/(app)/mietverhaeltnisse/wohnungsgeber-aktionen.ts",
+      "src/app/(app)/mietvertraege/aktionen.ts",
       "src/app/(app)/schaeden/aktionen.ts",
       "src/server/dienste/unterschrift-einsetzen.ts",
     ]);
-    // Verträge, Wohnungsgeberbestätigung und Protokoll kennen den Einsetzer nicht.
-    for (const datei of ["mietvertraege", "aufhebungsvertraege", "uebergabe-pdf", "uebergabe-abschluss"]) {
+    // Der Dienst des Mietvertrags kennt nur den Typ; das Bild bekommt er allein aus der Server Action.
+    expect(readFileSync("src/server/dienste/mietvertraege.ts", "utf8").match(/^import.*nterschrift\/einsetzer.*$/m)?.[0]).toMatch(/^import type /);
+    // Aufhebungsvertrag und Protokoll kennen den Einsetzer nicht.
+    for (const datei of ["aufhebungsvertraege", "uebergabe-pdf", "uebergabe-abschluss"]) {
       expect(readFileSync(`src/server/dienste/${datei}.ts`, "utf8"), datei).not.toMatch(/einsetzer/i);
     }
   });

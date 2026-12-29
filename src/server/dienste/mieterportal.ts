@@ -113,9 +113,10 @@ const DOKUMENT_AUSWAHL = {
   groesse: true,
   wohnobjektId: true,
   abrechnung: { select: { id: true, jahr: true } },
-  // Paket „vertrag“: unterschriebenes Exemplar, Nachtrag oder Anlage erkennbar; erzeugtes PDF als Fassung ohne Unterschrift
+  // Paket „vertrag“: unterschriebenes Exemplar, Nachtrag oder Anlage erkennbar; erzeugtes PDF als Fassung ohne Unterschrift bzw. mit Unterschriftsbild
   vertragsunterschrift: { select: { art: true, unterschriebenAm: true } },
   mietvertragsentwuerfe: { select: { id: true }, take: 1 },
+  mitUnterschriftsbild: true,
 } as const;
 
 /** Freigegebene Dokumente zu einem eigenen Mietverhältnis (am Mietverhältnis, an versendeten Abrechnungen, am Wohnobjekt). */

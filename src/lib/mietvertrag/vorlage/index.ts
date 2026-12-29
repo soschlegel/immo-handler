@@ -56,22 +56,3 @@ export const BAUSTEINE: ((k: Kontext) => Baustein | null)[] = [
   sondervereinbarungen,
   schluss,
 ];
-
-/** Hinweisblatt vor dem Vertrag (nicht Teil des Vertrags), auch Grundlage des Hinweises im Formular. */
-export const HINWEISBLATT = {
-  titel: "Hinweise zu diesem Vertragsmuster",
-  kennzeichnung: "Dieses Blatt ist nicht Teil des Mietvertrags. Bitte vor der Unterschrift abtrennen.",
-  absaetze: [
-    `Der folgende Vertragstext ist ein Muster der App „Immobilienverwaltung“ (Vorlage ${VORLAGE.version}, Stand ${VORLAGE.stand}). ` +
-      "Er wurde nicht anwaltlich geprüft.",
-    "Die App leistet keine Rechtsberatung. Prüfen Sie den Vertrag vor der Verwendung sorgfältig und lassen Sie ihn im Zweifel " +
-      "rechtlich prüfen, etwa durch eine Rechtsanwältin oder einen Rechtsanwalt.",
-    `Mietrecht ändert sich durch Gesetze und Rechtsprechung. Der Text berücksichtigt den Stand vom ${VORLAGE.stand}; spätere ` +
-      "Änderungen sind nicht berücksichtigt. Landesrecht (etwa zur Mietpreisbremse oder zu Rauchwarnmeldern) ist nur allgemein berücksichtigt.",
-    "Vor Vertragsschluss: Energieausweis vorlegen (§ 80 Gebäudeenergiegesetz); in Gebieten mit Mietpreisbremse die Auskunft nach " +
-      "§ 556g Abs. 1a BGB in Textform erteilen; Datenschutzhinweise übergeben (Art. 13 DSGVO). Sondervereinbarungen sind " +
-      "unverändert übernommen und nicht geprüft.",
-    "Bei einem Haus: Ob Gartenpflege, Winterdienst oder Wartung wirksam auf den Mieter übertragen werden können, hängt vom " +
-      "Einzelfall und von örtlichen Satzungen ab. Was der Mieter selbst übernimmt, darf nicht zusätzlich als Betriebskosten abgerechnet werden.",
-  ],
-} as const;

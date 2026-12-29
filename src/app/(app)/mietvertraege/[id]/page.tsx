@@ -24,7 +24,10 @@ import { oder404 } from "@/server/aktion";
 import { holeMietvertragsentwurf } from "@/server/dienste/mietvertraege";
 import { kopiereMietvertragsentwurfAktion, setzeUnterschriftErinnerungAktion, verwerfeMietvertragsentwurfAktion } from "../aktionen";
 import { Vertragsdokumente, ZustandAbzeichen } from "@/components/mietvertrag/vertragsdokumente";
-import { ZUSTAND_TEXT } from "@/lib/mietvertrag/unterschrift";
+import { fassungText, ZUSTAND_TEXT } from "@/lib/mietvertrag/unterschrift";
+import { holeMailStand } from "@/server/dienste/mail-listen";
+import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
+import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
 import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
 
@@ -76,7 +79,13 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
   const erzeugt = e.status === "ERZEUGT";
   const mieter = mv.mieter.map((m) => m.name).join(", ");
   // Paket „vertrag“: Zustand, Exemplar, Nachträge; für Entwürfe die Warnung beim Erzeugen
-  const [akte, waehlbar] = await Promise.all([ladeVertragsakte(akteur, mv.id), waehlbareVertragsdokumente(akteur, mv.id)]);
+  const [akte, waehlbar, unterschrift, mail] = await Promise.all([
+    ladeVertragsakte(akteur, mv.id),
+    waehlbareVertragsdokumente(akteur, mv.id),
+    erzeugt ? null : holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id }),
+    holeMailStand(akteur, [e.dokument?.id]),
+  ]);
+  const fassung = fassungText(e.dokument?.mitUnterschriftsbild);
   const schonUnterschrieben = !erzeugt && akte.geltend !== null;
   const vertrag = akte.vertraege.find((v) => v.id === e.id) ?? null;
   const zustand = vertrag?.zustand ?? (erzeugt ? "erzeugt" : "entwurf");
@@ -164,28 +173,32 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
               titel="Vertrag erzeugt"
               beschreibung={`${e.erzeugtAm ? formatiereZeitpunkt(e.erzeugtAm) : ""} · Vorlage ${e.vorlageVersion}. Der Entwurf ist gesperrt; für Änderungen als neuen Entwurf kopieren.`}
             />
-            <KarteInhalt className="flex flex-wrap gap-2">
-              {e.dokument ? (
-                <>
-                  <DateiVerweis art="schlicht" href={`/api/dokumente/${e.dokument.id}/datei`} className={buttonKlassen("primaer", "klein")}>
-                    <FileText aria-hidden />
-                    PDF öffnen (Fassung ohne Unterschrift)
-                  </DateiVerweis>
-                  <Link href={`/dokumente/${e.dokument.id}`} className={buttonKlassen("sekundaer", "klein")}>
-                    Dokument ansehen
-                  </Link>
-                </>
-              ) : (
-                <p className="text-sm text-gedaempft">Das erzeugte Dokument wurde gelöscht.</p>
-              )}
-              <Kopieren id={e.id} unterschrieben={zustand === "unterschrieben"} />
+            <KarteInhalt className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                {e.dokument ? (
+                  <>
+                    <DateiVerweis art="schlicht" href={`/api/dokumente/${e.dokument.id}/datei`} className={buttonKlassen("primaer", "klein")}>
+                      <FileText aria-hidden />
+                      PDF öffnen ({e.dokument.mitUnterschriftsbild ? "mit Unterschriftsbild" : fassung})
+                    </DateiVerweis>
+                    <SchreibenSendenKnopf dokumentId={e.dokument.id} stand={mail} />
+                    <Link href={`/dokumente/${e.dokument.id}`} className={buttonKlassen("sekundaer", "klein")}>
+                      Dokument ansehen
+                    </Link>
+                  </>
+                ) : (
+                  <p className="text-sm text-gedaempft">Das erzeugte Dokument wurde gelöscht.</p>
+                )}
+                <Kopieren id={e.id} unterschrieben={zustand === "unterschrieben"} />
+              </div>
+              {e.dokument && <VersandVermerke dokumentId={e.dokument.id} stand={mail} />}
             </KarteInhalt>
           </Karte>
           {vertrag && (
             <Karte data-testid="exemplar-karte">
               <KarteKopf
                 titel={`Unterschriebenes Exemplar · ${ZUSTAND_TEXT[zustand]}`}
-                beschreibung="Scan oder Foto des unterschriebenen Vertrags. Das erzeugte PDF oben bleibt als Fassung ohne Unterschrift erhalten."
+                beschreibung={`Scan oder Foto des von beiden Seiten unterschriebenen Vertrags. Das erzeugte PDF oben bleibt als ${fassung} erhalten.`}
               />
               <KarteInhalt className="flex flex-col gap-4">
                 {vorschlag && !vertrag.exemplar && (
@@ -238,7 +251,7 @@ export default async function MietvertragSeite({ params }: PageProps<"/mietvertr
           </Karte>
         </div>
       ) : (
-        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} bedingungen={e.bedingungen} haushaltsstrom={e.haushaltsstrom} />
+        <MietvertragFormular id={e.id} version={e.version} angaben={e.angaben} heute={datumZuEingabe(heute())} konten={e.konten} schonUnterschrieben={schonUnterschrieben} bedingungen={e.bedingungen} haushaltsstrom={e.haushaltsstrom} unterschrift={unterschrift} />
       )}
     </>
   );

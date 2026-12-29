@@ -47,7 +47,7 @@ const AUFHEBUNG_UNBEKANNT = "Diesen Aufhebungsvertrag gibt es nicht.";
 export const MELDUNG_QUELLE = "Bitte eine Datei hochladen bzw. fotografieren oder ein abgelegtes Dokument wählen.";
 export const MELDUNG_ZWEI_QUELLEN = "Bitte entweder eine Datei hochladen oder ein abgelegtes Dokument wählen, nicht beides.";
 export const MELDUNG_ERZEUGTES_PDF =
-  "Das ist das von der App erzeugte PDF (Fassung ohne Unterschrift). Bitte den Scan oder das Foto des unterschriebenen Exemplars wählen.";
+  "Das ist das von der App erzeugte PDF, nicht das von beiden Seiten unterschriebene Exemplar. Bitte den Scan oder das Foto des unterschriebenen Exemplars wählen.";
 export const MELDUNG_SCHON_VERKNUEPFT = "Dieses Dokument ist schon mit einem Mietvertrag verknüpft.";
 export const MELDUNG_FALSCHER_ORT = "Bitte ein Dokument dieses Mietverhältnisses oder seiner Einheit wählen.";
 export const MELDUNG_EXEMPLAR_VORHANDEN = "Für diesen Vertrag ist schon ein unterschriebenes Exemplar verknüpft. Bitte dort ändern.";

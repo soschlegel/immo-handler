@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (vertragpdf)
+
+### Neu
+
+- **Unterschriftsbild im Mietvertrag:** In der Rückfrage „Vertrag erzeugen?“ setzt der Haken **Meine Unterschrift einsetzen** das hinterlegte Bild in das Feld des Vermieters. Es gibt ihn nur bei unbefristeten Verträgen ohne Staffel- oder Indexmiete und ohne Kündigungsverzicht über ein Jahr, weil das Gesetz sonst Schriftform verlangt; andernfalls nennt die Rückfrage den Grund. Der Haken ist nie vorbelegt, das Feld des Mieters bleibt leer. Für API-Keys, Assistenten und KI gelten dieselben Sperren wie bei den übrigen Schreiben mit Bild.
+- **Mietvertrag per E-Mail senden:** Am erzeugten Vertrag und in der Liste am Mietverhältnis öffnet **Per E-Mail senden** einen Entwurf an die Mieter mit dem PDF als Anhang. Gesendet wird erst nach der Vorschau.
+
+### Geändert
+
+- Das PDF des Mietvertrags beginnt direkt mit dem Vertrag; das Hinweisblatt davor entfällt. Der Aufhebungsvertrag behält seins. Was vor dem Vertragsschluss zu tun ist, steht jetzt in der Hilfe.
+- In der Rückfrage „Vertrag erzeugen?“ entfällt der Satz zum Muster der App. Nach dem Erzeugen steht die Seite oben bei **PDF öffnen** und **Per E-Mail senden**.
+
 ## 0.2.112 – 29.12.2026
 
 ### Behoben

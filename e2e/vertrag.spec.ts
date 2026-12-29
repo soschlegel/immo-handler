@@ -7,6 +7,7 @@ import { testPdf } from "../src/server/dienste/test-pdf";
 import { lesePdf, testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, waehleDokument } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
+import { beginneVersand } from "./versand-hilfe";
 import { alsAdmin, bilderImPdf, dialogAbschicken, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto } from "./hilfen";
 
 // Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
@@ -88,6 +89,78 @@ test("Mietvertrag: erzeugen, unterschriebenes Exemplar anhängen, Nachtrag, für
     expect(meldungen, "CSP-Verstöße oder Konsolenfehler (Mieter)").toEqual([]);
   } finally {
     await ctx.close();
+  }
+});
+
+// Paket „vertragpdf“: PDF beginnt mit dem Vertrag; Unterschriftsbild nur unbefristet ohne Staffel und Index; „Per E-Mail senden“ öffnet einen
+// Entwurf an die Mieter und sendet nichts.
+test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vorbelegt; PDF ohne Hinweisblatt, Entwurf an die Mieter", async ({ page }) => {
+  const post = await beginneVersand("U");
+  const rueckfrage = page.getByRole("dialog", { name: "Vertrag erzeugen?" });
+  const haken = rueckfrage.getByRole("checkbox", { name: /^Meine Unterschrift einsetzen/ });
+  const frage = () => page.getByRole("button", { name: "Vertrag erzeugen", exact: true }).click();
+  const abbrechen = () => rueckfrage.getByRole("button", { name: "Abbrechen", exact: true }).click();
+  try {
+    await alsAdmin(page);
+    await page.goto(`/eigentuemer/${post.ids.eigentuemer}`);
+    await page.getByTestId("unterschriftsbild").getByRole("button", { name: "Hinterlegen", exact: true }).click();
+    const bild = formular(page, "Unterschriftsbild hinterlegen");
+    await feld(bild, "Bild der Unterschrift").setInputFiles(await unterschriftFoto("unterschrift.jpg"));
+    await expect(bild.getByRole("img", { name: "Vorschau der Unterschrift" })).toBeVisible();
+    await bild.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(bild).toBeHidden();
+
+    await page.goto(`/mietverhaeltnisse/${post.ids.mv}?reiter=vertrag`);
+    await page.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
+    await page.getByRole("dialog", { name: "Mietvertrag erstellen" }).getByRole("button", { name: "Entwurf anlegen" }).click();
+    await expect(page).toHaveURL(/\/mietvertraege\/[^/]+$/);
+    await page.waitForLoadState("networkidle");
+    await fuelleMietvertrag(page);
+    for (const [pfad, wert] of [["mietsache.wohnflaeche", "50"], ["mietsache.zimmer", "2"], ["betriebskosten.betrag", "100"], ["kaution.betrag", "1000"], ["abschluss.datum", ""]]) await page.locator(`[id$="-${pfad}"]`).fill(wert);
+
+    // Indexmiete verlangt Schriftform: kein Haken, sondern der Grund
+    const erhoehung = page.getByRole("group").filter({ has: page.getByRole("radio", { name: /^Indexmiete/ }) }).last();
+    await erhoehung.getByRole("radio", { name: /^Indexmiete/ }).check();
+    await frage();
+    await expect(rueckfrage).toContainText("Ohne Unterschriftsbild, weil eine Indexmiete vereinbart ist");
+    await expect(rueckfrage).not.toContainText("Rechtsberatung");
+    await expect(haken).toHaveCount(0);
+    await abbrechen();
+
+    // Sonst mit Haken, auch beim zweiten Öffnen nie gesetzt
+    await erhoehung.getByRole("radio", { name: /^Gesetzlich/ }).check();
+    await frage();
+    await expect(haken).not.toBeChecked();
+    await haken.check();
+    await abbrechen();
+    await frage();
+    await expect(haken).not.toBeChecked();
+    await haken.check();
+    await rueckfrage.getByRole("button", { name: "Vertrag erzeugen", exact: true }).click();
+    const link = page.getByRole("link", { name: "PDF öffnen (mit Unterschriftsbild)" });
+    await expect(link).toBeInViewport();
+    const href = (await link.getAttribute("href"))!;
+    const pdf = await pdfUnter(page, href);
+    expect(pdf.seiten[0]).toContain("Seite 1 von");
+    expect(pdf.text).not.toContain("Hinweise zu diesem Vertragsmuster");
+    expect(pdf.text).toContain("Ort, Datum (Vermieter):");
+    expect(await bilderImPdf(page, href)).toBe(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // Liste am Mietverhältnis: derselbe Knopf; der Entwurf geht an beide Mieter, gesendet wird nichts
+    await page.goto(`/mietverhaeltnisse/${post.ids.mv}?reiter=vertrag`);
+    const liste = page.getByRole("region", { name: "Mietvertrag", exact: true });
+    await expect(liste).toContainText("mit Unterschriftsbild des Vermieters");
+    await liste.getByRole("button", { name: "Per E-Mail senden", exact: true }).click();
+    const entwurf = page.getByRole("form", { name: "E-Mail-Entwurf" });
+    await expect(feld(entwurf, "Betreff")).toHaveValue(`Mietvertrag – ${post.einheit}`);
+    expect((await feld(entwurf, "An").inputValue()).split(", ").sort()).toEqual([post.adressen.max, post.adressen.mia]);
+    await expect(page.getByRole("list", { name: "Anhänge" }).getByRole("listitem")).toHaveCount(1);
+    expect(post.mails()).toHaveLength(0);
+  } finally {
+    await post.beenden();
   }
 });
 

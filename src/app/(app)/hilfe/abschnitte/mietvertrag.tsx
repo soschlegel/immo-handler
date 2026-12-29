@@ -76,10 +76,18 @@ export const Mietvertrag: HilfeAbschnitt = {
       </p>
       <p>
         <strong>Vertrag erzeugen</strong> legt das PDF als Dokument der Kategorie „Mietvertrag“ am Mietverhältnis ab.
-        Vor dem Vertrag steht ein Hinweisblatt, das nicht zum Vertrag gehört. Ein erzeugter Vertrag lässt sich nicht
+        Es enthält nur den Vertrag und lässt sich so weitergeben. Bei einem unbefristeten Vertrag ohne Staffel- oder Indexmiete setzt
+        der Haken <strong>Meine Unterschrift einsetzen</strong> auf Wunsch Ihr hinterlegtes Unterschriftsbild ein (siehe „Unterschriftsbild in
+        Schreiben“). Danach stehen oben <strong>PDF öffnen</strong> und <strong>Per E-Mail senden</strong>: Der Knopf öffnet einen Entwurf an die
+        Mieter mit dem PDF als Anhang; gesendet wird erst, wenn Sie dort auf Senden klicken. Ein erzeugter Vertrag lässt sich nicht
         mehr ändern; <strong>Als neuen Entwurf kopieren</strong> übernimmt die Angaben in einen neuen Entwurf
         (Anschrift und Konto neu aus der Einheit). Für
         Mieter sichtbar ist das PDF erst, wenn Sie das Dokument freigeben.
+      </p>
+      <p>
+        <strong>Vor dem Vertragsschluss:</strong> Energieausweis vorlegen (§ 80 Gebäudeenergiegesetz), in Gebieten mit Mietpreisbremse die
+        Auskunft nach § 556g Abs. 1a BGB in Textform erteilen und Datenschutzhinweise übergeben (Art. 13 DSGVO). Landesrecht ist im Mustertext nur
+        allgemein berücksichtigt, Sondervereinbarungen werden unverändert übernommen und nicht geprüft.
       </p>
       <p id="mietvertrag-unterschrieben">
         <strong>Unterschriebenes Exemplar</strong> (ab Bearbeiter): Am erzeugten Vertrag – auf seiner Seite und in der
@@ -89,7 +97,7 @@ export const Mietvertrag: HilfeAbschnitt = {
         gehören das Datum der Unterschrift (nicht in der Zukunft), wer unterschrieben hat (Vermieter, Mieter – beide
         sind vorbelegt) und optional eine Notiz wie „Original liegt im Ordner“. Mit beiden Seiten heißt der Vertrag
         <strong> unterschrieben</strong>, mit einer Seite <strong>teilweise unterschrieben</strong>. Das erzeugte PDF
-        bleibt als <strong>Fassung ohne Unterschrift</strong> erhalten. Ändern und Lösen der Verknüpfung sind jederzeit
+        bleibt daneben erhalten, auch wenn es Ihr Unterschriftsbild trägt: Unterschrieben ist der Vertrag erst mit dem Exemplar. Ändern und Lösen der Verknüpfung sind jederzeit
         möglich; das Dokument selbst bleibt. Wird das verknüpfte Dokument gelöscht, gilt der Vertrag sichtbar wieder als
         „erzeugt“. Wer einen schon unterschriebenen Vertrag kopiert und neu erzeugt, bekommt vorher eine ausdrückliche
         Rückfrage: Der neue Vertrag ersetzt den alten nicht von selbst.

@@ -325,7 +325,7 @@ export const PRUEFUNGEN: readonly Pruefung[] = [
     titel: "Mietvertrag erzeugt, aber nicht unterschrieben",
     erledigt: "Zu allen erzeugten Mietverträgen ist das unterschriebene Exemplar angehängt",
     wichtigkeit: "empfohlen",
-    nutzen: "Mit dem Scan des unterschriebenen Vertrags ist erkennbar, welcher Vertrag gilt; das erzeugte PDF ist nur die Fassung ohne Unterschrift.",
+    nutzen: "Mit dem Scan des unterschriebenen Vertrags ist erkennbar, welcher Vertrag gilt; das erzeugte PDF allein belegt das nicht.",
     finde: (d) =>
       d.unterschriften
         ? mitEinheit(d).flatMap(({ mv, w }) => {

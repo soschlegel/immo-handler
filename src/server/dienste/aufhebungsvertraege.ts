@@ -89,7 +89,7 @@ export async function holeAufhebungsvertrag(akteur: Akteur, id: string) {
   });
   const angaben = leseAufhebung(a.angaben);
   const namen = { vermieter: angaben.vermieter.map((v) => v.name.trim()).filter(Boolean), mieter: angaben.mieter.map((m) => m.name.trim()).filter(Boolean) };
-  const akte: AkteVertrag = { id: a.id, erzeugtAm: a.erzeugtAm, dokumentId: a.dokumentId, erinnerungAus: false, namen, exemplar: a.exemplar, weitere: [], ...vertragsZustand(a.status, a.exemplar) };
+  const akte: AkteVertrag = { id: a.id, erzeugtAm: a.erzeugtAm, dokumentId: a.dokumentId, mitBild: false, erinnerungAus: false, namen, exemplar: a.exemplar, weitere: [], ...vertragsZustand(a.status, a.exemplar) };
   return { ...a, angaben, akte, ende: aufhebungWerte(angaben).werte.ende };
 }
 

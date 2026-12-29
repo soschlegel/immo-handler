@@ -3,7 +3,7 @@
 // (src/server/dienste/unterschrift-einsetzen.ts), und das rufen nur die Server Actions auf – REST, MCP und Worker haben keinen Weg dorthin.
 
 import type { Tx } from "@/server/db";
-import type { SchreibenArt } from "@/lib/unterschrift/arten";
+import type { EinsetzbareArt, VertragsForm } from "@/lib/unterschrift/arten";
 
 export interface EingesetzteUnterschrift {
   /** PNG für den Satz des PDFs */
@@ -15,6 +15,8 @@ export interface EingesetzteUnterschrift {
 }
 
 export interface UnterschriftEinsetzer {
-  /** Prüft und lädt das Bild für dieses Schreiben. Geht es nicht, scheitert der Aufruf – nie still ohne Bild. `vermieter` wie im Schreiben. */
-  lade(art: SchreibenArt, vermieter: readonly { id: string }[]): Promise<EingesetzteUnterschrift>;
+  /**
+   * Prüft und lädt das Bild für dieses Schreiben. Geht es nicht, scheitert der Aufruf – nie still ohne Bild. `vermieter` wie im Schreiben; der
+   * Mietvertrag gibt seine Angaben mit, weil von ihnen abhängt, ob das Bild darf. */
+  lade(art: EinsetzbareArt, vermieter: readonly { id: string }[], vertrag?: VertragsForm): Promise<EingesetzteUnterschrift>;
 }

@@ -17,6 +17,8 @@ import { abweichungen } from "@/lib/mietvertrag/bedingungen";
 import { pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { schalteStrom } from "@/lib/mietvertrag/strom";
 import { setzeVertrag } from "@/lib/mietvertrag/zusammenbau";
+import { istAlleinigerVermieter, mietvertragBildHindernis, type UnterschriftWahl } from "@/lib/unterschrift/arten";
+import { useUnterschrift } from "@/components/unterschrift/haken";
 import { AbschnittBetriebskosten } from "./abschnitt-betriebskosten";
 import { AbschnittStrom } from "./abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "./abschnitte-miete";
@@ -38,6 +40,7 @@ export function MietvertragFormular({
   schonUnterschrieben = false,
   bedingungen = null,
   haushaltsstrom = null,
+  unterschrift: wahl = null,
 }: {
   id: string;
   version: number;
@@ -52,6 +55,8 @@ export function MietvertragFormular({
   bedingungen?: { neuvermietungId: string; angaben: Angaben } | null;
   /** Haushaltsstrom im Angebot; ohne den Schalter im Abschnitt „Strom der Wohnung“ enthält der Vertrag dafür keine Regelung */
   haushaltsstrom?: { cent: number; abgezogen: boolean } | null;
+  /** Paket „vertragpdf“: wessen Unterschriftsbild sich einsetzen ließe; null = kein Haken */
+  unterschrift?: UnterschriftWahl | null;
 }) {
   const router = useRouter();
   const [a, setA] = useState(start);
@@ -68,6 +73,16 @@ export function MietvertragFormular({
   const gelesen = useMemo(() => werteAus(a), [a]);
   const hinweise = useMemo(() => pruefeAngaben(gelesen, { heute: leseDatum(heute)!, vollstaendig: true }), [gelesen, heute]);
   const offen = hinweise.filter((h) => h.stufe === "fehler");
+  // Haken nur, wenn dieser Vertrag das Bild tragen darf; der Dienst prüft dasselbe noch einmal.
+  const ohneBild = wahl && (istAlleinigerVermieter(a, wahl) ? mietvertragBildHindernis(gelesen.werte) : `im Vertrag nicht allein ${wahl.name} als Vermieter steht`);
+  const unterschrift = useUnterschrift(ohneBild === null ? wahl : null, "MIETVERTRAG", {
+    beschriftung: `Meine Unterschrift einsetzen (Unterschriftsbild von ${wahl?.name ?? ""})`,
+    hinweis: [
+      "Das hinterlegte Bild steht im Feld des Vermieters, das Feld des Mieters bleibt leer. Es ersetzt keine eigenhändige Unterschrift.",
+      !a.abschluss.datum.trim() && "Als Datum steht der heutige Tag daneben.",
+      a.sondervereinbarungen.trim() && "Steht in den Sondervereinbarungen eine feste Laufzeit, eine Staffel- oder eine Indexmiete, bitte selbst unterschreiben.",
+    ].filter(Boolean).join(" "),
+  });
 
   // Der Schalter für den Strom rechnet dessen Betrag in die Vorauszahlung hinein bzw. heraus.
   const stromCent = haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null;
@@ -134,7 +149,7 @@ export function MietvertragFormular({
     starte(async () => {
       const v = geaendert ? await speichern() : version;
       if (v === null) return;
-      const r = await erzeugeMietvertragAktion(id, v, schonUnterschrieben, haushaltsstrom?.cent ?? null);
+      const r = await erzeugeMietvertragAktion(id, v, schonUnterschrieben, haushaltsstrom?.cent ?? null, unterschrift.werte);
       if (r.status === "fehler") {
         setServerFehler(r.feldFehler ?? {});
         setMeldung({ ton: "fehler", text: r.meldung });
@@ -142,6 +157,8 @@ export function MietvertragFormular({
         return;
       }
       setGespeichert(JSON.stringify(a));
+      // Oben stehen danach „PDF öffnen“ und „Per E-Mail senden“.
+      window.scrollTo({ top: 0 });
       router.refresh();
     });
   }
@@ -153,6 +170,7 @@ export function MietvertragFormular({
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    unterschrift.leere();
     setRueckfrage(true);
   }
 
@@ -238,7 +256,8 @@ export function MietvertragFormular({
             </Meldung>
           )}
           {haushaltsstrom && <HaushaltsstromHinweis {...haushaltsstrom} geregelt={a.strom.aktiv} />}
-          <p className="font-medium">Muster der App, keine Rechtsberatung: Bitte das PDF vor der Verwendung prüfen.</p>
+          {unterschrift.haken}
+          {ohneBild && <p className="text-xs text-gedaempft">Ohne Unterschriftsbild, weil {ohneBild}. Bitte eigenhändig unterschreiben. <Verweis imText href="/hilfe#unterschriftsbild">Mehr dazu</Verweis></p>}
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variante="sekundaer" onClick={() => setRueckfrage(false)}>Abbrechen</Button>
             <Button variante="primaer" onClick={erzeugen}>

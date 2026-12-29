@@ -21,7 +21,7 @@ import { UPLOAD_ACCEPT } from "@/lib/dateitypen";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import type { Verwendung } from "@/lib/dokumente/passend";
-import { ART_BEZEICHNUNG, unterzeichnerText, vertragsZustand, vorDemErzeugen, ZUSTAND_TEXT, type VertragsZustand } from "@/lib/mietvertrag/unterschrift";
+import { ART_BEZEICHNUNG, fassungText, unterzeichnerText, vertragsZustand, vorDemErzeugen, ZUSTAND_TEXT, type VertragsZustand } from "@/lib/mietvertrag/unterschrift";
 import type { AkteVertrag } from "@/server/dienste/vertragsakte";
 import type { Vertragsdokument } from "@/server/dienste/vertragsdokumente";
 
@@ -81,7 +81,7 @@ function felder(p: { mvId: string; verwendung: Verwendung; weitere: boolean; /**
       typ: "dokument",
       auswahl: { dokumente: p.waehlbar, verwendung: p.verwendung, quelle: `vertrag:${p.mvId}`, neu: { feld: "quelle", wert: "datei" } },
       breit: true,
-      hinweis: "Dokumente dieses Mietverhältnisses und seiner Einheit. Das erzeugte PDF ist die Fassung ohne Unterschrift und fehlt hier.",
+      hinweis: "Dokumente dieses Mietverhältnisses und seiner Einheit. Das von der App erzeugte PDF fehlt hier, weil es nicht beide Seiten unterschrieben haben.",
       nurWenn: { feld: "quelle", werte: ["dokument"] },
     },
     { name: "unterschriebenAm", beschriftung: "Unterschrieben am", typ: "datum", pflicht: true, hinweis: "Nicht in der Zukunft" },
@@ -102,6 +102,7 @@ export function AnhaengenDialog({
   vorschlagId,
   knopf,
   primaer,
+  mitBild = false,
 }: {
   mietverhaeltnisId: string;
   /** Vertrag: Id des Entwurfs; ohne Entwurf das Mietverhältnis (extern erstellter Vertrag); Paket „kuendigung“: Aufhebungsvertrag */
@@ -113,6 +114,8 @@ export function AnhaengenDialog({
   vorschlagId?: string | null;
   knopf?: string;
   primaer?: boolean;
+  /** Das erzeugte PDF trägt das Unterschriftsbild des Vermieters */
+  mitBild?: boolean;
 }) {
   const vorschlag = vorschlagId && waehlbar.some((d) => d.id === vorschlagId) ? vorschlagId : null;
   const extern = "mietverhaeltnisId" in ziel;
@@ -128,7 +131,7 @@ export function AnhaengenDialog({
           ? "Die App erzeugt Nachträge nicht selbst und ändert durch einen Nachtrag keine Angaben des Mietverhältnisses."
           : extern
             ? "Für einen außerhalb der App erstellten und unterschriebenen Vertrag. Das Dokument bleibt, wo es liegt."
-            : "Das erzeugte PDF bleibt als Fassung ohne Unterschrift erhalten."
+            : `Das erzeugte PDF bleibt als ${fassungText(mitBild)} erhalten.`
       }
       aktion={haengeVertragsdokumentAnAktion}
       felder={felder({ mvId: mietverhaeltnisId, verwendung: weitere ? "vertragsanlage" : "aufhebungsvertragId" in ziel ? "aufhebungsvertrag" : "mietvertrag", weitere, extern, namen, waehlbar, aendern: false })}
@@ -304,7 +307,7 @@ export function Vertragsdokumente({
       ) : (
         schreiben && (
           <div>
-            <AnhaengenDialog mietverhaeltnisId={mietverhaeltnisId} ziel={ziel} namen={vertrag.namen} waehlbar={waehlbar} heute={heute} vorschlagId={vorschlagId} primaer={!kompakt || aufhebung} />
+            <AnhaengenDialog mietverhaeltnisId={mietverhaeltnisId} ziel={ziel} namen={vertrag.namen} waehlbar={waehlbar} heute={heute} vorschlagId={vorschlagId} primaer={!kompakt || aufhebung} mitBild={vertrag.mitBild} />
           </div>
         )
       )}

@@ -53,6 +53,9 @@ export const ZUSTAND_TEXT: Record<VertragsZustand, string> = {
   unterschrieben: "unterschrieben",
 };
 
+/** Wie das erzeugte PDF heißt: Mit Unterschriftsbild (Paket „vertragpdf“) wäre „ohne Unterschrift“ falsch; unterschrieben ist es damit nicht. */
+export const fassungText = (mitBild: boolean | null | undefined) => (mitBild ? "Fassung mit Unterschriftsbild des Vermieters" : "Fassung ohne Unterschrift");
+
 export interface ExemplarAngabe {
   dokumentId: string | null;
   vermieterUnterschrieben: boolean;

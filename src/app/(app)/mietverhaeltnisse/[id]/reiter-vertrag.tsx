@@ -32,6 +32,7 @@ import type { MvAngaben } from "./mietverhaeltnis";
 async function Mietvertrag({ akteur, mv, rechte, mensch, heute }: MvAngaben) {
   const schreiben = rechte.schreiben && mensch;
   const [mietvertraege, akte, waehlbar] = await Promise.all([listeMietvertraege(akteur, mv.id), ladeVertragsakte(akteur, mv.id), schreiben ? waehlbareVertragsdokumente(akteur, mv.id) : []]);
+  const mail = await holeMailStand(akteur, mietvertraege.map((m) => m.dokument?.id));
   const heuteText = datumZuEingabe(heute);
   const eintraege = mietvertraege.map((m) => {
     const v = akte.vertraege.find((x) => x.id === m.id);
@@ -47,6 +48,7 @@ async function Mietvertrag({ akteur, mv, rechte, mensch, heute }: MvAngaben) {
       stellplatz={mv.wohnung.art === "STELLPLATZ"}
       extern={akte.extern !== null}
       geltend={akte.geltend !== null}
+      mail={mail}
       zusatz={<VertragsakteAmMv akte={akte} mietverhaeltnisId={mv.id} schreiben={schreiben} waehlbar={waehlbar} heute={heuteText} />}
     />
   );

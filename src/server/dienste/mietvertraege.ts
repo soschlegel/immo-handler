@@ -4,12 +4,14 @@
 // Ein erzeugter Entwurf ist unveränderlich.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { datumZuEingabe, heute } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
 import { angabenSchema, leseAngaben, werteAus, type Angaben } from "@/lib/mietvertrag/angaben";
 import { leseBedingungen, mitBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { fehlerJeFeld, pruefeAngaben } from "@/lib/mietvertrag/pruefung";
 import { stromHindernis } from "@/lib/mietvertrag/strom";
+import { ortAus } from "@/lib/schreiben/brief";
+import { istAlleinigerVermieter } from "@/lib/unterschrift/arten";
 import type { VorbelegungsModell } from "@/lib/mietvertrag/vorbelegung";
 import { VORLAGE } from "@/lib/mietvertrag/vorlage";
 import { aufgeteilt, vorauszahlungCent } from "@/lib/neuvermietung/angebot";
@@ -24,6 +26,7 @@ import { vermieterDerEinheit } from "@/server/eigentum/wirksam";
 import { bestandsAngaben, kontenZurWahl, kontoFuer, mietsacheVon, WOHNUNG_AUSWAHL } from "@/server/mietvertrag/bestand";
 import { mietvertragAlsPdf } from "@/server/mietvertrag/pdf";
 import { bereinigeDateiname, legeDateiAb, sha256 } from "@/server/speicher";
+import type { UnterschriftEinsetzer } from "@/server/unterschrift/einsetzer";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 
@@ -114,7 +117,7 @@ export async function listeMietvertraege(akteur: Akteur, mietverhaeltnisId: stri
       erzeugtAm: true,
       erstelltAm: true,
       geaendertAm: true,
-      dokument: { select: { id: true, titel: true } },
+      dokument: { select: { id: true, titel: true, mitUnterschriftsbild: true } },
       // Paket „vertrag“: Zustand (unterschrieben) je erzeugtem Vertrag
       unterschriften: { where: { art: "VERTRAG" }, select: { dokumentId: true, vermieterUnterschrieben: true, mieterUnterschrieben: true, unterschriebenAm: true } },
     },
@@ -136,7 +139,7 @@ export async function holeMietvertragsentwurf(akteur: Akteur, id: string) {
   const e = await db.mietvertragsentwurf.findUnique({
     where: { id },
     include: {
-      dokument: { select: { id: true, titel: true } },
+      dokument: { select: { id: true, titel: true, mitUnterschriftsbild: true } },
       mietverhaeltnis: { select: MV_AUSWAHL },
     },
   });
@@ -290,9 +293,16 @@ export async function kopiereMietvertragsentwurf(akteur: Akteur, id: string) {
 /**
  * Erzeugt den Vertrag: prüft die Angaben vollständig, setzt den Text, erzeugt das PDF, legt es als Dokument der
  * Kategorie MIETVERTRAG am Mietverhältnis ab, verknüpft und sperrt den Entwurf – Dokument, Entwurf und AuditLog
- * in einer Transaktion.
+ * in einer Transaktion. `einsetzer` (Paket „vertragpdf“, nur aus der Server Action): Unterschriftsbild des Vermieters; ob es in diesen Vertrag
+ * darf, entscheidet src/lib/unterschrift/arten.ts.
  */
-export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion: unknown, optionen: { trotzUnterschrift?: boolean; /** im Hinweis gezeigter Haushaltsstrom */ haushaltsstromCent?: number | null } = {}) {
+export async function erzeugeMietvertrag(
+  akteur: Akteur,
+  id: string,
+  baseVersion: unknown,
+  optionen: { trotzUnterschrift?: boolean; /** im Hinweis gezeigter Haushaltsstrom */ haushaltsstromCent?: number | null } = {},
+  einsetzer?: UnterschriftEinsetzer,
+) {
   verlangeBearbeiten(akteur);
   await verlangeEntwurfOrt(akteur, id, "aendern");
   const version = pruefeVersion(baseVersion);
@@ -317,9 +327,13 @@ export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion
   if (vertrag.luecken.length > 0) throw new RegelFehler(`Es fehlen noch Angaben: ${vertrag.luecken.join(", ")}.`);
 
   const kurz = mietsacheKurz(gelesen.werte);
-  const pdf = await mietvertragAlsPdf(vertrag, { mietsache: kurz });
-  const hash = sha256(pdf);
   const datum = gelesen.werte.abschlussDatum ?? stichtag;
+  // Die Parteien im Vertrag sind frei änderbar: Weichen sie vom Eigentümer der Einheit ab, gibt es keinen, dessen Bild passt.
+  const vermieter = einsetzer ? (await vermieterDerEinheit(db, mv.wohnung.id)).vermieter.filter((v, _, alle) => alle.length > 1 || istAlleinigerVermieter(angaben, v)) : [];
+  const bild = await einsetzer?.lade("MIETVERTRAG", vermieter, gelesen.werte);
+  const ort = angaben.abschluss.ort.trim() || ortAus(angaben.vermieter.anschrift);
+  const pdf = await mietvertragAlsPdf(vertrag, { mietsache: kurz, unterschrift: bild && { bild: bild.bild, ortDatum: [ort, formatiereDatum(datum)].filter(Boolean).join(", ") } });
+  const hash = sha256(pdf);
   const mieter = gelesen.werte.mieter.map((m) => m.name).join(", ");
   const titel = `Mietvertrag ${mieter} – ${gelesen.werte.angaben.mietsache.bezeichnung.trim()}`.slice(0, 200);
   const dateiname = bereinigeDateiname(`Mietvertrag ${gelesen.werte.angaben.mietsache.bezeichnung.trim()} ${datumZuEingabe(datum)}.pdf`.replace(/[\\/:*?<>|]/g, "-"));
@@ -351,7 +365,9 @@ export async function erzeugeMietvertrag(akteur: Akteur, id: string, baseVersion
         dokumentId: dok.id,
         vorlage: VORLAGE.version,
         paragraphen: vertrag.paragraphen.length,
+        ...bild?.vermerk,
       });
+      await bild?.halteFest(tx, { dokumentId: dok.id });
       return { dokumentId: dok.id, mietverhaeltnisId: e.mietverhaeltnisId };
     });
   } catch (fehler) {

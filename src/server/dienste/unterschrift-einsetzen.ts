@@ -9,7 +9,7 @@
 // 4. Nur wer das Bild auch sehen darf (Administratoren und mit dem Eigentümer verknüpfte Personen); für andere erscheint kein Haken.
 // 5. Der Dialog schickt mit, wessen Bild er genannt hat. Hat der Vermieter inzwischen gewechselt, entsteht kein Schreiben.
 
-import { artText, bildErlaubt, einzigerEigentuemer, type UnterschriftWahl } from "@/lib/unterschrift/arten";
+import { artText, bildErlaubt, darfBildTragen, einzigerEigentuemer, type UnterschriftWahl } from "@/lib/unterschrift/arten";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben, verlangeWeb } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -32,17 +32,17 @@ export async function holeUnterschriftWahl(akteur: Akteur, ort: { wohnungId: str
   const eigentuemerId = einzigerEigentuemer(vermieter);
   if (!eigentuemerId || !(await darfFuerEigentuemer(akteur, eigentuemerId))) return null;
   const u = await db.unterschriftsbild.findUnique({ where: { eigentuemerId }, select: { vorgaben: true } });
-  return u && { eigentuemerId, name: vermieter[0].name, vorgaben: u.vorgaben.filter(bildErlaubt) };
+  return u && { eigentuemerId, name: vermieter[0].name, vertretenDurch: vermieter[0].vertretenDurch, vorgaben: u.vorgaben.filter(bildErlaubt) };
 }
 
 /** Nur für Server Actions: der Einsetzer, wenn der Haken gesetzt ist, sonst undefined (Schreiben ohne Bild). */
 export function unterschriftEinsetzer(akteur: Akteur, wunsch: { einsetzen: boolean; eigentuemerId: string }): UnterschriftEinsetzer | undefined {
   if (!wunsch.einsetzen) return undefined;
   return {
-    async lade(art, vermieter) {
+    async lade(art, vermieter, vertrag) {
       verlangeWeb(akteur);
       verlangeSchreiben(akteur);
-      if (!bildErlaubt(art)) throw new RegelFehler(MELDUNG_ART);
+      if (!darfBildTragen(art, vertrag)) throw new RegelFehler(MELDUNG_ART);
       const eigentuemerId = einzigerEigentuemer(vermieter);
       if (!eigentuemerId || eigentuemerId !== wunsch.eigentuemerId) throw new RegelFehler(MELDUNG_VERMIETER);
       await verlangeFuerEigentuemer(akteur, eigentuemerId, MELDUNG_KEIN_BILD);
