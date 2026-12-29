@@ -49,6 +49,20 @@ export const aufgabenStatusSchema = z.object({
   status: auswahlOpt<AufgabenStatus>(AUFGABEN_STATUS, MELDUNG_STATUS).refine((s) => s !== null, MELDUNG_STATUS),
 });
 
+/** Entscheidungen zum Kündigungstermin (Paket „weiterlaufen“): Fehlt ein Feld, bleibt der gespeicherte Wert; leer bzw. null = nein bzw. kein Termin. */
+const VERTRAG_ENTSCHEIDUNGEN = {
+  sollWeiterlaufen: z
+    .union([z.boolean(), z.string()], { error: "Bitte ja oder nein angeben." })
+    .nullish()
+    .transform((w) => (w === undefined ? undefined : w === true || ["on", "true", "ja", "1"].includes(String(w).toLowerCase()))),
+  nichtKuendigenTermin: datumOpt().optional(),
+};
+
+/** Eine der beiden Entscheidungen für sich (Schnellaktion). */
+export const vertragEntscheidungSchema = z
+  .object(VERTRAG_ENTSCHEIDUNGEN)
+  .refine((e) => (e.sollWeiterlaufen === undefined) !== (e.nichtKuendigenTermin === undefined), "Bitte genau eine Entscheidung angeben.");
+
 export const vertragSchema = z
   .object({
     kategorie: z.enum(VERTRAGS_KATEGORIEN, { error: "Bitte eine Kategorie wählen." }),
@@ -62,6 +76,7 @@ export const vertragSchema = z
     jahreskosten: euroOpt(),
     /** reine Angabe; leer = nein */
     umlagefaehig: freigabeOpt(),
+    ...VERTRAG_ENTSCHEIDUNGEN,
     notiz: optText(2000),
     dokumentId: optText(50),
   })

@@ -35,6 +35,7 @@ describe("Mieter-Image: Inhalt", () => {
     expect([...gruende].sort()).toEqual(
       [
         "Abruf fremder Adressen und Push-Versand",
+        "Auswertungen",
         "Bank und Kontoabgleich",
         "Dateiansicht der Verwaltung",
         "Einrichten des Mieter-Images durch die Verwaltung",
@@ -61,7 +62,9 @@ describe("Mieter-Image: Inhalt", () => {
       "src/app/api/mcp/route.ts",
       "src/app/api/v1/[art]/route.ts",
       "src/server/abruf/transport.ts",
+      "src/server/auswertungen/pdf.ts",
       "src/server/bank",
+      "src/server/dienste/auswertungen.ts",
       "src/server/dienste/dokument-ki.ts",
       "src/server/dienste/emails.ts",
       "src/server/dienste/gmail-verbindung.ts",

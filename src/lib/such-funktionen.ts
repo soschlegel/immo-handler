@@ -101,6 +101,9 @@ export const SUCH_FUNKTIONEN: readonly SuchFunktion[] = [
   { id: "abrechnungen", titel: "Abrechnungen", woerter: "nebenkosten hausgeld hausgeldabrechnung übersicht", href: "/abrechnungen" },
   { id: "darlehen", titel: "Darlehen", woerter: "kredit zinsen tilgung finanzierung bank rate", href: "/finanzen?reiter=darlehen" },
   { id: "grundsteuer", titel: "Grundsteuer", woerter: "grundsteuerbescheid bescheid gemeinde", href: "/finanzen?reiter=grundsteuer" },
+  { id: "auswertungen", titel: "Auswertungen", woerter: "überschuss rendite mietrendite leerstand statistik grafik diagramm reporting einnahmen gewinn bank", href: "/auswertungen", bereich: "steuerVermietung" },
+  { id: "auswertung-ausgaben", titel: "Ausgaben nach Kategorie", woerter: "kosten auswertung kategorien größte posten umlagefähig", href: "/auswertungen?reiter=ausgaben", bereich: "steuerVermietung" },
+  { id: "auswertung-vermoegen", titel: "Darlehen und Vermögen", woerter: "restschuld eigenkapital zinsen tilgung zinsbindung auswertung", href: "/auswertungen?reiter=darlehen" },
   { id: "steuer-report", titel: "Steuer-Report", woerter: "steuererklärung anlage v werbungskosten finanzamt steuerberater abschreibung", href: "/finanzen?reiter=report" },
   { id: "jahresmappe", titel: "Jahresmappe", woerter: "belege sammlung steuerberater export zip fehlende", href: "/belege" },
   // Vorgänge und Post

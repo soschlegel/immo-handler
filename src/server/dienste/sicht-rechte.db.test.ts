@@ -35,6 +35,9 @@ import * as vergleichsmieteUebernahme from "./vergleichsmiete-uebernahme";
 import * as apiKeys from "./api-keys";
 import * as auditAnsicht from "./audit-ansicht";
 import * as aufgaben from "./aufgaben";
+import { THEMEN } from "@/lib/auswertungen/wahl";
+import * as auswertungen from "./auswertungen";
+import * as auswertungenPdf from "./auswertungen-pdf";
 import * as belege from "./belege";
 import * as buchungen from "./buchungen";
 import * as buchungSperre from "./buchung-sperre";
@@ -153,6 +156,7 @@ import * as uebersicht from "./uebersicht";
 import * as uploadAdressen from "./upload-adressen";
 import * as vermieterangaben from "./vermieterangaben";
 import * as vertraege from "./vertraege";
+import * as vertragEntscheidung from "./vertrag-entscheidung";
 import * as unterschriftEinsetzen from "./unterschrift-einsetzen";
 import * as unterschriftsbild from "./unterschriftsbild";
 import * as versandwege from "./versandwege";
@@ -525,6 +529,14 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["aendereBuchung", (a) => buchungen.aendereBuchung(a, f.bu.id, 1, bu)],
     ["loescheBuchung", (a) => buchungen.loescheBuchung(a, f.bu.id)],
     ["ladeSteuerReport (fremder Eigentümer)", (a) => steuerReport.ladeSteuerReport(a, 2024, f.F.id)],
+    // Paket „auswertungen“
+    ["ladeReportsFuerAuswertung (fremder Eigentümer)", (a) => steuerReport.ladeReportsFuerAuswertung(a, [2024], f.F.id)],
+    ["ladeAuswertung (fremdes Objekt)", (a) => auswertungen.ladeAuswertung(a, { thema: "ueberschuss", von: 2024, bis: 2024, ort: { art: "wohnobjekt", id: f.o2.id }, eigentuemerId: null })],
+    ["ladeAuswertung (fremde Einheit in der Hülle)", (a) => auswertungen.ladeAuswertung(a, { thema: "darlehen", von: 2024, bis: 2024, ort: { art: "wohnung", id: f.w3b.id }, eigentuemerId: null })],
+    ["ladeAuswertung (fremder Eigentümer)", (a) => auswertungen.ladeAuswertung(a, { thema: "steuer", von: 2024, bis: 2024, ort: null, eigentuemerId: f.F.id })],
+    ["ladeUmfang (fremde Einheit)", (a) => auswertungen.ladeUmfang(a, { ort: { art: "wohnung", id: f.w2.id }, eigentuemerId: null })],
+    ["auswertungPdfAngaben (fremdes Objekt)", (a) => auswertungenPdf.auswertungPdfAngaben(a, ["ausgaben", "2024-2024", `wohnobjekt-${f.o2.id}`, "alle"])],
+    ["erzeugeAuswertungPdf (fremde Einheit)", (a) => auswertungenPdf.erzeugeAuswertungPdf(a, ["ausgaben", "2024-2024", `wohnung-${f.w2.id}`, "alle"])],
     ["belegJahre (fremde Einheit)", (a) => belege.belegJahre(a, { art: "wohnung", id: f.w2.id }, "steuerlich")],
     ["ladeJahresmappe (fremdes Objekt)", (a) => belege.ladeJahresmappe(a, mappe({ art: "wohnobjekt", id: f.o2.id }))],
     ["bereiteBelegExportVor (fremde Einheit)", (a) => belege.bereiteBelegExportVor(a, mappe({ art: "wohnung", id: f.w2.id }), "zip")],
@@ -563,6 +575,7 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["legeVertragAn", (a) => vertraege.legeVertragAn(a, { wohnobjektId: f.o2.id, kategorie: "WARTUNG", name: "X" })],
     ["legeVertragAn (übergreifend)", (a) => vertraege.legeVertragAn(a, { kategorie: "WARTUNG", name: "X" })],
     ["aendereVertrag", (a) => vertraege.aendereVertrag(a, f.ve.id, 1, { kategorie: "WARTUNG", name: "X" })],
+    ["setzeVertragsEntscheidung", (a) => vertragEntscheidung.setzeVertragsEntscheidung(a, f.ve.id, 1, { sollWeiterlaufen: "ja" })],
     ["loescheVertrag", (a) => vertraege.loescheVertrag(a, f.ve.id)],
     // Suche mit fremdem Ort
     ["suche (Ort fremdes Mietverhältnis)", (a) => suche.suche(a, { q: "Zacharias", ort: { art: "mietverhaeltnis", id: f.mv2.id } })],
@@ -947,6 +960,17 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["finanzAuswahl", (a) => finanzAuswahl.finanzAuswahl(a)],
     ["finanzAuswahl (fremder Ort: leer)", (a) => finanzAuswahl.finanzAuswahl(a, { art: "wohnung", id: b.fremd.w2.id })],
     ["ladeSteuerReport", (a) => steuerReport.ladeSteuerReport(a, 2024)],
+    // Paket „auswertungen“
+    ["ladeReportsFuerAuswertung", (a) => steuerReport.ladeReportsFuerAuswertung(a, [2023, 2024])],
+    ...THEMEN.flatMap((thema): [string, (a: Akteur) => Promise<unknown>][] => [
+      [`ladeAuswertung ${thema}`, (a) => auswertungen.ladeAuswertung(a, { thema, von: 2023, bis: 2026, ort: null, eigentuemerId: null })],
+      [`ladeAuswertung ${thema} (Hülle)`, (a) => auswertungen.ladeAuswertung(a, { thema, von: 2023, bis: 2026, ort: { art: "wohnobjekt", id: e.o3.id }, eigentuemerId: null })],
+      [`ladeAuswertung ${thema} (eigener Eigentümer)`, (a) => auswertungen.ladeAuswertung(a, { thema, von: 2023, bis: 2026, ort: null, eigentuemerId: e.E.id })],
+    ]),
+    ["auswertungsOrte", (a) => auswertungen.auswertungsOrte(a, true)],
+    ["auswertungsJahre", (a) => auswertungen.auswertungsJahre(a)],
+    ["ladeUmfang", (a) => auswertungen.ladeUmfang(a, { ort: { art: "wohnobjekt", id: e.o1.id }, eigentuemerId: e.E.id })],
+    ["auswertungPdfAngaben", (a) => auswertungenPdf.auswertungPdfAngaben(a, ["steuer", "2024-2024", `wohnobjekt-${e.o3.id}`, "alle"])],
     // Paket „steuer2“
     ["ladeSteuerberaterDaten", (a) => steuerberater.ladeSteuerberaterDaten(a, { jahr: 2024 })],
     ["ladeUeberleitung", async (a) => steuerberater.ladeUeberleitung(a, { jahr: 2024 }, await steuerReport.ladeSteuerReport(a, 2024))],
@@ -968,6 +992,7 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["aufgabenAuswahl", (a) => aufgaben.aufgabenAuswahl(a)],
     ["aufgabenAuswahl (eigene Einheit in der Hülle)", (a) => aufgaben.aufgabenAuswahl(a, { art: "wohnung", id: e.w3a.id })],
     ["listeVertraege", (a) => vertraege.listeVertraege(a, {})],
+    ["entscheidbareVertraege (fremde: leer)", (a) => vertragEntscheidung.entscheidbareVertraege(a, [b.fremd.ve.id, b.fremd.veOhne.id]).then((m) => [...m.values()])],
     ["listeVertraege (übergreifend)", (a) => vertraege.listeVertraege(a, { uebergreifend: true })],
     // Die Antwort wiederholt die Anfrage; geprüft werden die Treffer.
     ["suche (Marke)", (a) => suche.suche(a, { q: MARKE }).then((r) => r.gruppen)],

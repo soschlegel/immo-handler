@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (reiter)
+## 0.2.129 – 29.12.2026
 
 ### Geändert
 
@@ -10,6 +10,31 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Abrechnungen** stehen auch am Mietverhältnis unter „Geld“. **Schäden, Aufgaben und Versorger & Wartung** stehen an Einheit und Wohnobjekt unter „Vorgänge“; die Übersicht nennt unter „Was steht an“, was offen ist, auch Verträge mit nahem Kündigungstermin. **E-Mails** des Wohnobjekts stehen bei den Dokumenten, **Zähler** haben einen eigenen Reiter.
 - **„Bearbeiten“ immer oben:** an Einheit, Wohnobjekt und Mietverhältnis auf jedem Reiter, auch unter Zustand und Kaufrechner; danach geht es in denselben Reiter zurück. Die Kaufdaten der Einheit stehen im selben Formular, die Karte „Kauf“ springt dorthin.
 - **Alte Lesezeichen und E-Mails** führen an die neue Stelle, auch mit Sprung zu einem Abschnitt oder Eintrag.
+
+## 0.2.128 – 29.12.2026
+
+### Neu
+
+- **Versorger & Wartung: „Soll weiterlaufen“.** Verträge, die Sie nicht kündigen wollen, melden sich nicht mehr: keine Marke „Kündigung bis …“, kein Hinweis unter „Was steht an“ und „Als Nächstes“; am Vertrag steht „läuft weiter“. Einstellbar im Formular und an der Zeile (am Handy hinter „⋮“). Vorgabe ist aus.
+- **„Diesmal nicht kündigen“** an der Marke, unter „Als Nächstes“ und „Was steht an“: nimmt den Hinweis nur für diesen Kündigungstermin weg, zum nächsten kommt er wieder. Mit „Rückgängig machen“.
+- **REST und MCP:** Verträge haben `sollWeiterlaufen` und `nichtKuendigenTermin`; `handeln` berücksichtigt beide.
+
+### Geändert
+
+- **„Als Nächstes“:** Ein Kündigungstermin unter „Versorger & Wartung“ zählt wie ein gewöhnlicher Termin der nächsten 30 Tage, nicht mehr wie eine Frist mit Rechtsfolge.
+
+## 0.2.127 – 29.12.2026
+
+### Neu
+
+- **Auswertungen** unter „Geld“: vier Themen mit Grafiken und Kennzahlen über bis zu zehn Jahre, für alle Objekte, ein Objekt, eine Einheit oder den Anteil eines Eigentümers. *Überschuss und Rendite* (Einnahmen, Ausgaben, Mietrendite brutto und netto, Leerstand, Kaltmiete je m²; ein einzelnes Jahr je Monat), *Ausgaben nach Kategorie* (Anteile, Verlauf, größte Posten, umlagefähig laut Hausgeldabrechnung), *Steuer im Überblick* (Summen des Steuer-Reports im Vergleich), *Darlehen und Vermögen* (Restschuld, Zinsen und Tilgung, Zinsbindung, Kaufpreis minus Restschuld).
+- **Fehlendes wird genannt, nicht geschätzt:** Ohne Kaufpreis oder für ein nicht volles Jahr steht ein Strich mit dem Grund.
+- **PDF einer Auswertung** für Bank oder Steuerberater mit denselben Zahlen und Grafiken; es wird nicht abgelegt und nicht verschickt.
+- **REST und MCP:** Art `auswertungen` (nur lesen; `get_auswertung`, `liste_auswertungen`) mit denselben Zahlen und Filtern.
+
+### Geändert
+
+- **Steuer-Report kürzer:** Zusammenfassung zuerst, dann „Bitte prüfen“, Sprungverzeichnis; Einheiten und Buchungsliste sind zugeklappt. Im Ausdruck steht alles. Inhalt, Zahlen, CSV und PDF für den Steuerberater bleiben gleich.
 
 ## 0.2.126 – 29.12.2026
 

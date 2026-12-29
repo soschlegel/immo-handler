@@ -131,8 +131,8 @@ export function BittePruefen({ punkte, jahr, schreiben }: { punkte: PruefPunkt[]
   if (punkte.length === 0) return null;
   const { zeilen, faelle } = buendleHinweise(punkte);
   return (
-    <section aria-labelledby="report-pruefen" className="tabellenbreite rounded-xl border border-warnung/40 bg-warnung-weich/60 p-4" data-testid="bitte-pruefen">
-      <h2 id="report-pruefen" className="mb-2 flex items-center gap-2 text-base font-semibold tracking-tight text-warnung">
+    <section aria-labelledby="report-pruefen" className="druck-offen tabellenbreite rounded-xl border border-warnung/40 bg-warnung-weich/60 p-4" data-testid="bitte-pruefen">
+      <h2 id="report-pruefen" className="mb-2 scroll-mt-20 flex items-center gap-2 text-base font-semibold tracking-tight text-warnung">
         <TriangleAlert className="size-4" aria-hidden />
         {pruefenUeberschrift(faelle)}
       </h2>

@@ -67,6 +67,74 @@ test("Als Nächstes: dringende Aufgabe oben, Sprung mit Hervorhebung, Erledigt u
   await expect(zeile).toHaveCount(0);
 });
 
+// Paket „weiterlaufen“: „Diesmal nicht kündigen“ nimmt den Kündigungstermin weg und bringt ihn mit „Rückgängig machen“ zurück; „Soll weiterlaufen“
+// nimmt Marke und Hinweis dauerhaft weg.
+test("Vertrag mit Kündigungstermin: diesmal nicht kündigen mit Rückweg, soll weiterlaufen ohne Marke und Hinweis, auch am Handy", async ({ page }) => {
+  const name = `Internet ${lauf}`;
+  const in20 = new Date(Date.now() + 20 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await alsAdmin(page);
+  await page.goto("/vertraege");
+  await page.getByRole("button", { name: "Vertrag anlegen" }).first().click();
+  const dialog = formular(page, "Vertrag anlegen");
+  await feld(dialog, "Kategorie").selectOption({ label: "Telekommunikation" });
+  await feld(dialog, "Bezeichnung").fill(name);
+  await feld(dialog, "Ende").fill(in20);
+  await feld(dialog, "Kündigungsfrist (Monate)").fill("0");
+  await feld(dialog, "Verlängert sich um (Monate)").fill("12");
+  await expect(dialog.getByRole("checkbox", { name: /^Soll weiterlaufen/ })).not.toBeChecked();
+  await dialog.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  erinnerungslauf();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const oben = page.locator("[data-als-naechstes] [data-naechstes=vertrag]").filter({ hasText: name });
+  const status = page.getByRole("status");
+  await expect(oben).toBeVisible();
+  for (const knopf of await oben.locator("a, button").all()) expect((await knopf.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await oben.getByRole("button", { name: /diesmal nicht kündigen/ }).click();
+  await expect(oben).toHaveCount(0);
+  await status.getByRole("button", { name: "Rückgängig machen" }).click();
+  await expect(status.getByText("Rückgängig gemacht")).toBeVisible();
+  await expect(oben).toBeVisible();
+
+  // „Was steht an“: ohne neuen Lauf des Workers weg und zurück
+  await page.goto("/was-steht-an");
+  const hinweis = page.locator("li[data-hinweis=vertrag]").filter({ hasText: name });
+  await hinweis.getByRole("button", { name: /diesmal nicht kündigen/ }).click();
+  await expect(hinweis).toHaveCount(0);
+  await status.getByRole("button", { name: "Rückgängig machen" }).click();
+  await expect(hinweis).toBeVisible();
+
+  // Vertragsliste am Handy: beide Wege im Menü der Zeile, später wieder aufhebbar
+  await page.goto("/vertraege");
+  const zeile = page.getByRole("row").filter({ hasText: name });
+  const waehle = async (eintrag: RegExp) => {
+    await zeile.getByRole("button", { name: /^Aktionen zu/ }).click();
+    await page.getByRole("menuitem", { name: eintrag }).click();
+  };
+  await expect(zeile.getByText(/^Kündigung bis/)).toBeVisible();
+  await waehle(/diesmal nicht kündigen$/);
+  await expect(zeile.getByText(/^zum .* nicht kündigen$/)).toBeVisible();
+  await expect(zeile.getByText(/^Kündigung bis/)).toHaveCount(0);
+  await waehle(/wieder an den Kündigungstermin erinnern$/);
+  await expect(zeile.getByText(/^Kündigung bis/)).toBeVisible();
+  await waehle(/soll weiterlaufen$/);
+  await expect(zeile.getByText("läuft weiter", { exact: true })).toBeVisible();
+  await expect(zeile.getByText(/^Kündigung bis/)).toHaveCount(0);
+
+  await page.goto("/vertraege?handeln=ja");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(zeile).toHaveCount(0);
+  await page.goto("/was-steht-an");
+  await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
+  await expect(hinweis).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.locator("[data-als-naechstes]")).toBeVisible();
+  await expect(oben).toHaveCount(0);
+});
+
 test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
   test.describe.configure({ mode: "serial" });
 

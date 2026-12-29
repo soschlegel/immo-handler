@@ -44,14 +44,14 @@
 
 import { jahrVon } from "./belege/jahr";
 import { BUCHUNGS_KATEGORIEN, type BuchungsArt, type BuchungsKategorie } from "./finanzen";
-import { euroText } from "./geld";
-import { anteiligCent, jahresAnteil, type JahresAnteil } from "./nutzung";
+import { anteiligCent, type JahresAnteil } from "./nutzung";
 import { gliedere, type Gliederung } from "./steuer/gliederung";
 import { pruefPunkte, type Mietvergleich, type PruefPunkt } from "./steuer/pruefen";
 import type { HausgeldAngabe } from "./steuer/ruecklage";
 import { rubrikVon, type Rubrik } from "./steuer/rubriken";
+import { selbstAnteile } from "./steuer/selbst-anteile";
 import { verteilungImJahr, type VerteilungsTeil } from "./steuer/verteilung";
-import { verteilungText, zusatzZeilen, type Anteilig, type Ort, type ReportAbschreibung, type VerteilteBuchung, type ZusatzZeile } from "./steuer/zusatz";
+import { verteilungText, zusatzZeilen, type ReportAbschreibung, type VerteilteBuchung, type ZusatzZeile } from "./steuer/zusatz";
 import type { Zeitraum } from "./zeitraum";
 
 export interface ReportBuchung {
@@ -337,37 +337,8 @@ export function berechneSteuerReport(e: ReportEingabe): SteuerReport {
   const grundsteuerJe = new Map<string, number>();
   for (const g of e.grundsteuern) grundsteuerJe.set(g.wohnungId, (grundsteuerJe.get(g.wohnungId) ?? 0) + g.betragCent);
 
-  // Regel 4: Anteil je Einheit; Objekte, deren Einheiten alle das ganze Jahr selbst genutzt sind, bzw. mit Selbstnutzung.
-  const anteilJe = new Map<string, JahresAnteil>();
-  for (const w of e.wohnungen) anteilJe.set(w.id, jahresAnteil(w.selbstnutzungen ?? [], e.jahr));
-  const objektGanzSelbst = new Set<string>();
-  const objektMitSelbst = new Set<string>();
-  /** Regel 6: Wohnobjekt → seine einzige Einheit */
-  const einzigeEinheit = new Map<string, ReportWohnung>();
-  for (const o of e.objekte) {
-    const einheiten = e.wohnungen.filter((w) => w.wohnobjektId === o.id);
-    if (einheiten.length === 1) {
-      einzigeEinheit.set(o.id, einheiten[0]);
-      continue;
-    }
-    const anteile = einheiten.map((w) => anteilJe.get(w.id) as JahresAnteil);
-    if (anteile.some((a) => a.selbstTage > 0)) objektMitSelbst.add(o.id);
-    if (anteile.length > 0 && anteile.every((a) => a.tage === 0)) objektGanzSelbst.add(o.id);
-  }
-  /** Einheit, deren Anteil für die Buchung gilt: ihre eigene bzw. die einzige des Objekts (Regel 6). */
-  const einheitVon = (b: Pick<ReportBuchung, "wohnungId" | "wohnobjektId">): string | null =>
-    b.wohnungId ?? (b.wohnobjektId ? (einzigeEinheit.get(b.wohnobjektId)?.id ?? null) : null);
-  /** Regeln 4 und 6 an einer Stelle: gezählter Teil eines Ausgabe-Betrags am Ort. */
-  const anteilig: Anteilig = (voll: number, ort: Ort) => {
-    const einheit = einheitVon(ort);
-    if (einheit) {
-      const a = anteilJe.get(einheit);
-      if (!a || a.selbstTage === 0) return { cent: voll, text: null };
-      const cent = anteiligCent(voll, a);
-      return { cent, text: `anteilig ${a.tage}/${a.jahrestage} Tage ohne Selbstnutzung = ${euroText(cent)}` };
-    }
-    return ort.wohnobjektId && objektGanzSelbst.has(ort.wohnobjektId) ? { cent: 0, text: "alle Einheiten selbst genutzt" } : { cent: voll, text: null };
-  };
+  // Regeln 4 und 6 an einer Stelle (auch für die Auswertungen): `src/lib/steuer/selbst-anteile.ts`
+  const { anteilJe, einzigeEinheit, objektMitSelbst, einheitVon, anteilig } = selbstAnteile(e.wohnungen, e.objekte, e.jahr);
   const ansatz: AnsatzZeile[] = [];
   const gezaehlt = relevant
     .map((b) => {

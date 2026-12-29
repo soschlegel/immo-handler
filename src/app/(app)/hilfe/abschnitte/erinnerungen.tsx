@@ -14,13 +14,14 @@ export const Erinnerungen: HilfeAbschnitt = {
         Ganz oben auf der Übersicht steht <strong>Als Nächstes</strong>: höchstens fünf Punkte, das Dringendste zuerst, je mit einem Knopf zur
         Stelle, an der es weitergeht. Zuerst kommen offene Notfälle, dann Fristen mit Rechtsfolge (abgelaufen oder in höchstens sieben Tagen), dann Geld
         (Mietrückstand, abgelaufene Zahlungsfrist, fehlende Kaution), überfällige Aufgaben, wartende Mieter und Interessenten, alles
-        Weitere nach Termin und zuletzt „Umsätze zu prüfen“ aus dem Kontoabgleich und E-Mails ohne Ort. Gibt es mehr als fünf Punkte, werden ab drei
+        Weitere nach Termin (auch Kündigungstermine unter „Versorger &amp; Wartung“) und zuletzt „Umsätze zu prüfen“ aus dem Kontoabgleich und E-Mails ohne Ort. Gibt es mehr als fünf Punkte, werden ab drei
         gleichartige zu einer Zeile („3 Mieter im Rückstand“). Was oben steht, wiederholen die Karten darunter nicht. „Alle anzeigen“ führt zu{" "}
         <strong>Was steht an</strong>.
       </p>
       <p>
         <strong>Erledigt oder gelesen?</strong> Eine Aufgabe haken Sie mit <strong>Erledigt</strong> direkt in beiden Listen ab; „Rückgängig machen“ steht danach
-        10 Sekunden lang unten. <strong>Als gelesen</strong> nimmt nur die Zahl an der Glocke weg, der Punkt bleibt stehen. Fristen, die die App
+        10 Sekunden lang unten. <strong>Als gelesen</strong> nimmt nur die Zahl an der Glocke weg, der Punkt bleibt stehen. Bei einem
+        Kündigungstermin nimmt <strong>Diesmal nicht kündigen</strong> den Punkt weg, bis der nächste Termin ansteht. Andere Fristen, die die App
         berechnet, lassen sich nicht abhaken: Der Knopf führt dorthin, wo Sie sie erledigen. Beim Sprung zu einer Aufgabe, einem Vertrag oder einem Darlehen
         ist der Eintrag kurz hervorgehoben.
       </p>
@@ -40,7 +41,8 @@ export const Erinnerungen: HilfeAbschnitt = {
           Ebenso auf der Übersicht: Steht die Abrechnung unter „Als Nächstes“ oder „Offene Abrechnungen“, fehlt ihre Aufgabe unter „Offene Aufgaben“ und zählt dort nicht mit.
         </li>
         <li>
-          <strong>Kündigungstermine von Verträgen</strong> – Vorlauf 30 Tage, einstellbar bis 90.
+          <strong>Kündigungstermine von Verträgen</strong> – Vorlauf 30 Tage, einstellbar bis 90; nicht bei Verträgen, die
+          weiterlaufen sollen (siehe „Aufgaben, Versorger und Wartung“).
         </li>
         <li>
           <strong>Mietrückstände</strong>, sobald ein Mietverhältnis nach der Schonfrist des Mietkontos im Rückstand ist,
@@ -61,7 +63,7 @@ export const Erinnerungen: HilfeAbschnitt = {
         Jede Person bekommt nur Hinweise zu den Objekten, die sie sieht; Kaufkandidaten zählen nicht, Mieter bekommen
         davon nichts. Die App prüft alle 15 Minuten; „Jetzt prüfen“ auf der Seite gleicht sofort ab, nach einer
         neuen Zuordnung durch einen Administrator geschieht das beim nächsten Seitenaufruf von selbst. Fällt der Anlass weg
-        (Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen; bei einer erledigten Aufgabe sofort. „Als Nächstes“ rechnet bei jedem Aufruf neu.
+        (Miete bezahlt), verschwindet der Hinweis beim nächsten Prüfen; bei einer erledigten Aufgabe und bei „Diesmal nicht kündigen“ sofort. „Als Nächstes“ rechnet bei jedem Aufruf neu.
       </p>
       <p>
         <strong>Mitteilung am Gerät:</strong> Unter <strong>Einstellungen › Erinnerungen</strong> schalten Sie

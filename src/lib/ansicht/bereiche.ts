@@ -136,6 +136,9 @@ const SEITEN: { pfad: string; bereich: AnsichtBereich; abfrage?: [string, string
   { pfad: "/wohnobjekte/*/hauskosten", bereich: "nebenkosten" },
   { pfad: "/wohnobjekte/*/umlageschluessel", bereich: "mietvertraege" },
   { pfad: "/wohnungen/*/expose", bereich: "expose" },
+  { pfad: "/auswertungen", bereich: "steuerVermietung", abfrage: ["reiter", "ueberschuss"] },
+  { pfad: "/auswertungen", bereich: "steuerVermietung", abfrage: ["reiter", "ausgaben"] },
+  { pfad: "/auswertungen", bereich: "steuerVermietung", abfrage: ["reiter", "steuer"] },
   { pfad: "/wohnungen/*", bereich: "expose", abfrage: ["reiter", "expose"] },
 ];
 

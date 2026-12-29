@@ -29,6 +29,8 @@ export const DATEI_ARTEN = {
     schreiben: { api: "/api/interessenten/{0}/schreiben/{1}", ersatz: "/interessenten/{0}" },
     schadenfoto: { api: "/api/schaeden/{0}/fotos/{1}", ersatz: "/schaeden/{0}" },
     uebergabefoto: { api: "/api/uebergaben/{0}/fotos/{1}", ersatz: "/uebergaben/{0}" },
+    // Paket „auswertungen“: beim Abruf erzeugtes PDF; die Teile sind Thema, Zeitraum, Ort und Eigentümer (src/lib/auswertungen/wahl.ts)
+    auswertung: { api: "/api/auswertungen/{0}/{1}/{2}/{3}", ersatz: "/auswertungen?reiter={0}" },
   }),
   // Eigene Routen und Rechte des Mieterbereichs; nichts daraus führt in die Verwaltung.
   mieter: arten({

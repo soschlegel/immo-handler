@@ -20,6 +20,7 @@ export function vertragWerte(v: {
   verlaengerungMonate: number | null;
   jahreskostenCent: number | null;
   umlagefaehig: boolean;
+  sollWeiterlaufen: boolean;
   notiz: string | null;
   dokumentId: string | null;
 }): Record<string, string> {
@@ -34,6 +35,7 @@ export function vertragWerte(v: {
     verlaengerungMonate: v.verlaengerungMonate === null ? "" : String(v.verlaengerungMonate),
     jahreskosten: centZuEingabe(v.jahreskostenCent),
     umlagefaehig: v.umlagefaehig ? "ja" : "nein",
+    sollWeiterlaufen: v.sollWeiterlaufen ? "ja" : "nein",
     notiz: v.notiz ?? "",
     dokumentId: v.dokumentId ?? "",
   };

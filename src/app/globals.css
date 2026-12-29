@@ -800,6 +800,15 @@ table:has(.zeilen-link) > thead > tr::after {
     padding-right: 2.5rem;
   }
 }
+/* Zugeklapptes im Ausdruck zeigen (Steuer-Report, Paket „auswertungen“) */
+@media print {
+  details.druck-offen::details-content,
+  .druck-offen details::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+}
+
 @media print {
   .verweis-pfeil::after,
   tr:has(.zeilen-link)::after,

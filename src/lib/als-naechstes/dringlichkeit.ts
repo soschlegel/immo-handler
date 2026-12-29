@@ -5,11 +5,12 @@
 //
 //   1 notfall      offener Notfall (Schaden)
 //   2 rechtsfrist  Frist mit Rechtsfolge: abgelaufen oder in höchstens 7 Tagen (Nebenkostenabrechnung, Zustimmung zur Mieterhöhung,
-//                  Kündigungstermin eines Vertrags, Verjährung nach der Rückgabe, Löschpflichten, Wohnungsgeberbestätigung)
+//                  Verjährung nach der Rückgabe, Löschpflichten, Wohnungsgeberbestätigung)
 //   3 geld         Geld ist überfällig: Mietrückstand, abgelaufene Mahnfrist, fehlende Kaution
 //   4 ueberfaellig Aufgabe, deren Termin vor heute liegt
 //   5 antwort      jemand wartet: Schadensmeldung, neue Angaben eines Mieters oder Interessenten, gesperrter Link
-//   6 bald         Termin heute oder in den nächsten 30 Tagen
+//   6 bald         Termin heute oder in den nächsten 30 Tagen; dazu zählt der Kündigungstermin eines Vertrags unter „Versorger & Wartung“
+//                  (Paket „weiterlaufen“, Entscheidung des Eigentümers: ein gewöhnlicher Termin, keine Frist mit Rechtsfolge)
 //   7 spaeter      Termin weiter weg oder offen ohne Termin
 //   8 sammel       Sammelpunkte ohne Termin: Kontoumsätze, dann E-Mails ohne Ort
 //
@@ -34,7 +35,6 @@ const KLASSE: Record<Quelle, Klasse> = {
   "schaden-notfall": "notfall",
   nebenkosten: "rechtsfrist",
   "mieterhoehung-frist": "rechtsfrist",
-  vertrag: "rechtsfrist",
   "kaution-abrechnen": "rechtsfrist",
   "interessent-loeschen": "rechtsfrist",
   "dokument-loeschen": "rechtsfrist",
@@ -48,6 +48,7 @@ const KLASSE: Record<Quelle, Klasse> = {
   "interessent-angaben": "antwort",
   "interessent-link-gesperrt": "antwort",
   "interessent-link-ablauf": "termin",
+  vertrag: "termin",
   befristung: "termin",
   staffel: "termin",
   "index-uebernehmen": "termin",

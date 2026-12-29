@@ -251,6 +251,8 @@ test.describe("Kette: Steuer-Report der Wohnung", () => {
     await expect(page.getByText("Gliederung in Anlehnung an die Anlage V").first()).toBeVisible();
     await expect(page.getByTestId("bitte-pruefen").locator('li[data-art="ruecklageUnbekannt"]').filter({ hasText: bereich })).toHaveCount(0);
     const karte = page.getByTestId("gliederung-bereich").filter({ has: page.getByRole("heading", { name: bereich, exact: true }) });
+    // Paket „auswertungen“: Einheiten sind zugeklappt
+    await karte.locator("summary").first().click();
     // AfA ab März: 200.000 € × 2 % × 10/12
     const afaRubrik = karte.getByTestId("rubrik-AFA");
     await expect(afaRubrik).toContainText(/3\.333,33\s€/);

@@ -35,6 +35,13 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         <strong>Vertrag</strong>.
       </p>
       <p>
+        <strong>Nicht kündigen?</strong> Dafür gibt es zwei Wege, beide lassen sich wieder aufheben. <strong>Soll weiterlaufen</strong> (im Formular
+        oder an der Zeile, am Handy hinter „⋮“) gilt dauerhaft: keine Hinweise auf Kündigungstermine mehr, am Vertrag steht „läuft weiter“.{" "}
+        <strong>Diesmal nicht kündigen</strong> (an der Marke, unter „Als Nächstes“ und „Was steht an“) gilt nur für diesen Termin; nach der
+        Verlängerung meldet sich der Vertrag zum nächsten Kündigungstermin wieder. Ändern Sie Ende, Frist oder Verlängerung und ergibt sich ein anderer
+        Termin, gilt die Entscheidung nicht mehr. Direkt nach dem Klick steht unten „Rückgängig machen“.
+      </p>
+      <p>
         Lesen dürfen alle Personen der Verwaltung, anlegen und ändern Bearbeiter und Administratoren, löschen ebenfalls
         Bearbeiter und Administratoren über die Web-Oberfläche. Über API-Keys gibt es Aufgaben und Verträge zum Lesen
         und Schreiben, aber nicht zum Löschen. Mieter sehen weder Aufgaben noch Verträge. Eine Einheit, ein Wohnobjekt

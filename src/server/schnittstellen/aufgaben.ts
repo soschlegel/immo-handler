@@ -65,6 +65,9 @@ export const VERTRAG_FELDER: Felder = {
   verlaengerungMonate: monate().describe("Verlängert sich ohne Kündigung automatisch um so viele Monate (1 bis 120); braucht ende."),
   jahreskostenCent: cent(),
   umlagefaehig: z.boolean({ error: "Bitte true oder false angeben." }).nullable().optional().describe("Reine Angabe; Standard false."),
+  // Paket „weiterlaufen“
+  sollWeiterlaufen: z.boolean({ error: "Bitte true oder false angeben." }).nullable().optional().describe("true: Der Vertrag soll weiterlaufen, keine Hinweise auf Kündigungstermine (handeln ist dann false). Standard false."),
+  nichtKuendigenTermin: datum().describe("„Diesmal nicht kündigen“: genau der geltende kuendigungBis; der Vertrag meldet sich erst zum nächsten Kündigungstermin wieder. null = aufheben."),
   notiz: text(),
   dokumentId: text().describe("Beleg: bei einem Ort ein Dokument dieses Orts, ohne Ort ein beliebiges Dokument."),
 };
@@ -126,6 +129,8 @@ export function vertragAus(v: VertragRoh & { stand?: { naechstesEnde: Date | nul
     verlaengerungMonate: v.verlaengerungMonate,
     jahreskostenCent: v.jahreskostenCent,
     umlagefaehig: v.umlagefaehig,
+    sollWeiterlaufen: v.sollWeiterlaufen,
+    nichtKuendigenTermin: tag(v.nichtKuendigenTermin),
     notiz: v.notiz,
     dokumentId: v.dokumentId,
     ...(v.stand
@@ -182,7 +187,7 @@ export const vertraege: Art = {
     { name: "kategorie", typ: "text", beschreibung: `Eine von ${VERTRAGS_KATEGORIEN.join(", ")}.` },
     { name: "wohnobjekt", typ: "id", beschreibung: "Nur Verträge am Wohnobjekt selbst (Id)." },
     { name: "wohnung", typ: "id", beschreibung: "Nur Verträge dieser Wohnung (Id)." },
-    { name: "handeln", typ: "boolean", beschreibung: "true: nur Verträge mit Kündigungstermin in den nächsten 90 Tagen." },
+    { name: "handeln", typ: "boolean", beschreibung: "true: nur Verträge mit Kündigungstermin in den nächsten 90 Tagen, ohne die mit sollWeiterlaufen oder mit nichtKuendigenTermin zu diesem Termin." },
     { name: "seite", typ: "text", beschreibung: `Seite (1, 2, …) zu je anzahl (Standard ${MAX_JE_SEITE}); offset hat Vorrang.` },
   ],
   blaettern: true,

@@ -423,7 +423,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     }
   });
 
-  // Paket „navigation“: zehn Menüpunkte (passen bei 1280×720 ohne Scrollen), Reiter über den Seiten wechseln zwischen
+  // Paket „navigation“: elf Menüpunkte (passen bei 1280×720 ohne Scrollen), Reiter über den Seiten wechseln zwischen
   // den bisherigen Adressen, frühere Reiter der Einheit führen auf den neuen Reiter mit Abschnitt, Übergabe am Handy.
   test("Gleiche Reiter an Wohnobjekt, Einheit und Mietverhältnis; frühere Adressen führen ans Ziel, „Bearbeiten“ steht auf jedem Reiter", async ({ page }) => {
     test.slow();
@@ -494,7 +494,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     await expect(formular(page, "Wohnung bearbeiten").getByLabel("Kaufdatum")).toBeFocused();
   });
 
-  test("Navigation: zehn Menüpunkte, Reiter, Übergabe am Handy bleibt im Schritt", async ({ page }) => {
+  test("Navigation: elf Menüpunkte, Reiter, Übergabe am Handy bleibt im Schritt", async ({ page }) => {
     await alsAdmin(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     const nav = page.locator("aside").getByRole("navigation", { name: "Hauptnavigation" });
@@ -506,6 +506,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
       ["Kontakte", "/kontakte"],
       ["Buchungen", "/finanzen"],
       ["Abrechnungen", "/abrechnungen"],
+      ["Auswertungen", "/auswertungen"],
       ["Steuer", "/finanzen?reiter=report"],
       ["Aufgaben", "/aufgaben"],
       ["Post", "/postfach"],

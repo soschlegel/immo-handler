@@ -9,11 +9,12 @@ import { AKTIONS_ZELLE, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle"
 import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
 import { OrtName } from "@/components/ui/ort-name";
 import { cn } from "@/lib/cn";
-import { formatiereDatum } from "@/lib/datum";
+import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { formatiereEuro } from "@/lib/geld";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import { VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie, type VertragsStand } from "@/lib/vertraege";
 import { monateText, vertragsOrtHref, vertragsOrtText, vertragWerte } from "./felder";
+import { EntscheidungKnopf } from "./entscheidung-knopf";
 import { VertragDialog } from "./vertrag-dialog";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Verweis } from "@/components/ui/verweis";
@@ -31,6 +32,7 @@ export interface VertragZeile {
   verlaengerungMonate: number | null;
   jahreskostenCent: number | null;
   umlagefaehig: boolean;
+  sollWeiterlaufen: boolean;
   notiz: string | null;
   dokumentId: string | null;
   wohnobjektId: string | null;
@@ -41,10 +43,12 @@ export interface VertragZeile {
   stand: VertragsStand;
 }
 
-/** Abzeichen „Kündigung bis …“ bei Handlungsbedarf (90 Tage) bzw. „beendet“. */
+/** Abzeichen „Kündigung bis …“ bei Handlungsbedarf (90 Tage), „beendet“ oder der ruhige Vermerk zu einer Entscheidung dagegen. */
 export function VertragsAbzeichen({ stand }: { stand: VertragsStand }) {
   if (stand.handeln && stand.kuendigungBis) return <Abzeichen ton="warnung">Kündigung bis {formatiereDatum(stand.kuendigungBis)}</Abzeichen>;
   if (stand.beendet) return <Abzeichen>beendet</Abzeichen>;
+  if (stand.entscheidung === "dauerhaft") return <Abzeichen>läuft weiter</Abzeichen>;
+  if (stand.entscheidung === "termin") return <Abzeichen>zum {formatiereDatum(stand.kuendigungBis)} nicht kündigen</Abzeichen>;
   return null;
 }
 
@@ -113,6 +117,10 @@ export function VertragsListe({
           const href = vertragsOrtHref(v);
           const details = [VERTRAGS_KATEGORIE_BEZEICHNUNG[v.kategorie], v.anbieter, v.vertragsnummer && `Nr. ${v.vertragsnummer}`].filter(Boolean);
           const laufzeit = laufzeitText(v);
+          // Entscheidung zum geltenden Termin: breit neben der Marke, schmal im Menü der Zeile.
+          const zumTermin = !schreiben ? null : v.stand.handeln ? "diesmal" : v.stand.entscheidung === "termin" ? "diesmal-aufheben" : null;
+          const termin = datumZuEingabe(v.stand.kuendigungBis);
+          const kurz = { id: v.id, version: v.version, name: v.name };
           const ortInhalt = v.wohnung || v.wohnobjekt ? <OrtName {...ortTeile(v)} /> : vertragsOrtText(v);
           const ort = href ? (
             <Verweis kurz href={href}>{ortInhalt}</Verweis>
@@ -128,6 +136,11 @@ export function VertragsListe({
                 {laufzeit && <span className={cn(stattSpalte("vertraege", "laufzeit"), "block text-xs text-gedaempft")}>{laufzeit}</span>}
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <VertragsAbzeichen stand={v.stand} />
+                  {zumTermin && (
+                    <span className="hidden @lg:inline-flex">
+                      <EntscheidungKnopf vertrag={kurz} art={zumTermin} termin={termin} klein />
+                    </span>
+                  )}
                   {v.umlagefaehig && <Abzeichen>umlagefähig</Abzeichen>}
                 </span>
                 {v.dokument && (
@@ -144,7 +157,7 @@ export function VertragsListe({
               {mitOrt && <Zelle className="hidden align-top text-gedaempft @6xl:table-cell">{ort}</Zelle>}
               <Zelle className={cn(spalte("vertraege", "laufzeit"), "align-top text-gedaempft")}>
                 <span className="block tabular-nums">{laufzeit || "–"}</span>
-                {v.stand.kuendigungBis && !v.stand.handeln && !v.stand.beendet && (
+                {v.stand.kuendigungBis && !v.stand.handeln && !v.stand.entscheidung && !v.stand.beendet && (
                   <span className="block text-xs">kündbar bis {formatiereDatum(v.stand.kuendigungBis)}</span>
                 )}
               </Zelle>
@@ -154,6 +167,10 @@ export function VertragsListe({
               {aktionen && (
                 <Zelle className={AKTIONS_ZELLE}>
                   <ZeilenAktionen name={`Vertrag „${v.name}“`}>
+                    {zumTermin && <EntscheidungKnopf vertrag={kurz} art={zumTermin} termin={termin} nurIcon className="@lg:hidden" />}
+                    {schreiben && (v.sollWeiterlaufen || !v.stand.beendet) && (
+                      <EntscheidungKnopf vertrag={kurz} art={v.sollWeiterlaufen ? "weiterlaufen-aufheben" : "weiterlaufen"} nurIcon />
+                    )}
                     {schreiben && optionen && (
                       <VertragDialog
                         knopf={`Vertrag „${v.name}“ bearbeiten`}

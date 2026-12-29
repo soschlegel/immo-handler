@@ -2,7 +2,8 @@
 // Report und CSV gibt es nicht über API-Keys (REST, MCP). Paket „steuer“: dazu Abschreibungsreihen, Hausgeld-
 // Abrechnung und Wirtschaftsplan des Jahres (Rücklage), Instandhaltungen der vier Vorjahre (Verteilung, 15-Prozent-
 // Grenze) und je Einheit Mietverhältnisse mit Mietstufen und Vergleichsmiete („Bitte prüfen“). Die Abfragen laufen
-// außerhalb einer Transaktion (Promise.all ist hier erlaubt).
+// außerhalb einer Transaktion (Promise.all ist hier erlaubt). Paket „auswertungen“: `ladeReportsFuerAuswertung` liefert dieselben
+// Reports mehrerer Jahre für die Auswertungen, die daraus nur Summen zeigen (auch über REST und MCP, Entscheidung des Eigentümers).
 
 import { berechneSteuerReport, type SteuerReport } from "@/lib/steuer-report";
 import type { HausgeldAngabe } from "@/lib/steuer/ruecklage";
@@ -40,12 +41,27 @@ function verlangeWebLesen(akteur: Akteur) {
  */
 export async function ladeSteuerReport(akteur: Akteur, jahr: number, eigentuemerId?: string): Promise<SteuerReport | EigentuemerReport> {
   verlangeWebLesen(akteur);
+  return (await ladeReports(akteur, [jahr], eigentuemerId))[0];
+}
+
+/** Steuer-Reports mehrerer Jahre für „Steuer im Überblick“; der Aufrufer gibt daraus nur Summen aus, nie den Report selbst. */
+export async function ladeReportsFuerAuswertung(akteur: Akteur, jahre: readonly number[], eigentuemerId?: string): Promise<(SteuerReport | EigentuemerReport)[]> {
+  verlangeLesen(akteur);
+  return ladeReports(akteur, jahre, eigentuemerId);
+}
+
+async function ladeReports(akteur: Akteur, jahre: readonly number[], eigentuemerId?: string): Promise<(SteuerReport | EigentuemerReport)[]> {
   const sicht = await ladeSicht(akteur);
-  const gesamt = await ladeGesamtReport(jahr, sicht);
-  if (!eigentuemerId) return gesamt;
-  const e = await db.eigentuemer.findFirst({ where: undBereich({ id: eigentuemerId }, eigentuemerBedingung(sicht)), select: { id: true, name: true } });
-  if (!e) throw new NichtGefundenFehler("Diesen Eigentümer gibt es nicht.");
-  return steuerReportFuerEigentuemer(gesamt, e, await auswertungsAnteile(db));
+  const e = eigentuemerId ? await db.eigentuemer.findFirst({ where: undBereich({ id: eigentuemerId }, eigentuemerBedingung(sicht)), select: { id: true, name: true } }) : null;
+  if (eigentuemerId && !e) throw new NichtGefundenFehler("Diesen Eigentümer gibt es nicht.");
+  const anteile = e ? await auswertungsAnteile(db) : null;
+  const reports: (SteuerReport | EigentuemerReport)[] = [];
+  // Jahr für Jahr: Ein Report stellt schon mehrere Abfragen gleichzeitig
+  for (const jahr of jahre) {
+    const gesamt = await ladeGesamtReport(jahr, sicht);
+    reports.push(e && anteile ? steuerReportFuerEigentuemer(gesamt, e, anteile) : gesamt);
+  }
+  return reports;
 }
 
 /**

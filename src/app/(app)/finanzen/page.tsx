@@ -264,7 +264,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         </a>
         </div>
       </div>
-      <SteuerReportAnsicht report={report} schreiben={schreiben} vermietung={sichtbar("steuerVermietung")} selbst={sichtbar("steuerSelbst")} />
+      <SteuerReportAnsicht report={report} schreiben={schreiben} vermietung={sichtbar("steuerVermietung")} selbst={sichtbar("steuerSelbst")} mitUeberleitung={Boolean(ueberleitung) && sichtbar("steuerVermietung")} />
       {ueberleitung && sichtbar("steuerVermietung") && <SteuerUeberleitung zeilen={ueberleitung} />}
     </div>
   );

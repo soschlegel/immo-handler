@@ -1,3 +1,4 @@
+import { THEMEN } from "@/lib/auswertungen/wahl";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -41,7 +42,7 @@ describe("Funktionen der Suche", () => {
       expect(gibtSeite(u.pathname), adresse).toBe(true);
       const reiter = u.searchParams.get("reiter");
       if (reiter) {
-        const da: readonly string[] = u.pathname.startsWith("/wohnungen/") ? EINHEIT_REITER : u.pathname.startsWith("/mietverhaeltnisse/") ? MV_REITER : u.pathname.startsWith("/wohnobjekte/") ? OBJEKT_REITER : ["buchungen", "darlehen", "grundsteuer", "report"];
+        const da: readonly string[] = u.pathname.startsWith("/wohnungen/") ? EINHEIT_REITER : u.pathname.startsWith("/mietverhaeltnisse/") ? MV_REITER : u.pathname.startsWith("/wohnobjekte/") ? OBJEKT_REITER : u.pathname === "/auswertungen" ? THEMEN : ["buchungen", "darlehen", "grundsteuer", "report"];
         expect(da, adresse).toContain(reiter);
       }
       const formular = u.searchParams.get("formular");

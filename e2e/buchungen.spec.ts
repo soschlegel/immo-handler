@@ -3,6 +3,7 @@
 
 import type { Locator } from "@playwright/test";
 import { KM_SATZ_BIS_JAHR } from "../src/lib/fahrten/kilometersatz";
+import { lesePdf } from "../src/server/pdf/test-hilfe";
 import { expect, test } from "./fixtures";
 import { lauf, objektName, wohnungPfad } from "./grundlage";
 import { abMietbeginn, alsAdmin, dialogAbschicken, einheitReiter, feld, formular, laufIban, legeInDenEingang, mvReiter, PNG, verwerfen, waehleOrt } from "./hilfen";
@@ -722,6 +723,17 @@ test.describe("Kette: Wirtschaftsgut und Anfahrten", () => {
       await page.goto(`/finanzen?reiter=report&rjahr=2026`);
       const karte = page.getByTestId("gliederung-bereich").filter({ hasText: `${steuer2.objekt} · ${steuer2.a}` });
       const rubrik = karte.getByTestId("rubrik-AFA_BEWEGLICH");
+      // Paket „auswertungen“: Zusammenfassung zuerst, Einheiten zugeklappt, Sprungverzeichnis
+      await expect(rubrik).toBeHidden();
+      const oben = async (id: string) => (await page.locator(`#${id}`).boundingBox())!.y;
+      expect(await oben("report-zusammenfassung")).toBeLessThan(await oben("report-gliederung"));
+      expect(await page.evaluate(() => {
+        const [a, b] = ["report-zusammenfassung", "report-pruefen"].map((id) => document.getElementById(id));
+        return !b || Boolean(a!.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      })).toBe(true);
+      await page.getByTestId("report-sprung").getByRole("link", { name: "Gliederung je Einheit" }).click();
+      await expect(page).toHaveURL(/#report-gliederung$/);
+      await karte.locator("summary").first().click();
       await expect(rubrik.locator("summary")).toContainText("Absetzung für Abnutzung (bewegliche Wirtschaftsgüter)");
       await expect(rubrik.locator("summary")).toContainText(/200,00\s€/);
       await rubrik.locator("summary").click();
@@ -827,6 +839,64 @@ test.describe("Kette: Wirtschaftsgut und Anfahrten", () => {
     await expect(ueberleitung.locator('[data-schritt="mappe"]')).toBeVisible();
     await expect(ueberleitung.locator('[data-schritt="report"]')).toBeVisible();
     await expect(ueberleitung.locator('[data-schritt="unerklaert"]')).toHaveCount(0);
+  });
+
+  test("Auswertungen: Filter Jahr und Objekt, vier Themen mit den Zahlen der Buchungen und des Reports, PDF in der Dateiansicht am Handy", async ({ page }) => {
+    await alsAdmin(page);
+    await page.locator('aside a[href="/auswertungen"]').click();
+    await expect(page.getByRole("heading", { level: 1, name: "Überschuss und Rendite" })).toBeVisible();
+    const filter = page.getByTestId("auswertungen-filter");
+    const klappe = page.getByRole("button", { name: /^Filter/ });
+    if (await klappe.isVisible()) await klappe.click();
+    await filter.locator('[name="von"]').selectOption("2026");
+    await filter.locator('[name="bis"]').selectOption("2026");
+    await filter.getByRole("button", { name: "Anwenden" }).click();
+    await expect(page).toHaveURL((u) => u.searchParams.get("von") === "2026" && u.searchParams.get("bis") === "2026");
+    if (await klappe.isVisible()) await klappe.click();
+    await waehleOrt(filter, "Objekt oder Einheit", { objekt: steuer2.objekt });
+    const idObjekt = steuer2.pfadObjekt.split("/").pop();
+    await expect(page).toHaveURL((u) => u.searchParams.get("ort") === `wohnobjekt:${idObjekt}` && u.searchParams.get("von") === "2026");
+
+    // Drei Fahrten 2026: 13,80 € + 2 × 6,90 €; ein einzelnes Jahr zeigt die Monate
+    const kennzahlen = page.getByTestId("auswertung-kennzahlen");
+    await expect(page.getByTestId("auswertung-umfang")).toContainText(steuer2.objekt);
+    await expect(kennzahlen).toContainText(/27,60\s€/);
+    await expect(kennzahlen).toContainText("Fehlt: ");
+    await expect(page.getByTestId("auswertung-verlauf").getByRole("row").filter({ hasText: "Mär" })).toContainText(/13,80\s€/);
+    await expect(page.getByTestId("diagramm-verlauf").locator("svg:visible")).toHaveCount(1);
+
+    const reiter = page.getByTestId("reiterleiste");
+    await reiter.getByRole("link", { name: "Ausgaben", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Ausgaben nach Kategorie" })).toBeVisible();
+    await expect(kennzahlen).toContainText("Fahrtkosten");
+    await expect(kennzahlen).toContainText(/27,60\s€/);
+    await reiter.getByRole("link", { name: "Steuer", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Steuer im Überblick" })).toBeVisible();
+    // dazu 200,00 € Abschreibung der Einbauküche
+    await expect(kennzahlen).toContainText(/−227,60\s€/);
+    await expect(page.getByTestId("auswertung-ergebnis").getByRole("link", { name: /^2026/ })).toHaveAttribute("href", /reiter=report&rjahr=2026/);
+    await reiter.getByRole("link", { name: "Darlehen & Vermögen", exact: true }).click();
+    await expect(page.getByText("Für diese Auswahl sind weder Darlehen noch vollständige Kaufpreise eingetragen.")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1, name: "Steuer im Überblick" })).toBeVisible();
+
+    // PDF: am Rechner die Datei selbst, die Dateiansicht zeigt sie mit Namen und „Zurück“
+    const knopf = page.getByRole("link", { name: "PDF erzeugen" });
+    const pdf = await page.request.get((await knopf.getAttribute("href"))!);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    const text = (await lesePdf(await pdf.body())).text.replace(/\s+/g, " ");
+    expect(text).toContain("Steuer im Überblick");
+    expect(text).toContain("Auswertung der erfassten Buchungen, keine Steuerberatung.");
+    expect(text).toMatch(/−227,60 €/);
+    await page.goto(`/datei/auswertung/steuer/2026-2026/wohnobjekt-${idObjekt}/alle`);
+    await expect(page.getByText(/^Auswertung_Steuer-im-Überblick_2026/).first()).toBeVisible();
+
+    // Handy: nichts scrollt waagerecht
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/auswertungen?von=2022&bis=2026&ort=wohnobjekt:${idObjekt}`);
+    await expect(page.getByTestId("diagramm-verlauf").locator("svg:visible")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   test("Ortsfilter der Buchungen wirkt sofort; ungespeicherte Eingaben im Detailfeld fragen vorher", async ({ page }) => {

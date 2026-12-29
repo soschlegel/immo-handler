@@ -66,8 +66,8 @@ function NavLink({
       onClick={beiKlick}
       aria-current={aktiv ? "page" : undefined}
       className={cn(
-        // Am Rechner etwas dichter, damit zehn Punkte auch bei 720 px Höhe ohne Scrollen passen; im Handy-Menü höher.
-        "flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:py-1",
+        // Am Rechner etwas dichter, damit die Punkte auch bei 720 px Höhe ohne Scrollen passen (dort noch dichter); im Handy-Menü höher.
+        "flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:py-1 lg:[@media(height<47rem)]:py-0.5",
         kompakt && "gap-2 px-2",
         aktiv ? "bg-akzent-weich text-akzent-weich-text" : "text-gedaempft hover:bg-flaeche-2 hover:text-text",
       )}

@@ -37,6 +37,15 @@ describe("Dringlichkeit", () => {
     expect(stufeVon(punkt("aufgabe", "2026-12-20"), HEUTE)).toBe("ueberfaellig");
   });
 
+  it("Kündigungstermin eines Vertrags: ein gewöhnlicher Termin der nächsten 30 Tage, auch kurz davor", () => {
+    expect(stufeVon(punkt("vertrag", "2026-12-29"), HEUTE)).toBe("bald");
+    expect(stufeVon(punkt("vertrag", "2027-01-28"), HEUTE)).toBe("bald");
+    expect(stufeVon(punkt("vertrag", "2027-01-29"), HEUTE)).toBe("spaeter");
+    const alt = punkt("aufgabe", "2026-12-20");
+    const vertrag = punkt("vertrag", "2026-12-30");
+    expect(ordne([vertrag, alt], HEUTE)).toEqual([alt, vertrag]);
+  });
+
   it("„Dringend“ geht innerhalb der Stufe vor, aber nicht über die Stufe hinaus", () => {
     const alt = punkt("aufgabe", "2026-11-01");
     const dringend = punkt("aufgabe", "2026-12-20", { dringend: true });
