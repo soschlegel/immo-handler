@@ -1,7 +1,6 @@
 // Listen der Dokumente und Orte zum Umhängen (Paket „pflege3“: aus dokumente.ts gelöst). Sicht nur über sicht.ts,
 // Bestand nur über bestand.ts.
 
-import type { Prisma } from "@/generated/prisma/client";
 import { ORT_FELD, ortGibtEsNicht, ortFelder, type Ort, type OrtArt } from "@/lib/dokument-ort";
 import type { DokumentEintrag } from "@/lib/dokumente/eintrag";
 import { fassungsSchluessel, gruppiereFassungen } from "@/lib/dokumente/fassungen";
@@ -19,6 +18,7 @@ import {
 } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { amOrtBedingung } from "@/server/dokumente/am-ort";
+import { filterBedingung, type DokumentFilter as OrteFilter } from "@/server/dokumente/filter";
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen, type EintragRoh } from "@/server/dokumente/eintrag";
 import { titelVorschlaegeFuer } from "@/server/dokumente/titel";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
@@ -75,59 +75,11 @@ export async function listeDokumente(akteur: Akteur, ort: Ort, optionen: { mitSc
   }));
 }
 
-export interface DokumentFilter {
-  /** Nur Dokumente genau an diesem Ort (mit `mitUntergeordneten` auch an den untergeordneten Orten). */
-  ort?: Ort | null;
-  /**
-   * Bei Wohnobjekt, Wohnung oder Mietverhältnis auch die Dokumente der untergeordneten Orte (Wohnungen,
-   * Mietverhältnisse, Abrechnungen). Standard: nein.
-   */
-  mitUntergeordneten?: boolean;
+export interface DokumentFilter extends Omit<OrteFilter, "kategorie"> {
   kategorie?: (typeof KATEGORIEN)[number];
-  /** Datum des Dokuments ab bzw. bis (einschließlich); Dokumente ohne Datum fallen dann heraus. */
-  von?: Date | null;
-  bis?: Date | null;
-  /** true: nur Dokumente ohne ausgelesenen Text (z. B. Scans); false: nur mit Text */
-  ohneText?: boolean;
-  /** true: nur E-Mail-Anhänge; false: nur andere */
-  ausEmail?: boolean;
-  /** Teil von Titel oder Dateiname (ohne Groß-/Kleinschreibung) */
-  suche?: string;
   /** Seite: ab Eintrag `offset`, höchstens `anzahl` (Standard und Grenze 200). */
   offset?: number;
   anzahl?: number;
-}
-
-/** Bedingung für einen Ort; `mitUntergeordneten`: auch Dokumente an Wohnungen, Mietverhältnissen und Abrechnungen darunter. */
-function ortBedingung(ort: Ort, mitUntergeordneten: boolean): Prisma.DokumentWhereInput {
-  const direkt = { [ORT_FELD[ort.art]]: ort.id };
-  if (!mitUntergeordneten) return direkt;
-  if (ort.art === "wohnobjekt") {
-    const w = { wohnobjektId: ort.id };
-    return { OR: [direkt, { wohnung: w }, { mietverhaeltnis: { wohnung: w } }, { abrechnung: { wohnung: w } }] };
-  }
-  if (ort.art === "wohnung") return { OR: [direkt, { mietverhaeltnis: { wohnungId: ort.id } }, { abrechnung: { wohnungId: ort.id } }] };
-  if (ort.art === "mietverhaeltnis") return { OR: [direkt, { abrechnung: { mietverhaeltnisId: ort.id } }] };
-  return direkt;
-}
-
-function enthaelt(text: string): Prisma.StringFilter {
-  return { contains: text.slice(0, 200).replace(/[\\%_]/g, "\\$&"), mode: "insensitive" };
-}
-
-function dokumentBedingung(filter: DokumentFilter): Prisma.DokumentWhereInput {
-  const und: Prisma.DokumentWhereInput[] = [];
-  if (filter.ort) und.push(ortBedingung(filter.ort, filter.mitUntergeordneten === true));
-  if (filter.kategorie) und.push({ kategorie: filter.kategorie });
-  if (filter.von) und.push({ datum: { gte: filter.von } });
-  if (filter.bis) und.push({ datum: { lte: filter.bis } });
-  if (filter.ohneText === true) und.push({ OR: [{ text: null }, { text: "" }] });
-  if (filter.ohneText === false) und.push({ AND: [{ text: { not: null } }, { text: { not: "" } }] });
-  if (filter.ausEmail === true) und.push({ emailId: { not: null } });
-  if (filter.ausEmail === false) und.push({ emailId: null });
-  const suche = filter.suche?.trim();
-  if (suche) und.push({ OR: [{ titel: enthaelt(suche) }, { dateiname: enthaelt(suche) }] });
-  return und.length ? { AND: und } : {};
 }
 
 /**
@@ -136,7 +88,7 @@ function dokumentBedingung(filter: DokumentFilter): Prisma.DokumentWhereInput {
  */
 export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
   verlangeLesen(akteur);
-  const where = undBereich(dokumentBedingung(filter), dokumentImBereich(await ladeSicht(akteur)));
+  const where = undBereich(filterBedingung(filter), dokumentImBereich(await ladeSicht(akteur)));
   const [zeilen, gesamt] = await Promise.all([
     db.dokument.findMany({
       where,
@@ -209,7 +161,9 @@ export async function listeOrte(akteur: Akteur, optionen: { auchKandidaten?: boo
       where: undBereich({ wohnung: wohnungStatus }, anWohnungBedingung(s)),
       select: {
         id: true,
+        wohnungId: true,
         beginn: true,
+        ende: true,
         wohnung: { select: { bezeichnung: true } },
         mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE },
       },

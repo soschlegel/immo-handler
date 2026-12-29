@@ -13,6 +13,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
+import { ortSchluessel } from "@/lib/dokument-ort";
 import type { VermerkArt } from "@/lib/email-vermerke";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -24,6 +25,7 @@ import { listeOrte } from "@/server/dienste/dokumente";
 import { OhneWegKnopf } from "@/components/mail/mail-am-dokument";
 import { holeMailBereit, listeMails } from "@/server/dienste/mail-listen";
 import { holeEmail } from "@/server/dienste/emails";
+import { ortsVorschlaegeFuerEmail } from "@/server/dienste/email-vorschlag";
 import { listeHausverwaltungen } from "@/server/dienste/hausverwaltungen";
 import { aufgabenAuswahl, aufgabenVorlageAusEmail } from "@/server/dienste/aufgaben";
 import { AufgabeDialog } from "@/components/aufgaben/aufgabe-dialog";
@@ -53,6 +55,8 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
   const schreiben = rechte ? rechte.schreiben : darfSchreiben(akteur);
   const ort = emailOrt(e);
   const [orte, hvs] = schreiben ? await Promise.all([listeOrte(akteur, { auchKandidaten: auchKandidaten(suche) }), listeHausverwaltungen(akteur)]) : [null, []];
+  // Paket „dokumente“: naheliegender Ort aus dem Absender; der jetzige ist keiner mehr.
+  const vorschlaege = schreiben ? (await ortsVorschlaegeFuerEmail(akteur, e.id)).map((v) => ({ wert: ortSchluessel(v.ort), grund: v.grund })).filter((v) => v.wert !== ort?.schluessel) : [];
   const [aufgabenWahl, vorlage] = schreiben
     ? await Promise.all([aufgabenAuswahl(akteur, undefined, { auchKandidaten: auchKandidaten(suche) }), aufgabenVorlageAusEmail(akteur, e.id)])
     : [null, null];
@@ -83,7 +87,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                 titel="E-Mail zuordnen"
                 beschreibung="Von Hand gesetzt: Spätere Abrufe und Regeln ändern diese Zuordnung nicht. Anhänge am bisherigen Ort gehen mit."
                 aktion={ordneEmailZuAktion}
-                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: ortOptionen(orte), leer: "Keine Zuordnung", auswahlTitel: "Zuordnen zu …", breit: true }]}
+                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: ortOptionen(orte), ortsVorschlaege: vorschlaege, leer: "Keine Zuordnung", auswahlTitel: "Zuordnen zu …", breit: true }]}
                 werte={{ ort: ort?.schluessel ?? "" }}
                 versteckt={{ id: e.id, baseVersion: String(e.version) }}
               />

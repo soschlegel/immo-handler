@@ -1,7 +1,7 @@
 import type { DokumentauswahlProps } from "@/components/ui/dokumentauswahl";
 import type { AnsichtBereich } from "@/lib/ansicht/bereiche";
 import type { TitelOrt } from "@/lib/dokumente/titel";
-import type { OrtsOption } from "@/lib/orts-optionen";
+import type { OrtsOption, OrtsVorschlag } from "@/lib/orts-optionen";
 
 /** Ergebnis einer Server Action für ein Formular. */
 export type AktionsErgebnis =
@@ -51,6 +51,8 @@ export interface FeldDefinition {
    * fest (`ort`) oder kommt aus dem Feld „ort“ des Formulars (`orte` je Wert).
    */
   titelVorschlag?: { ort?: TitelOrt | null; orte?: Record<string, TitelOrt>; kategorie?: string; dateiname?: string };
+  /** Paket „dokumente“, bei `typ: "ort"`: Vorschläge zum Antippen über dem Feld */
+  ortsVorschlaege?: OrtsVorschlag[];
   /** bei `typ: "ort"`: Überschrift des Blatts am Handy (Vorgabe „Ort wählen“) */
   auswahlTitel?: string;
   /** Eintrag ohne Wert am Anfang einer Auswahl; bei `typ: "ort"` nur, wenn „nichts“ gültig ist (sonst `platzhalter`). */

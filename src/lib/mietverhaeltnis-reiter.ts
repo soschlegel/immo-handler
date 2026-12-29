@@ -23,6 +23,7 @@ export const MV_ABSCHNITTE = {
   dokumente: "dokumente",
   emails: "dokumente",
   gesendet: "dokumente",
+  "an-der-wohnung": "dokumente",
   schaeden: "vorgaenge",
   aufgaben: "vorgaenge",
 } as const satisfies Record<string, MvBereich>;

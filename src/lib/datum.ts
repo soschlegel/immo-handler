@@ -46,6 +46,12 @@ export function heute(jetzt: Date = new Date()): Date {
   return leseDatum(BERLIN_TAG.format(jetzt))!;
 }
 
+/** Zeitpunkt, zu dem ein Kalendertag (00:00 UTC) in Deutschland beginnt, für Vergleiche mit Zeitstempeln. */
+export function tagesbeginn(tag: Date): Date {
+  const sommer = new Date(tag.getTime() - 2 * 60 * 60 * 1000);
+  return heute(sommer).getTime() === tag.getTime() ? sommer : new Date(tag.getTime() - 60 * 60 * 1000);
+}
+
 /** Datum plus volle Jahre (29. Februar → 28. Februar, wenn das Zieljahr keinen 29. hat). */
 export function plusJahre(d: Date, jahre: number): Date {
   const z = new Date(Date.UTC(d.getUTCFullYear() + jahre, d.getUTCMonth(), d.getUTCDate()));

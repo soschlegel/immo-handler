@@ -1,9 +1,11 @@
 import { FileText } from "lucide-react";
 import { legeDokumentAnAktion } from "@/app/(app)/dokumente/aktionen";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
+import { Verweis } from "@/components/ui/verweis";
 import { nachRolleSortiert } from "@/lib/abrechnungs-rolle";
 import { ortSchluessel, type Ort } from "@/lib/dokument-ort";
 import type { TitelOrt } from "@/lib/dokumente/titel";
+import { alleDokumenteHref } from "@/lib/dokumente/uebersicht-filter";
 import { listenVorschau } from "@/lib/dokumente/kurz";
 import { NACHLADEN_AB } from "@/lib/kurzliste";
 import type { MailVermerk } from "@/lib/mail/vermerk";
@@ -45,7 +47,11 @@ export function DokumentenListe({
     <section aria-label={ueberschrift ?? "Dokumente"} className="@container min-w-0">
       {(ueberschrift || (upload && dokumente.length > 0)) && (
         <div className="mb-3 flex items-center justify-between gap-4">
-          {ueberschrift ? <h2 className="text-base font-semibold tracking-tight">{ueberschrift}</h2> : <span />}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4">
+            {ueberschrift && <h2 className="text-base font-semibold tracking-tight">{ueberschrift}</h2>}
+            {/* Mit allem darunter (Einheiten, Mieter, Abrechnungen); dort lässt sich der Ort wegnehmen. */}
+            {!anAbrechnung && <Verweis href={alleDokumenteHref(ort)} className="inline-flex min-h-10 items-center text-sm">Alle Dokumente</Verweis>}
+          </div>
           {dokumente.length > 0 && upload}
         </div>
       )}

@@ -43,6 +43,8 @@ export interface NavReiter {
   recht?: keyof NavRechte;
   /** Paket „ansicht“: fehlt im Menü, wenn der Bereich in der Ansicht der Person ausgeblendet ist (die Adresse bleibt erreichbar). */
   bereich?: AnsichtBereich;
+  /** Unterseiten gehören zu einem anderen Menüpunkt (/dokumente/[id] zum Objekt, an dem das Dokument liegt). */
+  nurSeite?: boolean;
   /** Suchparameter, die beim Wechsel zu einem Reiter derselben Seite erhalten bleiben (z. B. Eigentümer-Filter). */
   behalte?: string[];
 }
@@ -182,7 +184,7 @@ export const NAVIGATION: NavGruppe[] = [
         id: "post",
         titel: "Post",
         icon: Inbox,
-        reiter: [einfach("postfach", "Postfach", "/postfach"), einfach("gesendet", "Gesendet", "/postfach/gesendet"), { ...einfach("eingang", "Eingang", "/eingang"), recht: "eingang" }],
+        reiter: [einfach("postfach", "Postfach", "/postfach"), einfach("gesendet", "Gesendet", "/postfach/gesendet"), { ...einfach("eingang", "Eingang", "/eingang"), recht: "eingang" }, { ...einfach("dokumente", "Dokumente", "/dokumente"), nurSeite: true }],
         zaehler: "eingang",
       },
     ],
@@ -227,7 +229,7 @@ function pfadPasst(pfad: string, basis: string, exakt: boolean): boolean {
 
 /** Gehört die Adresse zu diesem Reiter? `exakt`: nur die Seite selbst, keine Unterseiten. */
 export function passtReiter(r: NavReiter, pfad: string, suche: NavSuche, exakt = false): boolean {
-  if (!pfadPasst(pfad, r.pfad, exakt)) return false;
+  if (!pfadPasst(pfad, r.pfad, exakt || !!r.nurSeite)) return false;
   if (!r.abfrage) return true;
   // Auf Unterseiten zählt der Parameter der Liste nicht (z. B. /abrechnungen/x → „Alle“).
   if (pfad !== r.pfad) return !!r.standard;
@@ -242,6 +244,9 @@ export function passtReiter(r: NavReiter, pfad: string, suche: NavSuche, exakt =
 export function punkteFuer(pfad: string, suche: NavSuche = {}): NavPunkt[] {
   // Seiten mit der Kopfzeile je Wohnung haben alle denselben Menüpunkt wie die Einheit; die Listen der Mieter und Interessenten bleiben unter „Mieter“.
   if (leistenSeite(pfad)) return ALLE_PUNKTE.filter((p) => p.id === "objekte");
+  // Eine Seite, die selbst ein Reiter ist, gehört nur zu dessen Punkt (/dokumente zur Post, /dokumente/[id] zu den Objekten).
+  const eigene = ALLE_PUNKTE.filter((p) => p.reiter.some((r) => passtReiter(r, pfad, suche, true)));
+  if (eigene.length > 0) return eigene;
   return ALLE_PUNKTE.filter((p) => p.reiter.some((r) => passtReiter(r, pfad, suche)) || (p.auch ?? []).some((a) => pfadPasst(pfad, a, false)));
 }
 

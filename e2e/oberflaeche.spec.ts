@@ -9,7 +9,7 @@ import { testPdf } from "../src/server/dienste/test-pdf";
 import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument } from "./fixtures";
-import { lauf, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
+import { dokumentTitel, lauf, mieterEmail, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
 import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
 import { beginneVersand, type Post } from "./versand-hilfe";
@@ -1350,4 +1350,109 @@ test("Seitenkopf am Handy: eine Aktion und „Weitere Aktionen“, Löschen nur 
   await frage.getByRole("button", { name: "Löschen", exact: true }).click();
   await expect(page).toHaveURL(/\/wohnobjekte$/);
   await expect(page.getByText(objekt)).toHaveCount(0);
+});
+
+// Paket „dokumente“: Zuordnen mit Vorschlag, Mietverhältnis unter der Wohnung, „An der Wohnung zugeordnet“
+test("E-Mail zuordnen: Vorschlag aus dem Absender; Mietverhältnis steht unter der Wohnung; an der Wohnung Zugeordnetes am Mietverhältnis", async ({ page }) => {
+  const vomMieter = randomUUID();
+  const unbekannt = randomUUID();
+  const einfuegen = 'INSERT INTO "Email" (id, "gmailId", "threadId", von, "vonAdresse", an, betreff, datum, text, "geaendertAm") VALUES ($1, $1, $1, $2, $2, $3, $4, now(), $5, now())';
+  await inDatenbank([
+    [einfuegen, [vomMieter, mieterEmail, "verwaltung@example.com", `Fenster klemmt ${lauf}`, "Bitte ansehen."]],
+    [einfuegen, [unbekannt, `ableser-${lauf}@example.com`, "verwaltung@example.com", `Ablesetermin ${lauf}`, "Wir kommen am Montag."]],
+  ]);
+  await alsAdmin(page);
+
+  // Der Vorschlag wird erst durch Antippen und Speichern zur Zuordnung.
+  await page.goto(`/postfach/${vomMieter}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  const zuordnen = page.getByRole("dialog", { name: "E-Mail zuordnen" });
+  const vorschlag = zuordnen.getByRole("group", { name: "Vorschläge" }).getByRole("button");
+  await expect(vorschlag).toHaveCount(1);
+  await expect(vorschlag).toContainText(`Vorschlag: ${mieterName}`);
+  await expect(vorschlag).toContainText("Absender ist als Mieter hinterlegt");
+  await expect(feld(zuordnen, "Gehört zu")).toHaveText("Keine Zuordnung");
+  await vorschlag.click();
+  await expect(feld(zuordnen, "Gehört zu")).toContainText(mieterName);
+  await zuordnen.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+  await expect(page.locator(`main a[href^="${mietverhaeltnisPfad}"]`).first()).toContainText(mieterName);
+
+  // Ohne bekannten Absender kein Vorschlag; am Handy steht der Mieter direkt unter seiner Wohnung, die Suche findet ihn nach Namen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/postfach/${unbekannt}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await expect(zuordnen).toBeVisible();
+  await expect(vorschlag).toHaveCount(0);
+  await feld(zuordnen, "Gehört zu").click();
+  const liste = zuordnen.locator("[data-ortsliste]");
+  const mvWert = `mietverhaeltnis:${mietverhaeltnisPfad.split("/").pop()}`;
+  const wohnungWert = `wohnung:${wohnungPfad.split("/").pop()}`;
+  const werte = await liste.getByRole("group", { name: objektName, exact: true }).getByRole("option").evaluateAll((x) => x.map((e) => e.getAttribute("data-wert")));
+  expect(werte[werte.indexOf(mvWert) - 1]).toBe(wohnungWert);
+  await liste.getByRole("combobox").fill(mieterName);
+  await expect(liste.locator(`[data-wert="${mvWert}"]`)).toHaveAttribute("data-aktiv", "true");
+  await liste.locator(`[data-wert="${wohnungWert}"]`).click();
+  await zuordnen.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+
+  // Beim Mieter gesucht, an der Wohnung zugeordnet: dort eigens genannt; von da ans Mietverhältnis
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
+  const anWohnung = page.locator("#an-der-wohnung");
+  await expect(anWohnung.getByRole("heading", { name: /^An der Wohnung zugeordnet/ })).toBeVisible();
+  await anWohnung.getByRole("link", { name: `Ablesetermin ${lauf}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/postfach/${unbekannt}`));
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await waehleOrt(zuordnen, "Gehört zu", { objekt: objektName, mieter: mieterName });
+  await zuordnen.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
+  await expect(page.locator("#emails").getByRole("link", { name: `Ablesetermin ${lauf}` })).toBeVisible();
+  await expect(anWohnung.getByRole("link", { name: `Ablesetermin ${lauf}` })).toHaveCount(0);
+});
+
+test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, öffnen; vom Mietverhältnis aus mit gesetztem Ort", async ({ page }) => {
+  await alsAdmin(page);
+  await page.goto("/postfach");
+  await page.getByRole("main").getByRole("link", { name: "Dokumente", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Alle Dokumente" })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /^Filter/ }).click();
+  await feld(page, "Titel oder Dateiname").fill(dokumentTitel);
+  await page.getByRole("button", { name: "Anwenden", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]q=/);
+  const zeile = page.locator("tr[data-dokument]").filter({ has: page.getByRole("link", { name: dokumentTitel, exact: true }) });
+  await expect(zeile).toHaveCount(1);
+  await expect(zeile.getByRole("link", { name: new RegExp(`${wohnungName}.*${mieterName}`) })).toHaveAttribute("href", `${mietverhaeltnisPfad}?reiter=dokumente`);
+  await expect(page.getByRole("list", { name: "Aktive Filter" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /im Text suchen$/ })).toHaveAttribute("href", /^\/suche\?q=/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+  // Vorhandener Dialog in der Zeile, die Filter bleiben
+  await zeile.getByRole("button", { name: `Aktionen zu ${dokumentTitel}` }).click();
+  await page.getByRole("menuitem", { name: /bearbeiten$/i }).click();
+  const bearbeiten = formular(page, "Dokument bearbeiten");
+  await feld(bearbeiten, "Notiz").fill(`gefunden ${lauf}`);
+  await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(bearbeiten).toBeHidden();
+  await expect(page).toHaveURL(/[?&]q=/);
+
+  await zeile.getByRole("link", { name: dokumentTitel, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: dokumentTitel })).toBeVisible();
+  await expect(page.getByText(`gefunden ${lauf}`)).toBeVisible();
+
+  // Kein Treffer ist etwas anderes als leer
+  await page.goto(`/dokumente?q=gibt-es-nicht-${lauf}`);
+  await expect(page.getByRole("heading", { name: "Kein Dokument passt zu diesen Filtern" })).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
+  await page.getByRole("link", { name: "Alle Dokumente", exact: true }).click();
+  await expect(feld(page, "Ort")).toContainText(mieterName);
+  await expect(page.locator("tr[data-dokument]").getByRole("link", { name: dokumentTitel, exact: true })).toBeVisible();
 });

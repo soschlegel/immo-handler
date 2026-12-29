@@ -1,24 +1,27 @@
 "use client";
 
 // Ortsauswahl (Paket „optik“, Entwurf Abschnitt 6 „Ortsauswahl“): eigenes Auswahlfeld für Wohnobjekt und Einheit statt
-// eines nativen Menüs. Je Wohnobjekt eine (meist wählbare) Überschrift, darunter eingerückt die Einheiten mit Kurznamen;
-// Suche ab acht Einträgen. Am Rechner klappt die Liste unter dem Feld auf, am Handy kommt sie als Blatt von unten.
+// eines nativen Menüs. Je Wohnobjekt eine (meist wählbare) Überschrift, darunter eingerückt die Einheiten mit Kurznamen,
+// darunter wo nötig noch eine Stufe tiefer ihre Mietverhältnisse (Paket „dokumente“); Suche ab acht Einträgen. `vorschlaege` stehen als
+// Knöpfe über dem Feld; gewählt wird nur, was jemand antippt. Am Rechner klappt die Liste unter dem Feld auf, am Handy kommt sie als Blatt von unten.
 // Der Wert steht in einem versteckten Feld und kommt im Formular an wie bei `Auswahl`; jede Wahl löst dort „input“ und
 // „change“ aus (Schutz ungespeicherter Eingaben, `useFeldWert`). Die Suche selbst zählt nicht als Eingabe.
 // Tastatur: Pfeile, Pos1/Ende, Bild auf/ab, Eingabe, Escape; ohne Suchfeld springt ein Buchstabe zum Eintrag.
 
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, Sparkles, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useWaechter } from "@/components/formular/ungespeichert";
 import { cn } from "@/lib/cn";
-import { gruppiere, SUCHE_AB, sucheOrte, waehlbare, type OrtsGruppe, type OrtsOption } from "@/lib/orts-optionen";
+import { ersterTreffer, gruppiere, SUCHE_AB, sucheOrte, waehlbare, type OrtsGruppe, type OrtsOption, type OrtsVorschlag } from "@/lib/orts-optionen";
 import { AuswahlFenster, fensterArt, setzeFeldwert, zeigeZeile, type FensterArt } from "./auswahl-fenster";
 import { FELD_KLASSEN } from "./felder";
 
 export interface OrtsauswahlProps {
   optionen: OrtsOption[];
+  /** Vorschläge über dem Feld („Vorschlag: …“); Werte, die nicht unter `optionen` stehen, erscheinen nicht */
+  vorschlaege?: readonly OrtsVorschlag[];
   name?: string;
   /** Benannte erste Zeile ohne Wert, nur wo „nichts“ eine gültige Wahl ist, z. B. „Alle Objekte“ oder „Keine Zuordnung“ */
   leer?: string;
@@ -42,6 +45,7 @@ export interface OrtsauswahlProps {
 
 export function Ortsauswahl({
   optionen,
+  vorschlaege = [],
   name,
   leer,
   platzhalter = "Bitte wählen",
@@ -102,7 +106,12 @@ export function Ortsauswahl({
     router.push(`${new URL(form.action).pathname}?${p.toString()}`, { scroll: false });
   };
 
-  return (
+  const angeboten = vorschlaege.flatMap((v) => {
+    const option = optionen.find((o) => o.wert === v.wert);
+    return option ? [{ option, grund: v.grund }] : [];
+  });
+
+  const auswahlfeld = (
     <div className="relative min-w-0" data-ortsauswahl>
       <input ref={feld} type="hidden" name={name} value={gewaehlt?.wert ?? ""} disabled={disabled} />
       <button
@@ -143,6 +152,40 @@ export function Ortsauswahl({
       )}
     </div>
   );
+  if (angeboten.length === 0) return auswahlfeld;
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div role="group" aria-label="Vorschläge" className="flex flex-col gap-2" data-ortsvorschlaege>
+        {angeboten.map(({ option, grund }) => (
+          <button
+            key={option.wert}
+            type="button"
+            disabled={disabled}
+            aria-pressed={option.wert === wert}
+            onClick={() => option.wert !== wert && uebernimm(option.wert)}
+            className={cn(
+              "flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm",
+              option.wert === wert ? "border-akzent bg-akzent-weich text-akzent-weich-text" : "border-rand-stark bg-flaeche hover:bg-flaeche-2",
+            )}
+          >
+            <Sparkles className="size-4 shrink-0 text-akzent" aria-hidden />
+            <span className="min-w-0 flex-1 break-words">
+              <span className="font-medium">Vorschlag: {vorschlagText(option)}</span>
+              <span className={cn("block text-xs", option.wert === wert ? "text-akzent-weich-text" : "text-gedaempft")}>{grund}</span>
+            </span>
+            {option.wert === wert && <Check className="size-4 shrink-0" aria-hidden />}
+          </button>
+        ))}
+      </div>
+      {auswahlfeld}
+    </div>
+  );
+}
+
+/** „Erika Mustermann · WE 1 · Lindenhof“, „WE 1 · Lindenhof“, „Lindenhof“ */
+function vorschlagText({ ort, text }: OrtsOption): string {
+  if (!ort) return text;
+  return [ort.kurz, ort.unter?.kurz, ort.kopf ? null : ort.titel].filter(Boolean).join(" · ");
 }
 
 /** Text im geschlossenen Feld: Der Kurzname steht immer ganz da, gekürzt wird der Name des Wohnobjekts. */
@@ -152,7 +195,7 @@ function Gewaehlt({ option }: { option: OrtsOption }) {
   return (
     <span className="flex min-w-0 items-baseline">
       <span className="max-w-full shrink-0 truncate">{ort.kurz}</span>
-      <span className="truncate whitespace-pre text-gedaempft"> · {ort.titel}</span>
+      <span className="truncate whitespace-pre text-gedaempft"> · {ort.unter && `${ort.unter.kurz} · `}{ort.titel}</span>
     </span>
   );
 }
@@ -187,6 +230,7 @@ function Liste({
   const eintraege = waehlbare(treffer);
   const aktivIndex = Math.max(0, eintraege.findIndex((e) => e.wert === aktiv));
   const aktiver = eintraege[aktivIndex];
+  const suchtext = gruppen.some((g) => g.eintraege.some((x) => x.ort?.unter)) ? "Objekt, Einheit oder Mieter suchen" : "Objekt oder Einheit suchen";
   const optionId = (w: string) => `${id}-${w || "leer"}`;
 
   // Aktiven Eintrag sichtbar halten, nur in der Liste scrollen.
@@ -249,6 +293,7 @@ function Liste({
           klasse,
         )}
       >
+        {o.ort?.unter && <UserRound className={cn("size-4 shrink-0", ist ? "text-akzent-weich-text" : "text-gedaempft")} aria-hidden />}
         <span className="min-w-0 flex-1 break-words">
           {o.ort?.kurz ?? o.text}
           {o.ort?.zusatz && <span className={cn("block text-xs font-normal", ist ? "text-akzent-weich-text" : "text-gedaempft")}>{o.ort.zusatz}</span>}
@@ -267,12 +312,12 @@ function Liste({
             ref={sucheRef}
             type="text"
             role="combobox"
-            aria-label="Objekt oder Einheit suchen"
+            aria-label={suchtext}
             aria-expanded
             aria-controls={id}
             aria-autocomplete="list"
             aria-activedescendant={aktivId}
-            placeholder="Objekt oder Einheit suchen"
+            placeholder={suchtext}
             autoComplete="off"
             enterKeyHint="done"
             value={suche}
@@ -283,8 +328,7 @@ function Liste({
               setSuche(text);
               const neu = sucheOrte(gruppen, text);
               // Erster echter Treffer: die Einheit, wenn nur sie passt, nicht ihre Überschrift.
-              const g = neu[0];
-              setAktiv(text.trim() ? ((g && g.eintraege.length === 1 ? g.eintraege[0] : waehlbare(neu)[0])?.wert ?? "") : wert);
+              setAktiv(text.trim() ? (ersterTreffer(neu, text)?.wert ?? "") : wert);
             }}
             onInput={(e) => e.stopPropagation()}
             className={cn(FELD_KLASSEN, "h-10 pl-9 max-sm:text-base")}
@@ -312,7 +356,7 @@ function Liste({
                   {g.titel}
                 </div>
               )}
-              {g.eintraege.map((o) => eintrag(o, "pl-8"))}
+              {g.eintraege.map((o) => eintrag(o, o.ort?.unter ? "pl-13" : "pl-8"))}
             </div>
           ),
         )}

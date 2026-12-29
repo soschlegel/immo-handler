@@ -22,6 +22,7 @@ import { listeDokumente } from "@/server/dienste/dokumente";
 import { listeEmails } from "@/server/dienste/emails";
 import { listeMails, versandVermerke } from "@/server/dienste/mail-listen";
 import { erstelleNebenkostenAktion } from "../../abrechnungen/nebenkosten-aktionen";
+import { AnDerWohnung } from "./an-der-wohnung";
 import type { MvAngaben } from "./mietverhaeltnis";
 
 export async function Abrechnungen({ akteur, mv, rechte, heute }: MvAngaben) {
@@ -96,6 +97,9 @@ export async function ReiterDokumente({ akteur, mv, rechte }: MvAngaben) {
         </Abschnitt>
         <Abschnitt id="gesendet" className="empty:hidden">
           <MailListe grenze={SICHTBAR} mails={gesendete.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${gesendete.gesamt})`} />
+        </Abschnitt>
+        <Abschnitt id="an-der-wohnung" className="empty:hidden">
+          <AnDerWohnung akteur={akteur} mietverhaeltnisId={mv.id} />
         </Abschnitt>
       </div>
     </div>

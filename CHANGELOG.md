@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (dokumente)
+
+### Neu
+
+- **Alle Dokumente** unter „Post“, Reiter „Dokumente“ (auch über die Suche): Dokumente aller Orte in einer Liste, mit Filtern nach Titel oder Dateiname, Ort, Art, Jahr, „für Mieter freigegeben“ und „ohne Belegdatum“, sortiert nach Datum oder Titel. Jede Zeile nennt den Ort und führt dorthin; Öffnen und Bearbeiten direkt in der Zeile. Sichtbar ist genau, was die Person auch am Ort sieht. Von Wohnobjekt, Einheit und Mietverhältnis führt „Alle Dokumente“ mit gesetztem Ort dorthin.
+- **Vorschlag beim Zuordnen einer E-Mail:** Ist der Absender als Mieter, Kontakt oder Hausverwaltung hinterlegt, steht der naheliegende Ort zum Antippen über dem Feld. Zugeordnet wird erst mit „Speichern“.
+- **„An der Wohnung zugeordnet“** am Mietverhältnis, Reiter „Dokumente & Post“: E-Mails und Dokumente, die an der Wohnung statt am Mieter liegen, soweit sie aus der Mietzeit stammen oder kein Datum haben. Die Zuordnung bleibt, wie sie ist.
+
+### Geändert
+
+- **Ortsauswahl:** Mietverhältnisse stehen eingerückt unter ihrer Wohnung (laufende zuerst, dann künftige, frühere zuletzt) statt gesammelt am Ende – beim Zuordnen von E-Mails und Dateien, an Dokumenten, in E-Mail-Regeln, in den Filtern des Postfachs und bei den Zuordnungen des Kontoabgleichs. Die Suche darin findet Mieter nach Namen.
+
 ## 0.2.129 – 29.12.2026
 
 ### Geändert

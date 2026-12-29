@@ -55,6 +55,13 @@ export const EmailsGmail: HilfeAbschnitt = {
         nur Administratoren (nur hier, nicht in Gmail).
       </p>
       <p>
+        <strong>Von Hand zuordnen:</strong> Kennt die App den Absender als Mieter, Kontakt oder Hausverwaltung, steht über dem Feld ein{" "}
+        <strong>Vorschlag</strong> zum Antippen (bei einer Hausverwaltung mit mehreren Objekten bis zu vier); zugeordnet wird erst mit{" "}
+        <strong>Speichern</strong>. In der Liste stehen die Mieter eingerückt unter ihrer Wohnung, der jetzige zuerst, frühere
+        zuletzt; die Suche findet sie nach Namen. Was an der Wohnung statt am Mieter liegt, nennt das Mietverhältnis unter{" "}
+        <strong>Dokumente &amp; Post › An der Wohnung zugeordnet</strong>, soweit es aus der Mietzeit stammt oder kein Datum hat.
+      </p>
+      <p>
         <strong>Anhänge</strong> (PDF, JPEG, PNG, WebP, TIFF, Text bis 25 MB) werden Dokumente der Kategorie Korrespondenz am selben
         Ort wie die Mail. Andere Anhänge werden mit Name und Grund an der E-Mail vermerkt. Angezeigt wird nur der Text
         einer Mail – Links sind nicht anklickbar, Bilder werden nie geladen.

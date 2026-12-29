@@ -19,7 +19,7 @@ export function KandidatenFeld({ aktiv }: { aktiv: boolean }) {
  * Umschalter für Auswahllisten beim Zuordnen (Paket „kaufrechner“): Vorgabe nur Bestand, „auch Kaufkandidaten“
  * nimmt die Kandidaten in die Auswahl auf. Als Link, damit die Seite die Auswahl serverseitig neu lädt.
  */
-export function KandidatenUmschalter({ pfad, suche, className }: { pfad: string; suche: Suche; className?: string }) {
+export function KandidatenUmschalter({ pfad, suche, text = "Auswahl auch mit Kaufkandidaten", className }: { pfad: string; suche: Suche; /** was der Schalter hier bewirkt */ text?: string; className?: string }) {
   const aktiv = auchKandidaten(suche);
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(suche)) {
@@ -44,7 +44,7 @@ export function KandidatenUmschalter({ pfad, suche, className }: { pfad: string;
       >
         <span className={cn("size-4 rounded-full bg-white shadow transition-transform", aktiv && "translate-x-4")} />
       </span>
-      Auswahl auch mit Kaufkandidaten
+      {text}
     </Link>
   );
 }

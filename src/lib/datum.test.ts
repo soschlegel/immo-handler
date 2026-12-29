@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute, leseDatum, plusTage } from "./datum";
+import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute, leseDatum, plusTage, tagesbeginn } from "./datum";
 
 describe("leseDatum", () => {
   it("liest ISO und deutsches Format als 00:00 UTC", () => {
@@ -42,5 +42,17 @@ describe("formatiereZeitpunkt", () => {
     expect(formatiereZeitpunkt(new Date("2026-12-22T13:05:09Z"))).toBe("22.12.2026, 14:05");
     expect(formatiereZeitpunkt(new Date("2026-07-01T13:05:09Z"))).toBe("01.07.2026, 15:05");
     expect(formatiereZeitpunkt("2026-12-22T13:05:09Z", true)).toBe("22.12.2026, 14:05:09");
+  });
+});
+
+describe("tagesbeginn", () => {
+  it("deutsche Mitternacht im Winter, im Sommer und an den Tagen der Umstellung", () => {
+    const am = (s: string) => tagesbeginn(leseDatum(s)!).toISOString();
+    expect(am("2025-01-01")).toBe("2024-12-31T23:00:00.000Z");
+    expect(am("2025-07-01")).toBe("2025-06-30T22:00:00.000Z");
+    expect(am("2025-03-30")).toBe("2025-03-29T23:00:00.000Z");
+    expect(am("2025-03-31")).toBe("2025-03-30T22:00:00.000Z");
+    expect(am("2025-10-26")).toBe("2025-10-25T22:00:00.000Z");
+    expect(am("2025-10-27")).toBe("2025-10-26T23:00:00.000Z");
   });
 });

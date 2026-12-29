@@ -94,6 +94,9 @@ import * as emailRegeln from "./email-regeln";
 import * as energieausweise from "./energieausweise";
 import * as expose from "./expose";
 import * as emails from "./emails";
+import * as dokumentUebersicht from "./dokument-uebersicht";
+import * as emailVorschlag from "./email-vorschlag";
+import * as mvWohnung from "./mietverhaeltnis-wohnung";
 import * as alsNaechstes from "./als-naechstes";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
@@ -427,6 +430,10 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["dokumentVorschauAngaben", (a) => dokumentVorschau.dokumentVorschauAngaben(a, "x")],
       ["sendeDokumentAnKi", (a) => dokumente.sendeDokumentAnKi(a, "x")],
       ["listeOrte", (a) => dokumente.listeOrte(a)],
+      ["listeAlleDokumente", (a) => dokumentUebersicht.listeAlleDokumente(a)],
+      ["dokumentJahre", (a) => dokumentUebersicht.dokumentJahre(a)],
+      ["listeAnDerWohnung", (a) => mvWohnung.listeAnDerWohnung(a, b.mvA.id)],
+      ["ortsVorschlaegeFuerEmail", (a) => emailVorschlag.ortsVorschlaegeFuerEmail(a, "unbekannt")],
       ["texterkennungStand", (a) => texterkennung.texterkennungStand(a)],
       ["ablageStand", (a) => wartung.ablageStand(a)],
       ["starteTexterkennungNachlauf", (a) => texterkennung.starteTexterkennungNachlauf(a)],

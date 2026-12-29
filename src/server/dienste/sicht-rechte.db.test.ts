@@ -61,6 +61,9 @@ import * as fotosDokument from "./fotos-dokument";
 import * as emailBestaetigung from "./email-bestaetigung";
 import * as emailRegeln from "./email-regeln";
 import * as emails from "./emails";
+import * as dokumentUebersicht from "./dokument-uebersicht";
+import * as emailVorschlag from "./email-vorschlag";
+import * as mvWohnung from "./mietverhaeltnis-wohnung";
 import * as erinnerungen from "./erinnerungen";
 import * as erinnerungenGeraete from "./erinnerungen-geraete";
 import * as einrichtung from "./einrichtung";
@@ -432,6 +435,9 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeEmail", (a) => emails.holeEmail(a, f.email.id)],
     ["holeEmail (nicht zugeordnet, fremde Verbindung)", (a) => emails.holeEmail(a, f.emailOffen.id)],
     ["listeEmails (fremder Ort)", (a) => emails.listeEmails(a, { ort: { art: "wohnung", id: f.w2.id } })],
+    ["ortsVorschlaegeFuerEmail", (a) => emailVorschlag.ortsVorschlaegeFuerEmail(a, f.email.id)],
+    ["ortsVorschlaegeFuerEmail (nicht zugeordnet, fremde Verbindung)", (a) => emailVorschlag.ortsVorschlaegeFuerEmail(a, f.emailOffen.id)],
+    ["listeAnDerWohnung", (a) => mvWohnung.listeAnDerWohnung(a, f.mv2.id)],
     ["ordneEmailZu", (a) => emails.ordneEmailZu(a, f.email.id, 1, { wohnungId: b.eigen.w1.id })],
     ["ordneEmailZu (offene fremde in den eigenen Bereich ziehen)", (a) => emails.ordneEmailZu(a, f.emailOffen.id, 1, { wohnungId: b.eigen.w1.id })],
     ["loescheEmail", (a) => emails.loescheEmail(a, f.email.id)],
@@ -923,6 +929,12 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, {})],
     ["listeDokumenteGefiltert (Hülle mit Untergeordneten)", (a) => dokumente.listeDokumenteGefiltert(a, { ort: { art: "wohnobjekt", id: e.o3.id }, mitUntergeordneten: true })],
     ["listeOrte", (a) => dokumente.listeOrte(a)],
+    ["listeAlleDokumente", (a) => dokumentUebersicht.listeAlleDokumente(a, { auchKandidaten: true })],
+    ["listeAlleDokumente (fremder Ort: leer)", (a) => dokumentUebersicht.listeAlleDokumente(a, { ort: { art: "wohnung", id: b.fremd.w2.id } })],
+    ["listeAlleDokumente (Hülle)", (a) => dokumentUebersicht.listeAlleDokumente(a, { ort: { art: "wohnobjekt", id: e.o3.id } })],
+    ["listeAlleDokumente (Suche nach der Marke)", (a) => dokumentUebersicht.listeAlleDokumente(a, { suche: MARKE, auchKandidaten: true })],
+    ["dokumentJahre", (a) => dokumentUebersicht.dokumentJahre(a)],
+    ["listeAnDerWohnung", (a) => mvWohnung.listeAnDerWohnung(a, e.mv1.id)],
     ["listeAbrechnungen", (a) => abrechnungen.listeAbrechnungen(a, {})],
     ["listeOffeneAbrechnungen", (a) => abrechnungen.listeOffeneAbrechnungen(a)],
     ["listeApiKeys", (a) => apiKeys.listeApiKeys(a)],

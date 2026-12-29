@@ -68,7 +68,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
 | Eigene Notiz anlegen, bearbeiten (Paket „wissen“), Löschen als Popup | `wissen/notizen-karte.tsx` | `app/wissen/page.tsx`, `app/wissen/[id]/page.tsx` | 4, langer Text (`mindestens`) | `wissensnotiz-neu`, `wissensnotiz:<id>` | neu |
 | Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
-| Dokument bearbeiten | `app/dokumente/[id]/page.tsx` | dort | 7 | `dokument:<id>` | umgestellt |
+| Dokument bearbeiten | `app/dokumente/[id]/page.tsx`, `dokumente/uebersicht-liste.tsx` | dort und `app/dokumente/page.tsx` (je Zeile) | 7 | `dokument:<id>` | umgestellt |
 | Eingang zuordnen | `app/eingang/page.tsx` | dort | 6 + Zuschnitt | `zuordnen:<id>` | umgestellt |
 | Dokument hochladen | `dokumente/upload-dialog.tsx` | `dokumente/dokumenten-liste.tsx` (Objekt, Einheit, Mietverhältnis, Abrechnung), `app/wohnobjekte/[id]/unterlagen/page.tsx`, `app/wohnobjekte/[id]/vorschlaege/page.tsx` | 5 + Datei + 1 Zeile je Foto (`mindestens`) | `dokument-neu`, `dokument-kaufexpose-neu`, `dokument-mietspiegel-neu`, `dokument-sonstiges-neu` | umgestellt |
 | Dateien in den Eingang legen | `eingang/hochladen-dialog.tsx` | `app/eingang/page.tsx` | 2 + 1 Zeile je Foto | `eingang-neu` | umgestellt |

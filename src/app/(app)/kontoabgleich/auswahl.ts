@@ -28,9 +28,9 @@ export async function kontoAuswahl(akteur: Akteur): Promise<Auswahl & { ziele: O
     darlehen: dls,
     orte,
     ziele: [
-      ...unterUeberschrift("Mietverhältnisse", mvs.map((m) => ({ wert: `mv:${m.wert}`, text: m.text }))),
+      // Mietverhältnisse unter ihrer Einheit wie beim Zuordnen von Post (Paket „dokumente“).
+      ...ortsOptionen({ objekte: [], wohnungen: a.wohnungen, mvs: a.mvs }, { mvWert: (id) => `mv:${id}` }),
       ...unterUeberschrift("Darlehen", dls.map((d) => ({ wert: `darlehen:${d.wert}`, text: d.text }))),
-      ...unterUeberschrift("Einheiten", einheiten.map((e) => ({ wert: `wohnung:${e.wert}`, text: e.text }))),
     ],
   };
 }

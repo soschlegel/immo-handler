@@ -52,7 +52,7 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
     case "auswahl":
       return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "ort":
-      return <Ortsauswahl optionen={def.optionen ?? []} leer={def.leer} platzhalter={def.platzhalter} titel={def.auswahlTitel} {...verknuepfung} name={def.name} defaultValue={wert} />;
+      return <Ortsauswahl optionen={def.optionen ?? []} vorschlaege={def.ortsVorschlaege} leer={def.leer} platzhalter={def.platzhalter} titel={def.auswahlTitel} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "dokument":
       return <DokumentFeld def={def} wert={wert} {...verknuepfung} />;
     case "datum":

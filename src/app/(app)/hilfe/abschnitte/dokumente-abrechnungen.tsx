@@ -65,6 +65,15 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         die Anzeige: Jede Fassung bleibt erhalten. Im Zweifel stehen Dokumente einzeln.
       </p>
       <p>
+        <strong>Alle Dokumente</strong> über alle Orte stehen unter <strong>Post › Dokumente</strong>, auch über die Suche („Alle
+        Dokumente“) und den Verweis <strong>Alle Dokumente</strong> am Wohnobjekt, an der Einheit und am Mietverhältnis; von dort ist
+        der Ort schon gesetzt. Filtern lässt sich nach Titel oder Dateiname, Ort (mit allem darunter), Art, Jahr, „für Mieter
+        freigegeben“ und „ohne Belegdatum“. Das Jahr zählt wie in der Jahresmappe, Sicht „angefallen“: Abrechnungsjahr, sonst Belegdatum, ohne
+        Belegdatum die erste Buchung oder der Tag des Hochladens. Der Ort in der Zeile führt an die Stelle, an der das Dokument liegt; der Stift
+        ändert Titel, Art, Ort und Freigabe. Dokumente von Kaufkandidaten und verworfenen Objekten zeigt der Schalter darüber. Sie sehen nur, was
+        Sie auch am Ort sehen.
+      </p>
+      <p>
         <strong>Ein vorhandenes Dokument wählen</strong> (Beleg, unterschriebener Vertrag, Anlage …): Oben steht, was zum Dialog
         passt, alles andere hinter <strong>Weitere Dokumente anzeigen</strong>. Liegt ein gespeicherter Beleg inzwischen an
         einem anderen Ort, bleibt er verknüpft; ein Hinweis am Feld nennt den Ort und führt zum Dokument. Die Suche findet Titel, Dateinamen, Kategorie

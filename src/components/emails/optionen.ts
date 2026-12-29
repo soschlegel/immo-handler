@@ -1,6 +1,6 @@
 // Auswahl-Optionen für Zuordnen und Regeln.
 
-import { abrechnungTitel, mvText } from "@/components/abrechnungen/felder";
+import { abrechnungTitel } from "@/components/abrechnungen/felder";
 import type { FeldDefinition } from "@/components/formular/typen";
 import type { AuswahlOption } from "@/components/ui/auswahl";
 import { datumZuEingabe } from "@/lib/datum";
@@ -10,15 +10,14 @@ import { ortsOptionen, unterUeberschrift, type OrtsOption } from "@/lib/orts-opt
 export interface OrtListen {
   objekte: { id: string; name: string }[];
   wohnungen: { id: string; bezeichnung: string; wohnobjekt: { name: string } }[];
-  mvs: { id: string; beginn: Date; wohnung: { bezeichnung: string }; mieter: { name: string }[] }[];
+  mvs: { id: string; wohnungId: string; beginn: Date; ende: Date | null; wohnung: { bezeichnung: string }; mieter: { name: string }[] }[];
   abrechnungen?: { id: string; art: string; jahr: number; wohnung: { bezeichnung: string } }[];
 }
 
-/** Orte für `Ortsauswahl` samt Mietverhältnissen und Abrechnungen unter eigenen Überschriften. */
+/** Orte für `Ortsauswahl`: Mietverhältnisse direkt unter ihrer Einheit, Abrechnungen unter eigener Überschrift am Ende. */
 export function ortOptionen(o: OrtListen, mitAbrechnungen = true): OrtsOption[] {
   return [
     ...ortsOptionen(o, { objektWert: (id) => `wohnobjekt:${id}` }),
-    ...unterUeberschrift("Mietverhältnisse", o.mvs.map((x) => ({ wert: `mietverhaeltnis:${x.id}`, text: `${x.wohnung.bezeichnung} – ${mvText(x)}` }))),
     ...unterUeberschrift(
       "Abrechnungen",
       (mitAbrechnungen ? (o.abrechnungen ?? []) : []).map((x) => ({ wert: `abrechnung:${x.id}`, text: `${abrechnungTitel(x)} – ${x.wohnung.bezeichnung}` })),

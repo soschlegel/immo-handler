@@ -111,6 +111,7 @@ export const SUCH_FUNKTIONEN: readonly SuchFunktion[] = [
   { id: "versorger", titel: VERTRAEGE_TITEL, woerter: "verträge versicherung strom gas internet vertrag kündigungsfrist anbieter", href: "/vertraege" },
   { id: "postfach", titel: "Postfach", woerter: "e-mails mails post nachrichten empfangen", href: "/postfach" },
   { id: "gesendet", titel: "Gesendete E-Mails", woerter: "versand verschickt entwurf post", href: "/postfach/gesendet" },
+  { id: "alle-dokumente", titel: "Alle Dokumente", woerter: "dokumente unterlagen dateien liste pdf ablage archiv belege verträge finden", href: "/dokumente" },
   { id: "eingang", titel: "Eingang", woerter: "zuordnen geteilte dateien post dokumente ablage", rolle: "EDITOR", href: "/eingang" },
   { id: "postregeln", titel: "Regeln für E-Mails", woerter: "zuordnung absender automatisch filter", nurUneingeschraenkt: true, href: "/postfach/regeln" },
   // Übriges

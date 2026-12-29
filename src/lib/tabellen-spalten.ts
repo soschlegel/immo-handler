@@ -31,6 +31,8 @@ export const LISTEN = {
   darlehen: { zinsbindung: 48, ort: 56, betrag: 72, zinssatz: 72, rate: 72, laufzeit: 72 },
   grundsteuer: { aktenzeichen: 48 },
   dokumente: { datum: 32, kategorie: 56, ki: 72 },
+  // Paket „dokumente“: Der Ort ist der Zweck der Liste und immer zu sehen.
+  alleDokumente: { art: 56, datum: 56 },
   // Paket „mailversand“
   mails: { am: 32, an: 48, bezug: 72, person: 80 },
   eigentuemer: { kontakt: 48, anschrift: 72 },

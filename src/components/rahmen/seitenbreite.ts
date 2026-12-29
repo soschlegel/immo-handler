@@ -25,6 +25,7 @@ export const SEITENBREITEN: Record<string, Seitenbreite> = {
   "/auswertungen": "breit",
   "/belege": "breit",
   "/besichtigungen/[id]": "standard",
+  "/dokumente": "breit",
   "/dokumente/[id]": "breit",
   "/eigentuemer": "breit",
   "/eigentuemer/[id]": "breit",

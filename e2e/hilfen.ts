@@ -64,9 +64,9 @@ export async function verwerfen(page: Page) {
 
 /**
  * Ortsauswahl (Paket „optik“): öffnet das Feld und wählt einen Eintrag – über seinen Wert oder über Wohnobjekt und Einheit;
- * ohne `einheit` das Wohnobjekt selbst, mit `eintrag` ein Eintrag ohne Gruppe. Gilt für Aufklappfeld und Blatt am Handy.
+ * ohne `einheit` das Wohnobjekt selbst, mit `mieter` ein Mietverhältnis (steht unter der Einheit), mit `eintrag` ein Eintrag ohne Gruppe. Gilt für Aufklappfeld und Blatt am Handy.
  */
-export async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { wert: string } | { eintrag: string } | { objekt: string; einheit?: string }) {
+export async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { wert: string } | { eintrag: string } | { objekt: string; einheit?: string; mieter?: string }) {
   const auswahl = feld(bereich, beschriftung);
   const liste = auswahl.locator("xpath=..").locator("[data-ortsliste]");
   // Direkt nach dem Laden wirkt der Klick erst, wenn das Feld bereit ist.
@@ -80,6 +80,8 @@ export async function waehleOrt(bereich: Page | Locator, beschriftung: string, w
       ? liste.locator(`[data-wert="${wahl.wert}"]`)
       : "eintrag" in wahl
         ? liste.getByRole("option", { name: wahl.eintrag, exact: true })
+        : wahl.mieter
+          ? gruppe!.getByRole("option").filter({ hasText: wahl.mieter }).filter({ hasText: /läuft seit|künftig: ab|früher:/ })
         : wahl.einheit
           ? gruppe!.getByRole("option", { name: wahl.einheit, exact: true })
           : gruppe!.locator('[data-wert^="wohnobjekt:"]');
