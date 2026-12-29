@@ -2,7 +2,8 @@
 // Ergebnis je Status. Gegen einen nachgestellten Transport (nichts geht ins Netz).
 
 import { describe, expect, it } from "vitest";
-import { pushDienstName, pushHost, sendeAnPushDienst } from "./push";
+import { pushDienstName, pushHost } from "@/server/push/dienste";
+import { sendeAnPushDienst } from "./push";
 import type { Transport } from "./transport";
 
 describe("Push-Dienste: zugelassene Adressen", () => {

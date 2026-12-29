@@ -11,7 +11,6 @@ import { Camera, Check, ChevronDown, ChevronRight, FileImage, FileText, Search }
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { buttonKlassen } from "./button";
-import { sucheDokumenteAktion, verknuepftesDokumentAktion } from "@/app/(app)/dokumente/auswahl-aktion";
 import { istRolle, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { cn } from "@/lib/cn";
 import { baueAuswahl, DOKUMENT_SUCHE_AB, DOKUMENTE_JE_SEITE, type AuswahlZeile } from "@/lib/dokumente/auswahl";
@@ -22,6 +21,7 @@ import type { PassendKontext, Verwendung } from "@/lib/dokumente/passend";
 import { nichtInAuswahlText } from "@/lib/dokumente/verweis";
 import { Abzeichen } from "./abzeichen";
 import { AuswahlFenster, fensterArt, setzeFeldwert, zeigeZeile, type FensterArt } from "./auswahl-fenster";
+import { useDokumentSuche } from "./dokument-suche";
 import { FELD_KLASSEN } from "./felder";
 import { Verweis } from "@/components/ui/verweis";
 
@@ -88,6 +88,7 @@ export function Dokumentauswahl({
   ...aria
 }: DokumentauswahlProps) {
   const basis = useId();
+  const server = useDokumentSuche();
   const [eigen, setEigen] = useState(defaultValue);
   const wert = value ?? eigen;
   const [offen, setOffen] = useState<FensterArt | null>(null);
@@ -106,7 +107,7 @@ export function Dokumentauswahl({
   useEffect(() => {
     if (!fehlt || !vomServer) return;
     let aktuell = true;
-    void sucheDokumenteAktion(vomServer, { id: fehlt }).then((r) => {
+    void server.suche(vomServer, { id: fehlt }).then((r) => {
       if (!aktuell || r.fehler) return;
       if (r.eintraege.length) setGeladen((alt) => vereint(alt, r.eintraege));
       else setUnbekannt(fehlt);
@@ -114,7 +115,7 @@ export function Dokumentauswahl({
     return () => {
       aktuell = false;
     };
-  }, [fehlt, vomServer]);
+  }, [fehlt, vomServer, server]);
 
   // Gespeichert, aber nicht wählbar: Hinweis mit Titel und Ort (nur, was die Person sehen darf).
   const fremd = wert !== "" && !gewaehlt && !fehlt ? wert : null;
@@ -122,13 +123,13 @@ export function Dokumentauswahl({
   useEffect(() => {
     if (!fremd) return;
     let aktuell = true;
-    void verknuepftesDokumentAktion(fremd).then((dokument) => {
+    void server.verknuepftes(fremd).then((dokument) => {
       if (aktuell) setVerknuepft({ id: fremd, dokument });
     });
     return () => {
       aktuell = false;
     };
-  }, [fremd]);
+  }, [fremd, server]);
   const hinweis = fremd && verknuepft?.id === fremd ? verknuepft : null;
 
   const oeffne = () => {
@@ -268,6 +269,7 @@ function Liste({
   onNeu?: () => void;
   onSchliesse: (fokus?: boolean) => void;
 }) {
+  const server = useDokumentSuche();
   const [suche, setSuche] = useState("");
   const [alle, setAlle] = useState(false);
   const [offen, setOffen] = useState<ReadonlySet<string>>(new Set());
@@ -286,7 +288,7 @@ function Liste({
       if (!quelle) return;
       const nummer = ++lauf.current;
       setLaedt(true);
-      void sucheDokumenteAktion(quelle, { suche: text, ab }).then((r) => {
+      void server.suche(quelle, { suche: text, ab }).then((r) => {
         if (nummer !== lauf.current) return;
         onGeladen(r.eintraege);
         setStand({ suche: text, naechste: r.naechste, fehler: r.fehler === true });

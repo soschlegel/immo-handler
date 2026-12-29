@@ -1,5 +1,5 @@
 import { erzeugeAuszugsbestaetigungAktion, erzeugeWgbAktion, setzeWgbStandAktion } from "@/app/(app)/mietverhaeltnisse/wohnungsgeber-aktionen";
-import { KopierKnopf } from "@/components/einstellungen/api-keys";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { SchreibenSendenKnopf, VersandVermerke } from "@/components/mail/mail-am-dokument";
 import type { FeldDefinition } from "@/components/formular/typen";

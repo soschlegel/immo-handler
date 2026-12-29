@@ -5,7 +5,7 @@ import { DateiVerweis } from "@/components/ui/datei-verweis";
 import { cn } from "@/lib/cn";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { papierSatz, type RaumZustand } from "@/lib/uebergabe";
-import type { FotoAnsicht, ProtokollAnsicht as Ansicht } from "@/server/dienste/uebergabe-ansicht";
+import type { FotoAnsicht, ProtokollAnsicht as Ansicht } from "@/server/uebergabe/ansicht";
 
 const ZUSTAND_TON: Record<RaumZustand, AbzeichenTon> = { IN_ORDNUNG: "erfolg", GEBRAUCHSSPUREN: "neutral", MANGEL: "fehler" };
 

@@ -3,7 +3,7 @@
 // HTTP-Server (`transport.test.ts`).
 
 import { describe, expect, it } from "vitest";
-import { ipErlaubt, pruefeAdresse } from "./adressen";
+import { ipErlaubt, pruefeAdresse } from "@/server/netz/adressen";
 import { AbrufFehler, AGENT_TOKEN, holeAnzeige, USER_AGENT, type Aufloeser } from "./abrufer";
 import { htmlZuText, wirktGesperrt } from "./html-text";
 import { robotsErlaubt } from "./robots";

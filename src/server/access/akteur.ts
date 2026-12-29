@@ -6,9 +6,6 @@ import { auth } from "@/server/auth";
 import { NichtAngemeldetFehler, VerbotenFehler } from "./fehler";
 import { istMieter, type Akteur } from "./regeln";
 
-/** Key-Akteur für REST- und MCP-Routen (nur Bearer-Key, nie die Sitzung). */
-export { verlangeKeyAkteur } from "./key-akteur";
-
 /**
  * Stand der Web-Sitzung dieser Anfrage. Auth.js prüft und verlängert die Sitzung (Verwalter); maßgeblich ist
  * danach `sitzungsStandFuerToken`: Rolle, Freischaltung, Mieter-Zugang und zweiter Faktor.
@@ -24,7 +21,7 @@ export const ladeSitzungsStand = cache(async (): Promise<SitzungsStand> => {
 
 /**
  * Lädt den Akteur der aktuellen Anfrage aus der Web-Sitzung, oder null (auch, solange der zweite Faktor fehlt).
- * Seiten und Server Actions nehmen nur die Sitzung; API-Routen nehmen `verlangeKeyAkteur`.
+ * Seiten und Server Actions nehmen nur die Sitzung; REST und MCP nehmen `verlangeKeyAkteur` (key-akteur.ts).
  */
 export const ladeAkteur = cache(async (): Promise<Akteur | null> => {
   const stand = await ladeSitzungsStand();

@@ -4,6 +4,8 @@
 # Next.js
 /.next/
 /out/
+# Arbeitsordner des zweiten Eingangs (npm run build:eingang)
+/.eingang/
 /build
 # Gebündelter Worker (npm run build:worker)
 /dist/

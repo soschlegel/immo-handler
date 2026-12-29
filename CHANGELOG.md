@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (eingang)
+
+### Neu
+
+- **Zweites, schlankes Image für Mieter und Interessenten** (`ghcr.io/<owner>/<repo>-eingang`, `docker build --target eingang`, `npm run build:eingang`): enthält nur Mieterbereich samt Schadensmeldungen, Anmeldung der Mieter, Links für Interessenten und Rechtsseiten. Code der Verwaltung, der Schnittstellen, für E-Mail, KI, Kontoabgleich und Unterschriftsbild liegt nicht darin; der Bau bricht sonst ab. Konten der Verwaltung können sich dort nicht anmelden. Vorbereitung für eine Verwaltung hinter Client-Zertifikaten; im Stack noch nicht benutzt (docs/betrieb/eingang.md).
+
+### Intern
+
+- Gemeinsame Dienste laden für Mieter und Interessenten keinen Code der Verwaltung mehr (u. a. Dateiansicht, Übergabeprotokoll, Mitteilungen, Konto, Rechtsseiten). In der bestehenden App ändert sich nichts.
+
 ## 0.2.116 – 29.12.2026
 
 ### Neu

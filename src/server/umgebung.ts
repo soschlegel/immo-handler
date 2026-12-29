@@ -1,3 +1,4 @@
+import { istEingangFuerMieter } from "@/lib/mieter-eingang";
 import { parseAdminEmails } from "@/server/anmeldung/freischaltung";
 import { testAnmeldungErlaubt } from "@/server/anmeldung/test-schalter";
 
@@ -37,7 +38,8 @@ export function pruefeUmgebungBeimStart(warne: (text: string) => void = (t) => c
 }
 
 export function istTestAnmeldungAktiv(): boolean {
-  return testAnmeldungErlaubt(process.env.NODE_ENV, process.env.DATABASE_URL);
+  // Die Test-Anmeldung legt Konten der Verwaltung an; der Eingang für Mieter nimmt keine.
+  return !istEingangFuerMieter() && testAnmeldungErlaubt(process.env.NODE_ENV, process.env.DATABASE_URL);
 }
 
 export function anbieterKonfiguriert(id: "GITHUB" | "GOOGLE"): boolean {

@@ -1,4 +1,5 @@
-// Regeln für Adressen beim Abruf einer Anzeige (Paket „kauf2“, Schutz gegen Abrufe ins eigene Netz). Reine Funktionen.
+// Regeln für Adressen nach außen (Abruf einer Anzeige, Push-Dienste, SMTP; Paket „kauf2“, Schutz gegen Abrufe ins eigene Netz).
+// Reine Funktionen ohne Netzzugriff.
 //
 // - Nur https, Port 443 (ohne Angabe), keine Zugangsdaten in der Adresse, Hostname mit Punkt; nie `localhost`,
 //   `*.localhost`, `*.local`, `*.internal`, `*.lan`, `*.home.arpa`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ProtokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
+import type { ProtokollAnsicht } from "@/server/uebergabe/ansicht";
 import { lesePdf, testPng } from "@/server/pdf/test-hilfe";
 import { uebergabeprotokollAlsPdf, type ProtokollBilder } from "./pdf";
 

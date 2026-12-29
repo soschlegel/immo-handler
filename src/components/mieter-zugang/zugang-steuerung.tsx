@@ -9,7 +9,7 @@ import {
   sperreZugangAktion,
   type LinkErgebnis,
 } from "@/app/(app)/mietverhaeltnisse/zugang-aktionen";
-import { KopierKnopf } from "@/components/einstellungen/api-keys";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { START } from "@/components/formular/typen";
 import { Abzeichen } from "@/components/ui/abzeichen";

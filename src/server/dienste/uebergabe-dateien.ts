@@ -14,13 +14,12 @@ import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import {
   bereinigeDateiname,
-  dateiVorhanden,
   erkenneTyp,
   legeDateiAb,
-  leseAbgelegteDatei,
   pruefeDatei,
   sha256,
 } from "@/server/speicher";
+import { leseProtokollDatei } from "@/server/uebergabe/laden";
 import { raeumeDateiAuf, sperreDatei, type HochgeladeneDatei } from "./dokumente";
 import { pruefe, pruefeVersion } from "./gemeinsam";
 import {
@@ -231,11 +230,6 @@ export async function setzeUnterschrift(akteur: Akteur, protokollId: string, bas
   }
 }
 
-async function lese(sha: string, mimeTyp: string, dateiname: string) {
-  if (!(await dateiVorhanden(sha))) throw new NichtGefundenFehler("Die Datei fehlt in der Ablage.");
-  return { inhalt: await leseAbgelegteDatei(sha), mimeTyp, dateiname };
-}
-
 /** Prüfung vor jedem Abruf (Verwaltung, ab VIEWER): Das Foto muss zum Protokoll gehören. Name und Typ für die Dateiansicht, ohne Inhalt und ohne Eintrag im AuditLog. */
 export async function uebergabeFotoAngaben(akteur: Akteur, protokollId: string, fotoId: string) {
   verlangeLesen(akteur);
@@ -248,7 +242,7 @@ export async function uebergabeFotoAngaben(akteur: Akteur, protokollId: string, 
 /** Datei eines Protokollfotos. */
 export async function ladeUebergabeFoto(akteur: Akteur, protokollId: string, fotoId: string) {
   const f = await uebergabeFotoAngaben(akteur, protokollId, fotoId);
-  return lese(f.sha256, f.mimeTyp, f.dateiname);
+  return leseProtokollDatei(f.sha256, f.mimeTyp, f.dateiname);
 }
 
 /** Unterschrift eines Protokolls als PNG (Verwaltung, ab VIEWER). */
@@ -262,8 +256,5 @@ export async function ladeUebergabeUnterschrift(akteur: Akteur, protokollId: str
   });
   const sha = rolle === "vermieter" ? p?.unterschriftVermieterSha : p?.unterschriftMieterSha;
   if (!sha) throw new NichtGefundenFehler("Es gibt (noch) keine Unterschrift.");
-  return lese(sha, "image/png", `unterschrift-${rolle}.png`);
+  return leseProtokollDatei(sha, "image/png", `unterschrift-${rolle}.png`);
 }
-
-/** Ausliefern für den Mieter-Bereich (Filter prüft der Aufrufer). */
-export const leseProtokollDatei = lese;

@@ -14,6 +14,7 @@ gibt es die Hilfe in der App (`/hilfe`), für Entwickler [../entwurf.md](../entw
 | den Reverse Proxy (Caddy, nginx, Synology, Traefik) einrichten | [reverse-proxy.md](reverse-proxy.md) |
 | einen neuen Stand einspielen (von Hand) | [portainer.md](portainer.md#8-aktualisieren) |
 | neue Stände automatisch einspielen lassen (Branch `deploy`) | [portainer.md](portainer.md#automatisch-aktualisieren-branch-deploy) |
+| Mietern und Interessenten einen eigenen, schlanken Eingang geben (zweites Image) | [eingang.md](eingang.md) |
 | sichern und eine Sicherung zurückspielen | [sicherung.md](sicherung.md) |
 | einen Fehler beheben, Logs finden, die Gesundheit prüfen | [fehlersuche.md](fehlersuche.md) |
 | mit den Pull Requests von Dependabot umgehen (Abhängigkeiten aktualisieren) | [abhaengigkeiten.md](abhaengigkeiten.md) |
@@ -28,6 +29,7 @@ gibt es die Hilfe in der App (`/hilfe`), für Entwickler [../entwurf.md](../entw
 | [portainer.md](portainer.md) | Installation Schritt für Schritt, Image auf ghcr.io erreichbar machen, Aktualisieren (von Hand, automatisch), fester Stand |
 | [variablen.md](variablen.md) | Alle Variablen des Stacks mit Standard, Pflicht und Wirkung |
 | [reverse-proxy.md](reverse-proxy.md) | Anforderungen an den Proxy, `AUTH_URL`, `APP_PORT`/`APP_BIND`, Beispiele |
+| [eingang.md](eingang.md) | Zweites Image für Mieter und Interessenten: bauen, Voraussetzungen, Variablen (noch nicht im Stack) |
 | [sicherung.md](sicherung.md) | Was der Stack sichert, was der Host sichern muss, Wiederherstellen, `AUTH_SECRET` verloren |
 | [fehlersuche.md](fehlersuche.md) | Logs, Gesundheit, Fehlerbilder mit Ursache und Abhilfe |
 | [abhaengigkeiten.md](abhaengigkeiten.md) | Dependabot: was wöchentlich kommt, Ausnahmen (`next-auth`, Node), Umgang mit den PRs |

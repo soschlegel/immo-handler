@@ -14,7 +14,8 @@ import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
 import { eigeneGeraete, entferneAbo, pruefeAbo, speichereAboInTx, sperreAbos } from "@/server/erinnerungen/abos";
-import { mieterSchalterAn, pushErlaubt, sendeAnGeraete, speicherePushSchalter, vapidSchluessel, type VersandErgebnis } from "@/server/erinnerungen/push";
+import { sendeAnGeraete, type VersandErgebnis } from "@/server/erinnerungen/push";
+import { mieterSchalterAn, pushErlaubt, speicherePushSchalter, vapidSchluessel } from "@/server/erinnerungen/push-stand";
 import { MELDUNG_NUR_WEB } from "./erinnerungen";
 
 export const MAX_GERAETE = 10;

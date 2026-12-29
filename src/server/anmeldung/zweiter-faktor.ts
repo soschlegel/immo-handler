@@ -1,6 +1,7 @@
 // Zweiter Faktor prüfen (TOTP oder Wiederherstellungscode) und eine Sitzung als bestätigt markieren.
 // Gilt für Passwort- und OAuth-Anmeldungen gleich; API-Keys sind nicht betroffen.
 
+import { istEingangFuerMieter } from "@/lib/mieter-eingang";
 import { db, type Tx } from "@/server/db";
 import { entschluesseln } from "@/server/secret-box";
 import { anmeldeBegrenzung } from "./begrenzung";
@@ -71,9 +72,11 @@ export async function bestaetigeSitzung(
   if (!sessionToken) return { status: "keine" };
   const sitzung = await db.session.findUnique({
     where: { sessionToken },
-    select: { userId: true, expires: true, zweiterFaktorBestaetigtAm: true, user: { select: { totpAktivSeit: true } } },
+    select: { userId: true, expires: true, zweiterFaktorBestaetigtAm: true, user: { select: { totpAktivSeit: true, rolle: true } } },
   });
   if (!sitzung || sitzung.expires.getTime() <= jetzt.getTime()) return { status: "keine" };
+  // Im Eingang für Mieter keine Codes für Sitzungen der Verwaltung prüfen (sonst ließe sich dort weiterraten).
+  if (istEingangFuerMieter() && sitzung.user.rolle !== "MIETER") return { status: "keine" };
   if (sitzung.zweiterFaktorBestaetigtAm || !sitzung.user.totpAktivSeit) return { status: "ok" };
 
   const jeSitzung = anmeldeBegrenzung.zweiterFaktorJeSitzung.pruefe(sitzungsSchluessel(sessionToken), jetzt.getTime());

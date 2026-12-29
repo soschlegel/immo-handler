@@ -12,8 +12,8 @@
 
 import type { Betreiber, GmailStand, KiArt, RechtlicherKontext } from "@/lib/rechtliches/kontext";
 import { kiArtVon } from "@/lib/rechtliches/ki-art";
+import { bestimmeWirksamenEndpunkt } from "@/lib/ki-wirksam";
 import { db } from "@/server/db";
-import { wirksamerEndpunkt } from "@/server/ki/wirksam";
 
 export interface OeffentlicheAngaben {
   betreiber: Betreiber | null;
@@ -23,7 +23,7 @@ export interface OeffentlicheAngaben {
 }
 
 export async function oeffentlicheAngaben(): Promise<OeffentlicheAngaben> {
-  const [betreiber, verbindung, email, wege, gesendet, wirksam] = await Promise.all([
+  const [betreiber, verbindung, email, wege, gesendet, kiAnzahl, kiAktiv] = await Promise.all([
     db.vermieterangaben.findFirst({
       where: { wohnobjektId: null },
       select: { name: true, anschrift: true, vertretenDurch: true, email: true, telefon: true },
@@ -32,8 +32,11 @@ export async function oeffentlicheAngaben(): Promise<OeffentlicheAngaben> {
     db.email.findFirst({ select: { id: true } }),
     db.versandweg.findMany({ where: { aktiv: true }, distinct: ["art"], select: { art: true } }),
     db.ausgehendeMail.findFirst({ select: { id: true } }),
-    wirksamerEndpunkt(),
+    // Nur die Art des Endpunkts, ohne Key; die Regel ist dieselbe wie in src/server/ki/wirksam.ts, das hier nicht geladen wird.
+    db.kiEndpunkt.count(),
+    db.kiEndpunkt.findFirst({ where: { aktiv: true }, select: { art: true, basisUrl: true } }),
   ]);
+  const wirksam = bestimmeWirksamenEndpunkt(kiAnzahl, kiAktiv, process.env);
   const ki = wirksam.quelle === "keine" ? null : wirksam.quelle === "umgebung" ? "fremd" : kiArtVon(wirksam.endpunkt);
   return {
     betreiber: betreiber

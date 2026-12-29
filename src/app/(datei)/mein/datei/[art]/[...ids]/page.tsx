@@ -7,14 +7,14 @@ import { cache } from "react";
 import { DateiAnsicht } from "@/components/datei/datei-ansicht";
 import { dateiAdressen } from "@/lib/datei-ansicht";
 import { mieterFuerSeite } from "@/server/access/akteur";
-import { ladeDateiAngaben } from "@/server/datei-ansicht";
+import { ladeMeineDateiAngaben } from "@/server/datei-ansicht-mieter";
 
 const lade = cache(async (art: string, pfad: string) => {
   const ids = pfad.split("/");
   const adressen = dateiAdressen("mieter", art, ids);
   const akteur = await mieterFuerSeite();
   if (!adressen) notFound();
-  return { adressen, ...(await ladeDateiAngaben(akteur, "mieter", art, ids)) };
+  return { adressen, ...(await ladeMeineDateiAngaben(akteur, art, ids)) };
 });
 
 export async function generateMetadata({ params }: PageProps<"/mein/datei/[art]/[...ids]">): Promise<Metadata> {

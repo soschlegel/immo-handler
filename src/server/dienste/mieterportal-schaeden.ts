@@ -26,7 +26,7 @@ import { EingabeFehler, NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler 
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
-import { planeSofortlauf } from "@/server/jobs/arten/erinnerungen";
+import { planeSofortlauf } from "@/server/jobs/sofortlauf";
 import { plaetze } from "@/server/last/plaetze";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { bereiteFotosAuf, legeFotosAbInTx, mitFotos, pruefeFotoAuswahl } from "@/server/schaden-fotos";

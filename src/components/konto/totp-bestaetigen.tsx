@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useId } from "react";
-import { bestaetigeTotpAktion, type CodesErgebnis } from "@/app/(app)/konto/aktionen";
-import { KopierKnopf } from "@/components/einstellungen/api-keys";
+import { bestaetigeTotpAktion, type CodesErgebnis } from "@/app/(auth)/konto-aktionen";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";

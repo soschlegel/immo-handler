@@ -18,7 +18,8 @@ import { db } from "@/server/db";
 import { gleicheAb } from "./abgleich";
 import { beschreibe } from "./anzeige";
 import { personenFuerLauf, type Person } from "./personen";
-import { pushErlaubt, sendeAnGeraete } from "./push";
+import { sendeAnGeraete } from "./push";
+import { pushErlaubt } from "./push-stand";
 import type { LaufZwischenspeicher } from "./typen";
 
 export const VERSAND_FENSTER_MS = 48 * 60 * 60 * 1000;

@@ -1,14 +1,12 @@
-// Welcher KI-Endpunkt gilt (reine Funktionen; die Datenbankabfrage steht in `wirksam.ts`).
-//
-// Reihenfolge: der aktive Endpunkt aus der Datenbank. Gibt es keinen eingerichteten Endpunkt, als Rückfall
-// ANTHROPIC_API_KEY aus der Umgebung (Modell ANTHROPIC_MODEL). Sind Endpunkte eingerichtet, aber keiner aktiv,
-// gilt „keine KI“ – bewusst kein stiller Rückfall auf die Umgebung.
+// KI-Endpunkte: Arten, Texte und Prüfung der Adresse (reine Funktionen). Welcher Endpunkt gilt, steht in src/lib/ki-wirksam.ts, die
+// Datenbankabfrage in `wirksam.ts`.
 
 import type { KiEndpunktFaehigkeit } from "@/lib/ki-grundlage";
+import { bestimmeWirksamenEndpunkt as wirksamNachRegel, STANDARD_MODELL, type Wirksam } from "@/lib/ki-wirksam";
+
+export { STANDARD_MODELL };
 
 export type KiEndpunktArt = "ANTHROPIC" | "OPENAI_KOMPATIBEL";
-
-export const STANDARD_MODELL = "claude-opus-5-5";
 
 export const ART_BEZEICHNUNG: Record<KiEndpunktArt, string> = {
   ANTHROPIC: "Anthropic (Claude API)",
@@ -26,10 +24,9 @@ export interface KiEndpunktZeile {
   kannDateien: boolean;
 }
 
-export type WirksamerEndpunkt =
-  | { quelle: "keine"; endpunkteEingerichtet: boolean }
-  | { quelle: "datenbank"; endpunkt: KiEndpunktZeile }
-  | { quelle: "umgebung"; modell: string; apiKey: string };
+export type WirksamerEndpunkt = Wirksam<KiEndpunktZeile>;
+
+export const bestimmeWirksamenEndpunkt: typeof wirksamNachRegel<KiEndpunktZeile> = wirksamNachRegel;
 
 /** Endpunkt mit entschlüsseltem Key – nur im Server-Prozess für den Aufruf, nie ausgeben oder protokollieren. */
 export interface AufrufEndpunkt {
@@ -42,18 +39,6 @@ export interface AufrufEndpunkt {
 }
 
 export const NAME_UMGEBUNG = "aus der Umgebung";
-
-export function bestimmeWirksamenEndpunkt(
-  anzahlEingerichtet: number,
-  aktiv: KiEndpunktZeile | null,
-  umgebung: Record<string, string | undefined>,
-): WirksamerEndpunkt {
-  if (aktiv) return { quelle: "datenbank", endpunkt: aktiv };
-  if (anzahlEingerichtet > 0) return { quelle: "keine", endpunkteEingerichtet: true };
-  const key = umgebung.ANTHROPIC_API_KEY?.trim();
-  if (key) return { quelle: "umgebung", modell: umgebung.ANTHROPIC_MODEL?.trim() || STANDARD_MODELL, apiKey: key };
-  return { quelle: "keine", endpunkteEingerichtet: false };
-}
 
 /** Zustand in einem Satz für die Oberfläche (ohne Key und ohne Adresse). */
 export function zustandsSatz(w: WirksamerEndpunkt): string {

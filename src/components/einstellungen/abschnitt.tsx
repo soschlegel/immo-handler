@@ -1,7 +1,7 @@
 // Bausteine der Einstellungs-Bereiche: Abschnitt mit Überschrift und Codeblock mit Kopier-Knopf.
 
 import type { ReactNode } from "react";
-import { KopierKnopf } from "./api-keys";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 
 export function Abschnitt({
   titel,

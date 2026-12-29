@@ -4,9 +4,10 @@ import { KonfliktFehler, NichtGefundenFehler, RegelFehler, VerbotenFehler } from
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { verlangeOrt, verlangeZusatzrecht, type OrtRecht } from "@/server/access/sicht";
 import { db, type Tx } from "@/server/db";
+import { UNBEKANNT_PROTOKOLL } from "@/server/uebergabe/laden";
 import { raeumeDateiAuf } from "./dokumente";
 
-export const UNBEKANNT_PROTOKOLL = "Dieses Übergabeprotokoll gibt es nicht.";
+export { UNBEKANNT_PROTOKOLL };
 export const MELDUNG_ABGESCHLOSSEN = "Das Protokoll ist abgeschlossen und lässt sich nicht mehr ändern.";
 
 export const MELDUNG_NUR_WEB =

@@ -38,7 +38,7 @@ import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { adminEmails } from "@/server/umgebung";
 import { anteileDerObjekte, betreiberAngaben, eigentumDerEinheiten, vermieterAus, type EigentuemerAngaben, type WirksamerAnteil } from "@/server/eigentum/wirksam";
 import { ladeOrtsBanken } from "@/server/schreiben/bank";
-import { pushErlaubt } from "@/server/erinnerungen/push";
+import { pushErlaubt } from "@/server/erinnerungen/push-stand";
 import { wirksamerEndpunkt } from "@/server/ki/wirksam";
 import { ladeMietkonten } from "@/server/mietkonto/laden";
 import { texterkennungVerfuegbar } from "@/server/texterkennung/verfuegbar";

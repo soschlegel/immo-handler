@@ -16,7 +16,7 @@ const lade = cache(async (art: string, pfad: string) => {
   const adressen = dateiAdressen("verwaltung", art, ids);
   const akteur = await akteurFuerSeite();
   if (!adressen) notFound();
-  return { adressen, ...(await ladeDateiAngaben(akteur, "verwaltung", art, ids)) };
+  return { adressen, ...(await ladeDateiAngaben(akteur, art, ids)) };
 });
 
 export async function generateMetadata({ params }: PageProps<"/datei/[art]/[...ids]">): Promise<Metadata> {

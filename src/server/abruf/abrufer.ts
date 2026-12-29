@@ -17,7 +17,7 @@
 // Die Ratenbegrenzung (je Kandidat und insgesamt) und das Speichern macht der Dienst (`anzeige-abruf.ts`).
 
 import { lookup } from "node:dns/promises";
-import { ipErlaubt, pruefeAdresse } from "./adressen";
+import { ipErlaubt, pruefeAdresse } from "@/server/netz/adressen";
 import { htmlZuText, wirktGesperrt } from "./html-text";
 import { robotsErlaubt } from "./robots";
 import { TransportFehler, type Antwort, type Transport } from "./transport";

@@ -1,6 +1,6 @@
 // Begrenzungen der Anmeldewege im Speicher (je Prozess). Ergänzen die Sperre je Konto in der Datenbank.
 
-import { Begrenzung } from "@/server/schnittstellen/begrenzung";
+import { Begrenzung } from "@/server/begrenzung";
 
 const FENSTER_MS = 15 * 60 * 1000;
 

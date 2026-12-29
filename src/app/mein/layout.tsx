@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { abmelden } from "@/app/(app)/aktionen";
+import { abmelden } from "@/app/(auth)/abmelden";
 import { MieterRahmen } from "@/components/mieter/mieter-rahmen";
 import { mieterFuerSeite } from "@/server/access/akteur";
 

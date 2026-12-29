@@ -1,4 +1,4 @@
-import { aenderePasswortAktion, brichTotpAbAktion, schalteTotpAbAktion, starteTotpAktion } from "@/app/(app)/konto/aktionen";
+import { aenderePasswortAktion, brichTotpAbAktion, schalteTotpAbAktion, starteTotpAktion } from "@/app/(auth)/konto-aktionen";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";

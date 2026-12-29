@@ -1120,11 +1120,9 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
   "rechtliches.ts:oeffentlicheAngaben":
     "öffentliche Rechtsseiten ohne Anmeldung: nur lesend, nur die dort veröffentlichten Felder (Test rechtliches.db.test.ts)",
-  "uebergabe-ansicht.ts:protokollAnsicht": "reine Umformung",
   "uebergabe-dateien.ts:pruefeFoto": "reine Dateiprüfung",
   "uebergabe-pdf.ts:setzeProtokollPdf": "Hilfe von schliesseUebergabeAb (bereits geprüft)",
   "uebergabe-pdf.ts:legeProtokollPdfAb": "Transaktionshilfe von schliesseUebergabeAb/erzeugeUebergabePdf (bereits geprüft)",
-  "uebergabeprotokolle.ts:ladeProtokoll": "Ladehilfe der geprüften Übergabe-Dienste",
   "vertraege.ts:leseVertragsOrt": "reine Eingabeprüfung",
   "vertraege.ts:vertragsOrtVon": "reine Umformung",
   "vertraege.ts:leseVertragsFilter": "reine Eingabeprüfung",

@@ -74,7 +74,7 @@ export function istEreignis(anlass: string): boolean {
 
 /**
  * Anlässe, deren Mitteilung die Ruhezeit durchbricht (Paket „nacharbeit6“); alle anderen warten bis zu ihrem Ende. Ob der
- * Anlass eingeschaltet ist, gilt unverändert. Sofort statt mit dem nächsten Lauf: `planeSofortlauf` (jobs/arten/erinnerungen.ts).
+ * Anlass eingeschaltet ist, gilt unverändert. Sofort statt mit dem nächsten Lauf: `planeSofortlauf` (jobs/sofortlauf.ts).
  */
 export const DURCHBRICHT_RUHEZEIT: readonly Anlass[] = ["schaden-notfallmeldung"];
 

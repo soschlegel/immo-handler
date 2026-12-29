@@ -13,7 +13,7 @@ import { istDoppelt, pruefe, pruefeVersion } from "./gemeinsam";
 import { entwurfZumAendern, raeumeDateienAuf, verlangeAufnahme, verlangeProtokollOrt } from "./uebergabe-gemeinsam";
 import { legeProtokollPdfAb, setzeProtokollPdf, type ProtokollPdf } from "./uebergabe-pdf";
 import { leseZaehlerangaben, papierSchema } from "./uebergabe-schemata";
-import { ladeProtokoll } from "./uebergabeprotokolle";
+import { ladeProtokoll } from "@/server/uebergabe/laden";
 import { sperreZaehler } from "./zaehlerstaende";
 
 type Papier = { hinweis: string; am: Date | null; dokumentId: string | null };

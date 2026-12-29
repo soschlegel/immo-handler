@@ -5,9 +5,11 @@
 import { db } from "@/server/db";
 import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
 import type { JobArt } from "../registry";
+import { JOB_ERINNERUNGEN } from "../sofortlauf";
 import { legeJobAn } from "../warteschlange";
 
-export const JOB_ERINNERUNGEN = "erinnerungen";
+export { JOB_ERINNERUNGEN };
+
 export const ERINNERUNGEN_TAKT_MS = 15 * 60 * 1000;
 
 export const erinnerungen: JobArt = {
@@ -18,19 +20,6 @@ export const erinnerungen: JobArt = {
     }
   },
 };
-
-/**
- * Lauf sofort statt mit dem nächsten Takt (Paket „nacharbeit6“: vom Mieter gemeldeter Notfall), vor allen wartenden Jobs. Dieselbe
- * Job-Art wie der Takt: Der Worker arbeitet beide nacheinander ab, und was gesendet ist, sendet der nächste Lauf nicht noch
- * einmal. Nach dem Commit des Auslösers aufrufen; wirft nie. Geht es schief, meldet sich der nächste Lauf (≤ 15 Minuten).
- */
-export async function planeSofortlauf(objekt: string): Promise<void> {
-  try {
-    await db.$transaction((tx) => legeJobAn(tx, JOB_ERINNERUNGEN, { objekt }, true));
-  } catch (fehler) {
-    console.error("Mitteilung zum Notfall nicht eingeplant, der nächste Lauf holt sie nach:", fehler instanceof Error ? fehler.message : fehler);
-  }
-}
 
 /** Legt den Job an, wenn in den letzten 15 Minuten keiner angelegt wurde und keiner offen ist. */
 export async function planeErinnerungen(jetzt: Date = new Date()): Promise<boolean> {

@@ -15,7 +15,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
-import { ipErlaubt, ipv6Gruppen } from "@/server/abruf/adressen";
+import { ipErlaubt, ipv6Gruppen } from "@/server/netz/adressen";
 import type { MailAusgang } from "./ausgang";
 
 export interface SmtpZugang {

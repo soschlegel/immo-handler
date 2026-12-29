@@ -2,7 +2,7 @@
 // Adresse, die der Browser liefert – also eine vom Client gelieferte Adresse. Darum hier dieselben Schutzregeln wie
 // beim Abruf einer Anzeige (`abrufer.ts`) und zusätzlich eine feste Liste erlaubter Dienste:
 //
-// - Adresse: `pruefeAdresse` (nur https, Port 443, keine Zugangsdaten), Host aus `PUSH_DIENSTE` (genau oder als
+// - Adresse: `pruefeAdresse` (nur https, Port 443, keine Zugangsdaten), Host aus `PUSH_DIENSTE` (src/server/push/dienste.ts; genau oder als
 //   Unterdomain bei den mit „*.“ geführten). Begründung der Liste – die Push-Dienste der Browser-Hersteller:
 //     fcm.googleapis.com                 Google (Chrome, Edge auf Android, Samsung Internet, Opera, Brave)
 //     updates.push.services.mozilla.com  Mozilla (Firefox)
@@ -15,31 +15,13 @@
 // - Ergebnis: „ok“ (2xx), „weg“ (404/410: Abonnement abgelaufen, wird entfernt), „spaeter“ (429, 5xx, Netz,
 //   Zeitlimit) oder „fehler“ (sonst, z. B. 400/403/413).
 
-import { ipErlaubt, pruefeAdresse } from "./adressen";
+import { ipErlaubt } from "@/server/netz/adressen";
+import { pushHost } from "@/server/push/dienste";
 import type { Aufloeser } from "./abrufer";
 import type { Transport } from "./transport";
 
-export const PUSH_DIENSTE = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "*.push.apple.com", "*.notify.windows.com"] as const;
 export const PUSH_ZEITLIMIT_MS = 10_000;
 const MAX_ANTWORT = 64 * 1024;
-
-/** Host eines zugelassenen Push-Dienstes oder null. */
-export function pushHost(endpunkt: string): string | null {
-  const p = pruefeAdresse(endpunkt);
-  if (!p.ok) return null;
-  const host = p.host;
-  const erlaubt = PUSH_DIENSTE.some((d) => (d.startsWith("*.") ? host.endsWith(d.slice(1)) && host.length > d.length - 1 : host === d));
-  return erlaubt ? host : null;
-}
-
-/** Anzeigename des Dienstes (Einstellungen › Erinnerungen). */
-export function pushDienstName(host: string): string {
-  if (host === "fcm.googleapis.com") return "Google";
-  if (host === "updates.push.services.mozilla.com") return "Mozilla";
-  if (host.endsWith(".push.apple.com")) return "Apple";
-  if (host.endsWith(".notify.windows.com")) return "Microsoft";
-  return host;
-}
 
 export type PushErgebnis = "ok" | "weg" | "spaeter" | "fehler";
 

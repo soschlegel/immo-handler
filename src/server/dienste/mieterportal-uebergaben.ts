@@ -7,10 +7,9 @@ import type { Prisma } from "@/generated/prisma/client";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { protokollAnsicht, type ProtokollAnsicht } from "@/server/uebergabe/ansicht";
+import { ladeProtokoll, leseProtokollDatei } from "@/server/uebergabe/laden";
 import { erlaubteMietverhaeltnisse, sichtbaresDokument } from "./mieterportal";
-import { leseProtokollDatei } from "./uebergabe-dateien";
-import { protokollAnsicht, type ProtokollAnsicht } from "./uebergabe-ansicht";
-import { ladeProtokoll } from "./uebergabeprotokolle";
 
 const UNBEKANNT = "Nicht gefunden.";
 

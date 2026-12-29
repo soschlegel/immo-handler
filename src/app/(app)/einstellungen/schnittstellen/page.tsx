@@ -1,7 +1,8 @@
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { Abschnitt, Abschnitte, Codeblock } from "@/components/einstellungen/abschnitt";
-import { KeyAnlegen, KeyWiderrufen, KopierKnopf } from "@/components/einstellungen/api-keys";
+import { KeyAnlegen, KeyWiderrufen } from "@/components/einstellungen/api-keys";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 import { Abzeichen, type AbzeichenTon } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt } from "@/components/ui/karte";
 import { LeererZustand } from "@/components/ui/leerer-zustand";

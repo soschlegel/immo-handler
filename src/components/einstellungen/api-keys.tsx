@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { startTransition, useActionState, useEffect, useId, useState } from "react";
 import { legeApiKeyAnAktion, widerrufeApiKeyAktion, type KeyAnlegenErgebnis } from "@/app/(app)/einstellungen/aktionen";
 import { FormularDialog } from "@/components/formular/formular-dialog";
@@ -10,31 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 import { Meldung } from "@/components/ui/meldung";
 
 const SCOPES = [
   { wert: "READ", text: "Nur lesen" },
   { wert: "WRITE", text: "Lesen, anlegen und ändern" },
 ];
-
-/** Kopier-Knopf mit kurzer Bestätigung. */
-export function KopierKnopf({ text, beschriftung = "Kopieren" }: { text: string; beschriftung?: string }) {
-  const [kopiert, setKopiert] = useState(false);
-  return (
-    <Button
-      variante="sekundaer"
-      groesse="klein"
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setKopiert(true);
-        setTimeout(() => setKopiert(false), 2000);
-      }}
-    >
-      {kopiert ? <Check aria-hidden /> : <Copy aria-hidden />}
-      {kopiert ? "Kopiert" : beschriftung}
-    </Button>
-  );
-}
 
 function AnlegenFormular({ onFertig }: { onFertig: () => void }) {
   const [zustand, ausloesen, laeuft] = useActionState<KeyAnlegenErgebnis, FormData>(legeApiKeyAnAktion, START);

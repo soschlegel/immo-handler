@@ -17,7 +17,7 @@ import {
 import { pruefeFaktor, TOTP_ZWECK } from "@/server/anmeldung/zweiter-faktor";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import type { Begrenzung } from "@/server/schnittstellen/begrenzung";
+import type { Begrenzung } from "@/server/begrenzung";
 import { entschluesseln, verschluesseln } from "@/server/secret-box";
 
 const MELDUNG_CODE = "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben.";

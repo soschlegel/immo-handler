@@ -16,9 +16,9 @@ import { bildFuerPdf } from "@/server/pdf/bilder";
 import { bereinigeDateiname, dateiVorhanden, legeDateiAb, leseAbgelegteDatei, sha256 } from "@/server/speicher";
 import { uebergabeprotokollAlsPdf, type ProtokollBilder } from "@/server/uebergabe/pdf";
 import { erzeugeDokument, pruefeNeuesDokument, raeumeDateiAuf, sperreDatei } from "./dokumente";
-import { protokollAnsicht } from "./uebergabe-ansicht";
+import { protokollAnsicht } from "@/server/uebergabe/ansicht";
 import { sperreProtokoll, verlangeAufnahme, verlangeProtokollOrt } from "./uebergabe-gemeinsam";
-import { ladeProtokoll, type ProtokollRoh } from "./uebergabeprotokolle";
+import { ladeProtokoll, type ProtokollRoh } from "@/server/uebergabe/laden";
 
 const MELDUNG_PDF = "Das PDF des Protokolls ließ sich nicht erzeugen";
 

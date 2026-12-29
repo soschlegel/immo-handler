@@ -5,7 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { erzeugeLinkAktion, neueLinkPinAktion } from "@/app/(app)/interessenten/aktionen";
-import { KopierKnopf } from "@/components/einstellungen/api-keys";
+import { KopierKnopf } from "@/components/ui/kopier-knopf";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { AktionsErgebnis, FeldDefinition } from "@/components/formular/typen";
 import type { ButtonVariante } from "@/components/ui/button";

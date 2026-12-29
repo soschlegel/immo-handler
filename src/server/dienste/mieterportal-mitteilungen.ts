@@ -11,7 +11,7 @@ import { NichtGefundenFehler, RegelFehler, ZuVieleAnfragenFehler } from "@/serve
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
 import { eigeneGeraete, entferneAbo, pruefeAbo, speichereAboInTx, sperreAbos } from "@/server/erinnerungen/abos";
-import { mieterPushErlaubt, vapidSchluessel } from "@/server/erinnerungen/push";
+import { mieterPushErlaubt, vapidSchluessel } from "@/server/erinnerungen/push-stand";
 import { erlaubteMietverhaeltnisse } from "./mieterportal";
 
 export const MAX_MIETER_GERAETE = 5;

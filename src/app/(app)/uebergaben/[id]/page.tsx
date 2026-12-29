@@ -20,8 +20,9 @@ import { akteurFuerSeite } from "@/server/access/akteur";
 
 import { oder404 } from "@/server/aktion";
 import { ladeAuswahlDokumente } from "@/server/dienste/dokument-auswahl";
-import { protokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
-import { darfProtokollAufnehmen, holeUebergabeprotokoll, type ProtokollRoh } from "@/server/dienste/uebergabeprotokolle";
+import { protokollAnsicht } from "@/server/uebergabe/ansicht";
+import type { ProtokollRoh } from "@/server/uebergabe/laden";
+import { darfProtokollAufnehmen, holeUebergabeprotokoll } from "@/server/dienste/uebergabeprotokolle";
 import { erzeugeUebergabePdfAktion, loescheUebergabeAktion } from "../aktionen";
 import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 

@@ -12,7 +12,8 @@
 
 import { FENSTER_MS, MIETER_ANLAESSE, MIETER_ANLASS, mieterMitteilung, mitteilungFaellig, TAG_FENSTER_MS, type MieterAnlass } from "@/lib/erinnerungen/mieter-anlaesse";
 import { db } from "@/server/db";
-import { mieterPushErlaubt, sendeAnGeraete } from "./push";
+import { sendeAnGeraete } from "./push";
+import { mieterPushErlaubt } from "./push-stand";
 
 interface MieterFund {
   mietverhaeltnisId: string;

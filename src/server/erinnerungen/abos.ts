@@ -2,19 +2,19 @@
 // und Mieter (dienste/mieterportal-mitteilungen.ts). Wer das darf, prüfen die Dienste.
 //
 // - Endpunkt: eine Adresse aus dem Browser, also fremde Eingabe. Angenommen wird nur https an einem Push-Dienst der festen Liste
-//   (`pushHost`, src/server/abruf/push.ts); eigene Server, IP-Adressen und interne Namen scheitern hier und beim Versand noch einmal.
+//   (`pushHost`, src/server/push/dienste.ts); eigene Server, IP-Adressen und interne Namen scheitern hier und beim Versand noch einmal.
 // - `fuerMieter` trennt die Bereiche: Ein Abo gehört entweder zur Verwaltung oder zum Mieterbereich und bekommt nur dessen Anlässe.
 // - Derselbe Browser (gleicher Endpunkt) hat nur ein Abo; es gehört danach der Person und dem Bereich, die ihn zuletzt angemeldet haben.
 
 import { z } from "zod";
 import type { GeraetAnzeige } from "@/lib/erinnerungen/geraet";
-import { pushDienstName, pushHost } from "@/server/abruf/push";
+import { pushDienstName, pushHost } from "@/server/push/dienste";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { pruefe } from "@/server/dienste/gemeinsam";
-import { endpunktHash, verschluesseleAbo } from "./push";
+import { endpunktHash, verschluesseleAbo } from "./push-stand";
 
 export const MELDUNG_DIENST_UNBEKANNT =
   "Dieser Browser nutzt einen Push-Dienst, den die App nicht kennt. Mitteilungen gehen mit Chrome, Edge, Firefox und Safari (auf dem iPhone als installierte App).";

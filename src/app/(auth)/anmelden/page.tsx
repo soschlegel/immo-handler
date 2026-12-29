@@ -7,6 +7,7 @@ import { Meldung } from "@/components/ui/meldung";
 import { Karte } from "@/components/ui/karte";
 import { ThemaUmschalter } from "@/components/rahmen/thema-umschalter";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
+import { istEingangFuerMieter } from "@/lib/mieter-eingang";
 import { ladeAkteur } from "@/server/access/akteur";
 import { adminEmails, istTestAnmeldungAktiv } from "@/server/umgebung";
 import { aktiveAnbieter } from "@/server/auth";
@@ -45,6 +46,7 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
   const eingerichtet = parameter.eingerichtet !== undefined;
   const anbieter = aktiveAnbieter();
   const testAktiv = istTestAnmeldungAktiv();
+  const nurMieter = istEingangFuerMieter();
 
   return (
     <main className="relative flex min-h-screen items-center justify-center px-4 py-12">
@@ -57,7 +59,9 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
             <Building className="size-6" aria-hidden />
           </span>
           <h1 className="text-xl font-semibold tracking-tight">Immobilienverwaltung</h1>
-          <p className="mt-1 text-sm text-gedaempft">Melden Sie sich mit einem freigeschalteten Konto an.</p>
+          <p className="mt-1 text-sm text-gedaempft">
+            {nurMieter ? "Zugang für Mieterinnen und Mieter." : "Melden Sie sich mit einem freigeschalteten Konto an."}
+          </p>
         </div>
 
         <Karte className="p-6">
@@ -76,23 +80,25 @@ export default async function AnmeldenSeite({ searchParams }: PageProps<"/anmeld
             </div>
           )}
 
-          <div className="flex flex-col gap-3">
-            {anbieter.map((a) => (
-              <form key={a.id} action={anmeldenMit.bind(null, a.id)}>
-                <Button type="submit" variante="sekundaer" className="w-full">
-                  <AnbieterIcon id={a.id} />
-                  Mit {a.name} anmelden
-                </Button>
-              </form>
-            ))}
-            {anbieter.length === 0 && (
-              <p className="text-center text-sm text-gedaempft">
-                Es ist noch kein Anmeldeanbieter eingerichtet. Siehe README, Abschnitt „OAuth-Apps anlegen“.
-              </p>
-            )}
-          </div>
+          {!nurMieter && (
+            <div className="flex flex-col gap-3">
+              {anbieter.map((a) => (
+                <form key={a.id} action={anmeldenMit.bind(null, a.id)}>
+                  <Button type="submit" variante="sekundaer" className="w-full">
+                    <AnbieterIcon id={a.id} />
+                    Mit {a.name} anmelden
+                  </Button>
+                </form>
+              ))}
+              {anbieter.length === 0 && (
+                <p className="text-center text-sm text-gedaempft">
+                  Es ist noch kein Anmeldeanbieter eingerichtet. Siehe README, Abschnitt „OAuth-Apps anlegen“.
+                </p>
+              )}
+            </div>
+          )}
 
-          <div className="mt-6 border-t border-rand pt-5">
+          <div className={nurMieter ? undefined : "mt-6 border-t border-rand pt-5"}>
             <h2 className="mb-3 text-sm font-semibold">Als Mieter anmelden</h2>
             <DatenFormular
               aktion={meldeMieterAnAktion}

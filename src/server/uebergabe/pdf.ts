@@ -4,7 +4,7 @@
 // die Daten eines Fotos (WebP ohne sharp, unlesbar), erscheint ein Platzhalter.
 
 import { papierSatz } from "@/lib/uebergabe";
-import type { ProtokollAnsicht } from "@/server/dienste/uebergabe-ansicht";
+import type { ProtokollAnsicht } from "./ansicht";
 import { MELDUNG_BILD_ZU_GROSS } from "@/server/pdf/bilder";
 import { FARBE, GROESSE, PdfSatz, type BildKachel, type UnterschriftsFeld } from "@/server/pdf/satz";
 
