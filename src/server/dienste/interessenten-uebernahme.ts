@@ -17,6 +17,7 @@
 
 import type { Prisma } from "@/generated/prisma/client";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute, leseDatum } from "@/lib/datum";
+import { MELDUNG_IM_EINGANG } from "@/lib/im-eingang";
 import { leseBedingungen } from "@/lib/mietvertrag/bedingungen";
 import { PRUEFDATEN_WOCHEN_VORGABE, UNTERLAGE_TEXT, type InteressentStand } from "@/lib/interessenten/arten";
 import { nachweisFrist, personName, pruefdatenFrist } from "@/lib/interessenten/regeln";
@@ -48,7 +49,7 @@ async function ladeStand(client: Tx | typeof db, id: string, stand: InteressentS
   const eingaben = geltendeEingaben(await ladeLinks(client, id, stand));
   const unterlagen = await client.interessentUnterlage.findMany({
     where: { interessentId: id },
-    select: { id: true, art: true, dateiname: true, mimeTyp: true, groesse: true, sha256: true, erstelltAm: true },
+    select: { id: true, art: true, dateiname: true, mimeTyp: true, groesse: true, sha256: true, erstelltAm: true, imEingang: true },
     orderBy: [{ erstelltAm: "asc" }, { id: "asc" }],
   });
   const mietangebot = await client.interessentSchreiben.findFirst({
@@ -157,6 +158,7 @@ export async function uebernimmAlsMieter(akteur: Akteur, id: string, baseVersion
         }
         const wahl = new Map(z.nachweise.map((n) => [n.id, n]));
         const uebernommen = jetzt.unterlagen.filter((u) => wahl.get(u.id)?.wahl !== "NICHT");
+        if (uebernommen.some((u) => u.imEingang)) throw new RegelFehler(MELDUNG_IM_EINGANG);
         for (const u of uebernommen) {
           const w = wahl.get(u.id);
           const loeschenAb = w?.wahl === "OHNE" ? null : w?.wahl === "DATUM" ? w.loeschenAb : nachweisFrist(mv.beginn);

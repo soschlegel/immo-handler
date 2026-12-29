@@ -21,6 +21,7 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { datumZuEingabe, formatiereDatum, formatiereZeitpunkt, heute as heuteBerechnen } from "@/lib/datum";
 import { formatiereIban } from "@/lib/iban";
+import { eingangHinweis } from "@/lib/im-eingang";
 import { STAND_TEXT, UNTERLAGE_TEXT, type InteressentStand } from "@/lib/interessenten/arten";
 import { interessentName, istBeendet, istOhneVertrag, personName, type LoeschGrund } from "@/lib/interessenten/regeln";
 import { MIETER_ANREDE_TEXT } from "@/lib/schreiben/anrede";
@@ -252,7 +253,13 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                     <li key={u.id} className="flex items-center gap-3 px-5 py-3 text-sm">
                       <FileText className="size-4 shrink-0 text-gedaempft" aria-hidden />
                       <span className="min-w-0 flex-1">
-                        <DateiVerweis href={`/api/interessenten/${i.id}/nachweise/${u.id}`}>{UNTERLAGE_TEXT[u.art]}</DateiVerweis>
+                        {u.imEingang ? (
+                          <span>
+                            {UNTERLAGE_TEXT[u.art]} <span className="text-gedaempft">({eingangHinweis(u)})</span>
+                          </span>
+                        ) : (
+                          <DateiVerweis href={`/api/interessenten/${i.id}/nachweise/${u.id}`}>{UNTERLAGE_TEXT[u.art]}</DateiVerweis>
+                        )}
                         <span className="block text-xs text-gedaempft">
                           {u.mimeTyp === "application/pdf" ? "PDF" : "Foto"}, {formatiereZeitpunkt(u.erstelltAm)} Uhr, {u.vonVerwaltung ? "von der Verwaltung hochgeladen" : "über den Link"}
                         </span>

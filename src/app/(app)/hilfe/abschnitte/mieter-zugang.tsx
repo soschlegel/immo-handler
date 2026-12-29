@@ -54,6 +54,7 @@ export const MieterZugang: HilfeAbschnitt = {
         <strong>Einstellungen › Mieter-Adresse</strong> stehen alle noch gültigen Links zum Neuverschicken. Mieter melden
         sich dort mit ihrem bisherigen Passwort neu an; App, Mitteilungen aufs Gerät und zweiten Faktor richten sie neu
         ein. Beim ersten Mal hilft statt des Codes der App ein Wiederherstellungscode; ohne Codes setzen Sie den zweiten Faktor wie oben zurück.
+        Fotos und Nachweise von dort erscheinen nach wenigen Sekunden in der Verwaltung; bis dahin steht dort „wird übernommen“.
       </p>
       <p>
         <strong>Mieterbereich ansehen:</strong> Mit eigener Mieter-Adresse steht dieser Knopf am Mietverhältnis bei jedem Mieter

@@ -1227,7 +1227,6 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "mieter-zugang.ts:raeumeEinladungenAuf": "Aufräumen im Worker, kein Akteur (Test in mieteradresse.db.test.ts)",
   "mieter-zugang.ts:adresseFuerMieterGesperrt": "Prüfung bei Anmeldung/Einladung, kein Akteur",
   "mieter-zugang.ts:einladungTrifftFremdes": "Prüfung beim Einlösen eines Links, kein Akteur (Test in sicht-positiv.db.test.ts)",
-  "mieterportal.ts:sichtbaresDokument": "reine Filterfunktion des Mieterportals",
   "wohnobjekte.ts:legeWohnobjektAn": "eigenes neues Objekt ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "wohnobjekte.ts:legeHausAn": "eigenes neues Haus ist erlaubt (Test in sicht-positiv.db.test.ts)",
   "kaufkandidaten.ts:legeKandidatAn": "eigener neuer Kandidat ist erlaubt (Test in kaufrechner.db.test.ts)",

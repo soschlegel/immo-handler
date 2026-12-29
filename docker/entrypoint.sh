@@ -4,6 +4,8 @@
 #   entrypoint.sh server   (Standard) Umgebung prüfen, Datenordner vorbereiten, auf die Datenbank warten,
 #                          ggf. Sicherung vor der Migration anfordern, Migrationen anwenden, App starten
 #   entrypoint.sh worker   Umgebung prüfen, Datenordner vorbereiten, auf die Datenbank warten, Worker starten
+#   entrypoint.sh mieter-dateien  Ordner des Mieter-Images vorbereiten, auf die Datenbank warten, Dateien abgleichen (nur mit
+#                          Mieter-Image, docs/betrieb/mieter-image.md); braucht kein Geheimnis der Verwaltung
 #   entrypoint.sh <befehl> beliebigen Befehl ausführen (Fehlersuche)
 #
 # Rechte: Startet der Container als root (Standard im Stack), übereignet das Skript DATA_DIR samt Inhalt uid 1001
@@ -43,6 +45,12 @@ pruefe_umgebung() {
 
 case "$role" in
   server | worker) pruefe_umgebung ;;
+  mieter-dateien)
+    if [ -z "${DATABASE_URL:-}" ] || [ -z "${MIETER_DATA_DIR:-}" ]; then
+      err "Start abgebrochen: DATABASE_URL oder MIETER_DATA_DIR nicht gesetzt (docs/betrieb/mieter-image.md)."
+      exit 1
+    fi
+    ;;
   *) exec "$role" "$@" ;;
 esac
 
@@ -58,6 +66,22 @@ if [ "$(id -u)" = "0" ]; then
     err "FEHLER: uid $APP_UID kann nicht in $DATA_DIR schreiben (ACLs oder Netzlaufwerk ohne chown?)."
     ls -lnd "$DATA_DIR" >&2 || true
     exit 1
+  fi
+  if [ "$role" = "mieter-dateien" ]; then
+    # Flache Ordner: nur sie selbst und ihre Einträge (-h: Links werden nie verfolgt). In eingang/ schreibt ein öffentlich erreichbarer
+    # Container, deshalb steigt root dort nie in Unterordner hinab.
+    for d in "$MIETER_DATA_DIR/freigabe" "$MIETER_DATA_DIR/eingang"; do
+      if [ ! -d "$d" ]; then
+        err "FEHLER: $d fehlt (eingebundener Ordner des Mieter-Images, docs/betrieb/mieter-image.md)."
+        exit 1
+      fi
+      find "$d" -xdev -maxdepth 1 ! -user "$APP_UID" -exec chown -h "$APP_UID:$APP_GID" {} +
+      # mktemp legt neu an (O_EXCL) und folgt damit keinem Link. „test -w“ sähe nur auf die Rechte-Bits.
+      if ! su-exec "$APP_UID:$APP_GID" sh -c 'p=$(mktemp "$1/.schreibtest.XXXXXX") && rm -f "$p"' sh "$d"; then
+        err "FEHLER: uid $APP_UID kann nicht in $d schreiben (ACLs oder Netzlaufwerk ohne chown?)."
+        exit 1
+      fi
+    done
   fi
   log "Datenordner $DATA_DIR bereit, weiter als uid $APP_UID."
   exec su-exec "$APP_UID:$APP_GID" env HOME=/home/immo "$0" "$role" "$@"
@@ -182,5 +206,10 @@ case "$role" in
     wait_for_db
     log "Starte den Worker."
     exec node /app/worker.mjs "$@"
+    ;;
+  mieter-dateien)
+    wait_for_db
+    log "Starte den Abgleich der Dateien für das Mieter-Image."
+    exec node /app/mieter-dateien.mjs "$@"
     ;;
 esac

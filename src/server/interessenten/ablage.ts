@@ -6,12 +6,14 @@
 // Nutzt sharp (über unterlagen.ts): nicht aus Dateien importieren, die der Worker lädt.
 
 import { MAX_UNTERLAGEN, type UnterlageArt } from "@/lib/interessenten/arten";
+import { unterlageName } from "@/lib/interessenten/unterlage-name";
+import { istMieterImage } from "@/lib/mieter-image";
 import { RegelFehler } from "@/server/access/fehler";
 import { db, type Tx } from "@/server/db";
 import { raeumeDateiAuf, sperreDatei } from "@/server/dienste/dokument-ablage";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
 import { legeDateiAb } from "@/server/speicher";
-import { bereiteUnterlageAuf, pruefeUnterlageAuswahl, unterlageName } from "./unterlagen";
+import { bereiteUnterlageAuf, pruefeUnterlageAuswahl } from "./unterlagen";
 
 export interface UnterlageZiel {
   interessentId: string;
@@ -41,7 +43,7 @@ export async function legeUnterlageAn(z: UnterlageZiel, quellen: readonly DateiQ
         await sperreDatei(tx, fertig.hash);
         await legeDateiAb(fertig.inhalt);
         const nr = (await tx.interessentUnterlage.count({ where: { interessentId: z.interessentId, art: z.art } })) + 1;
-        await tx.interessentUnterlage.create({ data: { ...z, dateiname: unterlageName(z.art, nr, fertig.mimeTyp), mimeTyp: fertig.mimeTyp, groesse: fertig.inhalt.length, sha256: fertig.hash }, select: { id: true } });
+        await tx.interessentUnterlage.create({ data: { ...z, dateiname: unterlageName(z.art, nr, fertig.mimeTyp), mimeTyp: fertig.mimeTyp, groesse: fertig.inhalt.length, sha256: fertig.hash, imEingang: istMieterImage() }, select: { id: true } });
         await o.danach(tx);
       },
       { timeout: 20_000 },

@@ -70,7 +70,7 @@ export const GESPERRT = [
   { grund: "Unterschriftsbild", muster: /^src\/server\/(unterschrift\/|dienste\/unterschrift)/ },
   { grund: "Worker und Arten der Hintergrundarbeit", muster: /^src\/(worker\/|server\/jobs\/arten\/)/ },
   { grund: "Texterkennung", muster: /^src\/server\/(texterkennung\/|dienste\/texterkennung)/ },
-  { grund: "Einrichten des Mieter-Images durch die Verwaltung", muster: /^src\/server\/(mieter-rolle\/|mieter-image-angaben-nachfuehren|dienste\/mieteransicht)/ },
+  { grund: "Einrichten des Mieter-Images durch die Verwaltung", muster: /^src\/server\/(mieter-rolle\/|mieter-ablage\/|mieter-image-angaben-nachfuehren|dienste\/mieteransicht)/ },
   { grund: "Tests und Testhilfen", muster: /\.test\.tsx?$|^src\/server\/testdatenbank\/|test-hilfe\.ts$|^src\/server\/beispieldaten\// },
 ];
 

@@ -47,7 +47,7 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 | `OCR_MAX_PAGES` | `20` | Nur die ersten N Seiten eines PDFs werden erkannt (1–500); das Ergebnis vermerkt „nur die ersten N von M Seiten“. |
 | `OCR_MAX_MB` | `25` | Größere Dateien werden nicht erkannt (1–200). |
 | `OCR_TIMEOUT_SECONDS` | `120` | Zeitlimit je Seite bzw. Bild (10–540). Der ganze Lauf eines Dokuments endet spätestens nach 8 Minuten (dann bleibt es bei den erkannten Seiten). |
-| `COMPOSE_PROFILES` | leer | `mieter` startet zusätzlich das Mieter-Image ([mieter-image.md](mieter-image.md)). |
+| `COMPOSE_PROFILES` | leer | `mieter` startet zusätzlich das Mieter-Image und den Dienst `mieter-dateien`, der ihm die Dateien bereitstellt ([mieter-image.md](mieter-image.md)). |
 | `MIETER_URL` | leer | Adresse des Mieter-Images mit `https://`, ohne Pfad, anderer Rechnername als `AUTH_URL`. Für die Verwaltung gilt sie erst mit `MIETER_UMGESTELLT`. |
 | `MIETER_UMGESTELLT` | leer | Irgendein Wert (`ja`): Mieterbereich und Links für Interessenten nur noch unter `MIETER_URL`. Leer = alles wie bisher. |
 | `MIETER_AUTH_SECRET` | leer | Eigenes Geheimnis des Mieter-Images, nie das der Verwaltung. |

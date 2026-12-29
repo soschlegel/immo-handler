@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Ein Image für App und Worker (docker/entrypoint.sh: "server" oder "worker").
+# Ein Image für App und Worker (docker/entrypoint.sh: "server", "worker" oder "mieter-dateien").
 # Enthält die Next-App (standalone), den gebündelten Worker (eine Datei, esbuild), die Prisma-CLI samt
 # Schema-Engine und die Migrationen. Keine .env, keine Geheimnisse: alle Werte kommen zur Laufzeit aus der Umgebung.
 # Dazu ein zweites, schlankes Image für Mieter und Interessenten (--target mieter, docs/betrieb/mieter-image.md). Ohne --target entsteht
@@ -23,7 +23,7 @@ COPY prisma ./prisma
 RUN npm ci --no-audit --no-fund
 
 # ---------------------------------------------------------------------------
-# Build: Next standalone und Worker als eine Datei (dist/worker.mjs)
+# Build: Next standalone, Worker und der Dienst mieter-dateien als je eine Datei (dist/)
 # ---------------------------------------------------------------------------
 FROM abhaengigkeiten AS bau
 COPY . .
@@ -37,8 +37,8 @@ FROM abhaengigkeiten AS bau-mieter
 COPY . .
 RUN npm run build:mieter
 
-# Ohne Worker, Prisma-CLI, Migrationen, Texterkennung und su-exec; startet als Nutzer immo (uid 1001, wie die Verwaltung, damit
-# beide in derselben Ablage lesen und schreiben können).
+# Ohne Worker, Prisma-CLI, Migrationen, Texterkennung und su-exec; startet als Nutzer immo (uid 1001, wie der Dienst
+# mieter-dateien, der die Uploads aus eingang/ abholt). Die Ablage der Verwaltung hat es nicht.
 FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS mieter
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
@@ -109,7 +109,7 @@ COPY --from=bau /app/.next/standalone ./
 COPY --from=bau /app/.next/static ./.next/static
 COPY --from=bau /app/public ./public
 COPY --from=bau /app/CHANGELOG.md ./CHANGELOG.md
-COPY --from=bau /app/dist/worker.mjs ./worker.mjs
+COPY --from=bau /app/dist/worker.mjs /app/dist/mieter-dateien.mjs ./
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 # sed: falls das Skript unter Windows mit CRLF ausgecheckt wurde.
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh

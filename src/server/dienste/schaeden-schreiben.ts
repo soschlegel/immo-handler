@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
+import { MELDUNG_IM_EINGANG } from "@/lib/im-eingang";
 import { kontaktAnzeigeName } from "@/lib/kontakt-rolle";
 import { ANGEBOT_TITEL, AUFTRAG_TITEL, AUFTRAG_VORLAGE, baueAuftrag, baueTerminankuendigung, KOSTEN_ARTEN, TERMIN_TITEL, TERMIN_VORLAGE } from "@/lib/schaeden/schreiben";
 import { MAX_BESCHREIBUNG, MAX_TITEL } from "@/lib/schaeden/arten";
@@ -72,8 +73,9 @@ const FOTOS = { spalten: 2, maxHoehe: 300 } as const;
 /** Lädt die gewählten Fotos des Schadens, neu kodiert für das PDF (ohne Metadaten). */
 async function ladeAnlagen(schadenId: string, ids: readonly string[]) {
   if (ids.length === 0) return [];
-  const liste = await db.schadenFoto.findMany({ where: { schadenId, id: { in: [...new Set(ids)] } }, select: { sha256: true, mimeTyp: true }, orderBy: { reihenfolge: "asc" } });
+  const liste = await db.schadenFoto.findMany({ where: { schadenId, id: { in: [...new Set(ids)] } }, select: { sha256: true, mimeTyp: true, imEingang: true }, orderBy: { reihenfolge: "asc" } });
   if (liste.length !== new Set(ids).size) throw new EingabeFehler({ fotoIds: "Mindestens eines der Fotos gibt es nicht mehr. Bitte die Seite neu laden." });
+  if (liste.some((f) => f.imEingang)) throw new EingabeFehler({ fotoIds: MELDUNG_IM_EINGANG });
   return plaetze.fotos.mit(async () => {
     const fertig = [];
     for (const [i, f] of liste.entries()) {

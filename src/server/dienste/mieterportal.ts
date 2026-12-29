@@ -8,18 +8,16 @@
 // (Tag in Berlin). Eigenes (Vertrag, Abrechnungen, Protokolle, Dokumente am eigenen Mietverhältnis) bleibt sichtbar,
 // bis der Zugang gesperrt wird.
 
-import type { Prisma } from "@/generated/prisma/client";
 import { NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { heute } from "@/lib/datum";
 import { db } from "@/server/db";
 import { vermieterOhneBank } from "@/server/eigentum/wirksam";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
+import { objektMitLaufendem, sichtbareAbrechnung, sichtbaresDokument } from "@/server/mieter-sicht";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 
 const UNBEKANNT = "Nicht gefunden.";
-/** Abrechnungen, die Mieter sehen: an sie versendet oder erledigt. */
-const SICHTBARE_STATUS = ["VERSENDET", "ERLEDIGT"] as ("VERSENDET" | "ERLEDIGT")[];
 
 function verlangeMieter(akteur: Akteur) {
   if (akteur.art !== "sitzung" || akteur.nutzer.rolle !== "MIETER") throw new VerbotenFehler();
@@ -35,27 +33,6 @@ export async function erlaubteMietverhaeltnisse(akteur: Akteur): Promise<string[
     select: { mieter: { select: { mietverhaeltnisId: true } } },
   });
   return [...new Set(zugaenge.map((z) => z.mieter.mietverhaeltnisId))];
-}
-
-/** Bedingung „Abrechnung für diesen Mieter sichtbar“. */
-function sichtbareAbrechnung(mvIds: string[]): Prisma.AbrechnungWhereInput {
-  return { art: "NEBENKOSTEN", mietverhaeltnisId: { in: mvIds }, status: { in: SICHTBARE_STATUS } };
-}
-
-/** Wohnobjekte, in denen eines der Mietverhältnisse am Tag `stichtag` läuft (für Freigaben am Objekt). */
-function objektMitLaufendem(mvIds: string[], stichtag: Date): Prisma.WohnobjektWhereInput {
-  return { wohnungen: { some: { mietverhaeltnisse: { some: { id: { in: mvIds }, OR: [{ ende: null }, { ende: { gte: stichtag } }] } } } } };
-}
-
-/**
- * Bedingung „Dokument für diesen Mieter sichtbar“ (über alle oder ein erlaubtes Mietverhältnis); Dokumente am
- * Wohnobjekt nur mit laufendem Mietverhältnis dort.
- */
-export function sichtbaresDokument(mvIds: string[], stichtag: Date = heute()): Prisma.DokumentWhereInput {
-  return {
-    fuerMieter: true,
-    OR: [{ mietverhaeltnisId: { in: mvIds } }, { abrechnung: sichtbareAbrechnung(mvIds) }, { wohnobjekt: objektMitLaufendem(mvIds, stichtag) }],
-  };
 }
 
 /** Prüft eine Id aus der Adresse gegen die erlaubten Mietverhältnisse; sonst 404. */

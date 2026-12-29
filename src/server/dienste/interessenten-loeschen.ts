@@ -82,7 +82,7 @@ export async function setzeLoeschfrist(akteur: Akteur, id: string, baseVersion: 
 export async function nachweisAngaben(akteur: Akteur, interessentId: string, unterlageId: string) {
   verlangeSchreiben(akteur);
   verlangeWeb(akteur);
-  const u = await db.interessentUnterlage.findFirst({ where: { id: unterlageId, interessentId }, select: { id: true, sha256: true, mimeTyp: true, dateiname: true, art: true, interessent: { select: { wohnungId: true } } } });
+  const u = await db.interessentUnterlage.findFirst({ where: { id: unterlageId, interessentId, imEingang: false }, select: { id: true, sha256: true, mimeTyp: true, dateiname: true, art: true, interessent: { select: { wohnungId: true } } } });
   if (!u) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);
   await verlangeOrt(akteur, { wohnungId: u.interessent.wohnungId }, "aendern", UNBEKANNT_INTERESSENT);
   if (!(await darfPruefung(akteur, u.interessent.wohnungId)) || !(await dateiVorhanden(u.sha256))) throw new NichtGefundenFehler(UNBEKANNT_INTERESSENT);

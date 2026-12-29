@@ -34,7 +34,7 @@ const GEGEN_MIETER_IMAGE = new Set(["mieter"]);
 const MIETER_IMAGE_SERVER = join(REPO, ".mieter-image", ".next", "standalone", ".mieter-image", "server.js");
 /**
  * Mehr bekommt der Server des Mieter-Images nicht mit – der Durchlauf belegt damit auch, dass diese Variablen reichen (docs/betrieb/mieter-image.md):
- * eigenes AUTH_SECRET, eingeschränkte Datenbank-Rolle, nichts von der Verwaltung. Daneben läuft in dieser Gruppe die Verwaltung mit gesetzter
+ * eigenes AUTH_SECRET, eingeschränkte Datenbank-Rolle, eigener Datenordner, nichts von der Verwaltung. Daneben läuft in dieser Gruppe die Verwaltung mit gesetzter
  * Mieter-Adresse, auf „localhost“; das Mieter-Image läuft auf 127.0.0.1, weil Cookies keine Ports unterscheiden.
  */
 const MIETER_IMAGE_VARIABLEN = ["DATABASE_URL", "AUTH_SECRET", "AUTH_URL", "DATA_DIR", "PORT", "PATH", "Path", "SystemRoot", "TEMP", "TMP"];
@@ -43,6 +43,8 @@ const MIETER_DB_PASSWORT = "nur-fuer-den-durchlauf-datenbank";
 /** Rolle der Datenbank einer Gruppe; verschwindet mit ihr. */
 const rolleZu = (datenbank) => `${datenbank}_mieter`;
 const START_FRIST_MS = 240_000;
+/** Dienst „mieter-dateien“ des Stacks: trennt auch im Durchlauf die Dateien des Mieter-Images von der Ablage der Verwaltung. */
+const MIETER_DATEIEN = join(REPO, "src", "worker", "mieter-dateien.ts");
 
 const alleGruppen = gruppenAus(readdirSync(join(REPO, "e2e")));
 if (process.argv.includes("--liste")) {
@@ -105,7 +107,7 @@ function raeumeServerWeg() {
   for (const datei of readdirSync(ORDNER).filter((d) => d.endsWith(".pid"))) {
     const pid = Number(readFileSync(join(ORDNER, datei), "utf8"));
     const befehl = pid ? befehlszeile(pid) : "";
-    if (befehl.includes(NEXT) || befehl.includes(MIETER_IMAGE_SERVER)) {
+    if (befehl.includes(NEXT) || befehl.includes(MIETER_IMAGE_SERVER) || befehl.includes(MIETER_DATEIEN)) {
       console.log(`Beende den Server eines abgebrochenen Laufs (Prozess ${pid}).`);
       beende(pid);
     }
@@ -254,8 +256,17 @@ async function haupt() {
       let code = 1;
       try {
         if (gegenImage) {
+          // Eigene Ordner wie im Stack; der Dienst mieter-dateien übernimmt Uploads und füllt die Freigabe.
+          const mieterDaten = join(ORDNER, "daten", `${g}-mieter`);
+          let abgeglichen;
+          const erster = new Promise((fertig) => (abgeglichen = fertig));
+          const dateien = merke(
+            `${g}-dateien`,
+            starte(["node_modules/tsx/dist/cli.mjs", MIETER_DATEIEN], { env: { ...env, MIETER_DATA_DIR: mieterDaten }, datei: join(ORDNER, `${g}-dateien.server.log`), zeile: (z) => z.includes("Mieter-Dateien bereit") && abgeglichen(true) }),
+          );
+          if (!(await Promise.race([erster, dateien.ende.then(() => false)]))) throw new Error("Der Dienst mieter-dateien ist beim Start ausgestiegen.");
           const url = Object.assign(new URL(env.DATABASE_URL), { username: env.MIETER_DB_NUTZER, password: MIETER_DB_PASSWORT }).toString();
-          const eigene = { ...Object.fromEntries(MIETER_IMAGE_VARIABLEN.filter((v) => env[v]).map((v) => [v, env[v]])), DATABASE_URL: url, AUTH_SECRET: MIETER_GEHEIMNIS, AUTH_URL: env.DURCHLAUF_BASIS };
+          const eigene = { ...Object.fromEntries(MIETER_IMAGE_VARIABLEN.filter((v) => env[v]).map((v) => [v, env[v]])), DATABASE_URL: url, AUTH_SECRET: MIETER_GEHEIMNIS, AUTH_URL: env.DURCHLAUF_BASIS, DATA_DIR: mieterDaten };
           const image = merke(g, starte([MIETER_IMAGE_SERVER], { env: { ...eigene, NODE_ENV: "production", HOSTNAME: "127.0.0.1" }, datei: join(ORDNER, `${g}.server.log`) }));
           await warteAufServer(port, image, "127.0.0.1");
           const name = `${g}-verwaltung`;
@@ -282,6 +293,7 @@ async function haupt() {
       if (abgebrochen) return;
       await loescheDatenbanken(datenbankFuer(stamm, g));
       loescheOrdner(join(ORDNER, "daten", g));
+      loescheOrdner(join(ORDNER, "daten", `${g}-mieter`));
     };
     const warteschlange = [...aufruf.gruppen];
     await Promise.all(

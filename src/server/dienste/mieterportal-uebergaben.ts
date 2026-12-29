@@ -3,19 +3,15 @@
 // Protokolle und Unbekanntes ergeben 404. Zählerstände anderer Quellen sehen Mieter nicht: Die Ansicht zeigt nur die im
 // Protokoll festgehaltenen Stände.
 
-import type { Prisma } from "@/generated/prisma/client";
 import { NichtGefundenFehler } from "@/server/access/fehler";
 import type { Akteur } from "@/server/access/regeln";
 import { db } from "@/server/db";
+import { sichtbaresDokument, sichtbaresProtokoll as sichtbar } from "@/server/mieter-sicht";
 import { protokollAnsicht, type ProtokollAnsicht } from "@/server/uebergabe/ansicht";
 import { ladeProtokoll, leseProtokollDatei } from "@/server/uebergabe/laden";
-import { erlaubteMietverhaeltnisse, sichtbaresDokument } from "./mieterportal";
+import { erlaubteMietverhaeltnisse } from "./mieterportal";
 
 const UNBEKANNT = "Nicht gefunden.";
-
-function sichtbar(mvIds: string[]): Prisma.UebergabeprotokollWhereInput {
-  return { status: "ABGESCHLOSSEN", mietverhaeltnisId: { in: mvIds } };
-}
 
 /** Abgeschlossene Protokolle eines eigenen Mietverhältnisses (Kopfdaten). */
 export async function listeMeineUebergaben(akteur: Akteur, mietverhaeltnisId: string) {

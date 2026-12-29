@@ -54,7 +54,7 @@ async function ladeAnhaenge(akteur: Akteur, liste: AnhangZeile[], { schadenId, i
       if (d?.geschuetzt) throw new VerbotenFehler(MELDUNG_GESCHUETZT);
       hash = d?.sha256;
     } else if (a.schadenFotoId && schadenId) {
-      hash = (await db.schadenFoto.findFirst({ where: { id: a.schadenFotoId, schadenId }, select: { sha256: true } }))?.sha256;
+      hash = (await db.schadenFoto.findFirst({ where: { id: a.schadenFotoId, schadenId, imEingang: false }, select: { sha256: true } }))?.sha256;
     } else if (a.interessentSchreibenId && interessentId) {
       hash = (await db.interessentSchreiben.findFirst({ where: { id: a.interessentSchreibenId, interessentId }, select: { sha256: true } }))?.sha256;
     }

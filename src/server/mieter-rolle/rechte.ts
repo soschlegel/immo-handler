@@ -7,7 +7,10 @@
 //   ihn alle Spalten, auch beim Anlegen, Ändern und Löschen.
 // - `zeilen` ist eine Bedingung in SQL für Lesen und Schreiben (Row Level Security); sie gilt nur für diese Rolle.
 //
-// Die Ablage der Dateien schützt das nicht: Das Mieter-Image liest und schreibt denselben Ordner (docs/betrieb/mieter-image.md).
+// - `neueZeilen` gilt beim Anlegen statt `zeilen`. Uploads legt das Mieter-Image nur mit `imEingang` an: Ein erfundener Hash zeigte sonst auf eine
+//   Datei der Verwaltung, die dann in der Freigabe landete (src/server/mieter-ablage/).
+//
+// Die Dateien trennt nicht die Datenbank, sondern der Stack: Das Mieter-Image hat eigene Ordner (docs/betrieb/mieter-image.md).
 
 export interface TabellenRechte {
   lesen: readonly string[];
@@ -17,6 +20,7 @@ export interface TabellenRechte {
   aendern?: readonly string[];
   loeschen?: true;
   zeilen?: string;
+  neueZeilen?: string;
 }
 
 export const RECHTE: Record<string, TabellenRechte> = {
@@ -79,9 +83,12 @@ export const RECHTE: Record<string, TabellenRechte> = {
   },
   InteressentUnterlage: {
     lesen: ["id", "interessentId", "linkId", "art", "mimeTyp", "sha256", "erstelltAm"],
-    gesperrt: ["dateiname", "groesse"],
-    anlegen: ["id", "interessentId", "linkId", "art", "dateiname", "mimeTyp", "groesse", "sha256", "erstelltAm"],
+    gesperrt: ["dateiname", "groesse", "imEingang"],
+    anlegen: ["id", "interessentId", "linkId", "art", "dateiname", "mimeTyp", "groesse", "sha256", "erstelltAm", "imEingang"],
     loeschen: true,
+    // Von der Verwaltung hochgeladene Nachweise (ohne Link) sieht und löscht es nicht.
+    zeilen: `"linkId" IS NOT NULL`,
+    neueZeilen: `"imEingang" AND "linkId" IS NOT NULL`,
   },
   InteressentVerlauf: {
     lesen: ["id"],
@@ -163,8 +170,10 @@ export const RECHTE: Record<string, TabellenRechte> = {
   },
   SchadenFoto: {
     lesen: ["id", "schadenId", "vomMieter", "dateiname", "mimeTyp", "sha256", "reihenfolge"],
-    gesperrt: ["groesse", "erstelltAm"],
-    anlegen: ["id", "schadenId", "vomMieter", "dateiname", "mimeTyp", "groesse", "sha256", "reihenfolge", "erstelltAm"],
+    gesperrt: ["groesse", "erstelltAm", "imEingang"],
+    anlegen: ["id", "schadenId", "vomMieter", "dateiname", "mimeTyp", "groesse", "sha256", "reihenfolge", "erstelltAm", "imEingang"],
+    zeilen: "true",
+    neueZeilen: `"imEingang" AND "vomMieter"`,
   },
   SchadenGesehen: {
     lesen: ["schadenId", "nutzerId", "bisAm"],
@@ -301,7 +310,7 @@ export function rechteBefehle(rolle: string): string[] {
     if (r.aendern) befehle.push(`GRANT UPDATE (${spalten(r.aendern)}) ON "${tabelle}" TO ${rolle}`);
     if (r.loeschen) befehle.push(`GRANT DELETE ON "${tabelle}" TO ${rolle}`);
     if (r.zeilen) {
-      befehle.push(`ALTER TABLE "${tabelle}" ENABLE ROW LEVEL SECURITY`, `DROP POLICY IF EXISTS mieter_image ON "${tabelle}"`, `CREATE POLICY mieter_image ON "${tabelle}" USING (${r.zeilen}) WITH CHECK (${r.zeilen})`);
+      befehle.push(`ALTER TABLE "${tabelle}" ENABLE ROW LEVEL SECURITY`, `DROP POLICY IF EXISTS mieter_image ON "${tabelle}"`, `CREATE POLICY mieter_image ON "${tabelle}" USING (${r.zeilen}) WITH CHECK (${r.neueZeilen ?? r.zeilen})`);
     }
   }
   return befehle;

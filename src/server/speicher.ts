@@ -1,10 +1,15 @@
 // Dateiablage, inhaltsadressiert: DATA_DIR/files/<erste 2 Zeichen>/<sha256>.
 // Pfade entstehen ausschließlich aus dem geprüften SHA-256 (64 Hex-Zeichen), nie aus Nutzereingaben.
+//
+// Das Mieter-Image hat diese Ablage nicht (Paket „ablage“). Sein DATA_DIR enthält zwei flache Ordner mit Dateien namens <sha256>:
+// `freigabe/` (nur lesend eingebunden, gefüllt vom Dienst mieter-dateien) und `eingang/` (eigene Uploads, bis derselbe Dienst sie übernommen
+// hat, src/server/mieter-ablage/). Dieselben Funktionen lesen dort aus beiden und schreiben nur in den Eingang.
 
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { imBrowserAnzeigbar } from "@/lib/dateitypen";
+import { istMieterImage } from "@/lib/mieter-image";
 
 /** Höchstgröße eines Uploads: 25 MB. */
 export const MAX_GROESSE = 25 * 1024 * 1024;
@@ -126,10 +131,24 @@ export function dateiPfad(hash: string, wurzel = ablageWurzel()): string {
   return join(wurzel, hash.slice(0, 2), hash);
 }
 
+/** Ordner des Mieter-Images unter seinem Datenordner. */
+export type MieterOrdner = "freigabe" | "eingang";
+
+/** Pfad einer Datei in einem der beiden Ordner des Mieter-Images. Wirft bei allem, was kein SHA-256 ist. */
+export function mieterDateiPfad(ordner: MieterOrdner, hash: string, wurzel = process.env.DATA_DIR || "./daten"): string {
+  if (!istSha256(hash)) throw new Error("Ungültiger Hash für die Dateiablage.");
+  return resolve(wurzel, ordner, hash);
+}
+
+/** Wo eine Datei zum Lesen liegen kann. Freigabe zweimal: Zwischen beiden Blicken kann sie aus dem Eingang dorthin gewandert sein. */
+function lesePfade(hash: string): string[] {
+  return istMieterImage() ? (["freigabe", "eingang", "freigabe"] as const).map((o) => mieterDateiPfad(o, hash)) : [dateiPfad(hash)];
+}
+
 /** Legt den Inhalt ab, falls noch nicht vorhanden (atomar über Umbenennen). Gibt den Hash zurück. */
 export async function legeDateiAb(inhalt: Uint8Array): Promise<string> {
   const hash = sha256(inhalt);
-  const ziel = dateiPfad(hash);
+  const ziel = istMieterImage() ? mieterDateiPfad("eingang", hash) : dateiPfad(hash);
   try {
     const s = await stat(ziel);
     if (s.size === inhalt.length) return hash;
@@ -144,7 +163,15 @@ export async function legeDateiAb(inhalt: Uint8Array): Promise<string> {
 }
 
 export async function leseAbgelegteDatei(hash: string): Promise<Buffer> {
-  return readFile(dateiPfad(hash));
+  const pfade = lesePfade(hash);
+  for (const pfad of pfade.slice(0, -1)) {
+    try {
+      return await readFile(pfad);
+    } catch {
+      // liegt am nächsten Ort
+    }
+  }
+  return readFile(pfade.at(-1)!);
 }
 
 export async function entferneAbgelegteDatei(hash: string): Promise<void> {
@@ -152,10 +179,13 @@ export async function entferneAbgelegteDatei(hash: string): Promise<void> {
 }
 
 export async function dateiVorhanden(hash: string): Promise<boolean> {
-  try {
-    await stat(dateiPfad(hash));
-    return true;
-  } catch {
-    return false;
+  for (const pfad of lesePfade(hash)) {
+    try {
+      await stat(pfad);
+      return true;
+    } catch {
+      // liegt am nächsten Ort oder fehlt
+    }
   }
+  return false;
 }
