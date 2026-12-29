@@ -1,74 +1,271 @@
-# Zweites Image: Mieter-Image
+# Mieter-Image: eigene Adresse für Mieter und Interessenten
 
 Neben dem vollen Image gibt es ein schlankes zweites, das nur den öffentlichen Teil enthält: Anmeldung und Bereich der
 Mieter (samt Schadensmeldungen mit Fotos), die Links für Interessenten und die Rechtsseiten. Verwaltung, REST, MCP,
-E-Mail, KI, Kontoabgleich und Worker liegen nicht darin, auch nicht abgeschaltet. Gedacht ist es für Installationen,
-deren Verwaltung nur noch für eigene Geräte erreichbar sein soll.
+E-Mail, KI, Kontoabgleich und Worker liegen nicht darin, auch nicht abgeschaltet. Damit kann die Verwaltung hinter
+Client-Zertifikate (mTLS), ohne dass Mieter etwas davon merken.
 
-**Stand:** Dieses Image lässt sich bauen und starten, wird im Stack aber noch nicht benutzt. Beispiele für Compose und
-Reverse Proxy (mit Client-Zertifikaten für die Verwaltung) und die Adresse des Mieter-Images in Einladungen und Links folgen
-in einem späteren Paket. Bis dahin zeigen alle Links auf die Adresse der Verwaltung; dort bleibt alles wie bisher
-erreichbar.
+Ohne Umstellung ändert sich nichts: Mieterbereich und Links laufen weiter unter der Adresse der Verwaltung.
+Die Beispiele unten nutzen `verwaltung.example.org` und `mieter.example.org`.
 
-## Bauen
+## So hängt es zusammen
+
+| | Verwaltung (`app`, `worker`) | Mieter-Image (`mieter`) |
+|---|---|---|
+| Adresse | `AUTH_URL` | `MIETER_URL` |
+| Geheimnis | `AUTH_SECRET`, `GEHEIMNIS_SCHLUESSEL` | eigenes `MIETER_AUTH_SECRET`, kennt keines der Verwaltung |
+| Datenbank | Eigentümer der Tabellen | Rolle `immo_mieter` mit wenigen Rechten |
+| Dateien | `DATA_ROOT/app` | derselbe Ordner, schreibt nur nach `files/` |
+
+- **Links** (Einladungen, Selbstauskunft, Nachweise) legt weiter die Verwaltung an; sie zeigen nach der Umstellung auf
+  die Mieter-Adresse. Alte Links gelten dort auch: Ihre Gültigkeit hängt nicht an der Adresse, es genügt, den
+  Rechnernamen zu tauschen.
+- **Mitteilungen aufs Gerät** verschickt der Worker. Das Mieter-Image speichert Abonnements versiegelt und kann sie nicht
+  wieder lesen.
+- **Datenschutzerklärung:** Was sie über Gmail, Versand und KI sagt, schreibt der Worker jede Minute in eine eigene
+  Tabelle ohne Geheimnisse. Das Mieter-Image liest nur diese.
+- **Ansicht der Verwaltung:** Am Mieter öffnet „Mieterbereich ansehen“ dessen Bereich für 15 Minuten, nur zum Lesen.
+
+## Umstellen
+
+Vorher eine Sicherung machen ([sicherung.md](sicherung.md)). Schritt 1 bis 4 stören den Betrieb nicht.
+
+1. **Image erreichbar machen.** GitHub Actions veröffentlicht es bei jedem Push auf `main` als
+   `ghcr.io/<owner>/<repo>-mieter` mit denselben Tags wie das volle. Das Paket ist zunächst privat, wie das erste
+   ([portainer.md](portainer.md#1-image-erreichbar-machen-einmalig)). Beide immer im selben Stand betreiben.
+2. **Adresse vorbereiten:** DNS-Eintrag für `mieter.example.org`, eigener Rechnername. Ein anderer Port derselben Adresse
+   reicht nicht, weil Cookies keine Ports unterscheiden; die App startet dann nicht.
+3. **Variablen des Stacks** setzen und neu starten. Beide Geheimnisse neu erzeugen, nie die der Verwaltung nehmen:
+
+   ```sh
+   COMPOSE_PROFILES=mieter
+   MIETER_URL=https://mieter.example.org
+   MIETER_AUTH_SECRET=…   # openssl rand -base64 32
+   MIETER_DB_PASSWORT=…   # openssl rand -hex 32
+   ```
+
+   Der Worker legt beim Start die Datenbank-Rolle `immo_mieter` an (Log: „Datenbank-Rolle … eingerichtet“), danach
+   startet `mieter` auf `127.0.0.1:3001` (`MIETER_BIND`, `MIETER_PORT`). Kennt Ihre Portainer-Version
+   `COMPOSE_PROFILES` nicht, startet der Dienst nicht mit; geprüft ist es mit `docker compose` auf der Kommandozeile, nicht
+   in Portainer.
+4. **Reverse Proxy** für die Mieter-Adresse einrichten ([unten](#reverse-proxy)) und ausprobieren:
+   `https://mieter.example.org/api/health` antwortet mit 200, `/anmelden` zeigt nur die Anmeldung für Mieter.
+5. **Umstellen:** `MIETER_UMGESTELLT=ja` setzen und neu starten. Ab jetzt zeigt die Verwaltung statt Mieterbereich,
+   Einladungen und Interessenten-Links nur noch einen Hinweis mit Verweis auf die neue Adresse, und Mieter können sich
+   dort nicht mehr anmelden.
+6. **Offene Links neu verschicken:** Unter **Einstellungen › Mieter-Adresse** stehen alle noch gültigen Einladungen und
+   Interessenten-Links mit „Neuen Link erzeugen“. Hinter Client-Zertifikaten erreicht der Empfänger den Hinweis aus
+   Schritt 5 nicht mehr; deshalb vor Schritt 8.
+7. **Mieter informieren:** neue Adresse, dort neu anmelden (E-Mail und Passwort bleiben), App vom Startbildschirm
+   entfernen und unter der neuen Adresse neu hinzufügen, Mitteilungen aufs Gerät dort neu einschalten, zweiten Faktor neu
+   einrichten ([unten](#zweiter-faktor)).
+8. **Erst danach** die Verwaltung hinter Client-Zertifikate legen ([unten](#verwaltung-hinter-client-zertifikaten-mtls)).
+
+### Zurück
+
+`MIETER_UMGESTELLT` entfernen und neu starten: Mieterbereich und Links laufen wieder in der Verwaltung (die dann für Mieter
+erreichbar sein muss). Zweite Faktoren, die inzwischen unter der Mieter-Adresse eingerichtet wurden, kann die Verwaltung nicht
+lesen: Dort helfen Wiederherstellungscodes oder das Zurücksetzen am Mieter. Der Dienst `mieter` kann weiterlaufen;
+ganz weg ist er ohne `COMPOSE_PROFILES`. Rolle entfernen:
+
+```sh
+docker exec immo-db-1 psql -U immo -d immo -c 'DROP OWNED BY immo_mieter; DROP ROLE immo_mieter;'
+```
+
+Die Zeilenregeln an den Tabellen bleiben stehen; sie wirken nur auf Rollen, die nicht Eigentümer der Tabellen sind.
+
+### Zweiter Faktor
+
+Er wird mit dem Geheimnis des Images verschlüsselt, in dem er eingerichtet wurde. Nach der Umstellung gelten die Codes der App
+von früher deshalb nicht mehr. **Verlangt wird der zweite Faktor trotzdem weiter**, niemand kommt nur mit dem Passwort
+hinein. Der Mieter gibt einen Wiederherstellungscode ein, schaltet den Faktor unter „Konto“ mit einem weiteren ab und richtet
+ihn neu ein. Hat er keine Codes, erzeugen Sie am Mietverhältnis „Passwort zurücksetzen“ mit dem Haken „Zweiten Faktor
+entfernen“. Wen es betrifft, steht unter **Einstellungen › Mieter-Adresse**.
+
+## Datenbank-Rolle
+
+Der Worker setzt Rolle und Rechte bei jedem Start neu, also nach jeder Migration (`src/server/mieter-rolle/`). Die
+abschließende Liste steht in `rechte.ts`:
+
+- **Spalten:** Das Mieter-Image liest nur, was seine Seiten brauchen. Nicht lesbar sind unter anderem Zugänge für Mail,
+  Gmail und KI, API-Keys, Bankverbindungen, Steuer-IDs, das Unterschriftsbild, Notizen und das AuditLog.
+- **Zeilen:** Konten, Sitzungen und Geräte nur von Mietern, nur freigegebene Dokumente, nur abgeschlossene Protokolle und
+  versendete Abrechnungen. Einen Verwalter oder eine Sitzung für ihn kann es nicht anlegen.
+- **Neue Tabellen und Spalten** bekommt die Rolle nie von selbst. Im Repository verlangt ein Test für jede neue einen Eintrag
+  in `rechte.ts`; im Betrieb ist nach einer Migration nichts zu tun.
+- Voraussetzung: Der Datenbank-Benutzer der Verwaltung darf Rollen anlegen und ist Eigentümer der Tabellen (im Stack so). Bei
+  einer eigenen Datenbank ohne dieses Recht meldet das Log des Workers den Fehler; das Mieter-Image kommt dann nicht an die
+  Datenbank.
+- Nach dem Einspielen eines Dumps den Worker neu starten: Dumps enthalten die Rechte der Rolle nicht.
+
+**Was das nicht schützt:** Mieter-Image und Verwaltung teilen sich den Dateiordner. Wer das Mieter-Image vollständig übernimmt,
+könnte alle abgelegten Dateien lesen (ohne Titel und Zuordnung), verändern oder löschen. Auch die Daten aller
+Mietverhältnisse in den freigegebenen Spalten wären lesbar, nicht nur die eines Mieters.
+
+## Variablen
+
+Im Stack ([variablen.md](variablen.md)): `COMPOSE_PROFILES`, `MIETER_URL`, `MIETER_AUTH_SECRET`, `MIETER_DB_PASSWORT`,
+`MIETER_UMGESTELLT`, `MIETER_BIND`, `MIETER_PORT`. Ohne Compose bekommt der Container selbst:
+
+| Variable | Pflicht | Bedeutung |
+|---|---|---|
+| `DATABASE_URL` | ja | Verbindung mit der Rolle `immo_mieter`, nicht mit dem Benutzer der Verwaltung. |
+| `AUTH_SECRET` | ja | Eigener Wert, mindestens 32 Zeichen. |
+| `AUTH_URL` | ja | Die Mieter-Adresse mit Schema, z. B. `https://mieter.example.org`. |
+| `DATA_DIR` | nein (`/daten`) | Datenordner im Container. |
+
+Mehr gehört nicht hinein, ausdrücklich **nicht** `GEHEIMNIS_SCHLUESSEL`, `ADMIN_EMAILS`, Zugangsdaten für GitHub und Google und
+KI-Schlüssel. Die Verwaltung und der Worker brauchen `MIETER_URL`, der Worker zusätzlich `MIETER_DB_PASSWORT` (und
+`MIETER_DB_NUTZER`, wenn die Rolle anders heißen soll).
+
+Voraussetzungen: dieselbe Datenbank und derselbe Datenordner wie die Verwaltung. Migrationen fährt nur die Verwaltung. Der
+Container läuft von Anfang an als uid 1001 und ändert keine Rechte; fehlt `files/`, startet er nicht. Der Worker muss laufen:
+Er meldet Notfälle, räumt entfernte Dateien weg und löscht Einladungen, die nicht mehr zulässig sind.
+
+**Versuchsgrenzen** (Anmeldung, Einladung, Formulare je Absender) zählt jeder Container für sich im Speicher; ein Neustart
+setzt sie zurück. In der Datenbank liegen und damit überall gelten: die Sperre des Kontos nach fünf falschen Passwörtern, die
+Sperre eines Links nach falschen PINs und die Tagesgrenzen für Meldungen und Speicherungen.
+
+## Reverse Proxy
+
+Für die Mieter-Adresse gelten dieselben Anforderungen wie für die App ([reverse-proxy.md](reverse-proxy.md)); 30 MB je
+Anfrage genügen. Nicht protokollieren: `/einladung/*`, `/angaben/*`, `/ansicht/*` (enthalten ein Token).
+
+```caddy
+mieter.example.org {
+    request_body {
+        max_size 30MB
+    }
+    reverse_proxy 127.0.0.1:3001
+}
+```
+
+## Verwaltung hinter Client-Zertifikaten (mTLS)
+
+Der Proxy verlangt dann für `verwaltung.example.org` ein Zertifikat einer eigenen kleinen Zertifizierungsstelle, das auf jedem
+Ihrer Geräte installiert ist. Die Anmeldung der App bleibt zusätzlich bestehen.
+
+**Ausnahme für KI-Assistenten und Programme:** Ein Assistent in der Cloud kann kein Client-Zertifikat vorzeigen. Ohne
+Zertifikat dürfen deshalb nur diese Pfade erreichbar sein:
+
+| Pfad | Wofür | Schutz in der App |
+|---|---|---|
+| `/api/mcp` | MCP | API-Key (`Authorization: Bearer …`) |
+| `/api/mcp/upload/*` | einmalige Upload-Adresse eines Assistenten | Token im Pfad, 10 Minuten, einmal |
+| `/api/v1/*` | REST | API-Key |
+
+Eigene OAuth- oder Anmeldewege für MCP und REST hat die App nicht, es gibt also nichts weiter auszunehmen; `/api/auth/*` gehört
+zur Anmeldung im Browser und bleibt hinter dem Zertifikat. Die Ausnahme zusätzlich auf die ausgehenden Adressbereiche des
+KI-Anbieters begrenzen (unten der Platzhalter `192.0.2.0/24`; die echten nennt der Anbieter). **Diese Adressen teilen sich alle
+Kunden des Anbieters.** Sie halten nur zufällige Besucher ab; der eigentliche Schutz bleibt der API-Key. Brauchen Sie keinen
+Assistenten in der Cloud, lassen Sie die Ausnahme weg. Die Upload-Adresse ruft oft Ihr eigener Rechner auf (`curl`), nicht der
+Anbieter: Dann dessen Adresse aufnehmen oder das Zertifikat mitgeben.
+
+**Caddy** (ab 2.8):
+
+```caddy
+verwaltung.example.org {
+    tls {
+        client_auth {
+            mode verify_if_given
+            trust_pool file /etc/caddy/verwaltung-ca.pem
+        }
+    }
+    @schnittstelle {
+        path /api/mcp /api/mcp/upload/* /api/v1/*
+        remote_ip 192.0.2.0/24
+    }
+    @ohneZertifikat expression {tls_client_subject} == ""
+
+    handle @schnittstelle {
+        reverse_proxy 127.0.0.1:3000
+    }
+    handle @ohneZertifikat {
+        respond 403
+    }
+    handle {
+        request_body {
+            max_size 60MB
+        }
+        reverse_proxy 127.0.0.1:3000
+    }
+}
+```
+
+`verify_if_given` lässt den Verbindungsaufbau ohne Zertifikat zu, ein falsches lehnt es ab. Entscheidend ist deshalb der Block
+`@ohneZertifikat`. Nach dem Einrichten prüfen, dass `curl -sI https://verwaltung.example.org/anmelden` ohne Zertifikat 403 ergibt.
+
+**nginx:**
+
+```nginx
+# im http-Block
+geo $ki_anbieter {
+    default 0;
+    192.0.2.0/24 1;
+}
+
+server {
+    listen 443 ssl;
+    server_name verwaltung.example.org;
+    # ssl_certificate … / ssl_certificate_key …
+    ssl_client_certificate /etc/nginx/verwaltung-ca.pem;
+    ssl_verify_client optional;
+    client_max_body_size 60m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_buffering off;
+
+    location ~ ^/api/(mcp$|mcp/upload/|v1/) {
+        access_log off;
+        set $erlaubt $ssl_client_verify;
+        if ($ki_anbieter) { set $erlaubt SUCCESS; }
+        if ($erlaubt != SUCCESS) { return 403; }
+        proxy_pass http://127.0.0.1:3000;
+    }
+    location / {
+        if ($ssl_client_verify != SUCCESS) { return 403; }
+        proxy_pass http://127.0.0.1:3000;
+    }
+}
+```
+
+**Traefik:** Client-Zertifikate gelten dort je Rechnername (`tls.options` mit `clientAuth`), nicht je Pfad. Für die Ausnahme
+braucht es einen zweiten Rechnernamen, der nur `/api/mcp` und `/api/v1` weiterreicht; mit ihm stimmt dann aber `AUTH_URL` nicht
+überein, und die Upload-Adressen für Assistenten zeigen auf die Verwaltungsadresse. Mit Ausnahme daher eher Caddy oder nginx.
+
+Die App darf an diesem Proxy vorbei nicht erreichbar sein: `APP_BIND` auf `127.0.0.1` lassen. Steht dort die LAN-Adresse,
+sperrt die Firewall Port 3000 für alles außer dem Proxy, auch für den Container `mieter`: Im Stack hat er ein eigenes Netz
+ohne Weg zu `app`, über die Adresse des Hosts käme er aber hin.
+
+### Was sich für Sie ändert
+
+Die Beispiele für Caddy und nginx sind mit Testzertifikaten in Containern geprüft (403 ohne Zertifikat, Zugang mit Zertifikat, nur die
+Schnittstellen-Pfade offen für die genannten Adressen). Die folgende Tabelle ist aus dem Code hergeleitet und mit echten Browsern und Handys
+**nicht geprüft**.
+
+| Was | Folge |
+|---|---|
+| Anmeldung über GitHub und Google, „Gmail verbinden“ (`/api/auth/callback/*`, `/api/gmail/callback`) | Der Rückweg ist eine Weiterleitung in **Ihrem** Browser, der das Zertifikat hat. Google und GitHub rufen die Verwaltung nicht selbst auf. Keine Ausnahme nötig. |
+| Gmail-Abruf, E-Mail-Versand, KI | gehen vom Server nach außen, unverändert. |
+| Installierte App und Teilen-Menü (`/api/teilen`) | Browser und App laufen auf dem Handy; das Zertifikat muss dort installiert sein. Unter Android nutzt die installierte App das Zertifikat von Chrome, die Auswahl kann erneut erscheinen. Teilen Sie, ohne dass es greift, sind die geteilten Dateien verloren. Auf dem iPhone ist offen, ob eine App vom Startbildschirm das Zertifikat bekommt: vorher ausprobieren. |
+| Offline-Seite, Aktualisieren der App im Hintergrund (`/sw.js`) | braucht das Zertifikat ebenfalls; fehlt es, bleibt die bisherige Fassung. |
+| Mitteilungen auf Ihrem Handy | kommen über den Push-Dienst des Browsers und erscheinen ohne Zertifikat; erst das Öffnen braucht es. |
+| Rechtsseiten (`/datenschutz` …) für den Zustimmungsbildschirm von Google | sind unter der Verwaltungsadresse nicht mehr öffentlich. In der Google-Konsole die Adressen der Mieter-Adresse eintragen. |
+| Überwachung von außen über `/api/health` | nicht mehr erreichbar; die Mieter-Adresse hat ihre eigene. |
+
+## Bauen und ausprobieren
 
 | Zweck | Befehl |
 |---|---|
 | Image lokal bauen | `docker buildx build --target mieter -t immo-local/mieter:dev .` |
 | Ohne Docker bauen und prüfen | `npm run build:mieter` (Ergebnis in `.mieter-image/`, ignoriert) |
 | Ohne Docker starten | `npm run start:mieter` (liest `.env`) |
-| Browser-Durchlauf dagegen | `npm run test:browser -- mieter` |
-
-GitHub Actions veröffentlicht es bei jedem Push auf `main` als `ghcr.io/<owner>/<repo>-mieter` mit denselben Tags wie
-das volle Image. Das Paket ist auf ghcr.io zunächst privat, wie das erste ([portainer.md](portainer.md)). Beide Images
-immer im selben Stand betreiben.
+| Browser-Durchlauf dagegen | `npm run test:browser -- mieter` (Mieter-Image mit eingeschränkter Rolle, daneben die Verwaltung mit gesetzter Mieter-Adresse) |
 
 Welche Seiten und Routen enthalten sind, steht abschließend in `mieter-image/inhalt.mjs`. Der Bau bricht ab, wenn etwas
-anderes hineingerät.
-
-## Voraussetzungen
-
-- Dieselbe Datenbank wie die Verwaltung. Migrationen fährt nur die Verwaltung; sie startet zuerst, bei der Installation
-  und bei jedem neuen Stand.
-- Derselbe Datenordner wie die Verwaltung (`DATA_ROOT/app`), beschreibbar: Fotos und Nachweise landen dort. Der
-  Container läuft von Anfang an als uid 1001 und ändert keine Rechte; fehlt `files/` darin, startet er nicht.
-- Der Worker der Verwaltung läuft. Er bearbeitet Meldungen aus dem Mieter-Image weiter (z. B. die Mitteilung bei einem
-  Notfall); das Mieter-Image selbst verschickt nichts.
-
-## Variablen
-
-| Variable | Pflicht | Bedeutung |
-|---|---|---|
-| `DATABASE_URL` | ja | Verbindung zur Datenbank der Verwaltung. |
-| `AUTH_SECRET` | ja | **Derselbe Wert** wie bei der Verwaltung. Ohne `GEHEIMNIS_SCHLUESSEL` ist damit der zweite Faktor der Mieter verschlüsselt. |
-| `AUTH_URL` | ja | Die Adresse **dieses** Eingangs mit Schema, z. B. `https://mieter.example.org`. |
-| `ADMIN_EMAILS` | ja | Derselbe Wert wie bei der Verwaltung. Eine dieser Adressen kann nie zum Mieter-Zugang werden; anmelden können sich diese Personen hier nicht. |
-| `DATA_DIR` | nein (`/daten`) | Datenordner im Container. |
-| `GEHEIMNIS_SCHLUESSEL` | wenn die Verwaltung ihn hat | **Derselbe Wert.** Sonst sind der zweite Faktor und die Mitteilungen aufs Gerät nicht lesbar, und Mieter mit zweitem Faktor kommen nicht hinein. |
-
-Mehr gehört nicht hinein. Ausdrücklich **nicht**: Zugangsdaten für GitHub und Google (`AUTH_GITHUB_*`, `AUTH_GOOGLE_*`),
-KI-Schlüssel und alles für Sicherung und Texterkennung. Zugangsdaten für Postfächer und SMTP-Server sowie die Schlüssel
-eingerichteter KI-Endpunkte stehen verschlüsselt in der Datenbank. Das Mieter-Image enthält keinen Code, der sie benutzt; er
-kennt aber den Schlüssel dazu und die ganze Datenbank. Ein eigener Datenbank-Nutzer mit weniger Rechten folgt mit dem
-späteren Paket.
-
-**Datenschutzerklärung und KI:** Das Mieter-Image nennt die KI in der Datenschutzerklärung, wenn unter **Einstellungen ›
-Automatik › KI** ein Endpunkt aktiv ist. Nutzt die Verwaltung stattdessen nur `ANTHROPIC_API_KEY` aus ihrer Umgebung,
-weiß das Mieter-Image davon nichts. Dann den Endpunkt in den Einstellungen anlegen – oder hier `ANTHROPIC_API_KEY=ja` setzen
-(ein Platzhalter, nie der echte Schlüssel): Es zählt nur, dass die Variable gesetzt ist.
-
-## Starten
-
-```sh
-docker run --rm --read-only --tmpfs /tmp --tmpfs /app/.mieter-image/.next/cache:uid=1001,gid=1001 \
-  --cap-drop ALL --security-opt no-new-privileges \
-  -e DATABASE_URL=… -e AUTH_SECRET=… -e AUTH_URL=https://mieter.example.org -e ADMIN_EMAILS=… \
-  -v /pfad/zu/DATA_ROOT/app:/daten -p 127.0.0.1:3100:3000 immo-local/mieter:dev
-```
-
-`/api/health` antwortet mit 200, sobald die Datenbank erreichbar ist. Seiten der Verwaltung, `/api/v1` und `/api/mcp`
-ergeben 404. Wer sich mit einem Konto der Verwaltung anmelden will, bekommt dieselbe Meldung wie bei einer unbekannten
-Adresse; auch eine mitgebrachte Sitzung der Verwaltung gilt hier nicht.
-
-Hinter dem Reverse Proxy gelten dieselben Anforderungen wie für die App ([reverse-proxy.md](reverse-proxy.md)), auch die,
-Pfade mit Token nicht zu protokollieren.
+anderes hineingerät. Seiten der Verwaltung, `/api/v1` und `/api/mcp` ergeben 404. Wer sich mit einem Konto der Verwaltung
+anmelden will, bekommt dieselbe Meldung wie bei einer unbekannten Adresse; auch eine mitgebrachte Sitzung der Verwaltung gilt
+hier nicht.

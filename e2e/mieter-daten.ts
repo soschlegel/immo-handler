@@ -12,6 +12,8 @@ import { erzeugeInteressentLink, erzeugeOffenenLink } from "@/server/dienste/int
 import { erzeugeMieterEinladung } from "@/server/dienste/mieter-zugang";
 import { legeMietverhaeltnisAn } from "@/server/dienste/mietverhaeltnisse";
 import { legeVermieterangabenAn } from "@/server/dienste/vermieterangaben";
+import { fuehreMieterImageAngabenNach } from "@/server/mieter-image-angaben-nachfuehren";
+import { richteMieterRolleEin } from "@/server/mieter-rolle/einrichten";
 import { lauf, nachbarName } from "./grundlage";
 
 export interface MieterDaten {
@@ -43,7 +45,11 @@ async function legeAn(): Promise<MieterDaten> {
 }
 
 try {
-  writeFileSync(process.argv[2], JSON.stringify(await legeAn()));
+  const daten = await legeAn();
+  // Beides erledigt im Stack der Worker beim Start.
+  await fuehreMieterImageAngabenNach();
+  await richteMieterRolleEin(process.env.DATABASE_URL!, process.env.MIETER_DB_NUTZER!, process.env.MIETER_DB_PASSWORT!);
+  writeFileSync(process.argv[2], JSON.stringify(daten));
 } catch (fehler) {
   console.error(fehler);
   process.exitCode = 1;

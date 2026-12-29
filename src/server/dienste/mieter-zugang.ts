@@ -89,8 +89,8 @@ export async function einladungTrifftFremdes(tx: Tx | typeof db, erstelltVonId: 
 }
 
 /**
- * Nur mit gesetzter Mieter-Adresse, jede Minute im Worker: löscht offene Links, die die Verwaltung beim Einlösen ablehnen würde. Das Mieter-Image der
- * Mieter kann das nicht selbst prüfen (src/server/anmeldung/mieter-einladung.ts). Liefert die Zahl der gelöschten Links.
+ * Nur mit gesetzter Mieter-Adresse, jede Minute im Worker: löscht offene Links, die die Verwaltung beim Einlösen ablehnen würde. Das Mieter-Image
+ * kann das nicht selbst prüfen (src/server/anmeldung/mieter-einladung.ts). Liefert die Zahl der gelöschten Links.
  */
 export async function raeumeEinladungenAuf(jetzt: Date = new Date()): Promise<number> {
   if (!mieterAdresse()) return 0;
@@ -204,7 +204,7 @@ export async function erzeugeMieterEinladung(
 
     await tx.mieterEinladung.deleteMany({ where: { mieterId, eingeloestAm: null } });
     const laeuftAbAm = new Date(Date.now() + EINLADUNG_GUELTIG_MS);
-    // Für das Mieter-Image, der den Bereich der anlegenden Person nicht kennt (src/server/anmeldung/mieter-einladung.ts)
+    // Für das Mieter-Image, das den Bereich der anlegenden Person nicht kennt (src/server/anmeldung/mieter-einladung.ts)
     const zugaenge = await tx.mieterZugang.findMany({ where: { user: { email: { equals: email, mode: "insensitive" } } }, select: { id: true } });
     const e = await tx.mieterEinladung.create({
       data: { mieterId, tokenHash: hash, laeuftAbAm, erstelltVonId: akteur.nutzer.id, eingeschraenktErstellt: istEingeschraenkt(akteur), bekannteZugaenge: zugaenge.map((z) => z.id) },

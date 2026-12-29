@@ -36,7 +36,7 @@ src/server/access/               regeln.ts (reine Funktionen), akteur.ts (Sitzun
 src/server/dienste/              Fachlogik je Bereich
 src/server/audit.ts, db.ts, secret-box.ts, jobs/, speicher.ts (Dateien)
 src/worker/index.ts              Job-Schleife
-mieter-image/                         zweiter Build für Mieter und Interessenten (Abschnitt 9d)
+mieter-image/                    zweiter Build für Mieter und Interessenten (Abschnitt 9d)
 ```
 
 ## 4. Rechte (Agent: bewusst einfach, eine Instanz für wenige Personen; Rechte je Objekt seit Paket „zugang“)
@@ -679,7 +679,7 @@ Bereich `/wissen`: mitgelieferte Fachartikel fürs Vermieten plus eigene Notizen
 - **Ausgabe** nur als Text (`src/lib/wissen/text.ts`, `src/components/wissen/wissen-text.tsx`): Absätze, Listen, http(s)-Adressen als Link; kein HTML, kein Markdown in Notizen.
 - **Suche:** Quelle `wissen` (Artikel als Parameter an Postgres, damit Wortformen und Auszug wie überall gelten). **Ansicht:** Bereich `wissen`, in „Eigenheim“ ausgeblendet. **Verweise** „Mehr dazu im Wissen“ (`MehrImWissen`) an höchstens einer Handvoll Stellen.
 
-## 9d. Zweiter Mieter-Image (Paket „mieter“)
+## 9d. Mieter-Image und Mieter-Adresse (Pakete „eingang“ und „mieteradresse“)
 
 Ziel (Entscheidung des Eigentümers): Die Verwaltung soll später am Reverse Proxy hinter Client-Zertifikaten (mTLS) liegen. Mieter und Interessenten bekommen dann einen eigenen, öffentlichen Eingang: ein zweites, schlankes Image mit eigener Adresse, derselben Datenbank und demselben Datenordner. Bewusst kein Schalter im selben Image: Code, der nicht darin liegt, lässt sich nicht ausnutzen, auch keine Server Action der Verwaltung.
 
@@ -687,8 +687,13 @@ Ziel (Entscheidung des Eigentümers): Die Verwaltung soll später am Reverse Pro
 - **Bau** (Agent): `npm run build:mieter` stellt in `.mieter-image/` ein eigenes Next-Projekt aus demselben Quelltext zusammen und lässt alles Gesperrte weg (Verwaltung, Schnittstellen, E-Mail, KI, Bank, Steuer, Unterschriftsbild, Worker). Zieht ein gemeinsamer Dienst davon etwas herein, scheitert der Bau. Verworfen: `pageExtensions` mit einer zweiten Endung – über 30 umbenannte Dateien, und ein versehentlicher Import fiele erst einem Test auf.
 - **Prüfung an zwei Stellen:** `src/mieter-image.test.ts` am Quelltext (Adressen, Importe, Server Actions) bei jedem Testlauf; `mieter-image/pruefen.mjs` am fertigen Build (Adressen, Source-Maps des Servers, ausgelieferte Pakete) am Ende jedes Baus, also auch im Image und im Workflow.
 - **Riegel zur Laufzeit** (`src/lib/mieter-image.ts`, beim Bauen eingesetzt): keine Anbieter, keine Test-Anmeldung; `sitzungsStandFuerToken` behandelt Sitzungen der Verwaltung als keine. Die Passwort-Anmeldung lehnt Konten der Verwaltung mit derselben Meldung ab wie unbekannte Adressen.
-- **Image:** Ziel `eingang` im `Dockerfile`, als uid 1001 ohne root, ohne Migrationen; `ghcr.io/<owner>/<repo>-mieter`.
-- **Noch offen (Teil 2):** Adresse des Eingangs in Einladungen, Links und Mitteilungen, Compose und Reverse Proxy mit mTLS, eigener Datenbank-Nutzer mit weniger Rechten.
+- **Image:** Ziel `mieter` im `Dockerfile`, als uid 1001 ohne root, ohne Migrationen; `ghcr.io/<owner>/<repo>-mieter`.
+- **Schalter `MIETER_URL`** (`src/lib/mieter-image.ts`): Ohne ihn bleibt alles in der Verwaltung. Gesetzt (Verwaltung und Worker), liefert `mieterAdresse()` die Adresse für alles, was an Mieter und Interessenten geht. Die Verwaltung zeigt für deren Wege eine Hinweisseite mit Verweis (`src/proxy.ts`), Dateien und Schreibendes ergeben 404; Anmeldung, Sitzung, Einladung und Interessenten-Links lehnen zusätzlich die Dienste ab (`mieterwegeHier`), weil sich Server Actions auch über andere Adressen aufrufen lassen.
+- **Eigenes Geheimnis:** Der zweite Faktor eines Mieters ist mit dem Schlüssel des Images verschlüsselt, in dem er eingerichtet wurde. Ein fremder bleibt verlangt; es gelten nur Wiederherstellungscodes (Hash ohne Schlüssel) oder das Zurücksetzen durch die Verwaltung. Entscheidung des Eigentümers: kein Umschlüsseln. Abonnements für Mitteilungen versiegelt das Mieter-Image mit einem öffentlichen Schlüssel (`src/server/push/versiegelung.ts`), nur der Worker öffnet sie.
+- **Angaben aus den Einstellungen** (Rechtstexte, Schalter für Mitteilungen, öffentliche Schlüssel, Schonfrist) schreibt der Worker in `MieterImageAngaben`; das Mieter-Image liest keine Einstellung selbst.
+- **Datenbank-Rolle** (`src/server/mieter-rolle/`): Spaltenrechte und Zeilenregeln, gesetzt bei jedem Start des Workers. Zeilenregeln, weil Sitzungsschlüssel im Klartext in `Session` stehen und `Job` sonst beliebige Aufträge an den Worker zuließe; Spaltenrechte allein wären eine halbe Sicherung. `rechte.test.ts` hält die Liste gegen das Schema, `mieter-rolle.db.test.ts` führt alle Dienste des Mieter-Images mit der Rolle aus. Folgen: Dateien löscht nur der Worker (Job `datei-aufraeumen`), Einladungen eingeschränkter Personen prüft das Mieter-Image am Stand beim Erzeugen (`MieterEinladung.bekannteZugaenge`).
+- **Ansicht der Verwaltung** (`src/server/mieteransicht.ts`, `MieterAnsicht`): einmaliger Link, 15 Minuten, danach 15 Minuten Ansicht mit eigenem Cookie; kein Konto, nur ein Mietverhältnis, jeder Schreibweg ruft `verlangeEigeneAnmeldung` auf. Verworfen: ein dauerhaftes Sammelkonto unter der öffentlichen Adresse.
+- **Grenze:** Beide Images teilen sich die Dateiablage; die Datenbank-Rolle schützt sie nicht.
 
 ## 10. Pakete
 

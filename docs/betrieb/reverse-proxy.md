@@ -122,8 +122,9 @@ die Adresse des Browsers sein.
 
 ## Pfade mit Token nicht protokollieren
 
-Zwei Arten von Adressen enthalten ein geheimes Token im Pfad: `/api/mcp/upload/<token>` (einmalige Upload-Adresse
-für einen KI-Assistenten, 10 Minuten gültig) und `/einladung/<token>` (Einladungslink für Mieter, 7 Tage gültig).
+Diese Adressen enthalten ein geheimes Token im Pfad: `/api/mcp/upload/<token>` (einmalige Upload-Adresse
+für einen KI-Assistenten, 10 Minuten gültig) `/einladung/<token>` (Einladungslink für Mieter, 7 Tage gültig),
+`/angaben/<token>` (Link für Interessenten) und unter der Mieter-Adresse `/ansicht/<token>` (Ansicht der Verwaltung, 15 Minuten).
 Schreibt der Proxy ein Zugriffsprotokoll, stehen diese Token darin; wer das Protokoll lesen kann, könnte ein noch
 unbenutztes Token einlösen. Deshalb diese Pfade vom Protokoll ausnehmen.
 
@@ -133,7 +134,7 @@ unbenutztes Token einlösen. Deshalb diese Pfade vom Protokoll ausnehmen.
 ```caddy
 immo.example.de {
     log
-    @token path /api/mcp/upload/* /einladung/*
+    @token path /api/mcp/upload/* /einladung/* /angaben/* /ansicht/*
     log_skip @token
 
     request_body {

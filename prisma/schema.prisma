@@ -689,7 +689,7 @@ model MieterEinladung {
   eingeloestAm  DateTime?
   /// Nutzer-Id der anlegenden Person (ohne Fremdschlüssel, wie im AuditLog)
   erstelltVonId String
-  /// Paket „mieteradresse“: Stand beim Erzeugen für das Mieter-Image, der die Rechte der Verwaltung nicht lesen kann
+  /// Paket „mieteradresse“: Stand beim Erzeugen für das Mieter-Image, das die Rechte der Verwaltung nicht lesen kann
   /// (src/server/anmeldung/mieter-einladung.ts). true = von einer Person mit eingeschränkter Sicht; null = unbekannt, zählt wie true
   eingeschraenktErstellt Boolean?
   /// Zugänge (`MieterZugang.id`), die das Konto zu dieser Adresse beim Erzeugen hatte

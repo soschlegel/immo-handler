@@ -6,7 +6,7 @@ import { testPdf } from "../src/server/dienste/test-pdf";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
 import { expect, test } from "./fixtures";
-import { dokumentTitel, lauf, mieterEmail, mieterPasswort } from "./grundlage";
+import { dokumentTitel, lauf, mieterEmail, mieterName, mieterPasswort, mietverhaeltnisPfad } from "./grundlage";
 import { feld } from "./hilfen";
 
 const daten = JSON.parse(process.env.DURCHLAUF_MIETER || "{}") as MieterDaten;
@@ -121,4 +121,79 @@ test("Mieter-Image: Verwaltung gibt es hier nicht – 404 für Seiten und Schnit
     await expect(page, pfad).toHaveURL(/\/anmelden$/);
     await expect(page.getByRole("heading", { name: "Als Mieter anmelden" })).toBeVisible();
   }
+});
+
+/** Verwaltung mit gesetzter Mieter-Adresse, neben dem Mieter-Image an derselben Datenbank (e2e/lauf.mjs). */
+const VERWALTUNG = process.env.DURCHLAUF_VERWALTUNG ?? "";
+const MIETER = process.env.DURCHLAUF_BASIS ?? "";
+
+async function alsAdminInDerVerwaltung(page: Page) {
+  await page.goto(`${VERWALTUNG}/anmelden`);
+  await expect(page.getByText("Mieterinnen und Mieter melden sich unter")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Als Mieter anmelden" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Als Test-Admin anmelden" }).click();
+  await expect(page).toHaveURL((u) => u.pathname === "/");
+}
+
+test("Verwaltung mit Mieter-Adresse: alte Wege zeigen auf die neue Adresse, Dateien und Schreibendes 404", async ({ page, request }) => {
+  for (const [pfad, ziel] of [["/mein", "/mein"], [daten.offenerLink, daten.offenerLink], [`${daten.offenerLink}?x=1`, daten.offenerLink], ["/einladung/kurz", ""]]) {
+    const antwort = await page.goto(`${VERWALTUNG}${pfad}`);
+    expect(antwort!.headers()["referrer-policy"]).toBe("no-referrer");
+    await expect(page.getByRole("heading", { name: "Diese Seite hat eine neue Adresse" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Zur neuen Adresse" })).toHaveAttribute("href", `${MIETER}${ziel}`);
+  }
+  await page.goto(`${VERWALTUNG}${daten.offenerLink}`);
+  await page.getByRole("link", { name: "Zur neuen Adresse" }).click();
+  await expect(page).toHaveURL(`${MIETER}${daten.offenerLink}`);
+  await expect(page.getByRole("button", { name: /speichern|absenden|senden/i }).first()).toBeVisible();
+  expect((await request.get(`${VERWALTUNG}/api/mein/dokumente/x/datei`)).status()).toBe(404);
+  expect((await request.post(`${VERWALTUNG}${daten.offenerLink}`, { data: {} })).status()).toBe(404);
+});
+
+test("Verwaltung mit Mieter-Adresse: Mieterbereich ansehen – nur lesen, einmal; neue Links tragen die Mieter-Adresse", async ({ page, context }) => {
+  await alsAdminInDerVerwaltung(page);
+  await page.goto(`${VERWALTUNG}${mietverhaeltnisPfad}`);
+  await page.getByRole("button", { name: `Mieterbereich von ${mieterName} ansehen` }).click();
+  const link = page.getByRole("dialog", { name: "Mieterbereich ansehen" }).getByRole("link", { name: "In neuem Fenster öffnen" });
+  const url = (await link.getAttribute("href"))!;
+  expect(url.startsWith(`${MIETER}/ansicht/`)).toBe(true);
+  const [fenster] = await Promise.all([context.waitForEvent("page"), link.click()]);
+  await expect(fenster).toHaveURL(url);
+  await fenster.getByRole("button", { name: "Ansicht öffnen" }).click();
+  await expect(fenster).toHaveURL(/\/mein\/[^/]+$/);
+  const mein = new URL(fenster.url()).pathname;
+  const banner = fenster.getByTestId("ansicht-der-verwaltung");
+  await expect(banner).toContainText("Ansicht der Verwaltung – nur lesen");
+  await expect(fenster.getByRole("link", { name: "Schaden melden" })).toHaveCount(0);
+  await fenster.goto(`${MIETER}${mein}?reiter=dokumente`);
+  const datei = (await fenster.getByRole("link", { name: `${dokumentTitel} herunterladen` }).getAttribute("href"))!;
+  expect((await fenster.request.get(`${MIETER}${new URL(datei, MIETER).pathname}`)).status()).toBe(200);
+  await fenster.goto(`${MIETER}${mein}/schaeden/neu`);
+  await expect(fenster.getByText("Hier lässt sich nichts ändern.", { exact: false })).toBeVisible();
+  await expect(fenster.getByRole("button", { name: "Meldung senden" })).toHaveCount(0);
+  await fenster.goto(`${MIETER}/mein/konto`);
+  await expect(banner).toBeVisible();
+  await expect(fenster.getByRole("button", { name: /Passwort|einrichten|einschalten/i })).toHaveCount(0);
+  await fenster.goto(url);
+  await expect(fenster.getByText("abgelaufen oder schon benutzt", { exact: false })).toBeVisible();
+  await fenster.goto(`${MIETER}/mein`);
+  await fenster.getByRole("button", { name: "Abmelden" }).first().click();
+  await expect(fenster).toHaveURL(/\/anmelden$/);
+  await fenster.goto(`${MIETER}/mein`);
+  await expect(fenster).toHaveURL(/\/anmelden$/);
+  await fenster.close();
+
+  // Übersicht offener Links; neu erzeugen macht den alten ungültig und nennt die Mieter-Adresse.
+  await page.goto(`${VERWALTUNG}/einstellungen/mieter-adresse`);
+  await expect(page.getByText(new URL(MIETER).host).first()).toBeVisible();
+  await expect(page.locator("#interessenten").getByText("Offener Link").first()).toBeVisible();
+  await page.goto(`${VERWALTUNG}${mietverhaeltnisPfad}`);
+  await page.getByRole("button", { name: "Passwort zurücksetzen" }).click();
+  const feldMitLink = page.getByRole("textbox", { name: "Einladungslink" });
+  expect((await feldMitLink.inputValue()).startsWith(`${MIETER}/einladung/`)).toBe(true);
+  await page.goto(`${VERWALTUNG}/einstellungen/mieter-adresse`);
+  const liste = page.getByRole("list", { name: "Offene Einladungslinks für Mieter" });
+  await expect(liste.getByRole("listitem").filter({ hasText: mieterName })).toContainText("Passwort zurücksetzen");
+  await liste.getByRole("listitem").filter({ hasText: mieterName }).getByRole("button", { name: "Neuen Link erzeugen" }).click();
+  expect((await feldMitLink.inputValue()).startsWith(`${MIETER}/einladung/`)).toBe(true);
 });

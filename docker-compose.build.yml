@@ -15,3 +15,8 @@ services:
     image: immo-local/app:dev
     build:
       context: .
+  mieter:
+    image: immo-local/mieter:dev
+    build:
+      context: .
+      target: mieter

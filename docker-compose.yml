@@ -12,7 +12,9 @@
 #   backups/    Datenbank-Dumps (db_<Datum>_<Zeit>.sql.gz; nur Dienst backup, Ordner 700, Dumps 600)
 #
 # Nur dauerhaft laufende Dienste (keine Einmal-Container):
-#   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker
+#   db ─> backup (Dump beim Start, dann regelmäßig und auf Anforderung) ─> app ─> worker (─> mieter)
+# mieter ist wahlweise: eigenes, schlankes Image für Mieter und Interessenten unter einer zweiten Adresse. Startet nur mit
+# COMPOSE_PROFILES=mieter; ohne das bleibt alles wie bisher (docs/betrieb/mieter-image.md).
 # app, worker und backup starten als root, bereiten ihre Ordner vor und laufen dann als uid 1001 weiter
 # (docker/entrypoint.sh bzw. das Skript von backup). Stehen Migrationen an, fordert die App vorher einen Dump beim
 # Dienst backup an und wartet darauf.
@@ -54,6 +56,9 @@ x-app-env: &app-env
   # Genau die Adresse im Browser — daraus entstehen OAuth-Rückrufe, Cookie-Einstellungen und die Herkunftsprüfung.
   AUTH_URL: ${AUTH_URL:?AUTH_URL fehlt (öffentliche Adresse mit https://, z. B. https://immo.example.de)}
   ADMIN_EMAILS: ${ADMIN_EMAILS:?ADMIN_EMAILS fehlt (kommagetrennte E-Mail-Adressen der Administratoren)}
+  # Eigene Adresse für Mieter und Interessenten; leer = sie nutzen AUTH_URL. Gilt hier erst mit MIETER_UMGESTELLT, damit sich der Dienst
+  # mieter (AUTH_URL unten) vorher ausprobieren lässt.
+  MIETER_URL: ${MIETER_UMGESTELLT:+${MIETER_URL:-}}
   AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
   AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
   AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
@@ -105,12 +110,15 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    networks:
+      - default
+      - mieter
 
   # Datensicherung, läuft dauerhaft: ein Dump beim Start (vor dem Start der App), danach alle BACKUP_EVERY_HOURS
   # Stunden (0 = nur beim Start und auf Anforderung) und auf Anforderung der App vor Migrationen
-  # (${DATA_ROOT}/app/.backup/request-*). Dumps: `pg_dump --clean --if-exists`, direkt einspielbar; ältere als
+  # (${DATA_ROOT}/app/.backup/request-*). Dumps: `pg_dump --clean --if-exists`, direkt einspielbar (ohne Rechte der Rolle immo_mieter, die setzt der Worker neu); ältere als
   # BACKUP_KEEP_DAYS werden nach einem erfolgreichen Dump gelöscht. Gesund, sobald der erste Dump gelang.
-  # Sofort sichern: docker exec <stack>-backup-1 touch /srv/data/app/.backup/request-hand
+  # Sofort sichern: docker exec -u 1001 <stack>-backup-1 touch /srv/data/app/.backup/request-hand
   #
   # Rechte: Startet als root, übereignet nur die Ordner backups/ (samt Dumps) und app/ selbst der uid 1001 (den Inhalt
   # von app/ fasst root nie an) und läuft dann als uid 1001 (gosu) weiter — dieselbe uid wie app und worker, weil beide
@@ -174,7 +182,7 @@ services:
         dump() {
           file="$$out/db_$$(date -u +%Y-%m-%d_%H%M%S).sql.gz"
           echo "[backup] Datenbank -> $$file"
-          if ! neu "$$file.tmp" || ! pg_dump --clean --if-exists --no-owner | gzip >> "$$file.tmp"; then
+          if ! neu "$$file.tmp" || ! pg_dump --clean --if-exists --no-owner --no-privileges | gzip >> "$$file.tmp"; then
             rm -f -- "$$file.tmp"
             echo "[backup] FEHLER: Dump fehlgeschlagen." >&2
             return 1
@@ -281,6 +289,8 @@ services:
         condition: service_healthy
     environment:
       <<: *app-env
+      # Legt damit beim Start die eingeschränkte Datenbank-Rolle des Dienstes mieter an (leer = keine).
+      MIETER_DB_PASSWORT: ${MIETER_DB_PASSWORT:-}
     volumes:
       - ${DATA_ROOT}/app:/srv/data/app
     <<: *haertung
@@ -295,3 +305,49 @@ services:
       timeout: 5s
       retries: 3
       start_period: 2m
+
+  # Mieter-Image (docs/betrieb/mieter-image.md). Bewusst eigene Umgebung statt *app-env: kein AUTH_SECRET und GEHEIMNIS_SCHLUESSEL der
+  # Verwaltung, keine Zugänge für Mail, Gmail, KI, GitHub und Google. Läuft von Anfang an als uid 1001 ohne Fähigkeiten.
+  mieter:
+    profiles:
+      - mieter
+    image: ${IMAGE_REPO:-ghcr.io/soschlegel/immo-handler}-mieter:${IMAGE_TAG:-latest}
+    command: ["server"]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    depends_on:
+      # Der Worker setzt beim Start Rolle und Rechte in der Datenbank.
+      worker:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://immo_mieter:${MIETER_DB_PASSWORT:-}@db:5432/${POSTGRES_DB:-immo}
+      AUTH_SECRET: ${MIETER_AUTH_SECRET:-}
+      AUTH_URL: ${MIETER_URL:-}
+      DATA_DIR: /srv/data/app
+    volumes:
+      # Derselbe Ordner wie app; geschrieben wird nur nach files/. Der Austausch mit backup bleibt verdeckt (tmpfs unten).
+      - ${DATA_ROOT}/app:/srv/data/app
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+      - /app/.mieter-image/.next/cache:size=256m,uid=1001,gid=1001,mode=0700
+      - /srv/data/app/.backup:ro,size=64k,mode=0500
+    ports:
+      - "${MIETER_BIND:-127.0.0.1}:${MIETER_PORT:-3001}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 2m
+    networks:
+      - mieter
+
+networks:
+  # Nur db und mieter: Vom Dienst mieter führt im Stack kein Weg zu app, an deren Reverse Proxy vorbei.
+  mieter:

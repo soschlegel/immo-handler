@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Mieter-Adresse · Einstellungen" };
 
 type Mieter = MieterAdresseStand["alteFaktoren"][number];
 
-function MieterZeile({ m, text, children }: { m: Mieter; text: string; children: ReactNode }) {
+function MieterZeile({ m, text, children }: { m: Mieter; text: string; children?: ReactNode }) {
   return (
     <li data-linkzeile className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5 text-sm">
       <span className="min-w-0">
@@ -62,7 +62,8 @@ export default async function MieterAdresseEinstellungen() {
         ) : (
           <ul className={LISTE} aria-label="Offene Einladungslinks für Mieter">
             {einladungen.map((e) => (
-              <MieterZeile key={e.id} m={e.mieter} text={`${e.zuruecksetzen ? "Passwort zurücksetzen" : "Zugang einrichten"}, erzeugt ${formatiereZeitpunkt(e.erstelltAm)} Uhr, gilt bis ${formatiereZeitpunkt(e.laeuftAbAm)} Uhr`}>
+              // Schlüssel ist der Mieter, nicht die Einladung: Der neue Link ersetzt sie, und das Popup mit dem Link muss offen bleiben.
+              <MieterZeile key={e.mieter.id} m={e.mieter} text={`${e.zuruecksetzen ? "Passwort zurücksetzen" : "Zugang einrichten"}, erzeugt ${formatiereZeitpunkt(e.erstelltAm)} Uhr, gilt bis ${formatiereZeitpunkt(e.laeuftAbAm)} Uhr`}>
                 {e.mieter.email && <LinkErzeugen mieterId={e.mieter.id} beschriftung="Neuen Link erzeugen" zweiterFaktor={e.zweiterFaktor} />}
               </MieterZeile>
             ))}
@@ -74,13 +75,11 @@ export default async function MieterAdresseEinstellungen() {
         <Abschnitt
           id="zweiter-faktor"
           titel={`Zweiter Faktor von früher (${alteFaktoren.length})`}
-          beschreibung="Diese Mieter haben ihren zweiten Faktor noch unter der alten Adresse eingerichtet. Unter der Mieter-Adresse gelten nur noch ihre Wiederherstellungscodes; danach richten sie ihn neu ein. Wer keine Codes mehr hat, braucht einen neuen Link mit dem Haken „Zweiten Faktor entfernen“."
+          beschreibung="Diese Mieter haben ihren zweiten Faktor noch unter der alten Adresse eingerichtet. Unter der Mieter-Adresse gelten nur noch ihre Wiederherstellungscodes; danach richten sie ihn neu ein. Hat jemand keine Codes mehr, hilft am Mietverhältnis „Passwort zurücksetzen“ mit dem Haken „Zweiten Faktor entfernen“."
         >
           <ul className={LISTE} aria-label="Zweiter Faktor von früher">
             {alteFaktoren.map((m) => (
-              <MieterZeile key={m.id} m={m} text={m.email ?? "ohne E-Mail-Adresse"}>
-                {m.email && <LinkErzeugen mieterId={m.id} beschriftung="Zurücksetzen" zweiterFaktor />}
-              </MieterZeile>
+              <MieterZeile key={m.id} m={m} text={m.email ?? "ohne E-Mail-Adresse"} />
             ))}
           </ul>
         </Abschnitt>

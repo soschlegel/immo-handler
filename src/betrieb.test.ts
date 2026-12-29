@@ -137,4 +137,26 @@ describe("Mieter-Image (zweites Image)", () => {
     expect(pflicht).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL"]);
     for (const name of [...pflicht, "DATA_DIR"]) expect(doku, name).toContain(`\`${name}\``);
   });
+
+  it("der Compose-Dienst ist wahlweise und bekommt nichts von der Verwaltung", () => {
+    const text = compose.replaceAll("\r\n", "\n");
+    const dienst = text.slice(text.indexOf("\n  mieter:\n    profiles:"), text.indexOf("\nnetworks:\n")).replace(/^\s*#.*\n/gm, "");
+    expect(dienst).toMatch(/profiles:\n\s+- mieter\n/);
+    const umgebung = /environment:\n((?: {6}.*\n)+)/.exec(dienst)![1];
+    expect([...umgebung.matchAll(/^ {6}([A-Z_]+):/gm)].map((m) => m[1])).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL", "DATA_DIR"]);
+    expect(umgebung).toContain("postgresql://immo_mieter:${MIETER_DB_PASSWORT:-}@db");
+    expect(umgebung).toContain("AUTH_SECRET: ${MIETER_AUTH_SECRET:-}");
+    expect(dienst).not.toMatch(/\*app-env|\*haertung|cap_add|GEHEIMNIS|GMAIL|GITHUB|GOOGLE|ANTHROPIC|ADMIN_EMAILS/);
+    expect(dienst).toMatch(/cap_drop:\n\s+- ALL/);
+    expect(dienst).toContain("read_only: true");
+    expect(dienst).toContain("/srv/data/app/.backup:ro");
+    // Eigenes Netz: app ist von dort aus nicht erreichbar.
+    expect(dienst).toMatch(/networks:\n\s+- mieter\n/);
+    expect(dienst).not.toMatch(/- default/);
+  });
+
+  it("die Umstellung hat einen eigenen Schalter, die Sicherung nimmt keine Rechte der Rolle mit", () => {
+    expect(compose).toContain("MIETER_URL: ${MIETER_UMGESTELLT:+${MIETER_URL:-}}");
+    expect(compose).toContain("pg_dump --clean --if-exists --no-owner --no-privileges");
+  });
 });
