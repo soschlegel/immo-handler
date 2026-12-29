@@ -126,6 +126,19 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     await personen.fill("3");
     await expect(page.getByText("also mehr als hier Personen")).toHaveCount(0);
 
+    // Paket „mieterkontakt“: ungültige E-Mail als Fehler am Feld, gültige Angaben im Vertragskopf der Vorschau
+    const mail = page.locator('[id$="-mieter.0.email"]');
+    await mail.fill("mieter@example");
+    await expect(page.getByText("Bitte eine gültige E-Mail-Adresse angeben.")).toBeVisible();
+    await mail.fill("mieter@example.com");
+    await expect(page.getByText("Bitte eine gültige E-Mail-Adresse angeben.")).toHaveCount(0);
+    await page.locator('[id$="-mieter.0.telefon"]').fill("0170 1234567");
+    await page.getByRole("button", { name: "Vorschau", exact: true }).click();
+    const vorschau = page.getByRole("dialog", { name: "Vorschau des Vertragstexts" });
+    await expect(vorschau).toContainText(/E-Mail: mieter@example\.com\s*Telefon: 0170 1234567/);
+    await page.keyboard.press("Escape");
+    await expect(vorschau).toBeHidden();
+
     // Indexmiete verlangt Schriftform: kein Haken, sondern der Grund
     const erhoehung = page.getByRole("group").filter({ has: page.getByRole("radio", { name: /^Indexmiete/ }) }).last();
     await erhoehung.getByRole("radio", { name: /^Indexmiete/ }).check();
@@ -153,6 +166,7 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     expect(pdf.text).not.toContain("Hinweise zu diesem Vertragsmuster");
     expect(pdf.text).toContain("Ort, Datum (Vermieter):");
     expect(pdf.text.replace(/\s+/g, " ")).toContain("von 3 Personen bewohnt");
+    expect(pdf.seiten[0].replace(/\s+/g, " ")).toContain("E-Mail: mieter@example.com Telefon: 0170 1234567");
     expect(await bilderImPdf(page, href)).toBe(1);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

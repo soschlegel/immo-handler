@@ -67,7 +67,7 @@ const MV_AUSWAHL = {
   personen: true,
   // Paket „mietkonto“: der Vertrag gilt ab Mietbeginn – Vorbelegung aus der ersten Mietstufe, nicht der heutigen.
   mietstufen: { select: { kaltmieteCent: true, nebenkostenVorauszahlungCent: true }, orderBy: { gueltigAb: "asc" }, take: 1 },
-  mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true }, orderBy: { erstelltAm: "asc" } },
+  mieter: { select: { name: true, geburtsdatum: true, bisherigeAnschrift: true, email: true, telefon: true }, orderBy: { erstelltAm: "asc" } },
   wohnung: { select: WOHNUNG_AUSWAHL },
 } as const satisfies Prisma.MietverhaeltnisSelect;
 
@@ -100,7 +100,7 @@ async function vorbelegungFuer(client: Tx | typeof db, sicht: Parameters<typeof 
     sicht,
     mv.wohnung,
     { ...miete, heizkostenCent: nv && wieAngebot && aufgeteilt(nv) ? nv.heizkostenCent : null, haushaltsstromCent: haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null },
-    mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "" })),
+    mv.mieter.map((m) => ({ name: m.name, geburtsdatum: datumZuEingabe(m.geburtsdatum), anschrift: m.bisherigeAnschrift ?? "", email: m.email, telefon: m.telefon })),
   );
   const bedingungen = leseBedingungen(nv?.vertragsbedingungen);
   return { ...bestand, angaben: mitBedingungen(bestand.angaben, bedingungen, { beginnFest: true, stromCent: haushaltsstrom?.abgezogen ? haushaltsstrom.cent : null }), neuvermietungId: bedingungen && nv ? nv.id : null, haushaltsstrom };

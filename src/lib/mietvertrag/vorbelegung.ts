@@ -53,8 +53,8 @@ export interface VorbelegungsModell {
   };
   /** Umlageschlüssel, die am Wohnobjekt vorgegeben sind (Paket „bedingungen“); null = keine */
   umlage?: Umlage | null;
-  /** Geburtsdatum (JJJJ-MM-TT) und bisherige Anschrift vom Mieter (Paket „interessenten“), sonst leer */
-  mieter: { name: string; geburtsdatum?: string; anschrift?: string }[];
+  /** Geburtsdatum (JJJJ-MM-TT), bisherige Anschrift (Paket „interessenten“), E-Mail und Telefon (Paket „mieterkontakt“) vom Mieter, sonst leer */
+  mieter: { name: string; geburtsdatum?: string; anschrift?: string; email?: string | null; telefon?: string | null }[];
 }
 
 /** Zahl aus der Datenbank („65.5“) für das Formular („65,5“). */
@@ -90,7 +90,7 @@ export function vorbelegung(m: VorbelegungsModell): Angaben {
     a.weitereVermieter = weitere.map((x) => ({ name: x.name, anschrift: x.anschrift }));
   }
   a.zahlung = { iban: m.konto.iban ? formatiereIban(m.konto.iban) : "", inhaber: m.konto.inhaber, bank: m.konto.bank, lastschrift: false };
-  a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: x.geburtsdatum ?? "", anschrift: x.anschrift ?? "" }));
+  a.mieter = m.mieter.map((x) => ({ name: x.name, geburtsdatum: x.geburtsdatum ?? "", anschrift: x.anschrift ?? "", email: x.email ?? "", telefon: x.telefon ?? "" }));
   const etw = Boolean(m.wohnung.wegNummer || m.wohnung.miteigentumsanteil);
   // Ein Haus (auch in einer WEG) ist keine (Eigentums-)Wohnung: Mietsache „Haus“ mit Grundstück (Vorlage 1.1).
   const haus = m.wohnung.art === "HAUS";

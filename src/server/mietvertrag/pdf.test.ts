@@ -34,6 +34,12 @@ describe("Mietvertrag als PDF", () => {
     expect(text).not.toMatch(/undefined|null|NaN|\[fehlt/);
   });
 
+  it("nennt E-Mail und Telefon je Mieter im Vertragskopf, leere Felder nicht", async () => {
+    const w = werte(vollstaendig((a) => Object.assign(a.mieter[0], { anschrift: "Altweg 2, 10115 Berlin", email: "anna@example.com", telefon: "0170 1234567" })));
+    const { seiten } = await lesePdf(await mietvertragAlsPdf(setzeVertrag(w), { mietsache: mietsacheKurz(w), erstelltAm: HEUTE }));
+    expect(normal(seiten[0])).toContain("bisherige Anschrift: Altweg 2, 10115 Berlin E-Mail: anna@example.com Telefon: 0170 1234567 Mieter 2 Jörg Weiß –");
+  });
+
   it("ein anderes Muster (Aufhebungsvertrag) behält sein Hinweisblatt vor dem Vertrag, ohne Zählung", async () => {
     const w = werte(vollstaendig());
     const muster = { thema: "Aufhebungsvertrag", name: "Aufhebungsvertrag", hinweisblatt: AUFHEBUNG_HINWEISBLATT };
@@ -66,7 +72,7 @@ describe("Mietvertrag als PDF", () => {
       const w = werte(
         vollstaendig((a) => {
           a.weitereVermieter = [{ name: "Petra Beispiel", anschrift: "Ahornallee 1, 12345 Musterstadt" }, { name: "Grundbesitz Muster GbR", anschrift: "Birkenstraße 9, 54321 Beispielhausen" }];
-          a.mieter = [...a.mieter, { name: "Hans Probe", geburtsdatum: "", anschrift: "" }, { name: "Lena Probe", geburtsdatum: "", anschrift: "" }];
+          a.mieter = [...a.mieter, { name: "Hans Probe", geburtsdatum: "", anschrift: "", email: "", telefon: "" }, { name: "Lena Probe", geburtsdatum: "", anschrift: "", email: "", telefon: "" }];
           a.sondervereinbarungen = "Der Mieter darf im Hof ein Fahrrad abstellen. ".repeat(n);
         }),
       );

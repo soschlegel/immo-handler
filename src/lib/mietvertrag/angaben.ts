@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { leseDatum } from "@/lib/datum";
+import { istEmailForm, MELDUNG_EMAIL } from "@/lib/email-form";
 import { leseEuro } from "@/lib/geld";
 import { leseIban } from "@/lib/iban";
 import { MAX_SCHLUESSEL } from "@/lib/schluessel";
@@ -96,8 +97,9 @@ export const angabenSchema = z.object({
     .max(9, "Höchstens 10 Vermieter.")
     .catch([])
     .default([]),
+  /** E-Mail und Telefon (Paket „mieterkontakt“) freiwillig; fehlen in älteren Entwürfen = leer, dann nennt der Vertrag sie nicht */
   mieter: z
-    .array(z.object({ name: text(200), geburtsdatum: text(20), anschrift: text(500) }))
+    .array(z.object({ name: text(200), geburtsdatum: text(20), anschrift: text(500), email: text(200), telefon: text(50) }))
     .max(10, "Höchstens 10 Mieter.")
     .default([]),
   mietsache: z
@@ -215,7 +217,7 @@ export function leereAngaben(): Angaben {
 
 export interface Werte {
   angaben: Angaben;
-  mieter: { name: string; geburtsdatum: Date | null; anschrift: string }[];
+  mieter: { name: string; geburtsdatum: Date | null; anschrift: string; email: string; telefon: string }[];
   wohnflaeche: string | null;
   zimmer: string | null;
   /** Personen bei Einzug; null = keine Angabe */
@@ -271,6 +273,11 @@ export function werteAus(angaben: Angaben): Gelesen {
     }
     return t.replace(".", ",");
   };
+  const email = (pfad: string, s: string) => {
+    const t = s.trim();
+    if (t && !istEmailForm(t)) fehler[pfad] = MELDUNG_EMAIL;
+    return t;
+  };
   const a = angaben;
   const schluessel = a.mietsache.schluessel.map((s, i) => {
     const t = s.anzahl.trim();
@@ -297,6 +304,8 @@ export function werteAus(angaben: Angaben): Gelesen {
       name: m.name.trim(),
       geburtsdatum: datum(`mieter.${i}.geburtsdatum`, m.geburtsdatum),
       anschrift: m.anschrift.trim(),
+      email: email(`mieter.${i}.email`, m.email),
+      telefon: m.telefon.trim(),
     })),
     wohnflaeche: dezimal("mietsache.wohnflaeche", a.mietsache.wohnflaeche, 10000),
     zimmer: dezimal("mietsache.zimmer", a.mietsache.zimmer, 100),

@@ -222,6 +222,8 @@ describe.skipIf(!hatTestDatenbank)("Neuvermietung (Datenbank)", () => {
     const a = await erzeugeMietangebot(ed, id, { gueltigBis: "2099-01-18" });
     // Der Entwurf nennt die Personen laut Interessent (Erwachsene und Kinder), nicht die Zahl der Vertragspartner (Paket „belegung“).
     await db.interessent.update({ where: { id }, data: { erwachsene: 2, kinder: 1 } });
+    // E-Mail und Telefon der Person stehen im Kopf wie im Mietvertrag (Paket „mieterkontakt“).
+    await db.interessentPerson.updateMany({ where: { interessentId: id, reihenfolge: 0 }, data: { email: "mara@example.com", telefon: "0170 7654321" } });
     const b = await erzeugeVertragsentwurf(ed, id);
     const abrufe = () => db.auditLog.count({ where: { aktion: "schreiben-ansehen", objektId: id } });
     expect((await interessentSchreibenAngaben(ed, id, a.id)).mimeTyp).toBe("application/pdf");
@@ -239,6 +241,7 @@ describe.skipIf(!hatTestDatenbank)("Neuvermietung (Datenbank)", () => {
     }
     expect(normal(entwurf.text)).toContain("bindet niemanden");
     expect(normal(entwurf.text)).toContain("von 3 Personen bewohnt");
+    expect(normal(entwurf.seiten[0])).toContain("E-Mail: mara@example.com Telefon: 0170 7654321");
     expect(entwurf.text).not.toContain("Ort, Datum:");
     expect(entwurf.text).not.toContain("[fehlt");
     expect([await db.mietverhaeltnis.count(), await db.dokument.count(), await db.mietvertragsentwurf.count()]).toEqual([0, 0, 0]);

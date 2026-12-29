@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (mieterkontakt)
+
+### Neu
+
+- **Kontaktdaten der Mieter im Mietvertrag:** Je Mieter gibt es im Entwurf die freiwilligen Felder **E-Mail** und **Telefon**. Im Vertragskopf stehen sie wie beim Vermieter als eigene Zeilen unter Name, Geburtsdatum und bisheriger Anschrift; leere Felder erscheinen nicht. Eine ungültige E-Mail-Adresse meldet das Formular am Feld.
+- Neue Entwürfe übernehmen beides vom Mieter, der Vertragsentwurf für Interessenten aus deren Angaben. In schon angelegten Entwürfen bleiben die Felder leer, bis Sie sie ausfüllen. Erzeugte Verträge, der Mustertext und die Vorlage 1.6 ändern sich nicht.
+
 ## 0.2.114 – 29.12.2026
 
 ### Neu

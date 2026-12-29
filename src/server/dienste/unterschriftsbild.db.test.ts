@@ -240,7 +240,7 @@ describe.skipIf(!hatTestDatenbank)("Unterschriftsbild (Datenbank)", { timeout: 6
     const entwurf = async (aendern: (a: Angaben) => void = () => {}) => {
       const { id } = await legeMietvertragsentwurfAn(erna(), mv);
       const a = structuredClone((await holeMietvertragsentwurf(erna(), id)).angaben);
-      a.mieter = [{ name: "Tom Tinte", geburtsdatum: "", anschrift: "" }];
+      a.mieter = [{ name: "Tom Tinte", geburtsdatum: "", anschrift: "", email: "", telefon: "" }];
       a.vermieter = { ...a.vermieter, anschrift: "Federweg 1, 12345 Musterstadt", vertreter: "" };
       a.mietsache = { ...a.mietsache, wohnflaeche: "50", zimmer: "2", schluessel: [{ art: "Haustür", anzahl: "2" }] };
       a.miete.grundmiete = "500";

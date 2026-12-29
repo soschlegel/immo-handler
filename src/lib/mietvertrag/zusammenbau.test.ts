@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Angaben } from "./angaben";
-import { HEUTE, vollstaendig, werte } from "./test-daten";
+import { HEUTE, MODELL, vollstaendig, werte } from "./test-daten";
 import { fehlerJeFeld, pruefeAngaben } from "./pruefung";
-import { werteAus } from "./angaben";
+import { leseAngaben, werteAus } from "./angaben";
+import { MELDUNG_EMAIL } from "@/lib/email-form";
+import { vorbelegung } from "./vorbelegung";
 import { BAUSTEINE } from "./vorlage";
 import { nummeriere, verweis, type Paragraph } from "./vertrag";
 import { setzeVertrag } from "./zusammenbau";
@@ -204,6 +206,29 @@ describe("Zusammenbau des Vertrags", () => {
     expect(v.parteien.mieter[0]).toEqual(["Anna Müller", "geboren am 04.03.1990"]);
     expect(v.unterschriften.map((u) => u.beschriftung)).toEqual(["Vermieter", "Mieter 1", "Mieter 2"]);
     expect(v.abschluss).toEqual({ ort: "Berlin", datum: "20.12.2026" });
+  });
+
+  it("Kontakt der Mieter (Paket „mieterkontakt“): je eine Zeile nach der Anschrift, leere Felder erscheinen nicht", () => {
+    const voll = { geburtsdatum: "1990-03-04", anschrift: "Altweg 2\n10115 Berlin", email: " anna@example.com ", telefon: "0170 1234567" };
+    const v = vertrag(vollstaendig((a) => (Object.assign(a.mieter[0], voll), (a.mieter[1].telefon = "030 7654321"))));
+    expect(v.parteien.mieter).toEqual([
+      ["Anna Müller", "geboren am 04.03.1990", "bisherige Anschrift: Altweg 2, 10115 Berlin", "E-Mail: anna@example.com", "Telefon: 0170 1234567"],
+      ["Jörg Weiß", "Telefon: 030 7654321"],
+    ]);
+    expect(v.paragraphen).toEqual(vertrag(vollstaendig()).paragraphen);
+  });
+
+  it("Kontakt der Mieter: vorbelegt, in alten Entwürfen leer, ungültige E-Mail als Fehler am Feld", () => {
+    const a = vorbelegung({ ...MODELL, mieter: [{ name: "Anna Müller", email: "anna@example.com", telefon: "0170 1234567" }, { name: "Jörg Weiß", email: null, telefon: null }] });
+    expect(a.mieter).toEqual([
+      { name: "Anna Müller", geburtsdatum: "", anschrift: "", email: "anna@example.com", telefon: "0170 1234567" },
+      { name: "Jörg Weiß", geburtsdatum: "", anschrift: "", email: "", telefon: "" },
+    ]);
+    const alt = leseAngaben({ mieter: [{ name: "Anna Müller", geburtsdatum: "", anschrift: "" }] });
+    expect(alt.mieter[0]).toMatchObject({ email: "", telefon: "" });
+    expect(vertrag(alt).parteien.mieter).toEqual([["Anna Müller"]]);
+    expect(werteAus(vollstaendig((x) => (x.mieter[1].email = "joerg@example"))).fehler).toEqual({ "mieter.1.email": MELDUNG_EMAIL });
+    expect(werteAus(a).fehler).toEqual({});
   });
 
   it("Vorschau mit fehlenden Angaben zeigt Lücken statt leerer Werte", () => {

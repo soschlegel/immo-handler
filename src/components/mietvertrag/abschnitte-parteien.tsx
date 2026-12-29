@@ -65,13 +65,15 @@ export function AbschnittParteien() {
             <Entfernen beschriftung={`Mieter ${i + 1} entfernen`} onClick={() => setze("mieter", a.mieter.filter((__, j) => j !== i))} />
           </div>
           <Feld pfad={`mieter.${i}.anschrift`} beschriftung="Bisherige Anschrift" className="sm:col-span-3" />
+          <Feld pfad={`mieter.${i}.email`} beschriftung="E-Mail" typ="email" />
+          <Feld pfad={`mieter.${i}.telefon`} beschriftung="Telefon" typ="tel" className="sm:col-span-2" />
         </div>
       ))}
       <div className="sm:col-span-2">
         <Meldungen m={meldungen("mieter")} />
       </div>
       {a.mieter.length < 10 && (
-        <Hinzufuegen text="Mieter hinzufügen" onClick={() => setze("mieter", [...a.mieter, { name: "", geburtsdatum: "", anschrift: "" }])} />
+        <Hinzufuegen text="Mieter hinzufügen" onClick={() => setze("mieter", [...a.mieter, { name: "", geburtsdatum: "", anschrift: "", email: "", telefon: "" }])} />
       )}
     </Abschnitt>
   );

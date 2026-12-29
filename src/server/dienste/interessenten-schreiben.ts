@@ -53,7 +53,7 @@ async function ladeGrundlage(akteur: Akteur, id: string) {
       erwachsene: true,
       kinder: true,
       neuvermietung: { select: { abgeschlossenAm: true, vertragsbedingungen: true } },
-      personen: { select: { vorname: true, name: true, geburtsdatum: true, anschrift: true }, orderBy: { reihenfolge: "asc" } },
+      personen: { select: { vorname: true, name: true, geburtsdatum: true, anschrift: true, email: true, telefon: true }, orderBy: { reihenfolge: "asc" } },
       wohnung: {
         select: {
           art: true,
@@ -141,7 +141,7 @@ export async function erzeugeVertragsentwurf(akteur: Akteur, id: string, eingabe
     akteur,
     g.wohnungId,
     { beginn: a.freiAb, kaltmieteCent: a.kaltmieteCent, nebenkostenVorauszahlungCent: vorauszahlungCent(a), heizkostenCent: aufgeteilt(a) ? a.heizkostenCent : null, haushaltsstromCent: a.haushaltsstromCent, kautionCent: a.kautionCent, personen: g.erwachsene === null ? null : g.erwachsene + (g.kinder ?? 0) },
-    g.personen.map((p) => ({ name: personName(p), geburtsdatum: datumZuEingabe(p.geburtsdatum), anschrift: p.anschrift ?? "" })),
+    g.personen.map((p) => ({ name: personName(p), geburtsdatum: datumZuEingabe(p.geburtsdatum), anschrift: p.anschrift ?? "", email: p.email, telefon: p.telefon })),
     g.neuvermietung?.vertragsbedingungen,
   );
   return legeSchreibenAb(akteur, id, "VERTRAGSENTWURF", pdf, `Mietvertrag Entwurf ${g.wohnung.bezeichnung} ${datumZuEingabe(heute())}.pdf`, null);

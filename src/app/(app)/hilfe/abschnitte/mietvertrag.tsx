@@ -18,7 +18,8 @@ export const Mietvertrag: HilfeAbschnitt = {
       <p>
         Am Mietverhältnis im Reiter <strong>Vertrag</strong> legt <strong>Mietvertrag erstellen</strong> (ab Bearbeiter) einen Entwurf
         an. Vermieter, Mietsache, Mieter, Grundmiete, Vorauszahlung, Kaution und Beginn sind aus dem Bestand vorbelegt
-        und lassen sich für diesen Vertrag ändern. Alles Weitere wählen Sie im Formular: Mietzeit (unbefristet, mit
+        und lassen sich für diesen Vertrag ändern. E-Mail und Telefon der Mieter sind freiwillig: In neuen Entwürfen stehen sie wie am
+        Mieter hinterlegt, in älteren tragen Sie sie selbst ein; der Vertrag nennt sie im Kopf unter dem Namen. Alles Weitere wählen Sie im Formular: Mietzeit (unbefristet, mit
         Kündigungsverzicht oder als Zeitmietvertrag mit gesetzlichem Grund), Staffel- oder Indexmiete, Betriebskosten als
         Vorauszahlung oder Pauschale, Kaution, Zustand bei Übergabe, Schönheits- und Kleinreparaturen, Anlagen und eigene
         Sondervereinbarungen.

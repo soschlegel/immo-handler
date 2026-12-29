@@ -13,6 +13,10 @@ export function setzeVertrag(w: Werte, o: { entwurf?: boolean } = {}): Vertrag {
   const a = w.angaben;
   const v = a.vermieter;
 
+  const kontakt = (x: { email: string; telefon: string }) => [
+    ...(x.email.trim() ? [`E-Mail: ${x.email.trim()}`] : []),
+    ...(x.telefon.trim() ? [`Telefon: ${x.telefon.trim()}`] : []),
+  ];
   const einzeilig = (s: string) => s.replace(/\s*\n\s*/g, ", ");
   // Mehrere Vermieter (Paket „eigentuemer“): je Vermieter eine Zeile „Name, Anschrift“, danach die gemeinsamen Angaben.
   const weitere = a.weitereVermieter;
@@ -24,12 +28,13 @@ export function setzeVertrag(w: Werte, o: { entwurf?: boolean } = {}): Vertrag {
           ...weitere.map((x, i) => `${k.t(x.name, `Name von Vermieter ${i + 2}`)}, ${einzeilig(k.t(x.anschrift, `Anschrift von Vermieter ${i + 2}`))}`),
         ]),
     ...(v.vertreter.trim() ? [`vertreten durch ${v.vertreter.trim()}`] : []),
-    ...[v.email.trim() && `E-Mail: ${v.email.trim()}`, v.telefon.trim() && `Telefon: ${v.telefon.trim()}`].filter(Boolean),
+    ...kontakt(v),
   ];
-  const mieter = (w.mieter.length ? w.mieter : [{ name: "", geburtsdatum: null, anschrift: "" }]).map((m, i) => [
+  const mieter = (w.mieter.length ? w.mieter : [{ name: "", geburtsdatum: null, anschrift: "", email: "", telefon: "" }]).map((m, i) => [
     k.t(m.name, `Name von Mieter ${i + 1}`),
     ...(m.geburtsdatum ? [`geboren am ${formatiereDatum(m.geburtsdatum)}`] : []),
     ...(m.anschrift ? [`bisherige Anschrift: ${m.anschrift.replace(/\s*\n\s*/g, ", ")}`] : []),
+    ...kontakt(m),
   ]);
 
   const paragraphen = nummeriere(BAUSTEINE.map((b) => b(k)).filter((b) => b !== null));

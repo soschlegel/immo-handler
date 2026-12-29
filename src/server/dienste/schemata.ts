@@ -9,6 +9,7 @@ import { FERNABLESBAR_ANTWORTEN } from "@/lib/nebenkosten/fernablesung";
 import { leseDatum } from "@/lib/datum";
 import { leseKilometer } from "@/lib/fahrten/anfahrt";
 import { leseEuro } from "@/lib/geld";
+import { istEmailForm, MELDUNG_EMAIL } from "@/lib/email-form";
 import { leseIban } from "@/lib/iban";
 import { EINHEIT_ARTEN } from "@/lib/nutzung";
 import { BEGRUENDUNGEN, type Begruendung } from "@/lib/mieterhoehung/arten";
@@ -55,8 +56,8 @@ export function ibanOpt() {
 
 export function optEmail() {
   return optText(200).refine(
-    (s) => s === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s),
-    "Bitte eine gültige E-Mail-Adresse angeben.",
+    (s) => s === null || istEmailForm(s),
+    MELDUNG_EMAIL,
   );
 }
 

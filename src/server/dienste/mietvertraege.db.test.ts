@@ -119,6 +119,34 @@ describe.skipIf(!hatTestDatenbank)("Mietvertragsentwürfe (Datenbank)", () => {
     expect(await personen()).toBe("4");
   });
 
+  it("E-Mail und Telefon der Mieter: neu vorbelegt, alter Entwurf bleibt leer, die Kopie nimmt sie mit (Paket „mieterkontakt“)", async () => {
+    const { mv } = await bestand();
+    const alt = await legeMietvertragsentwurfAn(editor, mv.id);
+    // Stand vor dem Paket: Mieter ohne die beiden Felder
+    const roh = JSON.parse(JSON.stringify((await db.mietvertragsentwurf.findUniqueOrThrow({ where: { id: alt.id } })).angaben));
+    for (const m of roh.mieter) {
+      delete m.email;
+      delete m.telefon;
+    }
+    await db.mietvertragsentwurf.update({ where: { id: alt.id }, data: { angaben: roh } });
+    await db.mieter.updateMany({ where: { mietverhaeltnisId: mv.id, name: "Anna Müller" }, data: { email: "anna@example.com", telefon: "0170 1234567" } });
+    // sortiert: beide Mieter entstehen im selben Augenblick, ihre Reihenfolge ist danach nicht fest
+    const kontakte = async (id: string) => (await holeMietvertragsentwurf(editor, id)).angaben.mieter.map((m) => [m.name, m.email, m.telefon]).sort();
+    const leer = [["Anna Müller", "", ""], ["Jörg Weiß", "", ""]];
+    expect(await kontakte(alt.id)).toEqual(leer);
+    expect(await kontakte((await kopiereMietvertragsentwurf(editor, alt.id)).id)).toEqual(leer);
+
+    const { id } = await legeMietvertragsentwurfAn(editor, mv.id);
+    expect(await kontakte(id)).toEqual([["Anna Müller", "anna@example.com", "0170 1234567"], ["Jörg Weiß", "", ""]]);
+    const stelle = (await holeMietvertragsentwurf(editor, id)).angaben.mieter.findIndex((m) => m.name === "Jörg Weiß");
+    const joerg = (a: ReturnType<typeof leseAngaben>) => a.mieter[stelle];
+    await speichere(id, 1, (a) => (vollstaendig(a), (joerg(a).email = "joerg@example")));
+    const fehler = await erzeugeMietvertrag(editor, id, 2).catch((e) => e);
+    expect((fehler as EingabeFehler).feldFehler).toMatchObject({ [`mieter.${stelle}.email`]: expect.stringMatching(/gültige E-Mail/) });
+    await speichere(id, 2, (a) => (joerg(a).email = "joerg@example.com"));
+    expect((await kontakte((await kopiereMietvertragsentwurf(editor, id)).id))[1]).toEqual(["Jörg Weiß", "joerg@example.com", ""]);
+  });
+
   it("legt einen Entwurf mit Vorbelegung an (Eigentümer der Einheit vor den Angaben des Betreibers)", async () => {
     const { objekt, mv } = await bestand();
     await legeVermieterangabenAn(admin, VERMIETER);
