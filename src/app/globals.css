@@ -956,7 +956,7 @@ tr[data-gewaehlt] > :first-child {
  * Druck (Paket „druck“). Gilt für alle Seiten; am Ende und ohne Ebene, damit die Regeln gegen die Klassen der Bausteine gelten. Das
  * Übergabeprotokoll hat eine eigene Druckseite mit eigenem `@page`. Farben: Die dunklen gelten nur am Bildschirm (oben, `.dark`).
  *
- * - `data-nicht-drucken`: Bedienung, die im Ausdruck fehlt. Jedes `<nav>`, jede Reiterleiste, jeder Knopf (`knopf`) und jedes
+ * - `data-nicht-drucken`: Bedienung und nicht gewählter Inhalt (Hilfe), die im Ausdruck fehlen. Jedes `<nav>`, jede Reiterleiste, jeder Knopf (`knopf`) und jedes
  *   Filterformular (GET) fehlt von selbst.
  * - `data-druck-auswahl` an einem `<nav>`: Im Ausdruck bleibt nur das gewählte Ziel stehen (Jahr, Szenario).
  * - `data-druck-text`: Text, den nur der Ausdruck zeigt, z. B. gesetzte Filter. Als Attribut, damit er am Bildschirm für Vorleseprogramme
@@ -1103,7 +1103,7 @@ tr[data-gewaehlt] > :first-child {
   figure,
   dl > div,
   .meldung,
-  .karte:not(:has(details, tr:nth-child(8), li:nth-child(8):not(.sr-only *), section)),
+  .karte:not(:has(details, figure ~ *, tr:nth-child(8), li:nth-child(8):not(.sr-only *), section)),
   li:not(:has(li, table, details)) {
     break-inside: avoid;
   }
@@ -1117,6 +1117,13 @@ tr[data-gewaehlt] > :first-child {
     break-inside: avoid;
     break-after: avoid;
   }
+  /* Karte mit Grafik und Tabelle darunter (Auswertungen): Der Kopf hält Platz für die Grafik frei, sonst stünde er allein am Seitenende. */
+  .karte:has(figure ~ *) > .karte-kopf > :first-child::after {
+    content: "";
+    display: block;
+    height: 18rem;
+    margin-bottom: -18rem;
+  }
   thead {
     display: table-header-group;
     break-inside: avoid;
@@ -1128,6 +1135,20 @@ tr[data-gewaehlt] > :first-child {
   li {
     orphans: 3;
     widows: 3;
+  }
+
+  /* Steuer-Report: ein Bereich unter dem anderen, je Buchung eine dichte Zeile */
+  .gliederung-bereiche {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gliederung-rubrik {
+    min-height: 0;
+    padding-block: 0.3125rem;
+  }
+  .gliederung-posten {
+    padding-block: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
   }
 
   /* Jahresmappe: je Eintrag eine dichte Zeile statt einer Karte – Datum, Art, Titel mit Beleg, Ort, Kennzeichen, Betrag */
@@ -1144,8 +1165,14 @@ tr[data-gewaehlt] > :first-child {
     .mappen-titel > p:first-child {
       display: contents;
     }
+    /* Lange Wörter trennen nach Silben (nur wirklich lange, wo der Browser die Grenze kennt) */
     .mappen-titel > * {
       font-size: inherit;
+      hyphens: auto;
+      hyphenate-limit-chars: 14 5 4;
+    }
+    .mappen-titel > p:first-child {
+      hyphens: manual;
     }
     .mappen-kennzeichen {
       grid-area: 1 / 5;

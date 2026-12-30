@@ -537,7 +537,9 @@ Gedruckt wird über den Browser; die Regeln stehen an einer Stelle, `src/app/glo
   zeigt (Jahr, Szenario), trägt `data-druck-auswahl` und druckt nur das Gewählte.
 - **Text nur für den Ausdruck** (Filter, offener Reiter, Ort, „12 weitere … nicht gedruckt“) steht im Attribut `data-druck-text` eines leeren Elements.
 - **Aufgeklappt:** `<details>` über `::details-content`, für ältere Browser zusätzlich über `DruckVorbereitung` (`beforeprint`/`afterprint`).
-- **Umbrüche:** `@page` mit Rändern; Zeilen, kurze Karten und Grafiken bleiben ganz, lange Karten dürfen umbrechen. Das Übergabeprotokoll hat eine eigene Druckseite mit eigenem `@page`.
+  Was `data-nicht-drucken` trägt, bleibt dabei zu: So druckt die Hilfe nur ihre offenen Abschnitte bzw. die Treffer der Suche (`druckUmfang`).
+- **Nichts doppelt:** Steht dasselbe am Bildschirm in mehreren Gliederungen, druckt nur eine. Der Steuer-Report druckt „Gesamt“ als Summen und jede Buchung einmal je Bereich.
+- **Umbrüche:** `@page` mit Rändern; Zeilen, kurze Karten und Grafiken bleiben ganz, lange Karten und solche mit Grafik und Tabelle dürfen umbrechen. Das Übergabeprotokoll hat eine eigene Druckseite mit eigenem `@page`.
 
 ### Klicks vor der Hydrierung (Paket „klicks“)
 

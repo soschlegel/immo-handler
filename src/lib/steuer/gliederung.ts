@@ -43,6 +43,11 @@ export interface Gliederung {
   ueberschussCent: number;
 }
 
+/** Reihenfolge der Anzeige: nach Datum, am selben Tag nach Betrag; gerechnete Zeilen (ohne Datum) danach in ihrer Reihenfolge. */
+export function nachDatum(posten: readonly GliederungPosten[]): GliederungPosten[] {
+  return [...posten].sort((a, b) => (a.datum && b.datum ? a.datum.getTime() - b.datum.getTime() || a.cent - b.cent : Number(!a.datum) - Number(!b.datum)));
+}
+
 export interface GliederungBuchung {
   id: string;
   art: BuchungsArt;

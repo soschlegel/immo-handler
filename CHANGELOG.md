@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 ## Unveröffentlicht (pflege)
 
+### Geändert
+
+- **Steuer-Report drucken:** Jede Buchung steht im Ausdruck genau einmal, bei ihrer Einheit und Rubrik und nach Datum; „Gesamt“ nennt die Summen je Rubrik. Bisher stand jede dreimal da; mit den Beispieldaten sind es 14 statt 41 Seiten. Auch am Bildschirm stehen die Buchungen einer Rubrik jetzt nach Datum.
+- **Hilfe drucken:** Gedruckt werden die offenen Abschnitte, bei einer Suche die Treffer. Ist nichts offen, druckt wie bisher alles. Oben auf dem Blatt steht, was gedruckt ist.
+- **Jahresmappe drucken:** Die gesetzten Filter „Steuer“ und „Art“ stehen als Text dabei; lange Wörter werden nach Silben getrennt.
+- **Auswertungen drucken:** Die Karte mit Grafik und Tabelle darf umbrechen; davor bleibt keine halbe Seite mehr leer.
+
 ### Technik
 
 - **Abfragen in Transaktionen laufen nacheinander** (Issue #4): Prisma lud mehrere Beziehungen eines Eintrags auch in einer Transaktion gleichzeitig über deren einzige Verbindung; die Bibliothek `pg` warnt davor und lehnt es ab Version 9 ab. Der Datenbank-Adapter reiht sie jetzt ein, am Verhalten ändert sich nichts. Tests und Browser-Durchlauf werden rot, wenn es wieder vorkommt.

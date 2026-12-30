@@ -3,7 +3,7 @@
 import { createElement, Fragment } from "react";
 import { describe, expect, it } from "vitest";
 import { HILFE_ABSCHNITTE, HILFE_START_OFFEN } from "@/app/(app)/hilfe/abschnitte";
-import { filtereAbschnitte, gruppiere, HILFE_GRUPPEN, normalisiere, pruefeGliederung, textAusInhalt } from "./gliederung";
+import { druckUmfang, filtereAbschnitte, gruppiere, HILFE_GRUPPEN, normalisiere, pruefeGliederung, textAusInhalt } from "./gliederung";
 
 const a = (id: string, gruppe: string, titel = id, kurz = "kurz", text = "") => ({ id, gruppe, titel, kurz, text });
 
@@ -58,6 +58,25 @@ describe("textAusInhalt", () => {
       createElement("p", null, "Zweiter", false, null, 3),
     );
     expect(textAusInhalt(inhalt)).toBe("Erster Absatz. Zweiter3");
+  });
+});
+
+describe("druckUmfang", () => {
+  const liste = ["eins", "zwei", "drei"].map((id) => ({ id, gruppe: "bestand", titel: id.toUpperCase(), kurz: "x" }));
+  const umfang = (treffer: string[] | null, offen: string[], begriff = "") => {
+    const u = druckUmfang(liste, treffer, new Set(offen), begriff);
+    return [[...u.ids], u.text];
+  };
+
+  it("druckt die offenen Abschnitte, ohne offene alle", () => {
+    expect(umfang(null, ["drei", "eins"])).toEqual([["eins", "drei"], "Hilfe – 2 von 3 Abschnitten: EINS; DREI"]);
+    expect(umfang(null, [])).toEqual([["eins", "zwei", "drei"], "Hilfe – alle Abschnitte"]);
+    expect(umfang(null, ["eins", "zwei", "drei"])[1]).toBe("Hilfe – alle Abschnitte");
+  });
+
+  it("die Treffer der Suche gehen vor, auch wenn sie zu sind", () => {
+    expect(umfang(["zwei"], ["eins"], " Miete ")).toEqual([["zwei"], "Hilfe – 1 von 3 Abschnitten (Suche „Miete“): ZWEI"]);
+    expect(umfang([], ["eins"], "Quark")).toEqual([[], "Hilfe – kein Abschnitt enthält „Quark“"]);
   });
 });
 

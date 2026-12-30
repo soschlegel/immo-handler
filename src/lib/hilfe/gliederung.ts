@@ -86,6 +86,20 @@ export function normalisiere(text: string): string {
 }
 
 /**
+ * Was der Ausdruck der Hilfe enthält: die Treffer der Suche, sonst die offenen Abschnitte, ist nichts offen alle. `text` steht darüber.
+ * `treffer` wie aus `filtereAbschnitte` (null: keine Suche).
+ */
+export function druckUmfang(abschnitte: readonly Gliederbar[], treffer: readonly string[] | null, offen: ReadonlySet<string>, begriff: string): { ids: Set<string>; text: string } {
+  const suche = begriff.trim();
+  if (treffer?.length === 0) return { ids: new Set(), text: `Hilfe – kein Abschnitt enthält „${suche}“` };
+  const gewaehlt = abschnitte.filter((a) => (treffer ? treffer.includes(a.id) : offen.has(a.id)));
+  const gedruckt = gewaehlt.length > 0 ? gewaehlt : abschnitte;
+  const ids = new Set(gedruckt.map((a) => a.id));
+  if (gedruckt.length === abschnitte.length) return { ids, text: "Hilfe – alle Abschnitte" };
+  return { ids, text: `Hilfe – ${gedruckt.length} von ${abschnitte.length} Abschnitten${treffer ? ` (Suche „${suche}“)` : ""}: ${gedruckt.map((a) => a.titel).join("; ")}` };
+}
+
+/**
  * Ids der Abschnitte, die zum Suchbegriff passen: Jedes Wort muss in Titel, Kurzbeschreibung oder Text vorkommen.
  * Leerer Begriff: null (kein Filter).
  */

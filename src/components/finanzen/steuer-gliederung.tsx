@@ -5,7 +5,7 @@ import { ChevronRight, FileText } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import type { Gliederung, GliederungPosten, RubrikBlock } from "@/lib/steuer/gliederung";
+import { nachDatum, type Gliederung, type GliederungPosten, type RubrikBlock } from "@/lib/steuer/gliederung";
 import { SEITE_TEXT, type Seite } from "@/lib/steuer/rubriken";
 import { Verweis } from "@/components/ui/verweis";
 
@@ -22,7 +22,7 @@ function verweisHref(p: GliederungPosten): string | null {
 function Posten({ p }: { p: GliederungPosten }) {
   const href = verweisHref(p);
   return (
-    <li className="flex items-baseline justify-between gap-3 py-1.5" data-testid="gliederung-posten">
+    <li className="gliederung-posten flex items-baseline justify-between gap-3 py-1.5" data-testid="gliederung-posten">
       <div className="min-w-0">
         <span className="break-words">
           {p.datum && <span className="text-gedaempft tabular-nums">{formatiereDatum(p.datum)} · </span>}
@@ -45,11 +45,12 @@ function Posten({ p }: { p: GliederungPosten }) {
   );
 }
 
-function Rubrik({ r }: { r: RubrikBlock }) {
+function Rubrik({ r, nurSummeDrucken }: { r: RubrikBlock; nurSummeDrucken: boolean }) {
+  const nichtDrucken = nurSummeDrucken ? "" : undefined;
   return (
     // `open` setzt der Browser beim Aufklappen; geschieht das vor der Hydrierung, ist das kein Fehler.
     <details className="group border-b border-rand/60 last:border-b-0" data-testid={`rubrik-${r.rubrik}`} suppressHydrationWarning>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-1.5 [&::-webkit-details-marker]:hidden">
+      <summary className="gliederung-rubrik flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-1.5 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-1.5">
           <ChevronRight className="size-4 shrink-0 text-gedaempft transition-transform group-open:rotate-90" aria-hidden />
           <span className="min-w-0">{r.text}</span>
@@ -58,10 +59,10 @@ function Rubrik({ r }: { r: RubrikBlock }) {
         <Betrag cent={r.cent} />
       </summary>
       {r.posten.length === 0 ? (
-        <p className="pb-2 pl-6 text-xs text-gedaempft">Nichts in diesem Jahr.</p>
+        <p data-nicht-drucken={nichtDrucken} className="pb-2 pl-6 text-xs text-gedaempft">Nichts in diesem Jahr.</p>
       ) : (
-        <ul className="divide-y divide-rand/40 pb-2 pl-6 text-sm">
-          {r.posten.map((p) => (
+        <ul data-nicht-drucken={nichtDrucken} className="divide-y divide-rand/40 pb-2 pl-6 text-sm">
+          {nachDatum(r.posten).map((p) => (
             <Posten key={p.schluessel} p={p} />
           ))}
         </ul>
@@ -78,7 +79,7 @@ function SeitenBlock({ g, seite, alle }: { g: Gliederung; seite: Seite; alle: bo
       <h4 className="text-xs font-semibold tracking-wide text-gedaempft uppercase">{SEITE_TEXT[seite]}</h4>
       <div className="text-sm">
         {rubriken.map((r) => (
-          <Rubrik key={r.rubrik} r={r} />
+          <Rubrik key={r.rubrik} r={r} nurSummeDrucken={alle} />
         ))}
       </div>
       <p className="flex justify-between border-t border-rand pt-1.5 text-sm font-semibold">
@@ -89,7 +90,10 @@ function SeitenBlock({ g, seite, alle }: { g: Gliederung; seite: Seite; alle: bo
   );
 }
 
-/** Gliederung eines Bereichs: Einnahmen, Werbungskosten, Überschuss. */
+/**
+ * Gliederung eines Bereichs: Einnahmen, Werbungskosten, Überschuss. `alle` („Gesamt“): alle Rubriken der Anlage V; im Ausdruck nur ihre Summen,
+ * die Buchungen stehen dort je Bereich.
+ */
 export function GliederungAnsicht({ g, alle = false }: { g: Gliederung; alle?: boolean }) {
   return (
     <div className="flex flex-col gap-4">

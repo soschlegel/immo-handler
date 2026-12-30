@@ -67,6 +67,11 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
   const exportLink = (format: "zip" | "pdf") => `/api/belege/export?format=${format}&${parameter.toString()}`;
   // Beim Umschalten bleiben Jahr, Bereich und Filter; gibt es das Jahr in der anderen Sicht nicht, nimmt die Seite das neueste.
   const sichtLink = (sicht: typeof wahl.sicht) => `/belege?${mappenParameter({ ...wahl, jahr, sicht, eigentuemer: eigentuemerWahl }).toString()}`;
+  // Sicht, Jahr, Bereich und Eigentümer nennt die Seite selbst; die übrigen Filter stehen nur im (nicht gedruckten) Formular.
+  const druckFilter = [
+    ...(wahl.steuer !== "alle" ? [`Steuer: ${STEUER_FILTER_TITEL[wahl.steuer]}`] : []),
+    ...(wahl.art ? [`Art: ${BELEG_ART_TITEL[wahl.art]}`] : []),
+  ];
   const meldungen = Object.values(fehler);
 
   return (
@@ -101,6 +106,7 @@ export default async function BelegeSeite({ searchParams }: PageProps<"/belege">
           Anzeigen
         </button>
       </form>
+      {druckFilter.length > 0 && <div className="mb-3" data-druck-text={`Filter: ${druckFilter.join(" · ")}`} />}
       {meldungen.length > 0 && <Meldung className="mb-4">Auswahl ungültig: {meldungen.join(" ")}</Meldung>}
 
       {!mappe ? (

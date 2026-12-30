@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { berechneSteuerReport, type ReportBuchung, type ReportEingabe } from "@/lib/steuer-report";
 import { steuerReportFuerEigentuemer } from "@/lib/steuer-report-eigentum";
+import { gliedere, nachDatum } from "./gliederung";
 import { pruefPunkte, unter66Prozent } from "./pruefen";
 
 const tag = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -26,6 +27,15 @@ function eingabe(x: Partial<ReportEingabe>): ReportEingabe {
 }
 
 const reihe = { id: "r1", bezeichnung: "Kauf", bemessungCent: 20_000_000, satzBp: 200, beginn: tag("2025-01-01"), ende: null, wohnungId: "w1", wohnobjektId: null };
+
+describe("Gliederung: Reihenfolge der Anzeige", () => {
+  it("nach Datum, am selben Tag nach Betrag, gerechnete Zeilen am Ende; die Summe bleibt", () => {
+    const e = (id: string, datum: string, betragCent: number) => ({ id, datum: tag(datum), betragCent, art: "AUSGABE" as const, kategorie: "GRUNDSTEUER" as const, beschreibung: null, beleg: null });
+    const rubrik = gliedere([e("c", "2026-03-01", 500), e("a", "2026-01-15", 900), e("b", "2026-03-01", 200)], 700, []).rubriken.find((r) => r.rubrik === "LAUFENDE_KOSTEN")!;
+    expect(nachDatum(rubrik.posten).map((p) => p.schluessel)).toEqual(["buchung:a", "buchung:b", "buchung:c", "grundsteuer"]);
+    expect(rubrik.cent).toBe(2300);
+  });
+});
 
 describe("Steuer-Report: Rücklage, AfA, Verteilung", () => {
   it("Hausgeld ohne Rücklage, AfA und Rücklagen-Entnahme zählen in den Ausgaben und der Gliederung", () => {

@@ -7,7 +7,7 @@ import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { cn } from "@/lib/cn";
-import { filtereAbschnitte, gruppiere } from "@/lib/hilfe/gliederung";
+import { druckUmfang, filtereAbschnitte, gruppiere } from "@/lib/hilfe/gliederung";
 
 /** Ein Abschnitt, wie ihn die Seite übergibt: Inhalt bereits gerendert, Text für den Filter auf dem Server gelesen. */
 export interface AnleitungAbschnitt {
@@ -48,6 +48,8 @@ export function HilfeAnleitung({ abschnitte, startOffen }: { abschnitte: Anleitu
     [abschnitte, treffer],
   );
   const gruppen = useMemo(() => gruppiere(sichtbar), [sichtbar]);
+  // Ausdruck: nur Treffer bzw. Offenes. Was fehlt, trägt `data-nicht-drucken`; so lässt es auch `oeffneFuerDruck` zu und die Auswahl bleibt stehen.
+  const druck = useMemo(() => druckUmfang(abschnitte, treffer, offen, begriff), [abschnitte, treffer, offen, begriff]);
   const alleGruppen = useMemo(() => gruppiere(abschnitte), [abschnitte]);
 
   const oeffneUndZeige = useCallback((id: string) => {
@@ -172,6 +174,7 @@ export function HilfeAnleitung({ abschnitte, startOffen }: { abschnitte: Anleitu
       </aside>
 
       <div className="flex min-w-0 max-w-3xl flex-col gap-8">
+        <div data-druck-text={druck.text} data-testid="hilfe-druckumfang" />
         {gruppen.length === 0 && (
           <LeererZustand
             icon={SearchX}
@@ -185,7 +188,7 @@ export function HilfeAnleitung({ abschnitte, startOffen }: { abschnitte: Anleitu
           />
         )}
         {gruppen.map((g) => (
-          <section key={g.id} aria-labelledby={`hilfe-gruppe-${g.id}`}>
+          <section key={g.id} aria-labelledby={`hilfe-gruppe-${g.id}`} data-nicht-drucken={g.abschnitte.some((a) => druck.ids.has(a.id)) ? undefined : ""}>
             <h2 id={`hilfe-gruppe-${g.id}`} className="mb-2.5 text-sm font-semibold tracking-tight text-gedaempft">
               {g.titel}
             </h2>
@@ -195,6 +198,7 @@ export function HilfeAnleitung({ abschnitte, startOffen }: { abschnitte: Anleitu
                   key={a.id}
                   id={a.id}
                   open={offen.has(a.id)}
+                  data-nicht-drucken={druck.ids.has(a.id) ? undefined : ""}
                   // Ein Anker auf eine Stelle im Abschnitt (z. B. /hilfe#beleg-buchen) öffnet ihn schon vor der
                   // Hydrierung im Browser; onToggle gleicht den Zustand danach an.
                   suppressHydrationWarning

@@ -8,7 +8,7 @@ import { sichtbareAktionen, type AktionsArt } from "../src/lib/kopf-aktionen";
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
-import { expect, oeffneDokumentauswahl, test, waehleDokument } from "./fixtures";
+import { expect, oeffneDokumentauswahl, test, waehleDokument, warteAufHydrierung } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
 import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, ladeUnfertig, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
@@ -1445,7 +1445,7 @@ test("E-Mail zuordnen: Vorschlag aus dem Absender; Mietverhältnis steht unter d
 
 // Paket „nachzug“: gemessen statt geschätzt, mit zweistelliger Zahl am Eingang
 // Paket „druck“: Die Regeln stehen in globals.css („Druck“); hier an drei Seiten mit verschiedenem Aufbau.
-test("Ausdruck: hell ohne Bedienung, auch bei dunklem Erscheinungsbild; Filter als Text, Hilfe aufgeklappt und danach wieder zu", async ({ page }) => {
+test("Ausdruck: hell ohne Bedienung, auch bei dunklem Erscheinungsbild; Filter als Text; Hilfe nur Offenes oder Treffer; Steuer-Report jede Buchung einmal", async ({ page }) => {
   await alsAdmin(page);
   await page.evaluate(() => localStorage.setItem("thema", "dunkel"));
   /** Helligkeit 0 bis 1 einer berechneten Farbe, unabhängig von ihrer Schreibweise (rgb, lab, oklch) */
@@ -1458,7 +1458,7 @@ test("Ausdruck: hell ohne Bedienung, auch bei dunklem Erscheinungsbild; Filter a
     }, art);
   // Bereich des Inhalts auf A4 hochkant bei 12 mm Rand
   await page.setViewportSize({ width: 703, height: 1000 });
-  for (const pfad of ["/finanzen?reiter=buchungen&art=AUSGABE", `${wohnungPfad}?reiter=geld`, "/hilfe"]) {
+  for (const pfad of ["/finanzen?reiter=buchungen&art=AUSGABE", `${wohnungPfad}?reiter=geld`, "/hilfe", "/finanzen?reiter=report"]) {
     await page.goto(pfad);
     const titel = page.getByRole("heading", { level: 1 });
     await expect(titel).toBeVisible();
@@ -1472,21 +1472,76 @@ test("Ausdruck: hell ohne Bedienung, auch bei dunklem Erscheinungsbild; Filter a
     expect(await helligkeit(page.locator("body"), "backgroundColor"), `${pfad} Hintergrund`).toBe(1);
     expect(await helligkeit(titel, "color"), `${pfad} Schrift`).toBeLessThan(0.3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), pfad).toBeLessThanOrEqual(0);
-    if (pfad.startsWith("/finanzen")) {
+    if (pfad.includes("art=")) {
       const text = await page.locator("[data-filterleiste] > [data-druck-text]").evaluate((e) => getComputedStyle(e, "::before").content);
       expect(text).toContain("Art: Ausgabe");
     }
     await page.emulateMedia({ media: null });
   }
 
-  // Hilfe: Vor dem Druck geht alles auf, danach steht es wie vorher.
-  const zu = page.locator("details:not([open])");
+  /** Wie der Browser vor und nach dem Drucken; dazwischen im Druck-Medium */
+  const drucke = async (pruefe: () => Promise<void>) => {
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await page.emulateMedia({ media: "print" });
+    await pruefe();
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await page.emulateMedia({ media: null });
+  };
+
+  // Steuer-Report: vor dem Druck geht alles auf, danach steht es wie vorher; jede Buchung einmal, nach Datum.
+  await expect(page.getByTestId("gliederung-gesamt")).toBeVisible();
+  const buchungen = Number((await page.locator("h2#report-buchungen").innerText()).match(/\((\d+)\)/)![1]);
+  expect(buchungen).toBeGreaterThan(0);
+  const zu = page.locator("main details:not([open])");
   const vorher = await zu.count();
-  expect(vorher).toBeGreaterThan(10);
-  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
-  await expect(zu).toHaveCount(0);
-  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  expect(vorher).toBeGreaterThan(3);
+  await drucke(async () => {
+    await expect(page.locator("main details:not([open], [data-nicht-drucken] *)")).toHaveCount(0);
+    await expect(page.getByTestId("report-buchungen")).toBeHidden();
+    await expect(page.getByTestId("gliederung-gesamt").getByTestId("gliederung-posten").filter({ visible: true })).toHaveCount(0);
+    const rubriken = await page.locator("[data-testid=gliederung-bereich] ul:visible").evaluateAll((listen) =>
+      listen.map((l) => [...l.querySelectorAll("li")].flatMap((z) => (/^(\d\d)\.(\d\d)\.(\d{4}) ·/.exec(z.textContent ?? "") ?? []).slice(1, 4).reverse().join("-") || [])),
+    );
+    expect(rubriken.flat()).toHaveLength(buchungen);
+    for (const r of rubriken) expect(r).toEqual([...r].sort());
+  });
   await expect(zu).toHaveCount(vorher);
+
+  // Hilfe: nur, was offen ist; ist nichts offen, alles; bei einer Suche die Treffer. Danach steht alles wie vorher.
+  await page.goto("/hilfe");
+  await warteAufHydrierung(page);
+  const abschnitte = page.locator("details[id]");
+  const offen = page.locator("details[id][open]");
+  const gedruckt = abschnitte.filter({ visible: true });
+  const umfang = page.getByTestId("hilfe-druckumfang");
+  const alle = await abschnitte.count();
+  const schliesse = async () => {
+    while ((await offen.count()) > 0) await offen.first().locator("> summary").click();
+  };
+  await schliesse();
+  await expect(umfang).toHaveAttribute("data-druck-text", "Hilfe – alle Abschnitte");
+  await drucke(async () => {
+    await expect(gedruckt).toHaveCount(alle);
+    await expect(offen).toHaveCount(alle);
+  });
+  await expect(offen).toHaveCount(0);
+  await abschnitte.nth(3).locator("> summary").click();
+  await abschnitte.nth(12).locator("> summary").click();
+  await expect(umfang).toHaveAttribute("data-druck-text", new RegExp(`^Hilfe – 2 von ${alle} Abschnitten: `));
+  await drucke(async () => {
+    await expect(gedruckt).toHaveCount(2);
+    await expect(offen).toHaveCount(2);
+  });
+  await expect(offen).toHaveCount(2);
+  await page.getByLabel("Hilfe durchsuchen").fill("Kaution");
+  await expect(umfang).toHaveAttribute("data-druck-text", /Suche „Kaution“/);
+  const treffer = await abschnitte.count();
+  expect(treffer).toBeLessThan(alle);
+  await drucke(() => expect(gedruckt).toHaveCount(treffer));
+
+  // Jahresmappe: die Filter „Steuer“ und „Art“ stehen als Text dabei.
+  await page.goto("/belege?steuer=steuerrelevant&art=buchung");
+  await expect(page.locator('[data-druck-text="Filter: Steuer: Steuerrelevant · Art: Buchungen"]')).toHaveCount(1);
 });
 
 test("Post & Dokumente: vier Reiter am Handy ohne Wischen, der Menüpunkt ist nirgends abgeschnitten", async ({ page }) => {

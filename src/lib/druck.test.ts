@@ -13,6 +13,12 @@ describe("oeffneFuerDruck", () => {
     zurueck();
     expect([a.open, b.open, c.open]).toEqual([false, true, false]);
   });
+
+  it("lässt zu, was nicht gedruckt wird", () => {
+    let auswahl = "";
+    oeffneFuerDruck({ querySelectorAll: (a) => ((auswahl = a), []) });
+    expect(auswahl).toBe("details:not([open], [data-nicht-drucken], [data-nicht-drucken] *)");
+  });
 });
 
 describe("nichtGedruckt", () => {

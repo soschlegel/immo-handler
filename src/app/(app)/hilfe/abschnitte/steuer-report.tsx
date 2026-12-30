@@ -23,8 +23,8 @@ export const SteuerReport: HilfeAbschnitt = {
       </p>
       <p>
         Der Report beginnt mit der <strong>Zusammenfassung</strong>, danach folgt „Bitte prüfen“. Die Gliederung je Einheit und die
-        Liste der Buchungen sind zugeklappt; ein Tipp öffnet sie, die Links oben springen zum Abschnitt. Im Ausdruck und im PDF
-        steht alles. Mehrere Jahre nebeneinander zeigt <strong>Auswertungen › Steuer</strong>.
+        Liste der Buchungen sind zugeklappt; ein Tipp öffnet sie, die Links oben springen zum Abschnitt. Im PDF
+        steht alles; der Ausdruck über den Browser nennt unter „Gesamt“ die Summen je Rubrik und danach je Einheit jede Buchung einmal, nach Datum. Mehrere Jahre nebeneinander zeigt <strong>Auswertungen › Steuer</strong>.
       </p>
       <p>
         <strong>Erhaltungsrücklage (Eigentumswohnungen):</strong> Nach dem Urteil des Bundesfinanzhofs vom 14.01.2025

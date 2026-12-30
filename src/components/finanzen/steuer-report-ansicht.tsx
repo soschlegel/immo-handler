@@ -250,7 +250,8 @@ export function SteuerReportAnsicht({
         <h2 id="report-gliederung" className="mb-1 scroll-mt-20 text-base font-semibold tracking-tight">
           Gliederung in Anlehnung an die Anlage V
         </h2>
-        <p className="lesebreite mb-3 text-sm text-gedaempft">Einheiten und Rubriken lassen sich aufklappen bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
+        <div className="mb-3" data-druck-text={`„Gesamt“ mit den Summen je Rubrik, danach je Einheit und Objekt jede Buchung einmal, nach Datum${ohneBeleg > 0 ? `; ${ohneBeleg} von ${report.buchungen.length} Buchungen ohne Beleg` : ""}.`} />
+        <p data-nicht-drucken className="lesebreite mb-3 text-sm text-gedaempft">Einheiten und Rubriken lassen sich aufklappen bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
         <div className="flex flex-col gap-4">
           <Karte className="tabellenbreite" data-testid="gliederung-gesamt">
             <KarteKopf titel="Gesamt" />
@@ -258,7 +259,7 @@ export function SteuerReportAnsicht({
               <GliederungAnsicht g={report.gesamt.gliederung} alle />
             </KarteInhalt>
           </Karte>
-        <div className="raster-karte items-start [--luecke:1rem]">
+        <div className="gliederung-bereiche raster-karte items-start [--luecke:1rem]">
           {bereiche.map((b) => (
             <Karte key={b.id} data-testid="gliederung-bereich">
               {/* Aufklappen vor der Hydrierung setzt ein Attribut (Projektregel) */}
@@ -285,7 +286,8 @@ export function SteuerReportAnsicht({
         </div>
       </section>
 
-      <section aria-labelledby="report-buchungen">
+      {/* Im Ausdruck stehen die Buchungen schon je Bereich in der Gliederung (Paket „pflege“). */}
+      <section aria-labelledby="report-buchungen" data-nicht-drucken={report.buchungen.length > 0 ? "" : undefined}>
         <h2 id="report-buchungen" className="mb-3 scroll-mt-20 text-base font-semibold tracking-tight">
           Buchungen ({report.buchungen.length})
           {ohneBeleg > 0 && (
