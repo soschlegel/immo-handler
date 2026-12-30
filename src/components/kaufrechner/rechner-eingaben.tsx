@@ -9,6 +9,7 @@ import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Formularfeld } from "@/components/ui/formularfeld";
+import { Monatsfeld } from "@/components/ui/monatsfeld";
 import {
   afaVorgabeBp,
   bundeslandZu,
@@ -92,9 +93,7 @@ export function RechnerEingaben({
         }
       >
         <Zahlfeld beschriftung="Eigenkapital" art="euro" wert={fin.eigenkapitalCent} onWert={(v) => setFin({ eigenkapitalCent: z(v) })} />
-        <Formularfeld id="rechner-beginn" beschriftung="Beginn (Monat)" hinweis="leer = dieser Monat">
-          <Eingabefeld type="month" className="h-11" value={fin.beginn ?? ""} onChange={(e) => setFin({ beginn: /^\d{4}-\d{2}$/.test(e.target.value) ? e.target.value : null })} />
-        </Formularfeld>
+        <Monatsfeld className="col-span-full" beschriftung="Beginn" leer="dieser Monat" wert={fin.beginn} onWert={(v) => setFin({ beginn: v })} />
         {fin.darlehen.map((d, i) => (
           <div key={i} className="col-span-full grid grid-cols-1 gap-3 rounded-lg border border-rand p-3 min-[420px]:grid-cols-2">
             <div className="col-span-full flex items-end gap-2">

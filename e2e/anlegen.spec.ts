@@ -792,6 +792,21 @@ test("Kaufkandidat anlegen, Szenario rechnen, nötige Miete sehen, Status änder
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gespeichert.")).toBeVisible();
 
+  // Paket „browserfix“: Beginn der Finanzierung als Monat und Jahr; Angefangenes bleibt stehen, vollständig wirkt es, „dieser Monat“ leert beides.
+  const beginn = page.getByRole("group", { name: "Beginn", exact: true });
+  const [monat, jahr] = [beginn.getByLabel("Beginn: Monat"), beginn.getByLabel("Beginn: Jahr")];
+  const finanzierung = page.getByRole("region", { name: "Finanzierung", exact: true });
+  await jahr.pressSequentially("203");
+  await expect(beginn.getByRole("status")).toContainText("Monat wählen");
+  await monat.selectOption({ label: "Oktober" });
+  await expect(jahr).toHaveValue("203");
+  await expect(finanzierung).not.toContainText("10/2041");
+  await jahr.press("1");
+  await expect(finanzierung).toContainText("10/2041");
+  await monat.selectOption({ label: "dieser Monat" });
+  await expect(jahr).toHaveValue("");
+  await expect(finanzierung).not.toContainText("10/2041");
+
   // Status mit einem Klick; Kandidat zählt nicht im Bestand.
   await page.getByRole("button", { name: "Angebot abgegeben" }).click();
   await expect(page.getByRole("button", { name: "Angebot abgegeben" })).toHaveAttribute("aria-pressed", "true");

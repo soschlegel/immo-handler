@@ -45,7 +45,7 @@ export const Kaufrechner: HilfeAbschnitt = {
         <li>
           <strong>Finanzierung:</strong> Eigenkapital und bis zu fünf Darlehen mit Sollzins, anfänglicher Tilgung oder
           fester Rate, Zinsbindung, Sondertilgung, tilgungsfreier Anlaufzeit und Anschlusszins (Vorgabe Sollzins + 1
-          Prozentpunkt). Passt Eigenkapital + Darlehen nicht zu den Gesamtkosten, zeigt der Rechner die Lücke;
+          Prozentpunkt). „Beginn“ mit Monat und Jahr, ohne Angabe gilt dieser Monat. Passt Eigenkapital + Darlehen nicht zu den Gesamtkosten, zeigt der Rechner die Lücke;
           „Darlehen 1 anpassen“ gleicht sie aus. Ergebnis: Monatsrate, schuldenfrei (Monat/Jahr, nach der Zinsbindung mit
           gleicher Rate weiter), Zinsen gesamt, Restschuld je Darlehen, Tilgungsverlauf als Diagramm, Tabelle und CSV.
         </li>
