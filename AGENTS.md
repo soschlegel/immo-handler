@@ -139,7 +139,7 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Empfänger-Anschrift aus einer Stelle:** Alle Schreiben an Mieter nehmen die Anschrift aus `empfaengerAnschrift` (`src/lib/schreiben/empfaenger.ts`); nach Mietende gilt die Anschrift nach Auszug, fehlt sie, gibt es einen sichtbaren Hinweis.
 - **Zeitform in Mustertexten zentral:** Mustertexte beschreiben Ereignisse (geschehen, heute, geplant) über eine gemeinsame Funktion nach dem Datum des Schreibens, nie fest in der Vergangenheit.
 - **Neue Seite braucht einen Menüpunkt:** Jede Seite unter `src/app/(app)` gehört in `src/components/rahmen/navigation.ts` zu genau einem Menüpunkt (als Reiter oder Unterseite); der Test `navigation.test.ts` prüft das.
-- **Reiter-Ids nie umbenennen:** Werden Reiter zusammengefasst, bleibt die alte Id als Eintrag mit Sprungmarke in einer Tabelle wie `FRUEHERE_REITER` (`src/lib/einheit-reiter.ts`) – eine Weiterleitung, keine Kette.
+- **Reiter-Ids nie umbenennen:** Namen, Reihenfolge und Ids der Reiter stehen in `REITER_SCHEMA` (`src/lib/reiter.ts`). Wird ein Reiter zusammengefasst oder verschoben, bleibt die alte Id als Eintrag in `FRUEHERE_REITER` bzw. `UMGEZOGEN` – eine Weiterleitung, keine Kette.
 - **Ausblenden über eine Hülle:** `cn` führt Klassen nicht zusammen; `hidden` nie an eine Komponente mit eigener `display`-Klasse hängen, sondern an ein umschließendes Element.
 - **Abhängige Formularfelder:** Hängt ein Feld von einem anderen ab, nutzt das Formular `useFeldWert` (`src/components/formular/feld-wert.ts`) statt eigener Ereignislogik.
 - **Leere Listen einheitlich:** Leere Listen-Seiten zeigen den Baustein `LeereListe` (`src/components/einrichtung/leere-liste.tsx`) mit der Voraussetzung der Seite (z. B. „erst ein Wohnobjekt“).
@@ -292,6 +292,27 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Uploads aus dem Mieter-Image tragen `imEingang`:** Neue Upload-Tabellen bekommen das Feld, eine Prüfung in `neueZeilen` (`rechte.ts`) und die Übernahme in `src/server/mieter-ablage/uebernahme.ts`; die Verwaltung liest solche Dateien nur mit `imEingang: false`.
 - **Aufgaben der App mit dem Anlass erledigen:** Legt die App zu einem Anlass selbst eine Aufgabe an, hakt der Dienst, der den Anlass erledigt, sie über `erledigeAppAufgabenInTx` (`src/server/dienste/aufgaben-erledigen.ts`) in derselben Transaktion ab.
 - **Fehlendes nennen statt schätzen:** Fehlen Angaben für eine Berechnung, liefern REST und MCP `null` und nennen das Fehlende; nie einen geschätzten Wert ausgeben.
+- **Versuchsgrenzen nur über `Versuchsgrenze`:** Neue Begrenzungen von Anmelde- oder Code-Versuchen nutzen `src/server/anmeldung/begrenzung.ts`, keinen eigenen Zähler.
+- **Datenbank-Funktionen für das Mieter-Image:** Mit festem `search_path`, `REVOKE` von `PUBLIC` und einem Eintrag in `FUNKTIONEN` (`src/server/mieter-rolle/rechte.ts`).
+- **Fristen neben Aufgaben ohne Doppel:** Listen, die Fristen und Aufgaben nebeneinander zeigen, blenden Anlässe mit eigener App-Aufgabe über `ohneAnlaesse` aus.
+- **Hervorheben nach einem Sprung nur über `src/lib/hervorhebung.ts`;** Sprungziele an Feldern über `feldAnker` bzw. `SCHLUESSEL_ANKER`, Feldnamen in Hinweisen aus `feldnamen.ts`.
+- **Abrechnung ohne Kosten:** Erstellen und Versenden laufen über `verlangeKostenOderBestaetigung` (`src/server/nebenkosten/ohne-kosten.ts`).
+- **Leiste je Einheit:** Eine neue Seitenart unter einer Einheit kommt in `LEISTEN_SEITEN` (`src/lib/einheit-leiste.ts`) und bekommt ein `[id]/layout.tsx`; die Leiste baut nur `baueEinheitLeiste`. `SegmentLeiste` wechselt zwischen Seiten, Reiter wechseln innerhalb einer Seite.
+- **Suche:** Neue Funktionen der Schnellsuche nur als Eintrag in `src/lib/such-funktionen.ts`; die Reihenfolge der Treffer bestimmt allein `src/lib/such-rang.ts`.
+- **Klebende Knöpfe am Handy:** Tragen `data-klebt-unten` und rechnen mit `--leiste-unten`, damit die Handy-Leiste ausweicht.
+- **Dringlichkeit aus einer Stelle:** Was wie dringend ist, entscheidet `src/lib/als-naechstes/dringlichkeit.ts`; Gleichartiges bündeln nur `gleichartige`/`buendle` dort. Browser-Schritte zu „Was steht an“ rufen vor dem Klick `zeigeHinweis` (`e2e/hilfen.ts`).
+- **Sprungziele von der Startseite:** Ziele tragen `data-ziel` und werden über `ZielMarkierung` hervorgehoben.
+- **Hinweise folgen dem Stand:** Ändert ein Dienst den Stand einer Aufgabe oder eines Vertrags, führt er den Hinweis in derselben Transaktion nach (`fuehreAufgabenHinweisNachInTx`, `fuehreVertragsHinweisNachInTx`).
+- **Weg der Neuvermietung:** Schritte und ihr Stand kommen aus `src/lib/neuvermietung/weg.ts`; den Stand eines Interessenten hebt nur `hebeStandAn` an; was im Vertrag fehlt, sagt `vertragsLuecken`.
+- **Seitenkopf:** Aktionen stehen ohne eigene Hülle im `Seitenkopf` (Komponenten mit `ImSeitenkopf`); am Handy geht eine andere Hauptaktion nur über `kopfAktion="bevorzugt"`, höchstens eine je Seite. `beschreibung` ist die kurze Zeile, `erklaerung` der aufklappbare Text.
+- **Filter und Stammdaten am Handy:** Filter stehen in `FilterKlappe` mit `filterMarken`, Stammdaten in `Datenliste`.
+- **Auswertungen aus einer Rechnung:** Seite, PDF, REST und MCP nehmen `ladeAuswertung` und `stelleDar`; Achsen und Balken rechnet `src/lib/auswertungen/diagramm.ts`; Anteile der Selbstnutzung `selbstAnteile`.
+- **Teilweise Kennzahlen:** Zähler und Nenner stammen aus denselben Einheiten; das Fehlende nennt `Kennzahl.umfang` (`mitUmfang`), `fehlt` wird nicht umgedeutet.
+- **Kündigungstermin eines Vertrags:** Ob zu handeln ist, sagt allein `vertragsStand(…).handeln` (`src/lib/vertraege.ts`).
+- **Adressen von Reitern nur über Funktionen:** `einheitReiterHref`, `einheitAbschnittHref`, `bearbeitenHref`, `formularHref`; nie `?reiter=…` von Hand (Wächter `src/lib/reiter-adressen.test.ts`). Browser-Schritte nutzen `mvReiter`/`einheitReiter`.
+- **Formular im Seitenkopf jedes Reiters:** Nicht in `MV_FORMULARE` eintragen, sondern über `formularHref` verlinken; sonst wechselt Speichern den Reiter.
+- **Dokumente filtern:** Filter über Dokumente mehrerer Orte nur in `src/server/dokumente/filter.ts`; das Jahr in der Datenbank nur über `dokumentImJahrBedingung`.
+- **Ortsauswahl und Ortsvorschlag:** Mietverhältnisse stehen nur über `mvs` in `ortsOptionen` unter ihrer Einheit, nie als eigene Gruppe; Ortsvorschläge für E-Mails nur über `schlageOrteVor`.
 
 ## Sparsam mit Kontext arbeiten
 
