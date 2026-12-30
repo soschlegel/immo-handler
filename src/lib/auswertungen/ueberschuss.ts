@@ -4,7 +4,7 @@
 // 1. Überschuss = gezählte Einnahmen − gezählte Ausgaben nach Zahlung, einschließlich Zinsen und Tilgung (was übrig bleibt). Das ist der
 //    Saldo der Buchungsliste, vermindert um Ausgaben für Zeiten der Selbstnutzung (`bewegungen.ts`).
 // 2. Die Summe der Orte ergibt die Gesamtsumme. Ein Ort erscheint, wenn er im Zeitraum Buchungen hat oder eine Einheit ist.
-// 3. Kennzahlen: `kennzahlen.ts`; die Renditen rechnen Zähler und Nenner aus denselben Einheiten; am Bereich „am Objekt“ gibt es keine.
+// 3. Kennzahlen: `kennzahlen.ts`; alle rechnen Zähler und Nenner aus denselben Einheiten; am Bereich „am Objekt“ gibt es keine.
 
 import { renditeBasis, kaltmieteJeQm, leerstand, rendite } from "./kennzahlen";
 import { summe, type Gezaehlt } from "./bewegungen";

@@ -176,7 +176,7 @@ export default async function WohnungSeite({ params, searchParams }: PageProps<"
       <ReiterLeiste
         name="Bereiche der Einheit"
         aktiv={reiter}
-        reiter={sichtbareEinheitReiter(kauf.reiter, ansicht, reiter).map((r) => ({ id: r, ...einheitReiterText(r, ansicht), href: einheitReiterHref(w.id, r), zahl: zahl[r] }))}
+        reiter={sichtbareEinheitReiter({ kauf: kauf.reiter, kandidat }, ansicht, reiter).map((r) => ({ id: r, ...einheitReiterText(r, ansicht), href: einheitReiterHref(w.id, r), zahl: zahl[r] }))}
       />
       <Inhalt reiter={reiter} angaben={angaben} kauf={kauf} />
     </>

@@ -27,7 +27,7 @@ export interface Kennzahl {
   wert: number | null;
   /** was für den Wert fehlt bzw. warum es ihn nicht gibt; leer, wenn `wert` gesetzt ist */
   fehlt: string[];
-  /** nur, wenn `wert` nicht alles umfasst (Paket „feinschliff“: Renditen, Kaufpreis, Eigenkapital); fehlt die Angabe, ist alles enthalten */
+  /** nur, wenn `wert` nicht alles umfasst (Paket „feinschliff“: Renditen, Kaufpreis, Eigenkapital; „nachzug“: Leerstand, Kaltmiete je m²); fehlt die Angabe, ist alles enthalten */
   umfang?: KennzahlUmfang;
 }
 

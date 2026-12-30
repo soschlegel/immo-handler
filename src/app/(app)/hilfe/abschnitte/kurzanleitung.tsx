@@ -20,7 +20,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
         (Hausverwaltungen und Eigentümer), unter Geld <strong>Buchungen</strong> (mit Darlehen, Grundsteuer und
         Kontoabgleich), <strong>Abrechnungen</strong> (Nebenkosten und Hausgeld), <strong>Auswertungen</strong> und <strong>Steuer</strong>{" "}
         (Steuer-Report und Jahresmappe), unter Vorgänge <strong>Aufgaben</strong> (mit Schäden sowie Versorger &amp; Wartung) und{" "}
-        <strong>Post</strong> (Postfach und Eingang) sowie <strong>Kaufkandidaten</strong>. Zusammengehörige Seiten
+        <strong>Post &amp; Dokumente</strong> (Postfach, Eingang und alle Dokumente) sowie <strong>Kaufkandidaten</strong>. Zusammengehörige Seiten
         wechseln Sie über die Reiter oben auf der Seite; ihre Adressen sind dieselben wie früher. Die Suche steht fest
         oben, Einstellungen und Hilfe fest unten; ist der Bildschirm niedrig, scrollt die Leiste dazwischen für sich.
       </p>
@@ -41,7 +41,7 @@ export const Kurzanleitung: HilfeAbschnitt = {
         Abrechnungen), <strong>Dokumente &amp; Post</strong> (Dokumente und E-Mails, am Handy kurz „Dokumente“) und <strong>Vorgänge</strong>{" "}
         (Schäden, Aufgaben, Versorger &amp; Wartung). Dahinter steht, was es nur an einer Seite gibt: <strong>Zähler</strong> an Wohnobjekt und
         Einheit, <strong>Zustand</strong> am Wohnobjekt, <strong>Exposé</strong> und – bei Kaufkandidaten und gekauften Einheiten mit
-        Kaufrechnung – <strong>Kauf</strong> an der Einheit. <strong>Bearbeiten</strong> steht auf jedem Reiter oben. Am Handy wischen Sie die
+        Kaufrechnung – <strong>Kauf</strong> an der Einheit (bei Kaufkandidaten gleich hinter der Übersicht). <strong>Bearbeiten</strong> steht auf jedem Reiter oben. Am Handy wischen Sie die
         Leiste zur Seite. Ältere Lesezeichen und Links führen an die passende Stelle.
       </p>
       <p>

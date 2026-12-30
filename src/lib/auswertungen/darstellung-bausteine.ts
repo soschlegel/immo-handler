@@ -69,10 +69,14 @@ const ueberText = (u: KennzahlUmfang) => `über ${u.ueber} von ${u.von} ${u.von 
 export const mitUmfangText = (k: Kennzahl, text: (k: Kennzahl) => string) => (k.umfang && k.umfang.ueber < k.umfang.von ? `${text(k)} (${k.umfang.ueber} von ${k.umfang.von})` : text(k));
 export const UMFANG_ERKLAERUNG = "„(5 von 7)“: nur über die Einheiten, für die alle Angaben da sind.";
 
-/** Wo sich eintragen lässt, was fehlt; Kaufdaten auf der Formularseite der Einheit, Buchungen und Darlehen im Reiter Geld */
+/** Felder der Formularseite der Einheit je Grund */
+const FELD_ZU: Readonly<Record<string, string>> = { Kaufpreis: "kaufpreis", Kaufdatum: "kaufdatum", "Kaufdatum oder Mietverhältnis": "kaufdatum", Wohnfläche: "wohnflaecheQm" };
+
+/** Wo sich eintragen lässt, was fehlt: Formularseite der Einheit, Reiter Geld (Buchungen, Darlehen) oder Vermietung (Miete am Mietverhältnis) */
 function eintragenHref(w: Weggelassen): string | null {
   if (!w.wohnungId) return null;
-  if (w.grund === "Kaufpreis" || w.grund === "Kaufdatum") return `/wohnungen/${w.wohnungId}/bearbeiten#${feldAnker(w.grund === "Kaufpreis" ? "kaufpreis" : "kaufdatum")}`;
+  if (Object.hasOwn(FELD_ZU, w.grund)) return `/wohnungen/${w.wohnungId}/bearbeiten#${feldAnker(FELD_ZU[w.grund])}`;
+  if (w.grund === "Kaltmiete") return einheitReiterHref(w.wohnungId, "vermietung");
   return w.grund.startsWith("Mietbuchungen") || w.grund === "bekannte Restschuld" ? einheitReiterHref(w.wohnungId, "geld") : null;
 }
 

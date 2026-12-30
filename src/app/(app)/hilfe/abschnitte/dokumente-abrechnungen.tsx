@@ -65,7 +65,7 @@ export const DokumenteAbrechnungen: HilfeAbschnitt = {
         die Anzeige: Jede Fassung bleibt erhalten. Im Zweifel stehen Dokumente einzeln.
       </p>
       <p>
-        <strong>Alle Dokumente</strong> über alle Orte stehen unter <strong>Post › Dokumente</strong>, auch über die Suche („Alle
+        <strong>Alle Dokumente</strong> über alle Orte stehen unter <strong>Post &amp; Dokumente › Dokumente</strong>, auch über die Suche („Alle
         Dokumente“) und den Verweis <strong>Alle Dokumente</strong> am Wohnobjekt, an der Einheit und am Mietverhältnis; von dort ist
         der Ort schon gesetzt. Filtern lässt sich nach Titel oder Dateiname, Ort (mit allem darunter), Art, Jahr, „für Mieter
         freigegeben“ und „ohne Belegdatum“. Das Jahr zählt wie in der Jahresmappe, Sicht „angefallen“: Abrechnungsjahr, sonst Belegdatum, ohne

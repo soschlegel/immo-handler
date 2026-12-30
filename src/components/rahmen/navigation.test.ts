@@ -60,7 +60,7 @@ describe("Hauptnavigation", () => {
       "Auswertungen",
       "Steuer",
       "Aufgaben",
-      "Post",
+      "Post & Dokumente",
       "Kaufkandidaten",
     ]);
     expect(mitte.map((g) => g.titel).filter(Boolean)).toEqual(["Bestand", "Geld", "Vorgänge", "Kauf"]);
@@ -109,7 +109,7 @@ describe("Hauptnavigation", () => {
 });
 
 describe("Rechte", () => {
-  it("zeigt den Eingang nur mit Recht; der Menüpunkt Post bleibt und führt aufs Postfach", () => {
+  it("zeigt den Eingang nur mit Recht; der Menüpunkt „Post & Dokumente“ bleibt und führt aufs Postfach", () => {
     const ohne = sichtbareNavigation(OHNE_EINGANG).flatMap((g) => g.punkte);
     const post = ohne.find((p) => p.id === "post")!;
     expect(post.reiter.map((r) => r.id)).toEqual(["postfach", "gesendet", "dokumente"]);

@@ -25,6 +25,7 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
     "Fehlen bei einzelnen Einheiten Kaufpreis oder Mietbuchungen oder ist ihr Jahr nicht voll, zählen Mieten, Ausgaben und Kaufpreis nur der übrigen Einheiten; dabei steht, über wie viele gerechnet ist. Ausgaben am Objekt zählen dann nur, wenn keine seiner Einheiten fehlt. Ganzjährig selbst genutzte und noch nicht gekaufte Einheiten zählen nie.",
     "Leerstand = Tage ohne Mietverhältnis und ohne Selbstnutzung im Verhältnis zu allen Tagen ohne Selbstnutzung, ab Kaufdatum (ohne Kaufdatum ab dem ersten eingetragenen Mietverhältnis).",
     "Kaltmiete je m² = vereinbarte Kaltmiete im Monat am 31.12. (im laufenden Jahr heute) geteilt durch die Wohnfläche der dann vermieteten Einheiten, ohne Stellplätze.",
+    "Fehlen bei einzelnen Einheiten Kaufdatum und Mietverhältnis (Leerstand) oder Kaltmiete bzw. Wohnfläche (Kaltmiete je m²), rechnen auch diese beiden nur über die übrigen; dabei steht, über wie viele. Beim Leerstand zählen die im Jahr vermietbaren Einheiten, bei der Kaltmiete je m² die am Stichtag vermieteten.",
     "Ausgaben für Zeiten, in denen Sie eine Einheit selbst nutzen, zählen nicht mit – taggenau wie im Steuer-Report.",
   ];
   if (d.jahre.every((j) => j.einnahmenCent === 0 && j.ausgabenCent === 0 && j.selbstnutzungCent === 0)) return { sicht, erklaerungen, bausteine: [{ art: "leer", titel: "Für diesen Zeitraum gibt es keine Buchungen." }] };
@@ -61,9 +62,11 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
     ...umfangBaustein([
       { titel: `Bruttomietrendite ${brutto.jahr}`, k: brutto.bruttorenditeBp },
       { titel: `Nettomietrendite ${netto.jahr}`, k: netto.nettorenditeBp },
+      { titel: `Leerstand ${jahrName(letztes.jahr, a)}`, k: letztes.leerstandBp },
+      { titel: `Kaltmiete je m² ${jahrName(letztes.jahr, a)}`, k: letztes.kaltmieteJeQmCent },
     ]),
   ];
-  const teilweise = d.jahre.some((j) => j.bruttorenditeBp.umfang || j.nettorenditeBp.umfang);
+  const teilweise = d.jahre.some((j) => [j.bruttorenditeBp, j.nettorenditeBp, j.leerstandBp, j.kaltmieteJeQmCent].some((k) => k.umfang));
   if (d.monate) {
     bausteine.push({
       art: "diagramm",
@@ -88,7 +91,7 @@ export function ueberschuss(d: UeberschussDaten, a: Auswertung): ThemaDarstellun
     text: `Brutto = Kaltmieten geteilt durch den Kaufpreis. Netto = Einnahmen minus Ausgaben ohne Zinsen und Tilgung, geteilt durch den Kaufpreis. „–“: Es fehlt eine Angabe oder das Jahr ist nicht voll.${teilweise ? ` ${UMFANG_ERKLAERUNG}` : ""}`,
     tabelle: {
       spalten: ["Jahr", "Brutto", "Netto", "Leerstand", "Kaltmiete je m²"].map((titel) => ({ titel })),
-      zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), mitUmfangText(j.bruttorenditeBp, bpText), mitUmfangText(j.nettorenditeBp, bpText), bpText(j.leerstandBp), centText(j.kaltmieteJeQmCent)] })),
+      zeilen: d.jahre.map((j) => ({ zellen: [jahrName(j.jahr, a), mitUmfangText(j.bruttorenditeBp, bpText), mitUmfangText(j.nettorenditeBp, bpText), mitUmfangText(j.leerstandBp, bpText), mitUmfangText(j.kaltmieteJeQmCent, centText)] })),
     },
   });
   if (orte.length > 1) {

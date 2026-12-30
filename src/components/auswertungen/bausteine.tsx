@@ -87,7 +87,7 @@ function Kennzahlen({ eintraege }: { eintraege: KennzahlKarte[] }) {
   );
 }
 
-/** Was in Renditen, Kaufpreis und Eigenkapital fehlt; `bearbeiten`: Die Verweise führen gleich dorthin, wo es einzutragen ist */
+/** Was in den Kennzahlen fehlt; `bearbeiten`: Die Verweise führen gleich dorthin, wo es einzutragen ist */
 function Umfang({ titel, eintraege, bearbeiten }: { titel: string; eintraege: UmfangEintrag[]; bearbeiten: boolean }) {
   return (
     <section className="lesebreite -mt-2 text-sm text-gedaempft" data-testid="auswertung-nicht-enthalten">

@@ -3,6 +3,7 @@
 // `mietverhaeltnis-reiter.ts` (Mechanik: `detail-reiter.ts`). Reine Daten und Funktionen.
 //
 // Die Ordnung: Übersicht · worum es an dieser Seite geht (Einheiten, Vermietung, Vertrag) · Geld · Dokumente & Post · Vorgänge · Weiteres.
+// Einzige Ausnahme: „Kauf“ steht bei Einheiten von Kaufkandidaten direkt hinter der Übersicht (`sichtbareEinheitReiter`).
 // Abrechnungen stehen überall unter „Geld“, Aufgaben, Schäden und Versorger & Wartung überall unter „Vorgänge“, Zähler für sich.
 
 export type ReiterSeite = "wohnobjekt" | "wohnung" | "mietverhaeltnis";

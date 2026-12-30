@@ -10,9 +10,12 @@
 //    Beispiel: A 6.000,00 € Miete auf 200.000,00 €, B 9.000,00 € Miete ohne Kaufpreis → 3,00 % über 1 von 2 Einheiten.
 //    Buchungen am Objekt (nicht auf Einheiten verteilt) zählen nur mit, wenn keine zählende Einheit des Objekts fehlt.
 // 3. Leerstand = Tage ohne Mietverhältnis und ohne Selbstnutzung / Tage ohne Selbstnutzung, je Einheit ab Kaufdatum (ohne Kaufdatum ab
-//    dem ersten eingetragenen Mietverhältnis bzw. der ersten Selbstnutzung), im laufenden Jahr bis heute.
+//    dem ersten eingetragenen Mietverhältnis bzw. der ersten Selbstnutzung), im laufenden Jahr bis heute. Einheiten ohne eine dieser
+//    Angaben nennt `umfang`; Leertage und Tage stammen nur aus den übrigen. Im Jahr nie vermietbare Einheiten zählen nicht.
+//    Beispiel 2025: A vermietet bis 30.06. → 184 von 365 Tagen leer, B ohne Kaufdatum und Mietverhältnis → 50,41 % über 1 von 2 Einheiten.
 // 4. Kaltmiete je m² = Kaltmiete im Monat laut Mietstufe am Stichtag (31.12. bzw. heute) / Wohnfläche der dann vermieteten Einheiten,
-//    ohne Stellplätze.
+//    ohne Stellplätze. Miete und Fläche stammen aus denselben Einheiten; vermietete ohne Kaltmiete oder Wohnfläche nennt `umfang`.
+//    Beispiel: A 600,00 € auf 50 m², B 900,00 € ohne Wohnfläche → 12,00 € über 1 von 2 Einheiten. Leere zählen in „von“ nicht mit.
 
 import { TAG_MS } from "@/lib/datum";
 import { rundeDiv, verhaeltnisBp } from "@/lib/kaufrechner/rechnen";
@@ -84,49 +87,55 @@ function tageIn(z: Zeitraum, von: number, bis: number): number {
   return b < a ? 0 : Math.round((b - a) / TAG_MS) + 1;
 }
 
-/** Regel 3 */
+/** Kennzahl über die vollständigen Einheiten; ohne eine einzige null mit den Gründen, sonst `leer` (Regeln 3 und 4) */
+function ueberVorhandene(dabei: number, weg: readonly Weggelassen[], wert: () => number | null, leer: string): Kennzahl {
+  if (dabei === 0) return ohne(...(weg.length > 0 ? weg.map((w) => `${w.grund}: ${w.ort}`) : [leer]));
+  return mitUmfang({ wert: wert(), fehlt: [] }, dabei, dabei + weg.length, weg);
+}
+
+/** Regel 3; `tage`: Leertage derselben Einheiten */
 export function leerstand(einheiten: readonly EinheitStamm[], jahr: number, heute: Date): { bp: Kennzahl; tage: number | null } {
   const bis = stichtagIm(jahr, heute).getTime();
-  const fehlt: string[] = [];
+  const weg: Weggelassen[] = [];
+  let dabei = 0;
   let leer = 0;
   let vermietbar = 0;
   for (const e of einheiten) {
     const ab = e.kaufdatum?.getTime() ?? Math.min(...[...e.mietverhaeltnisse, ...e.selbstnutzungen].map((z) => z.beginn.getTime()));
     if (!Number.isFinite(ab)) {
-      fehlt.push(`Kaufdatum oder Mietverhältnis: ${e.titel}`);
+      weg.push({ grund: "Kaufdatum oder Mietverhältnis", ort: e.titel, wohnungId: e.id });
       continue;
     }
     const von = Math.max(Date.UTC(jahr, 0, 1), ab);
     if (von > bis) continue;
     const tage = Math.round((bis - von) / TAG_MS) + 1;
     const selbst = Math.min(tage, e.selbstnutzungen.reduce((s, z) => s + tageIn(z, von, bis), 0));
+    if (tage === selbst) continue;
     const vermietet = Math.min(tage - selbst, e.mietverhaeltnisse.reduce((s, z) => s + tageIn(z, von, bis), 0));
+    dabei++;
     vermietbar += tage - selbst;
     leer += tage - selbst - vermietet;
   }
-  if (fehlt.length > 0) return { bp: ohne(...fehlt), tage: null };
-  if (vermietbar === 0) return { bp: ohne("In diesem Jahr keine vermietbare Einheit im Bestand."), tage: null };
-  return { bp: { wert: verhaeltnisBp(leer, vermietbar), fehlt: [] }, tage: leer };
+  return { bp: ueberVorhandene(dabei, weg, () => verhaeltnisBp(leer, vermietbar), "In diesem Jahr keine vermietbare Einheit im Bestand."), tage: dabei > 0 ? leer : null };
 }
 
 /** Regel 4: Cent je m² im Monat */
 export function kaltmieteJeQm(einheiten: readonly EinheitStamm[], jahr: number, heute: Date): Kennzahl {
   const tag = stichtagIm(jahr, heute);
-  const fehlt: string[] = [];
+  const weg: Weggelassen[] = [];
+  let dabei = 0;
   let miete = 0;
   let flaeche = 0;
   for (const e of einheiten) {
     if (e.art === "STELLPLATZ") continue;
     const stufe = e.mietverhaeltnisse.filter((m) => istAktuell(m, tag)).map((m) => stufeAm(m.stufen, tag))[0];
     if (stufe === undefined) continue;
-    if (stufe === null) fehlt.push(`Kaltmiete: ${e.titel}`);
-    else if (!e.flaecheHundertstelQm) fehlt.push(`Wohnfläche: ${e.titel}`);
+    if (stufe === null || !e.flaecheHundertstelQm) weg.push({ grund: stufe === null ? "Kaltmiete" : "Wohnfläche", ort: e.titel, wohnungId: e.id });
     else {
+      dabei++;
       miete += stufe.kaltmieteCent;
       flaeche += e.flaecheHundertstelQm;
     }
   }
-  if (fehlt.length > 0) return ohne(...fehlt);
-  if (flaeche === 0) return ohne("Am Stichtag keine Wohnung und kein Haus vermietet.");
-  return { wert: rundeDiv(miete * 100, flaeche), fehlt: [] };
+  return ueberVorhandene(dabei, weg, () => rundeDiv(miete * 100, flaeche), "Am Stichtag keine Wohnung und kein Haus vermietet.");
 }

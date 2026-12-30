@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (nachzug)
+
+### Geändert
+
+- **Auswertungen:** Auch Leerstand und Kaltmiete je m² rechnen über die Einheiten, für die alles vorliegt, statt nur einen Strich zu zeigen. Dabei steht „über 5 von 7 Einheiten“ und welche fehlen, mit Verweis zum Eintragen; auch im PDF, über REST und MCP (`umfang`).
+- **Menüpunkt „Post“** heißt jetzt „Post & Dokumente“. Adressen und Reiter bleiben.
+- **Post am Handy:** Die Reiter Postfach, Gesendet, Eingang und Dokumente stehen enger, damit alle vier ohne Wischen passen.
+- **Reiter „Kauf“** steht bei Einheiten von Kaufkandidaten direkt hinter „Übersicht“. Im Bestand bleibt die Reihenfolge.
+- **REST und MCP:** `liste_dokumente` filtert auch nach `jahr` (wie die Jahresmappe, Sicht „angefallen“), `ohneBelegdatum` und `fuerMieter`.
+
 ## 0.2.131 – 30.12.2026
 
 ### Neu

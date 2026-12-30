@@ -1,19 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { EINHEIT_SEITE, einheitAbschnittHref, einheitReiterHref, einheitReiterText, sichtbareEinheitReiter, waehleEinheitReiter, zeigtKaufReiter } from "./einheit-reiter";
 
-const texte = (kauf: boolean, ansicht?: Parameters<typeof einheitReiterText>[1]) => sichtbareEinheitReiter(kauf, ansicht).map((r) => einheitReiterText(r, ansicht).text);
+const texte = (kauf: boolean, ansicht?: Parameters<typeof einheitReiterText>[1], kandidat = false) => sichtbareEinheitReiter({ kauf, kandidat }, ansicht).map((r) => einheitReiterText(r, ansicht).text);
 const OHNE = { kauf: false };
 
 describe("Reiter der Einheit", () => {
   it("Ansicht „Eigenheim“: „Nutzung“ statt „Vermietung“, Exposé nur, wenn es gerade offen ist (Paket „ansicht“)", () => {
     expect(texte(false, "EIGENHEIM")).toEqual(["Übersicht", "Nutzung", "Geld", "Dokumente & Post", "Vorgänge", "Zähler"]);
-    expect(sichtbareEinheitReiter(false, "EIGENHEIM", "expose")).toContain("expose");
+    expect(sichtbareEinheitReiter(OHNE, "EIGENHEIM", "expose")).toContain("expose");
     expect(texte(false, "VERMIETUNG")).toEqual(texte(false));
   });
 
   it("„Kauf“ nur auf Wunsch", () => {
     expect(texte(false)).toEqual(["Übersicht", "Vermietung", "Geld", "Dokumente & Post", "Vorgänge", "Zähler", "Exposé"]);
     expect(texte(true)).toEqual([...texte(false), "Kauf"]);
+  });
+
+  it("„Kauf“ bei Kaufkandidaten direkt hinter der Übersicht, die übrigen unverändert; im Bestand hinten", () => {
+    expect(texte(true, "BEIDES", true)).toEqual(["Übersicht", "Kauf", "Vermietung", "Geld", "Dokumente & Post", "Vorgänge", "Zähler", "Exposé"]);
+    expect(texte(true, "EIGENHEIM", true)).toEqual(["Übersicht", "Kauf", "Nutzung", "Geld", "Dokumente & Post", "Vorgänge", "Zähler"]);
+    expect(texte(true).at(-1)).toBe("Kauf");
+    // ohne den Reiter kommt er auch bei Kandidaten nicht dazu
+    expect(texte(false, "BEIDES", true)).toEqual(texte(false));
+    expect(einheitReiterHref("w1", "kauf")).toBe("/wohnungen/w1?reiter=kauf");
   });
 
   it("ohne Reiter „Kauf“ stehen die Kaufdaten auf der Übersicht", () => {
@@ -23,7 +32,7 @@ describe("Reiter der Einheit", () => {
   });
 
   it("geltende Ids ohne Weiterleitung, Unbekanntes führt auf die Übersicht", () => {
-    for (const r of sichtbareEinheitReiter(false)) expect(waehleEinheitReiter(r, OHNE)).toEqual({ reiter: r, abschnitt: null, umleiten: false });
+    for (const r of sichtbareEinheitReiter(OHNE)) expect(waehleEinheitReiter(r, OHNE)).toEqual({ reiter: r, abschnitt: null, umleiten: false });
     for (const roh of [undefined, "", "unsinn", "toString"]) expect(waehleEinheitReiter(roh, OHNE)).toEqual({ reiter: "uebersicht", abschnitt: null, umleiten: false });
     expect(waehleEinheitReiter(["geld", "x"], OHNE).reiter).toBe("geld");
   });

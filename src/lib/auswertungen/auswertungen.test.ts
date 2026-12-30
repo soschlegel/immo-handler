@@ -112,8 +112,41 @@ describe("Kennzahlen", () => {
     const e = einheit("a", { mietverhaeltnisse: [{ beginn: tag("2020-01-01"), ende: null, stufen }] });
     expect(kaltmieteJeQm([e, einheit("s", { art: "STELLPLATZ", flaecheHundertstelQm: null })], 2024, HEUTE).wert).toBe(1200);
     expect(kaltmieteJeQm([e], 2025, HEUTE).wert).toBe(1300);
-    expect(kaltmieteJeQm([e, einheit("b", { flaecheHundertstelQm: null })], 2025, HEUTE)).toEqual({ wert: null, fehlt: ["Wohnfläche: Haus · b"] });
+    expect(kaltmieteJeQm([e, einheit("b", { flaecheHundertstelQm: null })], 2025, HEUTE)).toMatchObject({ wert: 1300, umfang: { ueber: 1, von: 2 } });
     expect(kaltmieteJeQm([einheit("a", { mietverhaeltnisse: [] })], 2025, HEUTE).wert).toBeNull();
+  });
+  const mv = (beginn: string, ende: string | null, cent: number | null = 60_000) => ({ beginn: tag(beginn), ende: ende ? tag(ende) : null, stufen: cent === null ? [] : [{ gueltigAb: tag(beginn), kaltmieteCent: cent, nebenkostenVorauszahlungCent: null }] });
+  it("Leerstand über einen Teil: Leertage und Tage nur der Einheiten mit Kaufdatum oder Mietverhältnis", () => {
+    // 184 von 365 Tagen leer; b hat nichts eingetragen und zählt weder als leer noch als vermietet
+    const a = einheit("a", { mietverhaeltnisse: [mv("2020-01-01", "2025-06-30")] });
+    const b = einheit("b", { kaufdatum: null, mietverhaeltnisse: [] });
+    const umfang = { ueber: 1, von: 2, ohne: [{ grund: "Kaufdatum oder Mietverhältnis", ort: "Haus · b", wohnungId: "b" }] };
+    expect(leerstand([a, b], 2025, HEUTE)).toEqual({ bp: { wert: 5041, fehlt: [], umfang }, tage: 184 });
+    // ohne Kaufdatum, aber mit Mietverhältnis ab 01.10.: ab dann, 92 Tage ohne Leerstand → 184 / 457
+    const c = einheit("c", { kaufdatum: null, mietverhaeltnisse: [mv("2025-10-01", null)] });
+    expect(leerstand([a, b, c], 2025, HEUTE)).toEqual({ bp: { wert: 4026, fehlt: [], umfang: { ...umfang, ueber: 2, von: 3 } }, tage: 184 });
+    // noch nicht gekauft oder ganzjährig selbst genutzt: weder in „über“ noch in „von“
+    const d = einheit("d", { kaufdatum: tag("2026-02-01"), mietverhaeltnisse: [] });
+    const e = einheit("e", { mietverhaeltnisse: [], selbstnutzungen: [{ beginn: tag("2020-01-01"), ende: null }] });
+    expect(leerstand([a, b, d, e], 2025, HEUTE).bp.umfang).toEqual(umfang);
+    // sind nur solche da, bleibt der Strich und nennt b
+    expect(leerstand([b, d, e], 2025, HEUTE)).toEqual({ bp: { wert: null, fehlt: ["Kaufdatum oder Mietverhältnis: Haus · b"] }, tage: null });
+    expect(leerstand([d, e], 2025, HEUTE)).toEqual({ bp: { wert: null, fehlt: ["In diesem Jahr keine vermietbare Einheit im Bestand."] }, tage: null });
+    // vollständig: kein Umfang
+    expect("umfang" in leerstand([a, c, d], 2025, HEUTE).bp).toBe(false);
+  });
+  it("Kaltmiete je m² über einen Teil: Miete und Fläche aus denselben Einheiten, gezählt nur am Stichtag vermietete", () => {
+    const a = einheit("a");
+    const ohneFlaeche = einheit("b", { flaecheHundertstelQm: null, mietverhaeltnisse: [mv("2025-07-15", null, 90_000)] });
+    const ohneStufe = einheit("c", { mietverhaeltnisse: [mv("2025-01-01", null, null)] });
+    // mitten im Jahr beendet: am 31.12. nicht mehr vermietet, fehlt also auch nicht
+    const beendet = einheit("d", { flaecheHundertstelQm: null, mietverhaeltnisse: [mv("2020-01-01", "2025-06-30")] });
+    const ohne = [{ grund: "Wohnfläche", ort: "Haus · b", wohnungId: "b" }, { grund: "Kaltmiete", ort: "Haus · c", wohnungId: "c" }];
+    expect(kaltmieteJeQm([a, ohneFlaeche, ohneStufe, beendet], 2025, HEUTE)).toEqual({ wert: 1200, fehlt: [], umfang: { ueber: 1, von: 3, ohne } });
+    // 2024 war b noch nicht vermietet, d dagegen schon
+    expect(kaltmieteJeQm([a, ohneFlaeche, beendet], 2024, HEUTE).umfang).toEqual({ ueber: 1, von: 2, ohne: [{ grund: "Wohnfläche", ort: "Haus · d", wohnungId: "d" }] });
+    expect(kaltmieteJeQm([ohneFlaeche, ohneStufe, beendet], 2025, HEUTE)).toEqual({ wert: null, fehlt: ["Wohnfläche: Haus · b", "Kaltmiete: Haus · c"] });
+    expect("umfang" in kaltmieteJeQm([a, beendet], 2025, HEUTE)).toBe(false);
   });
 });
 
@@ -285,6 +318,8 @@ describe("Texte", () => {
     expect(c.art === "umfang" && c.eintraege.map(umfangSatz)).toEqual(["Brutto und Netto: über 5 von 7 Einheiten; ohne Kaufpreis: Haus · b, Haus · c; ohne Buchungen am Objekt: Haus", "Netto: außerdem ohne Buchungen am Objekt: Hof"]);
     expect(b.eintraege[0].ohne[0].orte[0].eintragen).toBe("/wohnungen/b/bearbeiten#feld-kaufpreis");
     expect(umfangBaustein([{ titel: "x", k: { wert: 1, fehlt: [] } }])).toEqual([]);
+    const ziele = umfangBaustein([{ titel: "x", k: { wert: 1, fehlt: [], umfang: { ueber: 1, von: 4, ohne: ["Kaufdatum oder Mietverhältnis", "Wohnfläche", "Kaltmiete"].map((grund) => ({ grund, ort: "Haus · b", wohnungId: "b" })) } } }])[0];
+    expect(ziele.art === "umfang" && ziele.eintraege[0].ohne.map((g) => g.orte[0].eintragen)).toEqual(["/wohnungen/b/bearbeiten#feld-kaufdatum", "/wohnungen/b/bearbeiten#feld-wohnflaecheQm", "/wohnungen/b?reiter=vermietung"]);
     expect(mitUmfangText({ wert: 300, fehlt: [], umfang }, bpText)).toBe("3,00\u00a0% (5 von 7)");
   });
   it("bündelt Fehlendes je Grund und zeigt Zinssätze mit zwei oder drei Stellen", () => {

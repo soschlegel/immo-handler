@@ -58,6 +58,8 @@ export interface NavPunkt {
   auch?: string[];
   /** Zähler am Menüpunkt (Eingang). */
   zaehler?: "eingang";
+  /** Reiterleiste am Handy mit engeren Abständen, weil sonst nicht alle Reiter ohne Wischen passen */
+  dicht?: true;
 }
 
 export interface NavGruppe {
@@ -182,10 +184,11 @@ export const NAVIGATION: NavGruppe[] = [
       },
       {
         id: "post",
-        titel: "Post",
+        titel: "Post & Dokumente",
         icon: Inbox,
         reiter: [einfach("postfach", "Postfach", "/postfach"), einfach("gesendet", "Gesendet", "/postfach/gesendet"), { ...einfach("eingang", "Eingang", "/eingang"), recht: "eingang" }, { ...einfach("dokumente", "Dokumente", "/dokumente"), nurSeite: true }],
         zaehler: "eingang",
+        dicht: true,
       },
     ],
   },

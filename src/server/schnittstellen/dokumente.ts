@@ -11,6 +11,7 @@ import { abschnittVon } from "@/lib/dokumente/abschnitt";
 import { EingabeFehler, ZugriffsFehler } from "@/server/access/fehler";
 import { verlangeSchreiben } from "@/server/access/pruefen";
 import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
+import { MELDUNG_JAHR } from "@/server/dienste/finanz-schemata";
 import {
   aendereDokument,
   fassungenFuer,
@@ -88,6 +89,13 @@ export function datumAusFilter(f: Filter, name: string): Date | null {
   return d;
 }
 
+/** Jahr wie im Filter der Liste „Alle Dokumente“; Ungültiges → EingabeFehler, damit nie still ungefiltert geantwortet wird. */
+function jahrAusFilter(f: Filter): number | null {
+  if (f.jahr === undefined) return null;
+  if (typeof f.jahr !== "string" || !/^(19|20)\d\d$/.test(f.jahr)) throw new EingabeFehler({ jahr: MELDUNG_JAHR }, MELDUNG_JAHR);
+  return Number(f.jahr);
+}
+
 function filterAus(f: Filter): DokumentFilter {
   const orte = ORT_ARTEN.filter((a) => typeof f[a] === "string");
   if (orte.length > 1) throw new EingabeFehler({ [orte[1]]: MELDUNG_ORT_FILTER }, MELDUNG_ORT_FILTER);
@@ -99,8 +107,11 @@ function filterAus(f: Filter): DokumentFilter {
     ort: orte[0] ? { art: orte[0], id: f[orte[0]] as string } : null,
     kategorie: kategorie as (typeof KATEGORIEN)[number] | undefined,
     mitUntergeordneten: f.mitUntergeordneten === true,
+    jahr: jahrAusFilter(f),
     von: datumAusFilter(f, "von"),
     bis: datumAusFilter(f, "bis"),
+    ohneBelegdatum: f.ohneBelegdatum === true,
+    fuerMieter: f.fuerMieter === true,
     ohneText: typeof f.ohneText === "boolean" ? f.ohneText : undefined,
     ausEmail: typeof f.ausEmail === "boolean" ? f.ausEmail : undefined,
     suche: typeof f.suche === "string" ? f.suche : undefined,
@@ -131,6 +142,13 @@ export const dokumente: Art = {
       typ: "boolean",
       beschreibung: "true: bei wohnobjekt, wohnung oder mietverhaeltnis auch Dokumente der Wohnungen, Mietverhältnisse und Abrechnungen darunter.",
     },
+    {
+      name: "jahr",
+      typ: "text",
+      beschreibung: "Nur Dokumente dieses Jahres, z. B. 2025, nach der Regel der Jahresmappe (Sicht angefallen): Abrechnungsjahr, sonst Belegdatum, ohne Belegdatum das Jahr der ersten Buchung bzw. des Hochladens.",
+    },
+    { name: "ohneBelegdatum", typ: "boolean", beschreibung: "true: nur Dokumente ohne Datum (Belegdatum); false wie ohne Angabe." },
+    { name: "fuerMieter", typ: "boolean", beschreibung: "true: nur für Mieter freigegebene Dokumente; false wie ohne Angabe." },
     { name: "von", typ: "text", beschreibung: "Nur Dokumente mit Datum ab diesem Tag (JJJJ-MM-TT)." },
     { name: "bis", typ: "text", beschreibung: "Nur Dokumente mit Datum bis zu diesem Tag (JJJJ-MM-TT)." },
     { name: "ohneText", typ: "boolean", beschreibung: "true: nur Dokumente ohne ausgelesenen Text (z. B. Scans, Fotos); false: nur mit Text." },

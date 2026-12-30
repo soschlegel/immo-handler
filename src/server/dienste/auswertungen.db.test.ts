@@ -149,7 +149,11 @@ describe.skipIf(!hatTestDatenbank)("Auswertungen (Datenbank)", () => {
     }
     // Verwaltung am Objekt gehört auch zur Einheit ohne Kaufpreis
     expect(alle.jahre[1].nettorenditeBp.umfang?.ohne.at(-1)).toEqual({ grund: "Buchungen am Objekt", ort: "Lindenhof", wohnungId: null });
+    // Leerstand: WE 1 steht 2025 leer, WE 2 ist ab dem ersten Eintrag selbst genutzt, am Haus fehlen Kaufdatum und Mietverhältnis
+    expect(alle.jahre[1].leerstandBp).toEqual({ wert: 10_000, fehlt: [], umfang: { ueber: 1, von: 2, ohne: [{ grund: "Kaufdatum oder Mietverhältnis", ort: "Einzelhaus · Haus", wohnungId: b.h.id }] } });
+    expect(alle.jahre[1].leerstandTage).toBe(365);
     const pdf = JSON.stringify(await lesePdf((await erzeugeAuswertungPdf(viewer, wahlZuPfad(wahl("ueberschuss")))).inhalt)).replace(/\s+/g, " ");
+    expect(pdf).toContain("Leerstand 2025: über 1 von 2 Einheiten; ohne Kaufdatum oder Mietverhältnis: Einzelhaus · Haus");
     expect(pdf).toContain("Nicht alles enthalten");
     expect(pdf).toContain("über 1 von 3 Einheiten");
   });

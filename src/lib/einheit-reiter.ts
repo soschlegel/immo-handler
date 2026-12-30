@@ -1,6 +1,6 @@
 // Reiter der Einheit (Seite /wohnungen/[id], Paket „navigation“) und wohin frühere Adressen führen. Namen und Reihenfolge: `reiter.ts`,
 // Mechanik wie am Wohnobjekt (`detail-reiter.ts`). „Kauf“ gibt es nur bei Kandidaten und bei gekauften Einheiten mit Kaufrechnung, sonst
-// stehen die Kaufdaten auf der Übersicht. Reine Funktionen, auch für Links.
+// stehen die Kaufdaten auf der Übersicht; bei Kandidaten steht er gleich hinter der Übersicht. Reine Funktionen, auch für Links.
 
 import { zeigt, type Ansicht } from "@/lib/ansicht/bereiche";
 import { detailReiter, type DetailReiterWahl } from "./detail-reiter";
@@ -76,10 +76,14 @@ export function waehleEinheitReiter(roh: string | string[] | undefined, o: { kau
 
 /**
  * Sichtbare Reiter der Einheit. Paket „ansicht“: ohne Vermietung kein Exposé, außer der Reiter ist gerade offen (`offen`), z. B. über einen
- * Link; „Vermietung“ heißt dann „Nutzung“ und zeigt die Selbstnutzung.
+ * Link; „Vermietung“ heißt dann „Nutzung“ und zeigt die Selbstnutzung. Paket „nachzug“: Bei Kaufkandidaten (`kandidat`) geht es zuerst um
+ * den Kauf, darum steht „Kauf“ dort direkt hinter der Übersicht; im Bestand gilt die Reihenfolge des Schemas.
  */
-export function sichtbareEinheitReiter(kauf: boolean, ansicht: Ansicht = "BEIDES", offen?: EinheitReiter): EinheitReiter[] {
-  return EINHEIT_REITER.filter((r) => (r !== "kauf" || kauf) && (r !== "expose" || r === offen || zeigt(ansicht, "expose")));
+export function sichtbareEinheitReiter(o: { kauf: boolean; kandidat?: boolean }, ansicht: Ansicht = "BEIDES", offen?: EinheitReiter): EinheitReiter[] {
+  const sichtbar = EINHEIT_REITER.filter((r) => (r !== "kauf" || o.kauf) && (r !== "expose" || r === offen || zeigt(ansicht, "expose")));
+  if (!o.kandidat || !o.kauf) return sichtbar;
+  const [uebersicht, ...weitere] = sichtbar.filter((r) => r !== "kauf");
+  return [uebersicht, "kauf", ...weitere];
 }
 
 export function einheitReiterText(r: EinheitReiter, ansicht: Ansicht = "BEIDES"): { text: string; kurz?: string } {

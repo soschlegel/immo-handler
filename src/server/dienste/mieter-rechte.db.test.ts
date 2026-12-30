@@ -654,6 +654,7 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["sucheAuswahlDokumente (Belege)", (a) => dokumentAuswahl.sucheAuswahlDokumente(a, "beleg:", { suche: "x" })],
       ["fassungenFuer", (a) => dokumente.fassungenFuer(a, [])],
       ["listeDokumenteGefiltert", (a) => dokumente.listeDokumenteGefiltert(a, { ort: eigene })],
+      ["listeDokumenteGefiltert (für Mieter)", (a) => dokumente.listeDokumenteGefiltert(a, { jahr: 2025, ohneBelegdatum: true, fuerMieter: true })],
       ["suche", (a) => suche.suche(a, { q: "Erika" })],
       // Paket „suche“
       ["schlageVor", (a) => schnellsuche.schlageVor(a, "Erika")],

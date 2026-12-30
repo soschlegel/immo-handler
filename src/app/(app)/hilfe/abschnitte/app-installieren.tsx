@@ -69,7 +69,7 @@ export const AppInstallieren: HilfeAbschnitt = {
         <strong>Dateien in den Eingang legen</strong> geht das gleich mit <strong>Als ein Dokument (PDF) ablegen</strong>.
         <strong> Verwerfen</strong> entfernt einen Eintrag. Den Eingang sieht nur, wer die Dateien geteilt hat; Einträge,
         die 30 Tage liegen bleiben, werden automatisch entfernt. Höchstens 50 Einträge können offen sein. Die
-        Seitenleiste zeigt den Eingang als Reiter unter <strong>Post</strong>, mit der Zahl der offenen Einträge am
+        Seitenleiste zeigt den Eingang als Reiter unter <strong>Post &amp; Dokumente</strong>, mit der Zahl der offenen Einträge am
         Menüpunkt und am Reiter, sobald etwas darin liegt.
       </p>
       <p>
