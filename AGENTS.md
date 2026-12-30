@@ -15,7 +15,7 @@ Entwurf und Datenmodell: [docs/entwurf.md](docs/entwurf.md). Vor jeder Arbeit le
 | Typprüfung | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Unit-Tests | `npm test` (einzelne Datei: `npx vitest run pfad`; nur ohne Datenbank: `--project logik`). Läuft parallel; Datenbank-Tests heißen `*.db.test.ts` und bekommen je Arbeiter eine Kopie `<name>_w<n>_test` der Datenbank aus `DATABASE_URL_TEST` (Name auf `_test`, migriert, keine offene Verbindung; Benutzer mit `CREATEDB`). Anlegen und Löschen automatisch (`src/server/testdatenbank/`); ohne `DATABASE_URL_TEST` übersprungen |
-| Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; alle Gruppen gleichzeitig, je Gruppe eigene Datenbank `<stamm>_lauf_<gruppe>_dev` und eigener Entwicklungsserver; einzeln `-- <gruppe>` oder `-- --schritt "<Teil des Titels>"`; Datenbank-Benutzer mit `CREATEDB`; einmalig `npx playwright install chromium`) |
+| Browser-Durchlauf | `npm run test:browser` (Playwright, `e2e/`; alle Gruppen gleichzeitig, je Gruppe eigene Datenbank `<stamm>_lauf_<gruppe>_dev` und eigener Entwicklungsserver; einzeln `-- <gruppe>` oder `-- --schritt "<Teil des Titels>"`; Datenbank-Benutzer mit `CREATEDB`; einmalig `npx playwright install chromium firefox webkit`; alle Gruppen in Chromium, die Gruppe `browser` auch in Firefox und WebKit) |
 | Test-Mieter (Entwicklung) | `node node_modules/tsx/dist/cli.mjs scripts/test-mieter.ts <email> <passwort>` (legt Mieter mit Zugang an oder setzt das Passwort zurück; nur mit der Schranke der Test-Anmeldung) |
 | Build | `npm run build` (Worker fürs Image gebündelt: `npm run build:worker` → `dist/worker.mjs`) |
 | Beispieldaten | `npm run beispieldaten` (nur in eine Datenbank auf `_dev`; mehrfach aufrufbar, legt nichts doppelt an; Mieterin `erika.mustermann@example.com` / `Erika wohnt gern im Lindenhof`) |
@@ -118,7 +118,7 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - In Browser-Tests Links über ihre Adresse (`href`) suchen, nicht über den Namen allein.
 - Mitteilungen nach außen (Push) nur über `src/server/abruf/push.ts` mit der festen Liste der Dienste und mit neutralem Text aus `src/lib/erinnerungen/anlaesse.ts`; Einzelheiten nur, wenn die Person es selbst einschaltet.
 - Neue Erinnerungs-Anlässe als Eintrag in der Registry `src/server/erinnerungen/anlaesse/index.ts` plus Text in der Anzeige; Hinweise speichern nur Bezug, Stichtag und Zahlen, nie Titel.
-- In einer Datenbank-Transaktion (`db.$transaction`) Abfragen nacheinander stellen: kein `Promise.all` über `tx` und kein `include` mehrerer Geschwister-Beziehungen in einer Abfrage (Prisma lädt sie gleichzeitig über eine Verbindung).
+- In einer Datenbank-Transaktion (`db.$transaction`) Abfragen nacheinander stellen: kein `Promise.all` über `tx`. Dass Prisma Geschwister-Beziehungen eines `include` gleichzeitig lädt, fängt der Adapter ab: Jeder Prisma-Client nutzt `PgAdapter` (`src/server/db-adapter.ts`), der Abfragen einer Transaktion einreiht. Funktionen, die `db` und `tx` annehmen, laden Mehreres über `ladeZusammen` (`src/server/abfragen.ts`).
 - Fehlen Daten für eine Aufteilung oder Rechnung (Zählerstände, Zeiträume, Flächen), gibt es einen Ersatzweg mit sichtbarem Vermerk oder einen sichtbaren Fehler, nie stillschweigend 0.
 - Texte für PDFs nur mit Zeichen, die die eingebettete Schrift enthält (z. B. „Promille“ statt des Promillezeichens); neue PDF-Texte dagegen testen.
 - Browser-Schritte prüfen nicht an Listen, die nur die größten oder neuesten Einträge zeigen: Die Test-Datenbank sammelt Daten aus früheren Läufen. An der vollständigen Liste bzw. mit Filter prüfen.
@@ -315,6 +315,23 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Ortsauswahl und Ortsvorschlag:** Mietverhältnisse stehen nur über `mvs` in `ortsOptionen` unter ihrer Einheit, nie als eigene Gruppe; Ortsvorschläge für E-Mails nur über `schlageOrteVor`.
 - **Enge Reiterleisten am Handy:** Nur über `dicht` am Menüpunkt, nie über geänderte Abstände in `SegmentLeiste`.
 - **Reiter im Browser-Durchlauf:** Sichtbarkeit mit `toBeInViewport({ ratio: 0.95 })` prüfen (die Leiste schneidet unten 1 px ab), Breiten per `boundingBox`; Klicks nach `page.goBack()` stehen in `expect(…).toPass()`.
+- **Platz im Eingang des Mieter-Images:** Neue Upload-Wege dort rufen `pruefeEingangPlatz` vorab und in der Transaktion auf, umschlossen von `mitEingangVermerk` (`src/server/mieter-eingang.ts`); neue Upload-Tabellen kommen in die Funktion `mieter_eingang_bytes` und in `mieter-eingang-stand.ts`.
+- **Druck nur zentral:** Druckregeln stehen nur in `src/app/globals.css`, Abschnitt „Druck“. Neue Bedienung außerhalb von `<nav>` und `buttonKlassen` trägt `data-nicht-drucken`, eine Auswahl-Navigation `data-druck-auswahl`. Text nur für den Ausdruck kommt über `data-druck-text`, nie als versteckter Text.
+- **Nichts doppelt drucken:** Zeigt eine Seite dieselben Einträge in mehreren Gliederungen, druckt nur eine; die anderen tragen `data-nicht-drucken`, und ein `data-druck-text` sagt, was gedruckt ist.
+- **Kinder von `spalten-*`:** kein eigenes `display` außer `flex` oder `grid` und keine Schatten, die über den Rand reichen (WebKit).
+- **Neue Verschlüsselung mit `AUTH_SECRET`:** Eine neue Verwendung von secret-box oder `aktuelleSchluesselbasis` bekommt eine Zeile in der Tabelle „`AUTH_SECRET` geändert oder verloren“ in `docs/betrieb/sicherung.md`.
+- **Formulare nie ohne Methode:** Jedes `<form>` trägt eine Server Action oder `method="post"`; GET nur für Suche und Filter mit Eintrag in `src/lib/formular/formular-methode.test.ts`. Fragt ein Formular nach Passwort, PIN oder Code, sperrt `useBereit` (`src/components/formular/bereit.ts`) den Absende-Knopf bis zur Hydrierung.
+- **Frühe Klicks:** `NACHHOLEN`/`useNachholen` (`src/components/ui/nachholen.ts`) nur an Knöpfen, die etwas öffnen oder aufklappen, nie an Knöpfen, die schreiben, eine Datei wählen oder ein Fenster öffnen; jede neue Stelle steht in `src/lib/klick-nachholen.test.ts`.
+- **Reiter sind immer Links,** auch wenn alle Inhalte schon geladen sind (`src/components/ui/reiter.tsx`).
+- **Lange Listen mit Dialog je Zeile:** schlanke Zeilendaten an eine Client-Tabelle, Optionen einmal statt je Zeile (Muster `BuchungsTabelle`). Einen Kontext um die ganze Seite ändert man beim ersten Mal nur in `startTransition`.
+- **`loading.tsx` gilt auch für Unterseiten:** Bekommt eine Liste eine Detailseite `[id]` mit 404, darf ihr Ordner kein `loading.tsx` haben (sonst wird aus 404 eine 200).
+- **Vorgang nur über `zuordnen.ts`:** Wer Ort oder Vorgang einer E-Mail oder eines Dokuments schreibt, nutzt `bestimmeVorgangInTx` (`src/server/vorgang/zuordnen.ts`); was zusammenpasst, sagen nur `passtZumOrt` und `anPassendemOrt`. Eine neue Vorgangsart ergänzt gemeinsam: Spalte an `Email` und `Dokument`, beide CHECKs, `VORGANG_FELD`, `LADEN` in `src/server/vorgang/laden.ts` und `rechte.ts`.
+- **Monat und Auswahl nur über Bausteine:** Monat und Jahr über `Monatsfeld`, nie `<input type="month">`; Auswahlfelder über `Auswahl`, kein nacktes `<select>`.
+- **Horcher in Fenstern früh anmelden:** Tastatur-Horcher und Meldungen an den Wächter für ungespeicherte Änderungen laufen in `useLayoutEffect`, nicht in `useEffect`.
+- **Browser-Durchlauf vor der Hydrierung:** Bereitschaft nur über `warteAufHydrierung` prüfen; Schritte vor der Hydrierung nur über `vorDerHydrierung`, `sendeOhneReact` (`e2e/fixtures.ts`) und `ladeUnfertig` (`e2e/hilfen.ts`); verzögertes Laden im Mieter-Image nur mit `serviceWorkers: "block"`.
+- **Browser-Durchlauf nach dem Speichern:** Vor einem `goto` nach dem Speichern im Detailfeld `warteAufGeschlossen` aufrufen, nach dem Hochladen eines Dokuments `ladeHoch` (`e2e/hilfen.ts`).
+- **Gruppe `browser` klein halten:** Hierher kommt nur, was zwischen Browsern abweicht. Welche Gruppe in welchen Browsern läuft, steht nur in `browserFuer` (`e2e/lauf-logik.mjs`).
+- **Testdaten mit fester Id-Vorsilbe:** Entscheidet bei Gleichstand die Id über die Reihenfolge, keine zufällige UUID einsetzen.
 
 ## Sparsam mit Kontext arbeiten
 
