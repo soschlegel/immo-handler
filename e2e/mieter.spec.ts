@@ -6,7 +6,7 @@ import { base32Dekodieren, hotp, zeitschritt } from "../src/server/anmeldung/tot
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
-import { expect, sendeOhneReact, test, verlasseRuhig, vorDerHydrierung } from "./fixtures";
+import { expect, sendeOhneReact, test, verlasseRuhig, vorDerHydrierung, warteAufHydrierung } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mieterPasswort, mietverhaeltnisPfad } from "./grundlage";
 import { erinnerungslauf, feld, inDatenbank, ladeUnfertig, zeigeHinweis } from "./hilfen";
 
@@ -115,6 +115,9 @@ test("Mieter-Image: Reiter ohne JavaScript und vor der Hydrierung; danach wechse
   expect(adressen.map((a) => a.replace(`${mein}?reiter=`, ""))).toEqual(expect.arrayContaining(["uebersicht", "schaeden", "dokumente", "abrechnungen", "kontakte", "uebergaben"]));
 
   // Mit JavaScript: kein Laden, kein neuer Eintrag im Verlauf; Pfeil- und Leertaste wie bisher.
+  // Erst wenn React die Reiter übernommen hat und nichts mehr lädt: Vorher folgte der Browser dem Link und lüde die Seite neu.
+  await warteAufHydrierung(page);
+  await page.waitForLoadState("networkidle");
   let anfragen = 0;
   const zaehle = () => anfragen++;
   page.on("request", zaehle);
