@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (browserfix)
+## 0.2.139 – 31.12.2026
 
 ### Behoben
 
