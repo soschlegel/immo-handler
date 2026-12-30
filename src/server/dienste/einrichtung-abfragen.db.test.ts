@@ -2,14 +2,14 @@
 // Bestand 5 oder 50 Einheiten hat. Gezählt werden die SQL-Abfragen über das Ereignis „query“ eines eigenen
 // Prisma-Clients, den der Test vor dem ersten Import von src/server/db.ts als gemeinsamen Client hinterlegt.
 
-import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
+import { PgAdapter } from "@/server/db-adapter";
 import { istArbeiterDatenbank } from "@/server/testdatenbank/name";
 
 const hatTestDatenbank = istArbeiterDatenbank(process.env.DATABASE_URL_TEST);
 let abfragen = 0;
-const client = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? "" }), log: [{ emit: "event", level: "query" }] });
+const client = new PrismaClient({ adapter: new PgAdapter({ connectionString: process.env.DATABASE_URL ?? "" }), log: [{ emit: "event", level: "query" }] });
 client.$on("query", () => {
   abfragen++;
 });

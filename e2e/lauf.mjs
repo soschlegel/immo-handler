@@ -21,7 +21,7 @@ import { availableParallelism, freemem } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
-import { datenbankFuer, gehoertZumLauf, gleichzeitig, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
+import { datenbankFuer, gehoertZumLauf, gleichzeitig, gleichzeitigeAbfrage, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const ORDNER = join(REPO, ".durchlauf");
@@ -252,7 +252,9 @@ async function haupt() {
         await fuehreAus("Daten des Mieter-Images anlegen", ["node_modules/tsx/dist/cli.mjs", "e2e/mieter-daten.ts", datei], env);
         env.DURCHLAUF_MIETER = readFileSync(datei, "utf8");
       }
-      const next = (name, p, zusatz = {}) => merke(name, starte([NEXT, "dev", "--port", String(p)], { env: { ...env, ...zusatz }, datei: join(ORDNER, `${name}.server.log`) }));
+      // --trace-deprecation: Warnungen von Node stehen mit dem Aufrufweg im Mitschnitt (siehe gleichzeitigeAbfrage).
+      const NODE_OPTIONS = [process.env.NODE_OPTIONS, "--trace-deprecation"].filter(Boolean).join(" ");
+      const next = (name, p, zusatz = {}) => merke(name, starte([NEXT, "dev", "--port", String(p)], { env: { ...env, NODE_OPTIONS, ...zusatz }, datei: join(ORDNER, `${name}.server.log`) }));
       let code = 1;
       try {
         if (gegenImage) {
@@ -288,6 +290,12 @@ async function haupt() {
           await s.ende;
         }
         for (const d of pidDateien) rmSync(d, { force: true });
+      }
+      for (const datei of readdirSync(ORDNER).filter((d) => d.endsWith(".server.log") && (d.startsWith(`${g}.`) || d.startsWith(`${g}-`)))) {
+        const meldung = gleichzeitigeAbfrage(readFileSync(join(ORDNER, datei), "utf8"));
+        if (!meldung) continue;
+        console.error(`[${g}] ${meldung}\nMitschnitt: .durchlauf/${datei}`);
+        code = 1;
       }
       ergebnisse.push({ g, code, ms: Date.now() - start });
       if (abgebrochen) return;

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (pflege)
+
+### Technik
+
+- **Abfragen in Transaktionen laufen nacheinander** (Issue #4): Prisma lud mehrere Beziehungen eines Eintrags auch in einer Transaktion gleichzeitig über deren einzige Verbindung; die Bibliothek `pg` warnt davor und lehnt es ab Version 9 ab. Der Datenbank-Adapter reiht sie jetzt ein, am Verhalten ändert sich nichts. Tests und Browser-Durchlauf werden rot, wenn es wieder vorkommt.
+
 ## 0.2.136 – 30.12.2026
 
 ### Behoben

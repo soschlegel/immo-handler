@@ -5,6 +5,7 @@
 
 import { basispunkteAus, wirksameAnteile, type Anteil, type WirksameAnteile } from "@/lib/eigentum";
 import type { Personenart } from "@/lib/schreiben/form";
+import { ladeZusammen } from "@/server/abfragen";
 import { db, type Tx } from "@/server/db";
 
 type Client = Tx | typeof db;
@@ -87,11 +88,9 @@ export async function eigentumDerEinheiten(
 ): Promise<Map<string, WirksameAnteile<WirksamerAnteil>>> {
   if (wohnungIds.length === 0) return new Map();
   const einheiten = await client.wohnung.findMany({ where: { id: { in: [...wohnungIds] } }, select: { id: true, wohnobjektId: true } });
-  const [eigene, objekte] = await Promise.all([
-    client.eigentumsanteil
-      .findMany({ where: { wohnungId: { in: einheiten.map((e) => e.id) } }, select: ANTEIL_AUSWAHL })
-      .then((z) => gruppiere(z, (x) => x.wohnungId)),
-    anteileDerObjekte(client, [...new Set(einheiten.map((e) => e.wohnobjektId))]),
+  const [eigene, objekte] = await ladeZusammen(client, [
+    async () => gruppiere(await client.eigentumsanteil.findMany({ where: { wohnungId: { in: einheiten.map((e) => e.id) } }, select: ANTEIL_AUSWAHL }), (x) => x.wohnungId),
+    () => anteileDerObjekte(client, [...new Set(einheiten.map((e) => e.wohnobjektId))]),
   ]);
   return new Map(einheiten.map((e) => [e.id, wirksameAnteile(eigene.get(e.id) ?? [], objekte.get(e.wohnobjektId) ?? [])]));
 }
@@ -243,13 +242,13 @@ export interface AuswertungsAnteile {
 
 /** Anteile für Auswertungen je Eigentümer (Steuer-Report, Jahresmappe) – eine Regel für beide. */
 export async function auswertungsAnteile(client: Client): Promise<AuswertungsAnteile> {
-  const [einheiten, objekte] = await Promise.all([
-    client.wohnung.findMany({ select: { id: true, wohnobjektId: true } }),
-    client.wohnobjekt.findMany({ select: { id: true } }),
+  const [einheiten, objekte] = await ladeZusammen(client, [
+    () => client.wohnung.findMany({ select: { id: true, wohnobjektId: true } }),
+    () => client.wohnobjekt.findMany({ select: { id: true } }),
   ]);
-  const [wirksam, eigene] = await Promise.all([
-    eigentumDerEinheiten(client, einheiten.map((w) => w.id)),
-    anteileDerObjekte(client, objekte.map((o) => o.id)),
+  const [wirksam, eigene] = await ladeZusammen(client, [
+    () => eigentumDerEinheiten(client, einheiten.map((w) => w.id)),
+    () => anteileDerObjekte(client, objekte.map((o) => o.id)),
   ]);
   const einheit = new Map<string, Anteil[]>([...wirksam].map(([id, w]) => [id, w.anteile]));
   // Einheiten einmal nach Objekt gruppieren (statt je Objekt alle zu durchsuchen)

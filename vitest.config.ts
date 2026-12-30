@@ -40,7 +40,8 @@ export default defineConfig({
           include: [DATENBANK_TESTS],
           env: { DATABASE_URL: testUrl, DATABASE_URL_TEST: testUrl },
           globalSetup: "src/server/testdatenbank/global.ts",
-          setupFiles: "src/server/testdatenbank/arbeiter.ts",
+          // waechter.ts: gleichzeitige Abfragen auf einer Verbindung lassen den Test scheitern (Issue #4)
+          setupFiles: ["src/server/testdatenbank/arbeiter.ts", "src/server/testdatenbank/waechter.ts"],
           // Unter Last der anderen Arbeiter dauern die langen Rechte- und Listentests über die üblichen 5 s hinaus.
           testTimeout: 30_000,
           hookTimeout: 30_000,

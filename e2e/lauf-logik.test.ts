@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { testAnmeldungErlaubt } from "@/server/anmeldung/test-schalter";
-import { datenbankFuer, gehoertZumLauf, gleichzeitig, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
+import { datenbankFuer, gehoertZumLauf, gleichzeitig, gleichzeitigeAbfrage, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
 
 const url = (name: string) => `postgresql://immo:immo@localhost:5432/${name}`;
 
@@ -72,5 +72,14 @@ describe("Aufruf des Browser-Durchlaufs", () => {
     expect(gleichzeitig(undefined, { kerne: 2, freieGb: 3, gruppen: 6 })).toBe(1);
     expect(gleichzeitig("4", { kerne: 2, freieGb: 3, gruppen: 6 })).toBe(4);
     for (const w of ["0", "zwei", "1.5"]) expect(() => gleichzeitig(w, { kerne: 8, freieGb: 9, gruppen: 6 })).toThrow(/ganze Zahl/);
+  });
+
+  it("erkennt gleichzeitige Abfragen auf einer Verbindung im Mitschnitt und nennt den Aufrufweg", () => {
+    const warnung = "(node:4711) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0.";
+    const text = gleichzeitigeAbfrage([" ✓ Ready", warnung, "    at PgTransaction.performIO (index.mjs:645:40)", "    at async lade (dienst.ts:12:3)", " GET / 200"].join("\r\n"));
+    expect(text).toContain("dienst.ts:12:3");
+    expect(text).not.toContain("GET /");
+    expect(gleichzeitigeAbfrage(` ✓ Ready\n${warnung}`)).toMatch(/pg 9/);
+    expect(gleichzeitigeAbfrage(" ✓ Ready\n(node:1) DeprecationWarning: etwas anderes")).toBeNull();
   });
 });

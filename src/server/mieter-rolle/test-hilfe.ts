@@ -1,10 +1,10 @@
 // Nur für mieter-rolle.db.test.ts: ein `db`, das zwischen dem Zugang der Verwaltung und dem der eingeschränkten Rolle umschaltet. So laufen
 // die echten Dienste des Mieter-Images mit der echten Rolle, während die Verwaltung ihre Daten mit ihrem eigenen Zugang anlegt.
 
-import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
+import { PgAdapter } from "@/server/db-adapter";
 
-const erzeuge = (url: string) => new PrismaClient({ adapter: new PrismaPg({ connectionString: url }), transactionOptions: { timeout: 20_000 } });
+const erzeuge = (url: string) => new PrismaClient({ adapter: new PgAdapter({ connectionString: url }), transactionOptions: { timeout: 20_000 } });
 
 const verwaltung = erzeuge(process.env.DATABASE_URL ?? "");
 let mieterImage: PrismaClient | null = null;

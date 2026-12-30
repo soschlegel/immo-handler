@@ -104,3 +104,18 @@ export function gleichzeitig(wunsch, { kerne, freieGb, gruppen }) {
   }
   return Math.max(1, Math.min(gruppen, Math.floor(kerne / 2.5), Math.floor(freieGb / 3)));
 }
+
+/** Warnung der Bibliothek pg (Issue #4): Auf einer Verbindung lief schon eine Abfrage; ab pg 9 ist das ein Fehler. */
+const GLEICHZEITIG = "Calling client.query() when the client is already executing a query";
+
+/**
+ * Meldung, wenn der Mitschnitt eines Servers die Warnung enthält, sonst null. Node gibt sie je Prozess nur einmal aus; mit
+ * `--trace-deprecation` stehen die Aufrufe darunter.
+ */
+export function gleichzeitigeAbfrage(mitschnitt) {
+  const zeilen = mitschnitt.split(/\r?\n/);
+  const i = zeilen.findIndex((z) => z.includes(GLEICHZEITIG));
+  if (i < 0) return null;
+  const weg = zeilen.slice(i + 1, i + 13).filter((z) => /^\s+at /.test(z));
+  return ["In einer Transaktion liefen Abfragen gleichzeitig über eine Verbindung (pg 9 lehnt das ab).", ...weg].join("\n");
+}
