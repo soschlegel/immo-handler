@@ -1,67 +1,15 @@
-import { FileText, Wallet } from "lucide-react";
-import { aendereBuchungAktion, loescheBuchungAktion } from "@/app/(app)/finanzen/aktionen";
-import { LoeschenDialog } from "@/components/formular/formular-dialog";
-import { GesperrtKnopf } from "@/components/formular/gesperrt-knopf";
-import { Abzeichen } from "@/components/ui/abzeichen";
-import { OrtName } from "@/components/ui/ort-name";
-import { Klapptext } from "@/components/ui/klapptext";
-import { KurzTabelle } from "@/components/ui/kurz-tabelle";
-import { AKTIONS_ZELLE, KARTE_OFFEN, KARTE_UNTEN, KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
-import { ZeilenAktionen } from "@/components/ui/zeilen-aktionen";
-import { cn } from "@/lib/cn";
-import { formatiereDatum } from "@/lib/datum";
-import { ART_BEZEICHNUNG, KATEGORIE_BEZEICHNUNG, type BuchungsArt, type BuchungsKategorie } from "@/lib/finanzen";
-import { formatiereEuro } from "@/lib/geld";
-import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
-import { STEUERERMAESSIGUNG_TEXT, type Steuerermaessigung } from "@/lib/steuer-report";
-import { BuchungDialog } from "./buchung-dialog";
-import { SteuerrelevantAbzeichen } from "./steuerrelevant-abzeichen";
-import { buchungWerte, ortHref, ortTeile, ortText, type BuchungsOptionen } from "./felder";
-import { istOhneBeleg } from "@/lib/belege/ohne-beleg";
+import { Wallet } from "lucide-react";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
-import { Verweis } from "@/components/ui/verweis";
-
-export interface BuchungsZeile {
-  id: string;
-  version: number;
-  art: BuchungsArt;
-  kategorie: BuchungsKategorie;
-  betragCent: number;
-  datum: Date;
-  beschreibung: string | null;
-  steuerrelevant: boolean;
-  /** § 35a (Paket „steuer“) */
-  steuerermaessigung?: Steuerermaessigung | null;
-  lohnanteilCent?: number | null;
-  /** § 82b EStDV (Paket „steuer“) */
-  verteilungJahre?: number | null;
-  restAnsetzenJahr?: number | null;
-  wohnobjektId: string | null;
-  wohnungId: string | null;
-  mietverhaeltnisId: string | null;
-  dokumentId: string | null;
-  wohnobjekt: { name: string } | null;
-  wohnung: { bezeichnung: string; wohnobjekt: { name: string } } | null;
-  mietverhaeltnis: { mieter: { name: string }[] } | null;
-  dokument: { id: string; titel: string } | null;
-}
+import { cn } from "@/lib/cn";
+import { formatiereEuro } from "@/lib/geld";
+import { BuchungsTabelle } from "./buchungs-tabelle";
+import { tabellenBuchung, type BuchungsZeile, type Sperre } from "./buchungs-zeile";
+import type { BuchungsOptionen } from "./felder";
 
 export interface Summen {
   einnahmenCent: number;
   ausgabenCent: number;
   saldoCent: number;
-}
-
-/** Nur die Optionen, die zum Ort einer vorhandenen Buchung passen (kleinere Seite). */
-function optionenFuer(o: BuchungsOptionen, ort: string): BuchungsOptionen {
-  const wohnungId = ort.startsWith("wohnung:") ? ort.slice(8) : null;
-  return {
-    orte: o.orte.filter((x) => x.wert === ort),
-    mvs: o.mvs.filter((m) => m.wohnungId === wohnungId),
-    belege: o.belege.filter((b) => b.orte.includes(ort)),
-    weitereBelege: o.weitereBelege,
-    selbstnutzung: o.selbstnutzung?.[ort] ? { [ort]: o.selbstnutzung[ort] } : {},
-  };
 }
 
 /** Summen eines Filters: Einnahmen, Ausgaben, Saldo. */
@@ -83,33 +31,6 @@ export function SummenLeiste({ summen, className }: { summen: Summen; className?
         </div>
       ))}
     </dl>
-  );
-}
-
-/** Spalten, die erst eine breite Tabelle zeigt (ab 80 rem); darunter stehen die Angaben unter dem Titel der Buchung. */
-const NUR_BREIT = "hidden align-top @7xl:table-cell";
-const NUR_SCHMAL = "@7xl:hidden";
-
-function SteuerAbzeichen({ b }: { b: BuchungsZeile }) {
-  return (
-    <>
-      <SteuerrelevantAbzeichen relevant={b.steuerrelevant} />
-      {b.steuerermaessigung && (
-        <Abzeichen
-          ton="akzent"
-          title={`§ 35a EStG: ${STEUERERMAESSIGUNG_TEXT[b.steuerermaessigung]}${b.lohnanteilCent != null ? `, Lohnanteil ${formatiereEuro(b.lohnanteilCent)}` : ""}`}
-        >
-          § 35a
-        </Abzeichen>
-      )}
-      {b.verteilungJahre && (
-        <Abzeichen
-          title={`Steuerlich verteilt auf ${b.verteilungJahre} Jahre (§ 82b EStDV)${b.restAnsetzenJahr ? `, Rest angesetzt in ${b.restAnsetzenJahr}` : ""}`}
-        >
-          verteilt auf {b.verteilungJahre} Jahre
-        </Abzeichen>
-      )}
-    </>
   );
 }
 
@@ -135,7 +56,7 @@ export function BuchungsListe({
   optionen: BuchungsOptionen | null;
   schreiben: boolean;
   loeschen: boolean;
-  sperren?: Record<string, { meldung: string; href: string | null }>;
+  sperren?: Record<string, Sperre>;
   hinweise?: Record<string, string>;
   mitOrt?: boolean;
   grenze?: number;
@@ -145,144 +66,14 @@ export function BuchungsListe({
       <LeererZustand kompakt icon={Wallet} titel="Keine Buchungen." />
     );
   }
-  const mitMieter = buchungen.some((b) => b.mietverhaeltnis);
-  const zeilen = buchungen.map((b) => {
-    const ort = b.wohnungId ? `wohnung:${b.wohnungId}` : `wohnobjekt:${b.wohnobjektId}`;
-    const titel = `${KATEGORIE_BEZEICHNUNG[b.kategorie]} vom ${formatiereDatum(b.datum)}`;
-    const mieter = b.mietverhaeltnis?.mieter.map((m) => m.name).join(", ");
-    const eigene = schreiben && optionen ? optionenFuer(optionen, ort) : null;
-    // Paket „beleg“: Ausgabe ohne Beleg (Regel der Jahresmappe) → Dialog direkt am Beleg öffnen
-    const belegKnopf = !b.dokument && eigene && istOhneBeleg({ art: b.art, hatBeleg: b.dokumentId !== null }) && (
-      <BuchungDialog
-        knopf="Beleg hinzufügen"
-        knopfVariante="geist"
-        icon="plus"
-        titel="Beleg hinzufügen"
-        beschreibung={`${titel} · ${ortText(b)}`}
-        aktion={aendereBuchungAktion}
-        optionen={eigene}
-        ortFest={ort}
-        werte={buchungWerte(b)}
-        sperre={sperren[b.id]?.meldung}
-        versteckt={{ id: b.id, baseVersion: String(b.version) }}
-        belegFokus
-      />
-    );
-    const belegLink = b.dokument && (
-      <Verweis symbol={FileText} kurz
-        href={`/dokumente/${b.dokument.id}`} className="mt-0.5 text-xs @7xl:max-w-72">{b.dokument.titel}</Verweis>
-    );
-    return (
-      <Zeile key={b.id}>
-        <Zelle className={cn(spalte("buchungen", "datum"), "align-top text-gedaempft tabular-nums")}>{formatiereDatum(b.datum)}</Zelle>
-        <Zelle className={cn(KARTE_OFFEN, "w-full max-w-0 align-top @4xl:w-auto @4xl:max-w-none")}>
-          <span className="block font-medium @7xl:whitespace-nowrap">
-            {KATEGORIE_BEZEICHNUNG[b.kategorie]}
-          </span>
-          <div className={cn(NUR_SCHMAL, KARTE_UNTEN)}>
-            {b.beschreibung && <Klapptext text={b.beschreibung} className="text-gedaempft" />}
-            <span className={cn(stattSpalte("buchungen", "datum"), "block text-xs text-gedaempft")}>{formatiereDatum(b.datum)}</span>
-            {mitOrt && (
-              <Verweis kurz href={ortHref(b)} className={cn(stattSpalte("buchungen", "ort"), "text-xs")}>
-                <OrtName {...ortTeile(b)} />
-              </Verweis>
-            )}
-            {mieter && <span className="block text-xs text-gedaempft">Mieter: {mieter}</span>}
-            <span className="mt-1 flex flex-wrap gap-1">
-              <SteuerAbzeichen b={b} />
-            </span>
-            {belegKnopf && <div className="mt-1 whitespace-nowrap">{belegKnopf}</div>}
-            {belegLink}
-          </div>
-        </Zelle>
-        <Zelle className={NUR_BREIT}>{b.beschreibung && <Klapptext text={b.beschreibung} className="max-w-[60ch] text-gedaempft" />}</Zelle>
-        {mitOrt && (
-          <Zelle className={cn(spalte("buchungen", "ort"), "align-top text-gedaempft")}>
-            <Verweis href={ortHref(b)}>{ortText(b)}</Verweis>
-          </Zelle>
-        )}
-        {mitMieter && <Zelle className={cn(NUR_BREIT, "text-gedaempft")}>{mieter}</Zelle>}
-        <Zelle className={NUR_BREIT}>
-          {belegKnopf && <div className="-my-1.5 whitespace-nowrap">{belegKnopf}</div>}
-          {belegLink}
-        </Zelle>
-        <Zelle className={NUR_BREIT}>
-          <span className="flex flex-wrap gap-1">
-            <SteuerAbzeichen b={b} />
-          </span>
-        </Zelle>
-        <Zelle rechts className={cn("align-top font-medium whitespace-nowrap", b.art === "EINNAHME" ? "text-erfolg" : "text-text")}>
-          <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
-          {b.art === "AUSGABE" ? "−" : "+"}
-          {formatiereEuro(b.betragCent)}
-        </Zelle>
-        {(schreiben || loeschen) && (
-          <Zelle className={AKTIONS_ZELLE}>
-            <ZeilenAktionen name={titel}>
-              {eigene && (
-                <BuchungDialog
-                  knopf={`${titel} bearbeiten`}
-                  knopfVariante="geist"
-                  icon="stift"
-                  nurIcon
-                  titel="Buchung bearbeiten"
-                  beschreibung={ortText(b)}
-                  aktion={aendereBuchungAktion}
-                  optionen={eigene}
-                  ortFest={ort}
-                  werte={buchungWerte(b)}
-                  sperre={sperren[b.id]?.meldung}
-                  versteckt={{ id: b.id, baseVersion: String(b.version) }}
-                />
-              )}
-              {loeschen && sperren[b.id] && (
-                <GesperrtKnopf
-                  knopf={`${titel} löschen`}
-                  nurIcon
-                  variante="geist"
-                  titel="Buchung lässt sich nicht löschen"
-                  meldung={sperren[b.id].meldung}
-                  zusatz="Beschreibung und Beleg lassen sich weiter bearbeiten."
-                  href={sperren[b.id].href}
-                />
-              )}
-              {loeschen && !sperren[b.id] && (
-                <LoeschenDialog
-                  knopf={`${titel} löschen`}
-                  nurIcon
-                  was="Buchung"
-                  aktion={loescheBuchungAktion}
-                  id={b.id}
-                  text={`${titel} über ${formatiereEuro(b.betragCent)} wird gelöscht.${hinweise[b.id] ? ` ${hinweise[b.id]}` : ""} Das lässt sich nicht rückgängig machen.`}
-                />
-              )}
-            </ZeilenAktionen>
-          </Zelle>
-        )}
-      </Zeile>
-    );
-  });
   return (
-    <KurzTabelle
+    <BuchungsTabelle
+      buchungen={buchungen.map((b) => tabellenBuchung(b, sperren[b.id], hinweise[b.id]))}
+      optionen={schreiben ? optionen : null}
+      loeschen={loeschen}
+      mitAktionen={schreiben || loeschen}
+      mitOrt={mitOrt}
       grenze={grenze}
-      zeilen={zeilen}
-      kopf={
-        <tr>
-          <KopfZelle className={cn(spalte("buchungen", "datum"), "w-28")}>Datum</KopfZelle>
-          <KopfZelle>Buchung</KopfZelle>
-          <KopfZelle className={NUR_BREIT}>Beschreibung</KopfZelle>
-          {mitOrt && <KopfZelle className={spalte("buchungen", "ort")}>Ort</KopfZelle>}
-          {mitMieter && <KopfZelle className={NUR_BREIT}>Mieter</KopfZelle>}
-          <KopfZelle className={NUR_BREIT}>Beleg</KopfZelle>
-          <KopfZelle className={NUR_BREIT}>Steuer</KopfZelle>
-          <KopfZelle rechts>Betrag</KopfZelle>
-          {(schreiben || loeschen) && (
-            <KopfZelle className="w-0">
-              <span className="sr-only">Aktionen</span>
-            </KopfZelle>
-          )}
-        </tr>
-      }
     />
   );
 }

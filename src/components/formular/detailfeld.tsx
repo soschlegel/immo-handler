@@ -11,6 +11,7 @@ import { ArrowLeft, X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -87,7 +88,10 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
   const pfad = usePathname();
   const waechter = useWaechter();
   const offen = suche?.get(FORMULAR_PARAM) || null;
-  const [platz, setPlatz] = useState<HTMLElement | null>(null);
+  const [platz, setPlatzJetzt] = useState<HTMLElement | null>(null);
+  // Beide Angaben ändern den Kontext der ganzen Seite. Beim ersten Mal als nachrangige Änderung (Paket „klicks“): Eine sofortige zwang React,
+  // den noch nicht übernommenen Seiteninhalt in einem Stück zu übernehmen – die Seite war am alten Handy eine halbe Sekunde lang taub.
+  const setPlatz = useCallback((el: HTMLElement | null) => startTransition(() => setPlatzJetzt(el)), []);
   const [modus, setModus] = useState<DetailModus>("neben");
   const [besitzer, setBesitzer] = useState<{ name: string; instanz: string } | null>(null);
   const [stand, setStand] = useState(0);
@@ -109,8 +113,13 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
     const el = flaeche.current;
     if (!el) return;
     const messen = () => setModus(el.clientWidth >= NEBEN_AB_PX ? "neben" : "voll");
-    messen();
-    const beobachter = new ResizeObserver(messen);
+    startTransition(messen);
+    let erste = true;
+    const beobachter = new ResizeObserver(() => {
+      if (erste) startTransition(messen);
+      else messen();
+      erste = false;
+    });
     beobachter.observe(el);
     return () => beobachter.disconnect();
   }, [flaeche]);

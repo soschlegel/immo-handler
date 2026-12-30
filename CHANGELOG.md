@@ -9,6 +9,11 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Frühe Klicks gehen nicht mehr verloren:** Wer auf einem langsamen Gerät „Hinzufügen“, „Menü“, „Filter“, ein Drei-Punkte-Menü oder den Knopf eines Formulars drückt, bevor die Seite fertig geladen ist, sieht den Knopf kurz pulsieren; danach öffnet er sich von selbst, genau einmal. Knöpfe, die etwas speichern oder ändern, werden nie nachgeholt.
 - **Mieterbereich und Hilfe:** Die Reiter sind echte Links. Sie wirken sofort, auch bevor die Seite fertig geladen ist und ohne JavaScript; danach wechseln sie wie bisher ohne Laden.
 
+### Geändert
+
+- **Buchungen laden leichter:** Die Seite mit 50 Buchungen ist rund 40 % kleiner und reagiert am Handy früher auf Klicks. Aussehen und Verhalten bleiben gleich.
+- **Dialoge** stehen erst im Dokument, wenn man sie öffnet; davon profitieren alle Listen.
+
 ## 0.2.135 – 30.12.2026
 
 ### Sicherheit

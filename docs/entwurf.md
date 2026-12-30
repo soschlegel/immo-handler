@@ -548,6 +548,7 @@ Nach dem vollen Laden ist eine Seite sichtbar, bevor React sie übernommen hat: 
 - **Kein React-Internum:** `__reactProps$…` steht am Element, bevor Klicks ankommen, und kann mit einer React-Version wegfallen. Die `ref` ruft React erst nach der Übernahme.
 - **Grenze:** Ein nachgeholter Klick ist keine echte Geste. Die Tastatur am iPhone, die Dateiauswahl, neue Fenster und die Kamera können ausbleiben; Knöpfe dafür bekommen das Kennzeichen nicht. „Suche“ in der Leiste öffnet am iPhone dann ohne Tastatur.
 - **Reiter sind Links** (`Reiter`, `LinkReiter`, `ReiterLeiste`), auch wenn alle Inhalte schon da sind: Sie wirken sofort und ohne JavaScript.
+- **Lange Listen:** Zeilen mit eigenen Dialogen baut der Browser aus schlanken Angaben (`BuchungsTabelle`), Auswahl-Optionen gehen einmal an die Tabelle statt an jede Zeile, `Dialog` entsteht erst beim ersten Öffnen, Karten außerhalb des Bildschirms rechnet der Browser später (`karten-spaet`). Kontext um die ganze Seite wird beim ersten Mal nur nachrangig geändert (`startTransition`), sonst übernimmt React alles in einem Stück.
 
 ### Popup, Detailfeld, eigene Seite (Paket „detailfeld“)
 

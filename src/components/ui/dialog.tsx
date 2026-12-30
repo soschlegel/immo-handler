@@ -19,8 +19,16 @@ export interface DialogProps {
  * Modaler Dialog auf Basis von <dialog>: Fokusfalle, Escape und Hintergrund-Sperre liefert der Browser.
  * Klick auf den abgedunkelten Hintergrund und Escape schließen nur, solange im Dialog nichts eingegeben wurde; sonst
  * bleibt er offen und weist darauf hin. „Abbrechen“ und das Kreuz schließen immer.
+ * Er entsteht erst beim ersten Öffnen (Paket „klicks“): Listen mit einem Dialog je Zeile trugen sonst Dutzende leere Dialoge im HTML. Danach
+ * bleibt er stehen, damit der Browser beim Schließen den Fokus zurückgibt.
  */
-export function Dialog({ offen, onSchliessen, titel, beschreibung, children, aktionen, className }: DialogProps) {
+export function Dialog(props: DialogProps) {
+  const [gebraucht, setGebraucht] = useState(props.offen);
+  if (props.offen && !gebraucht) setGebraucht(true);
+  return gebraucht || props.offen ? <DialogFenster {...props} /> : null;
+}
+
+function DialogFenster({ offen, onSchliessen, titel, beschreibung, children, aktionen, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titelId = useId();
   const beschreibungId = useId();

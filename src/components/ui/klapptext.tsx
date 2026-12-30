@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { istGekuerzt, knopfText, knopfZeigen } from "@/lib/klapptext";
+import { istGekuerzt, knopfText, knopfZeigen, passtImmer } from "@/lib/klapptext";
 
 /**
  * Langer Freitext in Listen: höchstens drei Zeilen, darunter „mehr anzeigen“/„weniger“.
@@ -27,10 +27,14 @@ export function Klapptext({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || offen) return;
+    // Kurze Texte nicht messen: In langen Listen ist das der größte Teil (Paket „klicks“).
+    if (!el || offen || passtImmer(text)) return;
     const messen = () => setGekuerzt(istGekuerzt(el.scrollHeight, el.clientHeight));
-    messen();
-    if (typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined") {
+      messen();
+      return;
+    }
+    // Meldet sich auch zum ersten Mal von selbst, und zwar nach dem Layout: So erzwingt keine Zeile einer langen Liste ein eigenes.
     const beobachter = new ResizeObserver(messen);
     beobachter.observe(el);
     return () => beobachter.disconnect();
@@ -50,7 +54,7 @@ export function Klapptext({
       >
         {text}
       </p>
-      {knopfZeigen(gekuerzt, offen) && (
+      {knopfZeigen(gekuerzt && !passtImmer(text), offen) && (
         <button
           type="button"
           aria-expanded={offen}

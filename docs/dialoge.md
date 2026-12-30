@@ -44,8 +44,8 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 
 | Formular | Ort im Code | Vorkommen | Felder | Name | Stand |
 |---|---|---|---|---|---|
-| Buchung anlegen, bearbeiten | `finanzen/buchung-dialog.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx` (Einheit, Objekt), `finanzen/buchungs-liste.tsx` | 12 | `buchung-neu`, `buchung:<id>` | umgestellt |
-| Beleg hinzufügen | `finanzen/buchung-dialog.tsx` | `finanzen/buchungs-liste.tsx` | 12 | `beleg:<id>` | umgestellt |
+| Buchung anlegen, bearbeiten | `finanzen/buchung-dialog.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx` (Einheit, Objekt), `finanzen/buchungs-tabelle.tsx` | 12 | `buchung-neu`, `buchung:<id>` | umgestellt |
+| Beleg hinzufügen | `finanzen/buchung-dialog.tsx` | `finanzen/buchungs-tabelle.tsx` | 12 | `beleg:<id>` | umgestellt |
 | Als Beleg buchen | `finanzen/buchung-dialog.tsx` | `app/eingang/page.tsx` | 12 + Zuschnitt | `beleg-buchen:<id>` | umgestellt |
 | Aufgabe anlegen, bearbeiten | `aufgaben/aufgabe-dialog.tsx` | `app/aufgaben/page.tsx`, `aufgaben/aufgaben-am-ort.tsx`, `aufgaben/aufgaben-liste.tsx`, `app/postfach/[id]/page.tsx` | 9 | `aufgabe-neu`, `aufgabe:<id>` | umgestellt |
 | Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-liste.tsx` | 14 | `vertrag-neu`, `vertrag:<id>` | umgestellt |

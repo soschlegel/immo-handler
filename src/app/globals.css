@@ -899,6 +899,20 @@ table:has(.zeilen-link) > thead > tr::after {
   }
 }
 
+/*
+ * Lange Kartenliste (Paket „klicks“, `className="karten-spaet"` an einer `Tabelle karten`): Karten weit außerhalb des Bildschirms berechnet der
+ * Browser erst, wenn sie näher kommen. 50 Buchungen sind am Handy 8000 px hoch; ihr Aufbau hielt die Seite vor dem ersten Klick auf. Suche
+ * auf der Seite, Sprünge und Vorleseprogramme finden sie trotzdem. Die Höhe ist geschätzt, danach gilt die gemessene.
+ */
+@media screen {
+  @container (width < 32rem) {
+    .karten-spaet > tbody > tr {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 9.5rem;
+    }
+  }
+}
+
 /* Gewählter bzw. gerade gespeicherter Eintrag einer Liste. Ohne Ebene, damit die Hintergründe der Zeilen nachgeben. */
 [data-gewaehlt] {
   background-color: color-mix(in oklab, var(--akzent-weich) 55%, var(--flaeche));

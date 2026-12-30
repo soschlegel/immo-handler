@@ -2,6 +2,7 @@ import { ortsOptionen } from "@/lib/orts-optionen";
 import { auchKandidaten, KandidatenFeld, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { EigentuemerFeld } from "@/components/eigentuemer/eigentuemer-feld";
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import { BuchungsFilter, type FilterWerte } from "@/components/finanzen/buchungs-filter";
@@ -218,7 +219,11 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
         </p>
       </div>
       <SummenLeiste summen={buchungen.summen} className="mb-4" />
-      <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} mitOrt />
+      {/* Eigene Grenze (Paket „klicks“): React macht erst Kopf und Filter bereit und danach die 50 Zeilen; ohne sie wartete „Buchung anlegen“ auf
+          alle. Die Daten sind schon da, der Ersatz erscheint nicht. */}
+      <Suspense fallback={null}>
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} mitOrt />
+      </Suspense>
       <Seitenwahl seite={buchungen.seite} seiten={buchungen.seiten} href={seitenLink} zeitlich />
     </div>
   );

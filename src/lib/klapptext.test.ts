@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istGekuerzt, knopfText, knopfZeigen } from "./klapptext";
+import { istGekuerzt, knopfText, knopfZeigen, passtImmer } from "./klapptext";
 
 describe("Klapptext", () => {
   it("erkennt abgeschnittenen Text mit einem Pixel Spielraum", () => {
@@ -18,5 +18,11 @@ describe("Klapptext", () => {
   it("beschriftet den Knopf je nach Zustand", () => {
     expect(knopfText(false)).toBe("mehr anzeigen");
     expect(knopfText(true)).toBe("weniger");
+  });
+});
+
+describe("passtImmer", () => {
+  it("kurze Texte ohne Umbruch werden nicht gemessen, alles andere schon", () => {
+    expect(["Mietzahlung", "x".repeat(30), "x".repeat(31), "a\nb\nc\nd"].map(passtImmer)).toEqual([true, true, false, false]);
   });
 });
