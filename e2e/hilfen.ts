@@ -107,6 +107,24 @@ export async function legeInDenEingang(dialog: Locator) {
   await warteAufHydrierung(dialog.page());
 }
 
+/**
+ * Wartet nach dem Speichern, bis ein Detailfeld zu und aus der Adresse ist. Ein geschlossenes Fenster genügt nicht: Die App geht danach einen
+ * Schritt im Verlauf zurück, und Next holt die Seite neu (gemessen gut 0,1 s später). Ein `goto` dazwischen bricht in Firefox und WebKit ab oder
+ * landet auf der alten Seite. Ist die Adresse zurück, läuft der Abruf schon, und `goto` wartet ihn ab (fixtures.ts).
+ */
+export async function warteAufGeschlossen(dialog: Locator) {
+  await expect(dialog).toBeHidden();
+  await expect(dialog.page()).not.toHaveURL(/[?&]formular=/);
+}
+
+/** Schickt „Dokument hochladen“ ab und wartet, bis das Dokument in der Liste steht. Ist es dort nicht zu sehen (eingeklappt), `titel` weglassen. */
+export async function ladeHoch(dialog: Locator, titel?: string) {
+  const page = dialog.page();
+  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await warteAufGeschlossen(dialog);
+  if (titel !== undefined) await expect(page.getByRole("link", { name: titel, exact: true }).first()).toBeVisible();
+}
+
 /** Füllt das offene Formular (Popup, Detailfeld oder Formularseite) und schickt es ab. */
 export async function dialogAbschicken(page: Page, titel: string, felder: Record<string, string>, knopf: string) {
   const dialog = formular(page, titel);

@@ -5,7 +5,7 @@
 
 import { beobachte, expect, test, vorDerHydrierung, waehleDokument } from "./fixtures";
 import { dokumentInhalt, dokumentTitel, hausName, lauf, mieterEmail, mieterName, mieterPasswort, objektName, wohnungName } from "./grundlage";
-import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, einheitReiter, reiterLeiste, reiterLink, feld, formular } from "./hilfen";
+import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, einheitReiter, reiterLeiste, reiterLink, feld, formular, ladeHoch } from "./hilfen";
 
 test.describe("Kette: Vom Objekt bis zum Mieter", () => {
   test.describe.configure({ mode: "serial" });
@@ -136,8 +136,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
       mimeType: "text/plain",
       buffer: dokumentInhalt,
     });
-    await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await ladeHoch(dialog, dokumentTitel);
 
     await dokumente.getByRole("link", { name: dokumentTitel, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: dokumentTitel })).toBeVisible();
@@ -157,9 +156,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
     await feld(dialog, "Titel").fill(kopie);
     await feld(dialog, "Datei").setInputFiles({ name: "mietvertrag.txt", mimeType: "text/plain", buffer: dokumentInhalt });
-    await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(dokumente.getByRole("link", { name: kopie, exact: true })).toBeVisible();
+    await ladeHoch(dialog, kopie);
 
     await page.goto("/postfach");
     await page.getByRole("link", { name: "Bereinigen" }).click();

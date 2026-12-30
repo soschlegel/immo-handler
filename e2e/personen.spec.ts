@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import { beobachte, expect, test, verlasseRuhig } from "./fixtures";
 import { hausName, lauf, mieterEmail, mieterPasswort, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, legeInDenEingang, mvReiter, inDatenbank, nachgestelltesAbonnement, waehleOrt, zeigeHinweis } from "./hilfen";
+import { A4_VERHAELTNIS, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, erinnerungslauf, feld, formular, legeInDenEingang, mvReiter, inDatenbank, nachgestelltesAbonnement, waehleOrt, zeigeHinweis, ladeHoch } from "./hilfen";
 
 // Paket „startseite“: Die dringendste Aufgabe steht oben, der Knopf führt zum hervorgehobenen Eintrag, „Erledigt“ mit Rückweg; auch in „Was steht an“.
 // Steht am Anfang der Gruppe, damit noch keine anderen Aufgaben da sind, die sie bündeln würden.
@@ -559,8 +559,7 @@ test.describe("Kette: Nachgetragenes Mietverhältnis", () => {
     await feld(hochladen, "Kategorie").selectOption("RECHNUNG");
     await feld(hochladen, "Titel").fill(`Rechnung Schlüssel ${lauf}`);
     await feld(hochladen, "Datum").fill("2026-02-03");
-    await hochladen.getByRole("button", { name: "Hochladen", exact: true }).click();
-    await expect(hochladen).toBeHidden();
+    await ladeHoch(hochladen, `Rechnung Schlüssel ${lauf}`);
     await expect(dokumente.getByRole("rowheader", { name: "Rechnungen und Belege (1)", exact: true })).toBeVisible();
     await expect(dokumente.locator('[data-abschnitt="rechnungen"]').getByRole("link", { name: `Rechnung Schlüssel ${lauf}`, exact: true })).toBeVisible();
 

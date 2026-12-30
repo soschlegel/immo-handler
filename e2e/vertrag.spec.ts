@@ -10,7 +10,7 @@ import { kamerabild, lesePdf, testPng, ZETTEL } from "../src/server/pdf/test-hil
 import { beobachte, expect, test, waehleDokument, warteAufHydrierung } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungPfad } from "./grundlage";
 import { beginneVersand } from "./versand-hilfe";
-import { alsAdmin, bilderImPdf, dialogAbschicken, einheitReiter, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag, wegSchritt } from "./hilfen";
+import { alsAdmin, bilderImPdf, dialogAbschicken, einheitReiter, feld, formular, fuelleMietvertrag, inDatenbank, mvReiter, pdfUnter, PNG, unterschriftFoto, vomPdfZumVertrag, wegSchritt, ladeHoch, warteAufGeschlossen } from "./hilfen";
 
 // Paket „vertrag“: Vertrag erzeugen, unterschriebenes Exemplar anhängen (Datei) → „unterschrieben“; Nachtrag anhängen;
 // für Mieter freigeben (derselbe Schalter wie am Dokument); der Mieter sieht beides unter „Dokumente“.
@@ -113,7 +113,7 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     await feld(bild, "Bild der Unterschrift").setInputFiles(await unterschriftFoto("unterschrift.jpg"));
     await expect(bild.getByRole("img", { name: "Vorschau der Unterschrift" })).toBeVisible();
     await bild.getByRole("button", { name: "Speichern", exact: true }).click();
-    await expect(bild).toBeHidden();
+    await warteAufGeschlossen(bild);
 
     await page.goto(`/mietverhaeltnisse/${post.ids.mv}?reiter=vertrag`);
     await page.getByRole("button", { name: "Mietvertrag erstellen" }).first().click();
@@ -390,8 +390,7 @@ test.describe("Kette: Anrede, Anschrift und Konto der Einheit", () => {
     await hochladen.locator('input[type="file"]').first().setInputFiles({ name: "messdienst.pdf", mimeType: "application/pdf", buffer: Buffer.from(await messdienst.save()) });
     await feld(hochladen, "Titel").fill(`Messdienst ${lauf}`);
     await feld(hochladen, "Rolle in der Abrechnung").selectOption("HEIZKOSTENABRECHNUNG");
-    await hochladen.getByRole("button", { name: "Hochladen", exact: true }).click();
-    await expect(hochladen).toBeHidden();
+    await ladeHoch(hochladen, `Messdienst ${lauf}`);
 
     // Schreiben: Seitenbereich außerhalb → Fehler am Feld; 1–2 → Anlage hinten, Anrede, Anschrift, Konto, Einheit des Verbrauchs
     await page.goto(`${wegPfad}?schritt=ergebnis`);

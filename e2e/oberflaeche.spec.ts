@@ -10,7 +10,7 @@ import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument, warteAufHydrierung } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, ladeUnfertig, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
+import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, ladeUnfertig, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt, ladeHoch } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
 import { beginneVersand, type Post } from "./versand-hilfe";
 
@@ -344,8 +344,7 @@ test.describe("Kette: Fotos am Mietverhältnis", () => {
       await feld(dialog, "Titel").fill(titel);
     };
     const speichere = async (titel: string) => {
-      await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
-      await expect(dialog).toBeHidden();
+      await ladeHoch(dialog, titel);
       await dokumente.getByRole("link", { name: titel, exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: titel })).toBeVisible();
     };
@@ -690,8 +689,7 @@ test("Dokumentauswahl am Handy: suchen, wählen, speichern; Dokumentenliste mit 
       await dialog.getByRole("button", { name: "Vorschlag übernehmen", exact: true }).click();
       await expect(feld(dialog, "Titel")).toHaveValue(`Nebenkostenabrechnung 2021 – ${wohnungName}`);
     }
-    await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await ladeHoch(dialog);
   };
   const technisch = `Nebenkostenabrechnung_2022_${lauf}`;
   await lege(`a-${lauf}.txt`, "2023-10-26", technisch);
@@ -982,8 +980,7 @@ async function ladePdfHoch(page: Page, post: Post, titel: string) {
   const dialog = page.getByRole("dialog", { name: "Dokument hochladen" });
   await feld(dialog, "Titel").fill(titel);
   await feld(dialog, "Datei").setInputFiles({ name: `${titel}.pdf`, mimeType: "application/pdf", buffer: testPdf(titel) });
-  await dialog.getByRole("button", { name: "Hochladen", exact: true }).click();
-  await expect(dialog).toBeHidden();
+  await ladeHoch(dialog, titel);
 }
 
 test("Dokumente per E-Mail: aus der Liste, Adressen übernehmen, zweites Dokument anhängen, Vermerk; aus der Dateiansicht am Handy; Nachweise ohne Knopf", async ({ page }) => {
@@ -1647,8 +1644,7 @@ test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, �
   const hochladen = page.getByRole("dialog", { name: "Dokument hochladen" });
   await feld(hochladen, "Datei").setInputFiles({ name: "plan.pdf", mimeType: "application/pdf", buffer: Buffer.from(testPdf(pdfTitel)) });
   await feld(hochladen, "Titel").fill(pdfTitel);
-  await hochladen.getByRole("button", { name: "Hochladen", exact: true }).click();
-  await expect(hochladen).toBeHidden();
+  await ladeHoch(hochladen, pdfTitel);
   await page.goto(`/dokumente?q=${encodeURIComponent(pdfTitel)}&ohnedatum=1`);
   await page.waitForLoadState("networkidle");
   const oeffnen = page.getByRole("link", { name: `${pdfTitel} öffnen` });

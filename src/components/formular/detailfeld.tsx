@@ -426,15 +426,23 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
   useEffect(() => {
     // Hat das Formular selbst ein Feld gewählt („Beleg hinzufügen“), bleibt der Fokus dort.
     if (!feld.current?.contains(document.activeElement)) kopf.current?.focus({ preventScroll: true });
+  }, []);
+
+  // Hier und beim Tastatur-Horcher `useLayoutEffect`: Es läuft, bevor das Feld zu sehen ist. Ein gewöhnlicher Effekt folgt erst Millisekunden
+  // danach; ein Escape in dieser Lücke ging verloren.
+  const geaendertRef = useRef(false);
+  useLayoutEffect(() => {
+    // StrictMode räumt im Entwicklungsmodus nach dem Öffnen einmal auf und richtet neu ein: Schon Eingegebenes wieder melden.
+    if (geaendertRef.current) waechter.melde(true, name);
     return () => waechter.melde(false);
-  }, [waechter]);
+  }, [waechter, name]);
 
   // Neuester Weg zum Schließen, ohne den Tastatur-Horcher bei jedem Zeichnen neu anzumelden.
   const schliessenRef = useRef(schliessen);
-  useEffect(() => {
+  useLayoutEffect(() => {
     schliessenRef.current = schliessen;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
       const ziel = e.target as HTMLElement | null;
@@ -456,7 +464,10 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
     };
   }, [voll]);
 
-  const geaendert = () => waechter.melde(true, name);
+  const geaendert = () => {
+    geaendertRef.current = true;
+    waechter.melde(true, name);
+  };
   return (
     <div
       ref={feld}
