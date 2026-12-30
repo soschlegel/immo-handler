@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Behoben
 
 - **Frühe Klicks gehen nicht mehr verloren:** Wer auf einem langsamen Gerät „Hinzufügen“, „Menü“, „Filter“, ein Drei-Punkte-Menü oder den Knopf eines Formulars drückt, bevor die Seite fertig geladen ist, sieht den Knopf kurz pulsieren; danach öffnet er sich von selbst, genau einmal. Knöpfe, die etwas speichern oder ändern, werden nie nachgeholt.
+- **Mieterbereich und Hilfe:** Die Reiter sind echte Links. Sie wirken sofort, auch bevor die Seite fertig geladen ist und ohne JavaScript; danach wechseln sie wie bisher ohne Laden.
 
 ## 0.2.135 – 30.12.2026
 

@@ -547,6 +547,7 @@ Nach dem vollen Laden ist eine Seite sichtbar, bevor React sie übernommen hat: 
 - **Erlaubnis statt Ausnahme:** Nachgeholt wird nur, was `data-nachholen` trägt. Das setzen allein gemeinsame Bausteine, die etwas öffnen oder aufklappen (Formular-Öffner, Leiste und Menü am Handy, Drei-Punkte-Menüs, Filter, „Weitere anzeigen“, Erklärung zur Seite), über `NACHHOLEN` bzw. `useNachholen`; der Test hält die Liste. Verworfen: alles nachholen außer gekennzeichneten schreibenden Knöpfen – ein vergessenes Kennzeichen hieße dort ein ungewollter Eintrag, hier nur ein verlorener Klick. Nie in einem `<form>`.
 - **Kein React-Internum:** `__reactProps$…` steht am Element, bevor Klicks ankommen, und kann mit einer React-Version wegfallen. Die `ref` ruft React erst nach der Übernahme.
 - **Grenze:** Ein nachgeholter Klick ist keine echte Geste. Die Tastatur am iPhone, die Dateiauswahl, neue Fenster und die Kamera können ausbleiben; Knöpfe dafür bekommen das Kennzeichen nicht. „Suche“ in der Leiste öffnet am iPhone dann ohne Tastatur.
+- **Reiter sind Links** (`Reiter`, `LinkReiter`, `ReiterLeiste`), auch wenn alle Inhalte schon da sind: Sie wirken sofort und ohne JavaScript.
 
 ### Popup, Detailfeld, eigene Seite (Paket „detailfeld“)
 

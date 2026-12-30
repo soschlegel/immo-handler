@@ -8,7 +8,7 @@ import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
 import { expect, sendeOhneReact, test, verlasseRuhig, vorDerHydrierung } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mieterPasswort, mietverhaeltnisPfad } from "./grundlage";
-import { erinnerungslauf, feld, inDatenbank, zeigeHinweis } from "./hilfen";
+import { erinnerungslauf, feld, inDatenbank, ladeUnfertig, zeigeHinweis } from "./hilfen";
 
 const daten = JSON.parse(process.env.DURCHLAUF_MIETER || "{}") as MieterDaten;
 const ABGELEHNT = "E-Mail-Adresse oder Passwort sind falsch, oder der Zugang ist gesperrt.";
@@ -103,6 +103,78 @@ test("Mieter-Image: Anmeldung und PIN vor dem Laden der Skripte abschicken – n
   await expect(page).toHaveURL(/\/mein\/[^/]+$/);
   ohneGeheimnis();
   await ctx.close();
+});
+
+// Paket „klicks“: Die Reiter sind Links mit eigener Adresse; sie wirken auch, bevor die Seite bereit ist, und ganz ohne JavaScript.
+test("Mieter-Image: Reiter ohne JavaScript und vor der Hydrierung; danach wechseln sie ohne Laden; Aufklappen wird nachgeholt", async ({ page, browser }) => {
+  await meldeAn(page, mieterEmail, mieterPasswort);
+  await expect(page).toHaveURL(/\/mein\/[^/]+$/);
+  const mein = new URL(page.url()).pathname;
+  const reiter = page.getByRole("tab");
+  const adressen = await reiter.evaluateAll((l) => l.map((a) => a.getAttribute("href")!));
+  expect(adressen.map((a) => a.replace(`${mein}?reiter=`, ""))).toEqual(expect.arrayContaining(["uebersicht", "schaeden", "dokumente", "abrechnungen", "kontakte", "uebergaben"]));
+
+  // Mit JavaScript: kein Laden, kein neuer Eintrag im Verlauf; Pfeil- und Leertaste wie bisher.
+  let anfragen = 0;
+  const zaehle = () => anfragen++;
+  page.on("request", zaehle);
+  await page.getByRole("tab", { name: /^Dokumente/ }).click();
+  await expect(page.getByRole("tab", { name: /^Dokumente/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\?reiter=dokumente$/);
+  await expect(page.getByRole("link", { name: `${dokumentTitel} herunterladen` })).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Übersicht" })).toBeFocused();
+  await expect(page).toHaveURL(/\?reiter=uebersicht$/);
+  page.off("request", zaehle);
+  expect(anfragen).toBe(0);
+
+  // Vor der Hydrierung: Der Browser folgt dem Link, der Server zeigt den Reiter.
+  // Eigener Kontext ohne Service Worker: Der liefert Skripte aus seinem Speicher, an der Verzögerung vorbei.
+  const storageState = await page.context().storageState();
+  const langsam = await browser.newContext({ serviceWorkers: "block", storageState });
+  verlasseRuhig(langsam);
+  const frueh = await langsam.newPage();
+  await frueh.goto(new URL(mein, page.url()).href);
+  const weiter = await ladeUnfertig(frueh, mein);
+  await frueh.getByRole("tab", { name: /^Ansprechpartner/ }).click();
+  await frueh.waitForURL(/\?reiter=kontakte$/, { waitUntil: "commit" });
+  await expect(frueh.getByRole("tab", { name: /^Ansprechpartner/ })).toHaveAttribute("aria-selected", "true");
+  await weiter();
+  await expect(frueh.getByRole("tab", { name: /^Ansprechpartner/ })).toHaveAttribute("aria-selected", "true");
+
+  // Knöpfe, die nur aufklappen, holt die App auch hier nach (Mietkonto nur mit Freigabe der Verwaltung,
+  // hier ab Mietbeginn geführt, damit es ältere Monate gibt).
+  const monatsErster = `${new Date().toISOString().slice(0, 8)}01`;
+  const freigabe = (ja: boolean) => inDatenbank([['UPDATE "Mietverhaeltnis" SET "mietkontoFuerMieter" = $1, "kontoAb" = $2 WHERE id = $3', [ja, ja ? null : monatsErster, mietverhaeltnisPfad.split("/")[2]]]]);
+  await freigabe(true);
+  try {
+    const bereit = await ladeUnfertig(frueh, `${mein}?reiter=mietkonto`);
+    const mehr = frueh.getByRole("button", { name: /^Weitere anzeigen/ }).first();
+    await mehr.click();
+    await expect(mehr).toHaveAttribute("aria-busy", "true");
+    await bereit();
+    await expect(frueh.getByRole("list", { name: "Ältere Monate" }).first()).toBeVisible();
+    await expect(frueh.locator("[data-klick-wartet]")).toHaveCount(0);
+  } finally {
+    await freigabe(false);
+    await langsam.close();
+  }
+
+  // Ganz ohne JavaScript: jeder Reiter lässt sich öffnen.
+  const ohne = await browser.newContext({ javaScriptEnabled: false, storageState });
+  try {
+    const seite = await ohne.newPage();
+    await seite.goto(new URL(mein, page.url()).href);
+    for (const adresse of adressen) {
+      await seite.locator(`[role=tab][href="${adresse}"]`).click();
+      await expect(seite).toHaveURL(new URL(adresse, page.url()).href);
+      await expect(seite.locator("[role=tab][aria-selected=true]")).toHaveAttribute("href", adresse);
+      await expect(seite.locator("[role=tabpanel]:not([hidden])")).toHaveCount(1);
+      await expect(seite.locator("[role=tabpanel]:not([hidden])")).toHaveAttribute("aria-labelledby", (await seite.locator("[role=tab][aria-selected=true]").getAttribute("id"))!);
+    }
+  } finally {
+    await ohne.close();
+  }
 });
 
 test("Mieter-Image: Einladung annehmen und mit dem neuen Passwort anmelden", async ({ page }) => {
