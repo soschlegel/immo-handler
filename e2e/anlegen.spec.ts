@@ -509,7 +509,7 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
       ["Auswertungen", "/auswertungen"],
       ["Steuer", "/finanzen?reiter=report"],
       ["Aufgaben", "/aufgaben"],
-      ["Post", "/postfach"],
+      ["Post & Dokumente", "/postfach"],
       ["Kaufkandidaten", "/kaufkandidaten"],
     ];
     await expect(mitte.getByRole("link")).toHaveCount(punkte.length);
@@ -776,6 +776,24 @@ test("Kaufkandidat anlegen, Szenario rechnen, nötige Miete sehen, Status änder
   await page.goto("/kaufkandidaten");
   await expect(page.getByRole("link", { name: kandidat }).first()).toBeVisible();
 
+  // Paket „nachzug“: An der Einheit steht „Kauf“ bei Kandidaten direkt hinter der Übersicht, am Handy ohne Wischen
+  await page.goto(objektPfad);
+  const einheitPfad = (await page.getByRole("main").locator('a[href^="/wohnungen/"]:not([href^="/wohnungen/neu"])').first().getAttribute("href"))!.replace(/[?#].*$/, "");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(einheitPfad);
+  const einheitLeiste = reiterLeiste(page).getByRole("link");
+  await expect(einheitLeiste.nth(0)).toHaveText(/^Übersicht/);
+  await expect(einheitLeiste.nth(1)).toHaveText(/^Kauf$/);
+  // 0.95 wegen des einen Pixels, den die Leiste unten abschneidet; waagerecht ganz
+  await expect(einheitLeiste.nth(1)).toBeInViewport({ ratio: 0.95 });
+  const kaufKasten = (await einheitLeiste.nth(1).boundingBox())!;
+  expect(kaufKasten.x).toBeGreaterThanOrEqual(0);
+  expect(kaufKasten.x + kaufKasten.width).toBeLessThanOrEqual(390);
+  await einheitLeiste.nth(1).click();
+  await expect(page).toHaveURL(`${einheitPfad}?reiter=kauf`);
+  await expect(einheitLeiste.nth(1)).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   // Gekauft – in den Bestand übernehmen.
   await page.goto(objektPfad);
   await page.getByRole("button", { name: "Gekauft – in den Bestand übernehmen" }).click();
@@ -786,6 +804,10 @@ test("Kaufkandidat anlegen, Szenario rechnen, nötige Miete sehen, Status änder
   await expect(page.getByRole("button", { name: "Gekauft – in den Bestand übernehmen" })).toHaveCount(0);
   await page.goto("/wohnobjekte");
   await expect(page.getByRole("heading", { name: kandidat })).toBeVisible();
+  // Im Bestand gilt wieder die gemeinsame Reihenfolge: „Kauf“ (es gibt eine Kaufrechnung) steht hinten
+  await page.goto(einheitPfad);
+  await expect(einheitLeiste.nth(1)).toHaveText(/^Vermietung/);
+  await expect(einheitLeiste.last()).toHaveText(/^Kauf$/);
 });
 
 test("Zustand setzen, Schätzung in den Rechner übernehmen, 15-Prozent-Zeile; Besichtigung am Handy; PDF für die Bank", async ({ page }) => {

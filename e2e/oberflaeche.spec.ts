@@ -1264,13 +1264,13 @@ test("Leiste am Handy: Start, Wohnungen, Hinzufügen, Suche, Menü; weicht vor k
   await expect(page).toHaveURL(new RegExp(`${wohnungPfad}\\?reiter=zaehler`));
   await expect(zahlung).toBeHidden();
 
-  // Nach „Zurück“ rendert die Seite noch; ein Seitenwechsel schließt die Suche. Deshalb öffnen, bis sie steht.
+  // Nach „Zurück“ rendert die Seite noch; ein Seitenwechsel schließt die Suche. Deshalb öffnen und schließen, bis sie dazwischen steht.
   await expect(async () => {
     if (!(await suche.isVisible())) await leiste.getByRole("button", { name: "Suche" }).click();
     await expect(suche.getByRole("combobox")).toBeFocused({ timeout: 2000 });
     expect((await suche.boundingBox())?.width).toBe(390);
+    await suche.getByRole("button", { name: "Suche schließen" }).click({ timeout: 2000 });
   }).toPass();
-  await suche.getByRole("button", { name: "Suche schließen" }).click();
   await expect(suche).toBeHidden();
 
   // Beim Tippen in ein Feld der Seite ist sie weg, danach wieder da.
@@ -1441,6 +1441,58 @@ test("E-Mail zuordnen: Vorschlag aus dem Absender; Mietverhältnis steht unter d
   await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
   await expect(page.locator("#emails").getByRole("link", { name: `Ablesetermin ${lauf}` })).toBeVisible();
   await expect(anWohnung.getByRole("link", { name: `Ablesetermin ${lauf}` })).toHaveCount(0);
+});
+
+// Paket „nachzug“: gemessen statt geschätzt, mit zweistelliger Zahl am Eingang
+test("Post & Dokumente: vier Reiter am Handy ohne Wischen, der Menüpunkt ist nirgends abgeschnitten", async ({ page }) => {
+  await alsAdmin(page);
+  const marke = `reiter-${lauf}`;
+  await inDatenbank(
+    Array.from({ length: 12 }, (_, i): [string, unknown[]] => [
+      'INSERT INTO "EingangsDatei" (id, "nutzerId", dateiname, "mimeTyp", groesse, sha256) SELECT $1, id, $2, \'application/pdf\', 1, $3 FROM "User" WHERE email = $4',
+      [`${marke}-${i}`, `Beleg ${i}.pdf`, String(i).padStart(64, "e"), (process.env.ADMIN_EMAILS ?? "").split(",")[0].trim()],
+    ]),
+  );
+  try {
+    const ganz = async (punkt: Locator) => {
+      const name = punkt.getByText("Post & Dokumente", { exact: true });
+      await expect(name).toBeVisible();
+      const m = await name.evaluate((el) => ({ fehlt: el.scrollWidth - el.clientWidth, hoehe: el.clientHeight / parseFloat(getComputedStyle(el).lineHeight) }));
+      expect(m.fehlt).toBeLessThanOrEqual(0);
+      expect(m.hoehe).toBeLessThan(1.5);
+      await expect(punkt).toContainText(/\d{2}$/);
+    };
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/postfach");
+    await ganz(page.locator('aside a[href="/postfach"]'));
+    for (const breite of [390, 360]) {
+      await page.setViewportSize({ width: breite, height: 844 });
+      for (const pfad of ["/postfach", "/dokumente"]) {
+        await page.goto(pfad);
+        const leiste = page.getByTestId("reiterleiste");
+        const reiter = leiste.getByRole("link");
+        await expect(reiter).toHaveText([/^Postfach$/, /^Gesendet$/, /^Eingang\d{2}$/, /^Dokumente$/]);
+        const rahmen = (await leiste.boundingBox())!;
+        let ende = rahmen.x;
+        for (let i = 0; i < 4; i++) {
+          const b = (await reiter.nth(i).boundingBox())!;
+          expect(b.x, `${breite} ${pfad} ${i}`).toBeGreaterThanOrEqual(ende - 0.5);
+          ende = b.x + b.width;
+        }
+        expect(ende, `${breite} ${pfad}`).toBeLessThanOrEqual(rahmen.x + rahmen.width + 0.5);
+        expect(ende).toBeLessThanOrEqual(breite);
+        expect(await leiste.evaluate((el) => el.scrollWidth - el.clientWidth), `${breite} ${pfad}`).toBeLessThanOrEqual(0);
+      }
+      const menue = page.getByRole("dialog", { name: "Menü" });
+      await expect(async () => {
+        if (!(await menue.isVisible())) await page.getByRole("button", { name: "Menü öffnen" }).click();
+        await expect(menue).toBeVisible({ timeout: 1000 });
+      }).toPass();
+      await ganz(menue.locator('a[href="/postfach"]'));
+    }
+  } finally {
+    await inDatenbank([['DELETE FROM "EingangsDatei" WHERE id LIKE $1', [`${marke}-%`]]]);
+  }
 });
 
 test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, öffnen; vom Mietverhältnis aus mit gesetztem Ort", async ({ page }) => {
