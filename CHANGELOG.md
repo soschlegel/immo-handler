@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (klicks)
+## 0.2.136 – 30.12.2026
 
 ### Behoben
 
