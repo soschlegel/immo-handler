@@ -124,8 +124,9 @@ export function PostAktionen({ bezug, daten, ohneDokumente = false, hinweis, chi
   );
 }
 
-export function VorgangsPost({ bezug, daten, eingebettet = false, hinweis }: { bezug: Bezug; daten: VorgangsPostDaten; eingebettet?: boolean; hinweis?: string }) {
-  const { eintraege, schreiben } = daten;
+export function VorgangsPost({ bezug, daten, eingebettet = false, ohneEigene = false, hinweis }: { bezug: Bezug; daten: VorgangsPostDaten; eingebettet?: boolean; /** ohne die Schreiben, die an der Kündigung selbst stehen: Direkt darüber sind sie schon verlinkt */ ohneEigene?: boolean; hinweis?: string }) {
+  const { schreiben } = daten;
+  const eintraege = ohneEigene ? daten.eintraege.filter((x) => x.vermerk === null || x.loesbar) : daten.eintraege;
   const titel = `E-Mails und Dokumente${eintraege.length > 0 ? ` (${eintraege.length})` : ""}`;
   const leer = "Noch nichts zugeordnet.";
   if (eingebettet) {

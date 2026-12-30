@@ -1447,7 +1447,6 @@ test("E-Mail zuordnen: Vorschlag aus dem Absender; Mietverhältnis steht unter d
 test("Vorgang: E-Mail mit Vorschlag dem Schaden zuordnen, Aufgabe aus der E-Mail, Dokument am Schaden hochladen, lösen; anderer Ort löst den Vorgang", async ({ page }) => {
   const [mailSchaden, mailAufgabe] = [randomUUID(), randomUUID()];
   const mvId = mietverhaeltnisPfad.split("/").pop();
-  const wohnungId = wohnungPfad.split("/").pop();
   const einfuegen = 'INSERT INTO "Email" (id, "gmailId", "threadId", von, "vonAdresse", an, betreff, datum, text, "mietverhaeltnisId", "geaendertAm") VALUES ($1, $1, $1, $2, $2, $3, $4, now(), $5, $6, now())';
   await inDatenbank([
     [einfuegen, [mailSchaden, `klempner-${lauf}@example.com`, "verwaltung@example.com", `AW: Siphon undicht ${lauf}`, "Wir kommen am Montag.", mvId]],
@@ -1538,7 +1537,12 @@ test("Vorgang: E-Mail mit Vorschlag dem Schaden zuordnen, Aufgabe aus der E-Mail
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Klempner anrufen ${lauf}`);
   await expect(page.getByTestId("vorgang-post").getByRole("link", { name: `Rückruf ${lauf}` })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  expect(wohnungId).toBeTruthy();
+
+  // Offene Vorgänge drängen auf der Übersicht andere aus „Als Nächstes“ (Schritt „Frühe Klicks“).
+  await inDatenbank([
+    ['DELETE FROM "Schaden" WHERE id = $1', [schadenHref.split("/").pop()]],
+    ['DELETE FROM "Aufgabe" WHERE titel = $1', [`Klempner anrufen ${lauf}`]],
+  ]);
 });
 
 // Paket „nachzug“: gemessen statt geschätzt, mit zweistelliger Zahl am Eingang
@@ -1829,7 +1833,8 @@ test("Frühe Klicks: vor der Hydrierung gedrückt, danach genau einmal ausgefüh
 
   await test.step("Gegenprobe: „Erledigt“ schreibt und wird nicht nachgeholt", async () => {
     const titel = `Früher Klick ${lauf}`;
-    await inDatenbank([['INSERT INTO "Aufgabe" (id, titel, "wohnungId", prioritaet, "geaendertAm") VALUES ($1, $2, $3, $4, now())', [randomUUID(), titel, wohnungPfad.split("/")[2], "DRINGEND"]]]);
+    // Bei Gleichstand entscheidet die Id; andere dringende Aufgaben der Gruppe beginnen mit „c“. Eine zufällige stünde manchmal in „2 weitere“.
+    await inDatenbank([['INSERT INTO "Aufgabe" (id, titel, "wohnungId", prioritaet, "geaendertAm") VALUES ($1, $2, $3, $4, now())', [`0-${randomUUID()}`, titel, wohnungPfad.split("/")[2], "DRINGEND"]]]);
     const erledigt = page.getByRole("button", { name: `Aufgabe „${titel}“ als erledigt markieren` });
     const weiter = await ladeUnfertig(page, "/");
     await erledigt.click();

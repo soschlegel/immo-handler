@@ -282,7 +282,7 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
           {erfasst && mensch && <LoeschenDialog aktion={loescheKuendigungAktion} id={k.id} was="Kündigung" nurIcon text={`Nur für Fehleingaben: Der Eintrag verschwindet ganz. Ein angehängtes Dokument bleibt am Mietverhältnis.${postBleibtText(postZahl(p.post[k.id]?.eintraege ?? []))}`} />}
         </div>
       )}
-      {p.post[k.id] && <VorgangsPost eingebettet bezug={{ art: "kuendigung", id: k.id }} daten={p.post[k.id]} />}
+      {p.post[k.id] && <VorgangsPost eingebettet ohneEigene bezug={{ art: "kuendigung", id: k.id }} daten={p.post[k.id]} />}
     </section>
   );
 }
