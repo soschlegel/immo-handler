@@ -14,6 +14,8 @@ export interface AuswahlProps extends SelectHTMLAttributes<HTMLSelectElement> {
   optionen: AuswahlOption[];
   /** Eintrag ohne Wert am Anfang, z. B. „Bitte wählen“. */
   leer?: string;
+  /** „klein“: niedrig und nur so breit wie der Inhalt, für Zeilen einer Liste */
+  groesse?: "normal" | "klein";
 }
 
 const option = (o: AuswahlOption) => (
@@ -22,10 +24,11 @@ const option = (o: AuswahlOption) => (
   </option>
 );
 
-export function Auswahl({ optionen, leer, className, ...rest }: AuswahlProps) {
+export function Auswahl({ optionen, leer, groesse = "normal", className, ...rest }: AuswahlProps) {
+  const klein = groesse === "klein";
   return (
-    <div className="relative">
-      <select className={cn(FELD_KLASSEN, "h-10 appearance-none pr-9", className)} {...rest}>
+    <div className={cn("relative", klein && "w-fit")}>
+      <select className={cn(FELD_KLASSEN, "appearance-none", klein ? "h-8 min-w-max pr-7 pl-2" : "h-10 pr-9", className)} {...rest}>
         {leer !== undefined && <option value="">{leer}</option>}
         {optionen.filter((o) => !o.gruppe).map(option)}
         {[...new Set(optionen.flatMap((o) => (o.gruppe ? [o.gruppe] : [])))].map((g) => (
@@ -36,7 +39,7 @@ export function Auswahl({ optionen, leer, className, ...rest }: AuswahlProps) {
       </select>
       <ChevronDown
         aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-gedaempft"
+        className={cn("pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-gedaempft", klein ? "right-2" : "right-3")}
       />
     </div>
   );

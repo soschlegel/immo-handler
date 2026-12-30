@@ -4,8 +4,8 @@ import { Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { legeZaehlerInAufnahmeAnAktion } from "@/app/(app)/uebergaben/aktionen";
 import { ART_OPTIONEN } from "@/components/zaehler/felder";
+import { Auswahl } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
-import { FELD_KLASSEN } from "@/components/ui/felder";
 import { Meldung } from "@/components/ui/meldung";
 import { cn } from "@/lib/cn";
 import { formatiereStand, istNiedriger, leseStand, verbrauch, ZAEHLER_ART_BEZEICHNUNG, type ZaehlerArt } from "@/lib/zaehler";
@@ -35,13 +35,7 @@ function ZaehlerAnlegen({ wohnungId, onAngelegt }: { wohnungId: string; onAngele
       <p className="font-medium">Neuer Zähler in dieser Einheit</p>
       {fehler && <Meldung>{fehler.meldung}</Meldung>}
       <GrossesFeld id={`${id}-art`} beschriftung="Art" fehler={fehler?.felder.art}>
-        <select id={`${id}-art`} value={art} onChange={(e) => setArt(e.target.value)} className={cn(FELD_KLASSEN, GROSS)}>
-          {ART_OPTIONEN.map((o) => (
-            <option key={o.wert} value={o.wert}>
-              {o.text}
-            </option>
-          ))}
-        </select>
+        <Auswahl id={`${id}-art`} value={art} onChange={(e) => setArt(e.target.value)} optionen={ART_OPTIONEN} className={GROSS} />
       </GrossesFeld>
       <GrossesFeld id={`${id}-nummer`} beschriftung="Zählernummer" fehler={fehler?.felder.nummer}>
         <GrosseEingabe id={`${id}-nummer`} value={nummer} onChange={(e) => setNummer(e.target.value)} autoComplete="off" />
