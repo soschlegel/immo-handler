@@ -251,7 +251,7 @@ export function SteuerReportAnsicht({
           Gliederung in Anlehnung an die Anlage V
         </h2>
         <p className="lesebreite mb-3 text-sm text-gedaempft">Einheiten und Rubriken lassen sich aufklappen bis zur einzelnen Buchung; „So gerechnet“ nennt den Rechenweg. Je Bereich nur Rubriken mit Beträgen, „Gesamt“ mit allen Rubriken.</p>
-        <div className="druck-offen flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <Karte className="tabellenbreite" data-testid="gliederung-gesamt">
             <KarteKopf titel="Gesamt" />
             <KarteInhalt>
@@ -302,7 +302,7 @@ export function SteuerReportAnsicht({
             className="py-10"
           />
         ) : (
-          <details className="druck-offen group/buchungen" data-testid="report-buchungen" suppressHydrationWarning>
+          <details className="group/buchungen" data-testid="report-buchungen" suppressHydrationWarning>
           <summary className="mb-3 flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg border border-rand bg-flaeche px-4 text-sm font-medium [&::-webkit-details-marker]:hidden print:hidden">
             <ChevronRight className="size-4 shrink-0 text-gedaempft transition-transform group-open/buchungen:rotate-90" aria-hidden />
             <span className="group-open/buchungen:hidden">Buchungen zeigen</span>

@@ -89,7 +89,9 @@ Der Worker setzt Rolle und Rechte bei jedem Start neu, also nach jeder Migration
 abschließende Liste steht in `rechte.ts`:
 
 - **Spalten:** Das Mieter-Image liest nur, was seine Seiten brauchen. Nicht lesbar sind unter anderem Zugänge für Mail,
-  Gmail und KI, API-Keys, Bankverbindungen, Steuer-IDs, das Unterschriftsbild, Notizen und das AuditLog.
+  Gmail und KI, API-Keys, Bankverbindungen, Steuer-IDs, das Unterschriftsbild und Notizen.
+- **AuditLog:** Es schreibt Einträge, liest aber nur Zeitpunkt, Person, Aktion und Art des Objekts, und nur bei den Arten Interessent, Mieter, Gerät für
+  Mitteilungen, Schaden und Konto (zum Zählen, z. B. von Anmeldungen). Welcher Eintrag betroffen war, die Einzelheiten, der Weg und der API-Key sind gesperrt.
 - **Zeilen:** Konten, Sitzungen und Geräte nur von Mietern, nur freigegebene Dokumente, nur abgeschlossene Protokolle und
   versendete Abrechnungen. Einen Verwalter oder eine Sitzung für ihn kann es nicht anlegen.
 - **Funktionen:** Anmeldeversuche zählt es über die Datenbank-Funktion `zaehle_anmeldeversuch`, ohne Recht an der Tabelle dahinter. `mieter_eingang_bytes`

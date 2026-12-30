@@ -67,10 +67,12 @@ function Rahmen({
         "@5xl:grid @5xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)_7rem] @5xl:items-start @5xl:gap-x-6",
         // Sehr breit eine Zeile: Datum und Art, Titel, Ort, Kennzeichen, Verweise, Betrag
         "@7xl:grid-cols-[minmax(0,10fr)_minmax(0,4fr)_minmax(0,3fr)_7rem]",
+        // Ausdruck: dichte Zeilen im Raster (globals.css, „Jahresmappe“)
+        "mappen-zeile",
       )}
     >
-      <div className="flex items-start gap-3 @5xl:contents">
-        <div className="min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1fr)] @7xl:items-baseline @7xl:gap-x-6">
+      <div className="mappen-kopf flex items-start gap-3 @5xl:contents">
+        <div className="mappen-titel min-w-0 flex-1 @7xl:grid @7xl:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1fr)] @7xl:items-baseline @7xl:gap-x-6">
           <p className="flex flex-wrap gap-x-2 text-xs text-gedaempft">
             <span className="tabular-nums">{formatiereDatum(datum)}</span>
             <span>{art}</span>
@@ -90,10 +92,10 @@ function Rahmen({
             <Verweis kurz href={ortHref(ort)} className="text-xs" title={ort.titel}>{ort.titel}</Verweis>
           )}
         </div>
-        {betrag && <div className="shrink-0 text-right text-sm font-semibold tabular-nums @5xl:col-start-4 @5xl:row-start-1">{betrag}</div>}
+        {betrag && <div className="mappen-betrag shrink-0 text-right text-sm font-semibold tabular-nums @5xl:col-start-4 @5xl:row-start-1">{betrag}</div>}
       </div>
-      {kennzeichen.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0">{kennzeichen}</div>}
-      {verweise.length > 0 && <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm @5xl:col-start-3 @5xl:row-start-1 @5xl:mt-0">{verweise}</div>}
+      {kennzeichen.length > 0 && <div className="mappen-kennzeichen mt-1.5 flex flex-wrap gap-1 @5xl:col-start-2 @5xl:row-start-1 @5xl:mt-0">{kennzeichen}</div>}
+      {verweise.length > 0 && <div className="mappen-verweise mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm @5xl:col-start-3 @5xl:row-start-1 @5xl:mt-0">{verweise}</div>}
     </li>
   );
 }
@@ -117,7 +119,7 @@ export function BuchungZeile({ b, sicht }: { b: MappenBuchung; sicht: Sicht }) {
   if (b.amObjekt) kennzeichen.push(<Abzeichen key="o">am Objekt</Abzeichen>);
   kennzeichen.push(...vermerkAbzeichen(buchungVermerke(b, sicht)));
   const verweise: ReactNode[] = [
-    <Verweis key="ort" href={b.ort.wohnungId ? einheitReiterHref(b.ort.wohnungId, "geld") : objektAbschnittHref(b.ort.wohnobjektId!, "buchungen")}>Buchungen am Ort</Verweis>,
+    <Verweis key="ort" href={b.ort.wohnungId ? einheitReiterHref(b.ort.wohnungId, "geld") : objektAbschnittHref(b.ort.wohnobjektId!, "buchungen")} data-nicht-drucken>Buchungen am Ort</Verweis>,
   ];
   if (b.beleg) {
     verweise.push(

@@ -17,7 +17,7 @@ Ohne diese Werte startet der Stack nicht (Compose bricht mit einer Meldung wie �
 |---|---|---|
 | `DATA_ROOT` | Absoluter Pfad auf dem Host für **alle** Daten. Nur dieser Ordner muss existieren. | `/volume1/docker/immo` |
 | `POSTGRES_PASSWORD` | Passwort der Datenbank. Gilt nur innerhalb des Stacks, die Datenbank hat keinen Port nach außen. | `openssl rand -hex 32` |
-| `AUTH_SECRET` | Schlüssel von Auth.js und (ohne `GEHEIMNIS_SCHLUESSEL`) für die Verschlüsselung von Gmail-Token, KI-Keys und TOTP-Geheimnissen. **Nie ändern** ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). | `openssl rand -base64 32` |
+| `AUTH_SECRET` | Schlüssel von Auth.js und (ohne `GEHEIMNIS_SCHLUESSEL`) für die Verschlüsselung gespeicherter Geheimnisse: **Steuer-IDs der Eigentümer**, Gmail-Token, SMTP-Passwörter, KI-Keys, TOTP-Geheimnisse, Schlüssel der Mitteilungen. **Nie ändern**, getrennt von der Sicherung, aber sicher aufbewahren: Ohne den Wert sind sie verloren ([sicherung.md](sicherung.md#auth_secret-geändert-oder-verloren)). | `openssl rand -base64 32` |
 | `AUTH_URL` | Genau die Adresse im Browser, **mit** `https://` und ohne Pfad ([reverse-proxy.md](reverse-proxy.md#auth_url)). | `https://immo.example.de` |
 | `ADMIN_EMAILS` | Kommagetrennte E-Mail-Adressen, die immer als Administrator freigeschaltet sind. | `anna@example.org` |
 
@@ -29,7 +29,7 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `GEHEIMNIS_SCHLUESSEL` | leer (= `AUTH_SECRET`) | **Empfohlen.** Eigener Schlüssel (mindestens 32 Zeichen, `openssl rand -base64 32`) für Gmail-Token, KI-Keys und TOTP-Geheimnisse. Nachträglich setzen geht ohne Datenverlust, danach nie ändern ([sicherung.md](sicherung.md#eigener-schlüssel-für-gespeicherte-geheimnisse-geheimnis_schluessel)). |
+| `GEHEIMNIS_SCHLUESSEL` | leer (= `AUTH_SECRET`) | **Empfohlen.** Eigener Schlüssel (mindestens 32 Zeichen, `openssl rand -base64 32`) für dieselben Geheimnisse, auch die Steuer-IDs. Am besten gleich setzen; nachträglich bleiben alle Werte lesbar, nur der Kontoabgleich vergisst gemerkte Zuordnungen. Danach nie ändern, wie `AUTH_SECRET` sicher aufbewahren ([sicherung.md](sicherung.md#eigener-schlüssel-für-gespeicherte-geheimnisse-geheimnis_schluessel)). |
 | `POSTGRES_USER` | `immo` | Benutzer der Datenbank. Nach dem ersten Start nicht mehr ändern. |
 | `POSTGRES_DB` | `immo` | Name der Datenbank. Nach dem ersten Start nicht mehr ändern. |
 | `IMAGE_REPO` | `ghcr.io/soschlegel/immo-handler` | Woher das Image kommt (eigener Fork: eigenes Paket). |

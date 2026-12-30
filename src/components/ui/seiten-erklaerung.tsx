@@ -23,7 +23,7 @@ export function SeitenErklaerung({ children }: { children: ReactNode }) {
       >
         <Info className="size-5" aria-hidden />
       </button>
-      <p id={id} className={cn("order-4 max-w-2xl basis-full text-sm text-gedaempft sm:mt-1.5 sm:block", !offen && "hidden")}>
+      <p id={id} className={cn("order-4 max-w-2xl basis-full text-sm text-gedaempft sm:mt-1.5 sm:block", !offen && "hidden print:block")}>
         {children}
       </p>
     </>

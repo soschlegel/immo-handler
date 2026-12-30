@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
+import { DruckVorbereitung } from "@/components/rahmen/druck-vorbereitung";
 import { SwRegistrierung } from "@/components/rahmen/sw-registrierung";
 import { ThemaSkript } from "@/components/rahmen/thema-skript";
 import { Rueckmeldungen } from "@/components/ui/rueckmeldung";
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans text-[15px] leading-relaxed">
         {children}
         <SwRegistrierung />
+        <DruckVorbereitung />
         <Rueckmeldungen />
       </body>
     </html>

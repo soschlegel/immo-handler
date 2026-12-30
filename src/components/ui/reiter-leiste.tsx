@@ -24,24 +24,27 @@ export function ReiterLeiste({ reiter, aktiv, name }: { reiter: LeistenReiter[];
   const leiste = useRef<HTMLElement>(null);
   const maske = useLeistenRand(leiste, aktiv, (el) => el.querySelector<HTMLElement>('[aria-current="page"]'));
   return (
-    <nav ref={leiste} aria-label={name} className="relative mb-4 flex sm:mb-6 sm:gap-1 overflow-x-auto border-b border-rand [scrollbar-width:thin]" style={{ maskImage: maske }}>
-      {reiter.map((r) => (
-        <Link
-          key={r.id}
-          href={r.href}
-          replace
-          scroll={false}
-          aria-current={r.id === aktiv ? "page" : undefined}
-          className={reiterKlassen(r.id === aktiv)}
-        >
-          <Titel>
-            {r.kurz ?? r.text}
-            {r.kurz && <span className="max-sm:sr-only">{r.text.slice(r.kurz.length)}</span>}
-            {r.zahl ? <span className="font-normal text-gedaempft tabular-nums"> {r.zahl}</span> : null}
-          </Titel>
-        </Link>
-      ))}
-    </nav>
+    <>
+      <div data-druck-text={reiter.find((r) => r.id === aktiv)?.text ?? ""} className="mb-2" />
+      <nav ref={leiste} aria-label={name} className="relative mb-4 flex sm:mb-6 sm:gap-1 overflow-x-auto border-b border-rand [scrollbar-width:thin]" style={{ maskImage: maske }}>
+        {reiter.map((r) => (
+          <Link
+            key={r.id}
+            href={r.href}
+            replace
+            scroll={false}
+            aria-current={r.id === aktiv ? "page" : undefined}
+            className={reiterKlassen(r.id === aktiv)}
+          >
+            <Titel>
+              {r.kurz ?? r.text}
+              {r.kurz && <span className="max-sm:sr-only">{r.text.slice(r.kurz.length)}</span>}
+              {r.zahl ? <span className="font-normal text-gedaempft tabular-nums"> {r.zahl}</span> : null}
+            </Titel>
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }
 

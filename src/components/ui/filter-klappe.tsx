@@ -30,6 +30,7 @@ export function FilterKlappe({
   const inhalt = useId();
   return (
     <div className={cn("@container mb-3 sm:mb-4", className)} data-filterleiste>
+      {marken.length > 0 && <div data-druck-text={`Filter: ${marken.map((m) => m.text).join(" · ")}`} />}
       <button
         type="button"
         aria-expanded={offen}

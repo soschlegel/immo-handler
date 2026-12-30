@@ -128,7 +128,7 @@ export default async function RechnerSeite({ params, searchParams }: PageProps<"
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <nav aria-label="Szenarien" className="flex flex-wrap gap-1.5">
+            <nav data-druck-auswahl aria-label="Szenarien" className="flex flex-wrap gap-1.5">
               {szenarien.map((s) => (
                 <Link
                   key={s.id}

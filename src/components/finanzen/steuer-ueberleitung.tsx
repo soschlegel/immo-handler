@@ -9,7 +9,7 @@ import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 
 export function SteuerUeberleitung({ zeilen }: { zeilen: UeberleitungZeile[] }) {
   return (
-    <details id="report-ueberleitung" className="druck-offen group mt-6 scroll-mt-20 rounded-xl border border-rand bg-flaeche px-4" data-testid="ueberleitung" suppressHydrationWarning>
+    <details id="report-ueberleitung" className="group mt-6 scroll-mt-20 rounded-xl border border-rand bg-flaeche px-4" data-testid="ueberleitung" suppressHydrationWarning>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 py-2 text-base font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 shrink-0 text-gedaempft transition-transform group-open:rotate-90" aria-hidden />
         Überleitung von der Jahresmappe

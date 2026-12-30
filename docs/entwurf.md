@@ -528,6 +528,17 @@ Ergänzt im Paket „breitbild2“:
 
 Der Rahmen von `Tabelle` ist ein Container: Spalten blenden sich mit `hidden @2xl:table-cell` nach der Breite der Tabelle ein, zusätzliche ab `@6xl` (72 rem) bzw. `@7xl`; was dann eine eigene Spalte hat, wird unter dem Titel ausgeblendet (`@6xl:hidden`). Neue Spalten zeigen nur Daten, die die Liste schon lädt.
 
+### Druck (Paket „druck“)
+
+Gedruckt wird über den Browser; die Regeln stehen an einer Stelle, `src/app/globals.css`, Abschnitt „Druck“, nicht in den Seiten.
+
+- **Hell:** Die dunklen Farbwerte gelten nur in `@media screen`. Marken (`Abzeichen`) bekommen einen Rand, weil Hintergründe im Ausdruck meist fehlen.
+- **Ohne Bedienung:** `<nav>`, Reiter, Knöpfe (`buttonKlassen`), GET-Formulare und Dialoge fehlen von selbst; anderes trägt `data-nicht-drucken`. Eine Navigation, die eine Auswahl
+  zeigt (Jahr, Szenario), trägt `data-druck-auswahl` und druckt nur das Gewählte.
+- **Text nur für den Ausdruck** (Filter, offener Reiter, Ort, „12 weitere … nicht gedruckt“) steht im Attribut `data-druck-text` eines leeren Elements.
+- **Aufgeklappt:** `<details>` über `::details-content`, für ältere Browser zusätzlich über `DruckVorbereitung` (`beforeprint`/`afterprint`).
+- **Umbrüche:** `@page` mit Rändern; Zeilen, kurze Karten und Grafiken bleiben ganz, lange Karten dürfen umbrechen. Das Übergabeprotokoll hat eine eigene Druckseite mit eigenem `@page`.
+
 ### Popup, Detailfeld, eigene Seite (Paket „detailfeld“)
 
 Umsetzung der übergreifenden Richtlinie „keine großen Popups“ (Entscheidung des Eigentümers). Alle Formulare mit Stufe und Ziel stehen in [dialoge.md](dialoge.md).

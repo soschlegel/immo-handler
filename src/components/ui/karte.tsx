@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export function Karte({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-rand bg-flaeche shadow-karte", className)} {...rest} />;
+  return <div className={cn("karte rounded-xl border border-rand bg-flaeche shadow-karte", className)} {...rest} />;
 }
 
 export function KarteKopf({
@@ -19,7 +19,7 @@ export function KarteKopf({
   return (
     // Umbrechen statt überdecken: Passen Titel (mindestens 8rem) und Knöpfe nicht nebeneinander, rutschen die Knöpfe
     // unter den Titel (Paket „schnell“: „Vergleichsmiete eintragen“ lag bei schmalen Karten über der Überschrift).
-    <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-rand px-5 py-4", className)}>
+    <div className={cn("karte-kopf flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-rand px-5 py-4", className)}>
       <div className="min-w-0 flex-[1_1_8rem]">
         <h2 className="text-base font-semibold tracking-tight">{titel}</h2>
         {beschreibung && <p className="lesebreite mt-0.5 text-sm text-gedaempft">{beschreibung}</p>}

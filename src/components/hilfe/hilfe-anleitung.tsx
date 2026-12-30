@@ -94,7 +94,7 @@ export function HilfeAnleitung({ abschnitte, startOffen }: { abschnitte: Anleitu
 
   return (
     <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
-      <aside className="flex flex-col gap-3 max-lg:max-w-3xl lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
+      <aside data-nicht-drucken className="flex flex-col gap-3 max-lg:max-w-3xl lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gedaempft" aria-hidden />
           <Eingabefeld

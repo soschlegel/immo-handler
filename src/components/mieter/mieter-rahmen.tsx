@@ -35,7 +35,7 @@ export function MieterRahmen({
   const pfad = usePathname();
   return (
     <div className="min-h-screen">
-      <header className="border-b border-rand bg-flaeche">
+      <header data-nicht-drucken className="border-b border-rand bg-flaeche">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/mein" className="flex items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-lg bg-akzent text-akzent-text shadow-karte">

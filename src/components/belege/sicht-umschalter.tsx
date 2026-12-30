@@ -14,7 +14,8 @@ const KURZ: Record<Sicht, string> = {
 export function SichtUmschalter({ sicht, link }: { sicht: Sicht; link: (s: Sicht) => string }) {
   return (
     <section aria-label="Sicht der Mappe" className="mb-5 flex flex-col gap-2" data-testid="sicht-umschalter">
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-rand bg-flaeche-2 p-1">
+      <div data-druck-text={SICHT_TITEL[sicht]} />
+      <div data-nicht-drucken className="grid grid-cols-2 gap-1 rounded-xl border border-rand bg-flaeche-2 p-1">
         {SICHTEN.map((s) => {
           const aktiv = s === sicht;
           return (

@@ -54,7 +54,7 @@ export function Datenliste({ eintraege, className, schlicht = false }: { eintrae
           <summary className={cn("flex cursor-pointer list-none items-center gap-1.5 rounded [&::-webkit-details-marker]:hidden", !schlicht && "max-sm:min-h-10")}>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-gedaempft transition-transform group-open:rotate-90" />
             <span className="shrink-0 text-xs font-medium text-gedaempft">{titel}</span>
-            <span className="line-clamp-1 min-w-0 flex-1 break-words text-gedaempft group-open:hidden">{wert}</span>
+            <span className="line-clamp-1 min-w-0 flex-1 break-words text-gedaempft group-open:hidden print:hidden">{wert}</span>
           </summary>
           <div className="lesebreite mt-2 break-words whitespace-pre-line">{wert}</div>
         </details>

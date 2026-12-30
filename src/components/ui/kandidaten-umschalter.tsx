@@ -29,22 +29,25 @@ export function KandidatenUmschalter({ pfad, suche, text = "Auswahl auch mit Kau
   if (!aktiv) p.set("kandidaten", "1");
   const q = p.toString();
   return (
-    <Link
-      href={q ? `${pfad}?${q}` : pfad}
-      role="switch"
-      aria-checked={aktiv}
-      className={cn("inline-flex min-h-11 items-center gap-2 text-sm text-gedaempft hover:text-text", className)}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 ring-1 ring-inset ring-rand transition-colors",
-          aktiv ? "bg-akzent" : "bg-flaeche-2",
-        )}
+    <>
+      {aktiv && <div data-druck-text="mit Kaufkandidaten" />}
+      <Link
+        href={q ? `${pfad}?${q}` : pfad}
+        role="switch"
+        aria-checked={aktiv}
+        className={cn("inline-flex min-h-11 items-center gap-2 text-sm text-gedaempft hover:text-text", className)}
       >
-        <span className={cn("size-4 rounded-full bg-white shadow transition-transform", aktiv && "translate-x-4")} />
-      </span>
-      {text}
-    </Link>
+        <span
+          aria-hidden
+          className={cn(
+            "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 ring-1 ring-inset ring-rand transition-colors",
+            aktiv ? "bg-akzent" : "bg-flaeche-2",
+          )}
+        >
+          <span className={cn("size-4 rounded-full bg-white shadow transition-transform", aktiv && "translate-x-4")} />
+        </span>
+        {text}
+      </Link>
+    </>
   );
 }

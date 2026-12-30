@@ -21,6 +21,7 @@ import { gruppiereFassungen, type Fassungen } from "@/lib/dokumente/fassungen";
 import { gliedereKurz, grenzeFuer, type ListenVorschau } from "@/lib/dokumente/kurz";
 import type { ListenDokument } from "@/lib/dokumente/listen-dokument";
 import { FILTER_AB, filtere, istGefiltert, OHNE_FILTER, type ListenFilter } from "@/lib/dokumente/liste";
+import { nichtGedruckt } from "@/lib/druck";
 import { klappStand } from "@/lib/kurzliste";
 import { spalte } from "@/lib/tabellen-spalten";
 import { DokumentEintragZeilen } from "./dokument-zeile";
@@ -97,8 +98,9 @@ export function DokumentenAbschnitte({ dokumente, vorschau, stand, ort, schreibe
       ...eintraege.slice(0, s.sichtbar).map((f) => <DokumentEintragZeilen key={f.neueste.id} f={f} ortArt={ort.art} schreiben={schreiben} />),
       ...(anzahl > grenze
         ? [
-            <tr key="mehr" id={id} className={cn(ZWISCHENZEILE, "scroll-my-20 print:hidden")}>
+            <tr key="mehr" id={id} className={cn(ZWISCHENZEILE, "scroll-my-20", s.rest === 0 && "print:hidden")}>
               <td colSpan={SPALTEN} className="p-0">
+                <div data-druck-text={nichtGedruckt(s.rest, "weiteres Dokument", "weitere Dokumente") ?? ""} className="px-4 py-1" />
                 <div className="px-3 py-1.5">
                 <KlappKnopf
                   stand={s}
@@ -204,8 +206,9 @@ export function DokumentenAbschnitte({ dokumente, vorschau, stand, ort, schreibe
                     ];
                   })}
                 {abschnittOffen && mitJahren && a.gruppen.length > grenze && (
-                  <tr className={cn(ZWISCHENZEILE, "print:hidden")}>
+                  <tr className={cn(ZWISCHENZEILE, jahresStand.rest === 0 && "print:hidden")}>
                     <td colSpan={SPALTEN} className="p-0">
+                      <div data-druck-text={nichtGedruckt(jahresStand.rest, "weiteres Jahr", "weitere Jahre") ?? ""} className="px-4 py-1" />
                       <div className="px-3 py-1.5">
                       <KlappKnopf
                         stand={{ ...jahresStand, knopf: jahresStand.rest > 0 ? `Weitere ${jahresStand.rest} ${jahresStand.rest === 1 ? "Jahr" : "Jahre"} anzeigen` : "Weniger Jahre anzeigen" }}
@@ -274,6 +277,7 @@ function Aufklapper({ offen, gesperrt, umschalten: klick, className, children }:
     <button type="button" aria-expanded={offen} disabled={gesperrt} onClick={klick} className={cn("flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm enabled:hover:bg-flaeche-2/50", className)}>
       <ChevronRight className={cn("size-4 shrink-0 text-gedaempft transition-transform", offen && "rotate-90")} aria-hidden />
       <span>{children}</span>
+      {!offen && <span data-druck-text="nicht gedruckt" />}
     </button>
   );
 }

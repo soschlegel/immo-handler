@@ -25,7 +25,8 @@ const GEIST_MIT_TEXT = "border border-rand text-text hover:bg-flaeche-2 hover:bo
 /** Klassen eines Buttons, z. B. für Links, die wie ein Button aussehen sollen. */
 export function buttonKlassen(variante: ButtonVariante = "primaer", groesse: ButtonGroesse = "normal") {
   return cn(
-    "inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors",
+    // `knopf` ist nur ein Kennzeichen: Knöpfe werden nicht gedruckt (globals.css).
+    "knopf inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors",
     "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4",
     variante === "geist" && groesse !== "icon" ? GEIST_MIT_TEXT : VARIANTEN[variante],
     GROESSEN[groesse],

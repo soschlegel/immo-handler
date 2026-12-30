@@ -1444,6 +1444,51 @@ test("E-Mail zuordnen: Vorschlag aus dem Absender; Mietverhältnis steht unter d
 });
 
 // Paket „nachzug“: gemessen statt geschätzt, mit zweistelliger Zahl am Eingang
+// Paket „druck“: Die Regeln stehen in globals.css („Druck“); hier an drei Seiten mit verschiedenem Aufbau.
+test("Ausdruck: hell ohne Bedienung, auch bei dunklem Erscheinungsbild; Filter als Text, Hilfe aufgeklappt und danach wieder zu", async ({ page }) => {
+  await alsAdmin(page);
+  await page.evaluate(() => localStorage.setItem("thema", "dunkel"));
+  /** Helligkeit 0 bis 1 einer berechneten Farbe, unabhängig von ihrer Schreibweise (rgb, lab, oklch) */
+  const helligkeit = (element: Locator, art: "color" | "backgroundColor") =>
+    element.evaluate((e, a) => {
+      const bild = document.createElement("canvas").getContext("2d")!;
+      bild.fillStyle = getComputedStyle(e)[a];
+      bild.fillRect(0, 0, 1, 1);
+      return Math.max(...bild.getImageData(0, 0, 1, 1).data.slice(0, 3)) / 255;
+    }, art);
+  // Bereich des Inhalts auf A4 hochkant bei 12 mm Rand
+  await page.setViewportSize({ width: 703, height: 1000 });
+  for (const pfad of ["/finanzen?reiter=buchungen&art=AUSGABE", `${wohnungPfad}?reiter=geld`, "/hilfe"]) {
+    await page.goto(pfad);
+    const titel = page.getByRole("heading", { level: 1 });
+    await expect(titel).toBeVisible();
+    expect(await helligkeit(page.locator("body"), "backgroundColor"), `${pfad} am Bildschirm`).toBeLessThan(0.3);
+    await page.emulateMedia({ media: "print" });
+    await expect(titel).toBeVisible();
+    for (const bedienung of ["nav", "aside", "[role=tablist]", "[data-handyleiste]", ".kopf-aktionen", ".knopf", "form[method=get]"]) {
+      await expect(page.locator(bedienung).filter({ visible: true }), `${pfad}: ${bedienung}`).toHaveCount(0);
+    }
+    await expect(page.getByRole("button", { name: "Menü öffnen" })).toBeHidden();
+    expect(await helligkeit(page.locator("body"), "backgroundColor"), `${pfad} Hintergrund`).toBe(1);
+    expect(await helligkeit(titel, "color"), `${pfad} Schrift`).toBeLessThan(0.3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), pfad).toBeLessThanOrEqual(0);
+    if (pfad.startsWith("/finanzen")) {
+      const text = await page.locator("[data-filterleiste] > [data-druck-text]").evaluate((e) => getComputedStyle(e, "::before").content);
+      expect(text).toContain("Art: Ausgabe");
+    }
+    await page.emulateMedia({ media: null });
+  }
+
+  // Hilfe: Vor dem Druck geht alles auf, danach steht es wie vorher.
+  const zu = page.locator("details:not([open])");
+  const vorher = await zu.count();
+  expect(vorher).toBeGreaterThan(10);
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(zu).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(zu).toHaveCount(vorher);
+});
+
 test("Post & Dokumente: vier Reiter am Handy ohne Wischen, der Menüpunkt ist nirgends abgeschnitten", async ({ page }) => {
   await alsAdmin(page);
   const marke = `reiter-${lauf}`;

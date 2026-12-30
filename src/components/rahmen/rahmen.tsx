@@ -286,14 +286,14 @@ function RahmenInhalt({
       </a>
 
       {/* Desktop: Spalte über die ganze Seitenhöhe, die Leiste selbst bleibt beim Scrollen stehen. */}
-      <aside className="hidden border-r border-rand bg-flaeche lg:block" inert={verdeckt}>
+      <aside data-nicht-drucken className="hidden border-r border-rand bg-flaeche lg:block" inert={verdeckt}>
         <div className="sticky top-0 h-screen">
           <Leiste nutzer={nutzer} abmelden={abmelden} version={version} eingang={eingang} ungelesen={ungelesen} />
         </div>
       </aside>
 
       {/* Handy: Kopfzeile */}
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden" inert={verdeckt}>
+      <div data-nicht-drucken className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden" inert={verdeckt}>
         <button
           type="button"
           onClick={(e) => oeffneMenue(e.currentTarget)}
@@ -310,6 +310,7 @@ function RahmenInhalt({
 
       {/* Handy: ausklappbares Menü */}
       <div
+        data-nicht-drucken
         className={cn("fixed inset-0 z-40 lg:hidden", menueOffen ? "visible" : "invisible")}
         aria-hidden={!menueOffen}
       >

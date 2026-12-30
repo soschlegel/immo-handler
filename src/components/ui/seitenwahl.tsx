@@ -23,24 +23,27 @@ export function Seitenwahl({
   if (seiten <= 1) return null;
   const [zurueck, weiter] = zeitlich ? ["Neuere", "Ältere"] : ["Zurück", "Weiter"];
   return (
-    <nav aria-label="Seiten" className={cn("flex items-center justify-between gap-3 text-sm", className)}>
-      {seite > 1 ? (
-        <Link href={href(seite - 1)} className={buttonKlassen("sekundaer", "klein")}>
-          {zurueck}
-        </Link>
-      ) : (
-        <span />
-      )}
-      <span className="text-gedaempft">
-        Seite {seite} von {seiten}
-      </span>
-      {seite < seiten ? (
-        <Link href={href(seite + 1)} className={buttonKlassen("sekundaer", "klein")}>
-          {weiter}
-        </Link>
-      ) : (
-        <span />
-      )}
-    </nav>
+    <>
+      <div data-druck-text={`Seite ${seite} von ${seiten}; die übrigen Seiten der Liste sind nicht gedruckt.`} />
+      <nav aria-label="Seiten" className={cn("flex items-center justify-between gap-3 text-sm", className)}>
+        {seite > 1 ? (
+          <Link href={href(seite - 1)} className={buttonKlassen("sekundaer", "klein")}>
+            {zurueck}
+          </Link>
+        ) : (
+          <span />
+        )}
+        <span className="text-gedaempft">
+          Seite {seite} von {seiten}
+        </span>
+        {seite < seiten ? (
+          <Link href={href(seite + 1)} className={buttonKlassen("sekundaer", "klein")}>
+            {weiter}
+          </Link>
+        ) : (
+          <span />
+        )}
+      </nav>
+    </>
   );
 }

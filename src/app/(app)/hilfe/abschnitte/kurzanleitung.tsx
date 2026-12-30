@@ -104,6 +104,11 @@ export const Kurzanleitung: HilfeAbschnitt = {
         die Angaben stehen dann unter dem Titel.
       </p>
       <p>
+        <strong>Drucken:</strong> Jede Seite lässt sich über den Browser drucken oder als PDF speichern (Strg + P, am Mac ⌘ + P). Gedruckt wird immer hell und ohne
+        Menü, Reiter und Knöpfe; gesetzte Filter stehen als Text dabei, Zugeklapptes ist aufgeklappt. Hat eine Liste mehrere Seiten, wird nur die gezeigte
+        gedruckt, mit Vermerk. Von der Hilfe drucken Sie einen Teil, indem Sie vorher das Suchfeld benutzen.
+      </p>
+      <p>
         Unten in der Seitenleiste, neben der Versionsnummer, wählen Sie helles oder dunkles Erscheinungsbild;
         abmelden können Sie über Ihren Namen unten in der Seitenleiste.
       </p>

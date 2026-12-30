@@ -100,7 +100,7 @@ export default async function KaufkandidatenSeite({ searchParams }: PageProps<"/
           </>
         }
       />
-      <nav aria-label="Status" className="mb-4 flex flex-wrap gap-1.5">
+      <nav data-druck-auswahl aria-label="Status" className="mb-4 flex flex-wrap gap-1.5">
         {FILTER.map((f) => (
           <Link
             key={f.wert}

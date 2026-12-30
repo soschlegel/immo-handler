@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (druck)
+
+### Neu
+
+- **Drucken über den Browser:** Jede Seite druckt jetzt hell und ohne Menü, Reiter, Filterfelder und Knöpfe, auch bei dunklem Erscheinungsbild. Gesetzte Filter, der offene Reiter und der Ort stehen als Text dabei. Zugeklapptes (Hilfe, „So gerechnet“, Steuer-Report) druckt aufgeklappt. Tabellenköpfe wiederholen sich, Zeilen und kurze Karten werden nicht geteilt. Fehlen Einträge einer Liste, sagt das der Ausdruck.
+- **Jahresmappe drucken:** eine dichte Zeile je Eintrag statt einer Karte, etwa ein Drittel der Seiten. Am Bildschirm bleibt sie, wie sie war.
+
+### Behoben
+
+- **Safari:** Bei Karten in mehreren Spalten (Abrechnung, Wohnobjekt) begann die zweite Spalte manchmal 24 Pixel tiefer als die erste.
+
+### Dokumentation
+
+- **Betrieb, Wiederherstellen:** Dump vor dem Löschen der Datenbank prüfen, in einer Transaktion einspielen, danach Zahl der Tabellen und Fremdschlüssel vergleichen; Nachprüfung, Üben auf einem zweiten System.
+- **Betrieb, `AUTH_SECRET`:** Auch die Steuer-IDs der Eigentümer sind damit verschlüsselt. Die Doku nannte Fachdaten bisher „nicht betroffen“; jetzt steht dort alles, was nach einem Verlust neu einzutragen ist.
+
 ## 0.2.133 – 30.12.2026
 
 ### Neu

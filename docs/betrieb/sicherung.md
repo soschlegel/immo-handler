@@ -3,13 +3,15 @@
 Eine vollständige Sicherung besteht aus **drei** Teilen, die zusammengehören:
 
 1. **Datenbank-Dump** — `${DATA_ROOT}/backups/db_<Datum>_<Zeit>.sql.gz` (Zeit in UTC). Enthält alle Fachdaten,
-   Nutzer, Sitzungen, Einladungen, AuditLog, API-Keys (nur als Hash) sowie die mit `AUTH_SECRET` verschlüsselten
-   Gmail-Token, Keys der KI-Endpunkte und TOTP-Geheimnisse.
+   Nutzer, Sitzungen, Einladungen, AuditLog, API-Keys (nur als Hash) sowie die verschlüsselten Werte: Steuer-IDs der Eigentümer,
+   Gmail-Token, SMTP-Passwörter, Keys der KI-Endpunkte, TOTP-Geheimnisse und die Schlüssel der Mitteilungen aufs Gerät.
 2. **Datenordner** — `${DATA_ROOT}/app` mit `files/` (Inhalte der Dokumente und des Eingangs, benannt nach
    SHA-256).
 3. **`AUTH_SECRET`** und, falls gesetzt, **`GEHEIMNIS_SCHLUESSEL`** aus den Stack-Variablen (Portainer). Ohne
-   dieselben Werte sind die verschlüsselten Werte im Dump unlesbar (siehe unten). Dump und Schlüssel getrennt und nur
-   für Berechtigte zugänglich aufbewahren.
+   dieselben Werte sind die verschlüsselten Werte im Dump verloren, darunter die Steuer-IDs
+   ([vollständige Liste](#auth_secret-geändert-oder-verloren)). **Getrennt vom Dump, aber ebenso sicher aufbewahren**
+   (Passwortmanager, dazu ein Ausdruck im Tresor): Wer beides zusammen hat, kann alles lesen; wer nur den Dump hat, bekommt
+   diese Werte nicht zurück.
 
 `${DATA_ROOT}/postgres` (die Rohdateien der Datenbank) ist im laufenden Betrieb nur mit einem
 Dateisystem-Snapshot konsistent — maßgeblich sind die Dumps.
@@ -24,10 +26,14 @@ Der Dienst `backup` läuft dauerhaft (keine Einmal-Container) und dumpt
 | vor jeder Migration | stehen Migrationen an, legt die App `${DATA_ROOT}/app/.backup/request-*` an und wartet (höchstens `BACKUP_WAIT_SECONDS`, Standard 900 s), bis `backup` den Dump bestätigt; scheitert er oder kommt er nicht, startet die App nicht. Läuft kein `backup` (sein Lebenszeichen `.backup/alive` fehlt oder ist älter als 2 min), startet die App ebenfalls nicht (Exit 1, Meldung „Migrationen stehen an, aber der Sicherungsdienst … läuft nicht“; seit 0.2.19, vorher ging es ohne Dump weiter). Ausnahmen: eine leere Datenbank ohne jede Tabelle (Erstinstallation) wird ohne Dump migriert; `BACKUP_BEFORE_MIGRATE=false` migriert ausdrücklich ohne Dump (nur bewusst und vorübergehend, danach wieder entfernen) |
 | alle `BACKUP_EVERY_HOURS` Stunden | Standard 24, gezählt ab Dienststart; `0` = nur Start und Anforderungen |
 
-Jeder Dump ist `pg_dump --clean --if-exists --no-owner`, gzip-komprimiert, erst als `.tmp` geschrieben und dann
+Jeder Dump ist `pg_dump --clean --if-exists --no-owner --no-privileges`, gzip-komprimiert, erst als `.tmp` geschrieben und dann
 umbenannt (ein abgebrochener Dump hinterlässt keine halbe `.sql.gz`). Nach jedem erfolgreichen Dump werden Dumps
 gelöscht, die älter als `BACKUP_KEEP_DAYS` (Standard 30) Tage sind. Scheitert der erste Dump, versucht der Dienst
 es jede Minute erneut und bleibt bis dahin ungesund (die App startet nicht). Log: `docker logs immo-backup-1`.
+
+`--no-owner` und `--no-privileges`: Der Dump lässt sich auch einspielen, wo der Datenbank-Benutzer anders heißt oder es die Rolle
+des Mieter-Images nicht gibt. Dafür fehlen darin deren Rechte; der Worker setzt sie bei jedem Start neu
+([mieter-image.md](mieter-image.md#datenbank-rolle)). Nach dem Einspielen muss er also neu starten, bevor das Mieter-Image an die Datenbank kommt.
 
 Einen Dump sofort auslösen (innerhalb von 5 s):
 
@@ -108,15 +114,37 @@ Datenbank und Ordner an), `postgres/` **nicht** aus der Sicherung zurückholen, 
 Vorher aus der Host-Sicherung den gewünschten Dump und den Ordner `app/` derselben Version holen, z. B. nach
 `/volume1/restore/immo/`.
 
+**Zuerst den Dump prüfen, solange die alte Datenbank noch da ist.** Eine abgeschnittene Datei (Kopie abgebrochen, Platte voll)
+fällt beim Einspielen nicht sicher auf: In der Probe endete der Befehl bei zwei von sechs beschädigten Dumps ohne Fehler, es fehlten dann aber
+Fremdschlüssel. Beide Prüfungen müssen „in Ordnung“ melden; die zweite findet auch einen Dump, der schon vor dem
+Komprimieren abgebrochen ist.
+
+```sh
+# 0. Dump prüfen (Bash)
+set -o pipefail
+DUMP=/volume1/restore/immo/db_2026-12-19_030000.sql.gz
+gunzip -t "$DUMP" && echo "Datei in Ordnung"
+gunzip -c "$DUMP" | tail -n 8 | grep -q 'PostgreSQL database dump complete' && echo "Ende in Ordnung"
+```
+
+Meldet eine der beiden nichts, hier aufhören und einen anderen Dump nehmen.
+
 ```sh
 # 1. App und Worker anhalten (Datenbank und backup laufen weiter)
 docker stop immo-worker-1 immo-app-1
 
-# 2. Datenbank leeren und Dump einspielen
+# 2. Datenbank löschen, leer anlegen und den Dump einspielen (in derselben Shell wie Schritt 0)
 docker exec immo-db-1 psql -U immo -d postgres \
   -c 'DROP DATABASE immo WITH (FORCE);' -c 'CREATE DATABASE immo;'
-gunzip -c /volume1/restore/immo/db_2026-12-19_030000.sql.gz \
-  | docker exec -i immo-db-1 psql -U immo -d immo -v ON_ERROR_STOP=1 -q > /dev/null
+gunzip -c "$DUMP" \
+  | docker exec -i immo-db-1 psql -U immo -d immo -v ON_ERROR_STOP=1 --single-transaction -q > /dev/null \
+  && echo "Eingespielt"
+
+# 2b. Gegenprobe: Beide Zeilen müssen dieselben Zahlen nennen (Tabellen, Fremdschlüssel)
+echo "$(gunzip -c "$DUMP" | grep -c '^CREATE TABLE ') $(gunzip -c "$DUMP" | grep -c '^    ADD CONSTRAINT .* FOREIGN KEY ')"
+docker exec immo-db-1 psql -U immo -d immo -tA -F ' ' -c "SELECT
+  (SELECT count(*) FROM pg_tables WHERE schemaname = 'public'),
+  (SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace);"
 
 # 3. Datenordner zurückkopieren (ersetzt den aktuellen)
 rsync -a --delete /volume1/restore/immo/app/ /volume1/docker/immo/app/
@@ -126,48 +154,103 @@ rsync -a --delete /volume1/restore/immo/app/ /volume1/docker/immo/app/
 docker start immo-app-1 immo-worker-1
 ```
 
+Zu Schritt 2:
+
+- **Warum löschen statt darüber einspielen?** Der Dump löscht zwar vorhandene Tabellen (`--clean`), aber nur die, die er selbst kennt. Hat die
+  Datenbank inzwischen eine neuere Tabelle, die auf eine alte verweist, bricht das Einspielen ab („cannot drop constraint … because other objects
+  depend on it“). In einer leeren Datenbank gibt es das nicht.
+- **`--single-transaction` und `ON_ERROR_STOP`:** Beim ersten Fehler wird alles zurückgenommen, die Datenbank bleibt leer statt halb gefüllt. Vor
+  einer zu kurzen Datei schützt das nicht: Bricht sie zwischen zwei Befehlen ab, gilt sie als fertig. Darum Schritt 0 und die Gegenprobe.
+- **`prisma migrate status` ist keine Gegenprobe:** Es vergleicht nur die Liste der Migrationen und meldete in der Probe auch bei fehlenden
+  Fremdschlüsseln „Database schema is up to date!“.
+
 Nutzen Sie das Mieter-Image: Vor Schritt 2 auch `immo-mieter-1` und `immo-mieter-dateien-1` anhalten und in Schritt 3
 `mieter/eingang/` zurückkopieren, wenn etwas darin lag. Danach in dieser Reihenfolge starten: `immo-app-1`, `immo-worker-1` (setzt auch
 die Rechte der Datenbank-Rolle neu, sie stehen nicht im Dump), `immo-mieter-dateien-1` (baut `mieter/freigabe/` neu auf), `immo-mieter-1`.
 Zeigt die Verwaltung an einem Foto oder Nachweis „konnte nicht übernommen werden“, war die Datei zum Zeitpunkt der Sicherung gerade unterwegs:
 erneut hochladen lassen.
 
-Danach `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok"}`, anmelden, einige Dokumente öffnen.
+### Danach prüfen
+
+1. `curl -s http://127.0.0.1:3000/api/health` → `{"status":"ok"}`.
+2. `docker logs --tail 50 immo-worker-1`: „Worker gestartet.“ und mit Mieter-Image davor „Datenbank-Rolle „immo_mieter“ für das Mieter-Image
+   eingerichtet.“ Steht dort „nicht eingerichtet“, kommt das Mieter-Image nicht an die Datenbank.
+3. Anmelden, ein Dokument aus der letzten Zeit und ein altes öffnen, in der Suche einen bekannten Namen suchen.
+4. Bei einem Eigentümer mit hinterlegter Steuer-ID nachsehen (als Administrator). Steht dort „nicht lesbar – bitte neu eingeben“, passt `AUTH_SECRET` bzw.
+   `GEHEIMNIS_SCHLUESSEL` nicht zum Dump: den richtigen Wert eintragen, **bevor** etwas neu gespeichert wird.
+5. **Einstellungen › Automatik › Ablage** zählt Einträge, deren Datei fehlt. Der Abgleich läuft höchstens einmal in 24 Stunden, und das alte Ergebnis steht
+   mit im Dump: Es zählt erst, wenn „Zuletzt geprüft“ nach der Wiederherstellung liegt.
+6. **Entwürfe von E-Mails** nicht ungeprüft senden: Eine E-Mail, die beim Dump noch Entwurf war und danach gesendet wurde, steht wieder als Entwurf
+   da, ohne Hinweis. Im Postausgang des Postfachs nachsehen. Überhaupt fehlt alles, was nach dem Dump erfasst wurde.
+
 Sitzungen und API-Keys aus dem Dump gelten weiter. Benutzer, Datenbankname und Container-Namen ggf. an die eigenen
 Stack-Variablen (`POSTGRES_USER`, `POSTGRES_DB`) und den Stack-Namen anpassen.
 
+## Wiederherstellen auf einem zweiten System üben
+
+Mit einem echten Dump und dem echten Schlüssel verhält sich ein zweites System wie das erste. **Den Worker dort nicht starten:** Er ruft jede verbundene
+Gmail-Adresse alle 15 Minuten ab (`src/server/jobs/arten/gmail.ts`) und sendet Mitteilungen an die Geräte von Verwaltung und Mietern
+(`src/server/erinnerungen/`); einen Schalter dafür in den Variablen gibt es nicht.
+
+- Nur Datenbank, Sicherung und App starten: `docker compose … up -d db backup app`. Portainer startet immer den ganzen Stack, dort geht das nicht.
+- `COMPOSE_PROFILES` leer (kein Mieter-Image); `MIETER_URL`, `MIETER_UMGESTELLT` und `ANTHROPIC_API_KEY` leer.
+- Ohne `AUTH_GOOGLE_ID` und `AUTH_GOOGLE_SECRET` kann auch ein versehentlich gestarteter Worker Gmail nicht abrufen; anmelden dann über GitHub. Gegen
+  Mitteilungen hilft das nicht.
+- Eigener `DATA_ROOT` und eigene `AUTH_URL`. In der App keine E-Mails senden und nichts an die KI geben: Das geht auch ohne Worker hinaus oder
+  bleibt als Auftrag liegen.
+- Danach Datenbank, Datenordner und Stack-Variablen des zweiten Systems löschen.
+
 ## Eigener Schlüssel für gespeicherte Geheimnisse (`GEHEIMNIS_SCHLUESSEL`)
 
-Gmail-Token, das SMTP-Passwort, die Keys der KI-Endpunkte und die TOTP-Geheimnisse werden mit AES-256-GCM verschlüsselt
+Steuer-IDs der Eigentümer, Gmail-Token, SMTP-Passwörter, die Keys der KI-Endpunkte, die TOTP-Geheimnisse und die Schlüssel der Mitteilungen werden mit AES-256-GCM verschlüsselt
 (`src/server/secret-box.ts`). Schlüsselbasis ist `GEHEIMNIS_SCHLUESSEL`, wenn gesetzt, sonst `AUTH_SECRET` (bis
 0.2.18 immer `AUTH_SECRET`). Empfohlen ist ein eigener Wert: `AUTH_SECRET` dient auch Auth.js, und ein Wechsel des
 einen soll den anderen nicht mitziehen.
 
-Wechsel (ohne Datenverlust):
+Am besten gleich bei der Einrichtung setzen. Der spätere Wechsel lässt alle verschlüsselten Werte lesbar, nur der Kontoabgleich verliert sein
+Gedächtnis (Schritt 4):
 
 1. `openssl rand -base64 32` erzeugen, als `GEHEIMNIS_SCHLUESSEL` in die Stack-Variablen eintragen (mindestens 32
    Zeichen, sonst starten App und Worker nicht) und getrennt sichern. `AUTH_SECRET` **unverändert lassen**.
 2. Stack neu starten. Neue und neu gespeicherte Werte werden mit `GEHEIMNIS_SCHLUESSEL` verschlüsselt; beim Lesen
    wird zuerst `GEHEIMNIS_SCHLUESSEL`, dann `AUTH_SECRET` versucht — vorhandene Werte bleiben also lesbar.
-3. Vorhandene Werte gehen erst auf den neuen Schlüssel über, wenn sie neu gespeichert werden (Gmail neu verbinden,
-   SMTP-Passwort und KI-Keys neu eintragen, zweiten Faktor neu einrichten). Solange alte Werte existieren, wird `AUTH_SECRET` zum
+3. Vorhandene Werte gehen erst auf den neuen Schlüssel über, wenn sie neu gespeichert werden (Steuer-IDs, SMTP-Passwort und KI-Keys
+   neu eintragen, Gmail neu verbinden, zweiten Faktor neu einrichten). Solange alte Werte existieren, wird `AUTH_SECRET` zum
    Lesen gebraucht; es darf ohnehin nicht geändert werden.
+4. Der Kontoabgleich erkennt gemerkte Zuordnungen und schon eingelesene Umsätze an Prüfwerten, die nur mit dem aktuellen Schlüssel entstehen. Offene
+   Umsätze deshalb vorher erledigen; danach wie [unten](#auth_secret-geändert-oder-verloren) beim Kontoabgleich beschrieben.
 
 `GEHEIMNIS_SCHLUESSEL` nach dem Setzen nie mehr ändern oder entfernen: damit verschlüsselte Werte sind sonst
 unlesbar (Folgen wie unten).
 
 ## `AUTH_SECRET` geändert oder verloren
 
-Ohne `GEHEIMNIS_SCHLUESSEL` sind mit `AUTH_SECRET` Gmail-Token, das SMTP-Passwort, die Keys der KI-Endpunkte und die TOTP-Geheimnisse
-verschlüsselt (`src/server/secret-box.ts`). Mit einem anderen Wert (gilt entsprechend für einen geänderten
-`GEHEIMNIS_SCHLUESSEL`):
+**Fachdaten sind betroffen: Die Steuer-IDs der Eigentümer sind damit verschlüsselt und ohne den alten Wert verloren.** Ist der alte Wert noch
+irgendwo da (Portainer, Passwortmanager, `stack.env`), zuerst ihn wieder eintragen – dann ist alles wieder lesbar. Lief der Worker inzwischen mit dem falschen Wert, nur Gmail neu verbinden (er hat die Verbindungen als ungültig vermerkt).
 
-- **Gmail:** Abruf scheitert; unter **Einstellungen › Automatik › Gmail** neu verbinden.
-- **KI-Endpunkte:** Aufrufe scheitern; unter **Einstellungen › Automatik › KI** die Keys neu eintragen.
-- **Zwei-Faktor-Anmeldung (Mieter):** Codes werden nicht mehr angenommen; der zweite Faktor muss neu eingerichtet
-  werden.
-- Nicht betroffen: Fachdaten, Dokumente, Sitzungen (in der Datenbank), API-Keys (Hash), Passwörter der Mieter
-  (Hash).
+Schlüssel ist `GEHEIMNIS_SCHLUESSEL`, wenn gesetzt, sonst `AUTH_SECRET`. Mit eigenem `GEHEIMNIS_SCHLUESSEL` betrifft ein verlorenes `AUTH_SECRET` nur Werte
+aus der Zeit davor; ein verlorener `GEHEIMNIS_SCHLUESSEL` betrifft alles aus dieser Liste.
+
+| Betroffen | Folge | Was zu tun ist |
+|---|---|---|
+| Steuer-IDs der Eigentümer | verloren; am Eigentümer steht „nicht lesbar – bitte neu eingeben“ | an jedem Eigentümer neu eingeben |
+| Gmail-Verbindungen | Abruf und Versand über Gmail scheitern | jede Person: **Einstellungen › Automatik › Gmail** neu verbinden |
+| SMTP-Passwörter der Versandwege | Versand scheitert | am Eigentümer beim Versandweg neu eintragen |
+| Keys der KI-Endpunkte | Aufrufe scheitern | **Einstellungen › Automatik › KI** neu eintragen |
+| Zwei-Faktor-Anmeldung | Codes der App gelten nicht mehr, verlangt wird der Faktor weiter | Wiederherstellungscode eingeben (die gelten weiter), Faktor abschalten und neu einrichten; ohne Codes am Mietverhältnis „Zweiten Faktor zurücksetzen“ |
+| Mitteilungen aufs Gerät (Schlüssel der Installation und angemeldete Geräte) | keine Mitteilungen mehr; im Log des Workers jede Minute „Angaben für das Mieter-Image nachführen fehlgeschlagen“ | die unlesbaren Schlüssel löschen (Befehl unten), dann auf jedem Gerät neu einschalten; das gilt auch für Mieter |
+| Kontoabgleich: gemerkte Zuordnungen (IBAN, Name) und Prüfwerte eingelesener Umsätze | Vorschläge statt sicherer Treffer; ein schon eingelesener Auszug gilt als neu | keine alten Auszüge noch einmal einlesen; gemerkte Zuordnungen und Regeln löschen und neu merken |
+| Freigabe nach der PIN eines Interessenten-Links | endet sofort | PIN noch einmal eingeben |
+
+```sh
+# Nur nach einem Wechsel: Die App erzeugt die Schlüssel der Mitteilungen dann neu.
+docker exec immo-db-1 psql -U immo -d immo \
+  -c "DELETE FROM \"Systemzustand\" WHERE schluessel IN ('push-vapid', 'push-siegel');"
+```
+
+Nicht betroffen: übrige Fachdaten, Dokumente, Sitzungen (sie stehen in der Datenbank), API-Keys, Passwörter und Wiederherstellungscodes der Mieter,
+Einladungen und Links für Interessenten samt PIN (alles nur als Hash ohne diesen Schlüssel). Das Mieter-Image hat ein eigenes `MIETER_AUTH_SECRET`;
+damit verschlüsselt sind nur die zweiten Faktoren, die dort eingerichtet wurden.
 
 ## Geprüft
 
@@ -176,3 +259,10 @@ Stack gestartet, PDF über die Oberfläche hochgeladen (Worker liest den Text au
 Anforderung vor einer ausstehenden Migration, Dump über `request-hand`, Datenbank gelöscht und leer neu angelegt,
 Dump eingespielt, Stack neu gestartet → App gesund, keine ausstehende Migration, Dokument samt Datei (gleicher
 SHA-256) wieder abrufbar.
+
+Am 30.12.2026 mit PostgreSQL 17 und Beispieldaten (103 Tabellen, 175 Fremdschlüssel), nur die Datenbank: die Befehle aus „Wiederherstellen“ mit einem
+heilen Dump und mit sechs abgeschnittenen (30, 60, 80, 95 und 99 % der Datei; dazu einer, dem die letzten 40 Zeilen fehlten, richtig komprimiert). Den
+heilen meldeten alle Prüfungen in Ordnung, jeden abgeschnittenen erkannte Schritt 0. Ohne diese Prüfung liefen die beiden letzten durch: beim Dump mit 99 % meldete nur
+`pipefail` den Fehler, beim letzten nichts; die Gegenprobe zeigte 102 bzw. 171 statt 175 Fremdschlüssel. Den Wechsel des Schlüssels
+probiert: Steuer-ID, Mitteilungen und Prüfwerte des Kontoabgleichs samt dem Befehl oben. Die übrigen Zeilen der Tabelle und der Abschnitt
+zum zweiten System stammen aus dem Code.
