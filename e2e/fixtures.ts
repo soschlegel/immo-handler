@@ -4,7 +4,7 @@
 // dem Speichern im Hintergrund. Verlässt der Test die Seite mitten darin, meldet der Server „The destination stream
 // errored while writing data“. Nach `goto` und `reload` wartet es, bis die Bedienelemente bereit sind.
 
-import { test as basis, expect, type BrowserContext, type Locator, type Page, type Request } from "@playwright/test";
+import { test as basis, expect, type Browser, type BrowserContext, type Locator, type Page, type Request } from "@playwright/test";
 
 export { expect };
 
@@ -37,7 +37,7 @@ export async function warteAufHydrierung(page: Page): Promise<void> {
   await page.waitForFunction(fertig, undefined, { timeout: 15_000, polling: 50 }).catch(() => console.log(`(nicht vollständig hydriert: ${page.url()})`));
 }
 
-function zaehleAnfragen(page: Page): void {
+function zaehleAnfragen(page: Page, bisBereit = warteAufHydrierung): void {
   const laufend = new Set<Request>();
   offen.set(page, laufend);
   page.on("request", (r) => laufend.add(r));
@@ -47,26 +47,51 @@ function zaehleAnfragen(page: Page): void {
   page.goto = async (...a) => {
     await warteAufAntworten(page);
     const antwort = await goto.apply(page, a);
-    await warteAufHydrierung(page);
+    await bisBereit(page);
     return antwort;
   };
   page.reload = async (...a) => {
     await warteAufAntworten(page);
     const antwort = await reload.apply(page, a);
-    await warteAufHydrierung(page);
+    await bisBereit(page);
     return antwort;
   };
 }
 
 /** Lässt alle Seiten eines Browser-Kontexts auf laufende Antworten warten, auch vor `close` (Aufruf vor `newPage`). */
-export function verlasseRuhig(ctx: BrowserContext): void {
-  ctx.pages().forEach(zaehleAnfragen);
-  ctx.on("page", zaehleAnfragen);
+export function verlasseRuhig(ctx: BrowserContext, bisBereit = warteAufHydrierung): void {
+  ctx.pages().forEach((p) => zaehleAnfragen(p, bisBereit));
+  ctx.on("page", (p) => zaehleAnfragen(p, bisBereit));
   const { close } = ctx;
   ctx.close = async (...a) => {
     await Promise.all(ctx.pages().map(warteAufAntworten));
     return close.apply(ctx, a);
   };
+}
+
+/**
+ * Eigener Kontext, in dem die Skript-Dateien der Seiten hängen bleiben, bis `gibFrei` sie durchlässt (Paket „formpost“): Die Seite ist zu
+ * sehen, React hat sie noch nicht übernommen – wie auf einem langsamen Gerät. `anfragen` schreibt jede Anfrage mit („POST /pfad?…“).
+ */
+export async function vorDerHydrierung(browser: Browser, baseURL: string | undefined) {
+  const ctx = await browser.newContext({ baseURL, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block" });
+  verlasseRuhig(ctx, async () => undefined);
+  let gibFrei = () => {};
+  const frei = new Promise<void>((r) => (gibFrei = r));
+  await ctx.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await frei;
+    await route.continue().catch(() => undefined); // die Seite kann schon weg sein
+  });
+  const page = await ctx.newPage();
+  const anfragen: string[] = [];
+  page.on("request", (r) => anfragen.push(`${r.method()} ${r.url()}`));
+  return { ctx, page, anfragen, gibFrei };
+}
+
+/** Sendet ein Formular ab, wie es der Browser ohne React täte, auch wenn sein Knopf noch gesperrt ist. */
+export async function sendeOhneReact(formular: Locator): Promise<void> {
+  const page = formular.page();
+  await Promise.all([page.waitForEvent("domcontentloaded"), formular.evaluate((f) => HTMLFormElement.prototype.submit.call(f as HTMLFormElement))]);
 }
 
 /** Sammelt CSP-Verstöße und Konsolenfehler aller Seiten eines Browser-Kontexts und lässt sie ruhig verlassen. */

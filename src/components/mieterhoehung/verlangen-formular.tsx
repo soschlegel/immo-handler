@@ -93,6 +93,7 @@ export function VerlangenFormular({
       beschreibung={`Erhöhung bis zur ortsüblichen Vergleichsmiete (§ 558 BGB). Die App rechnet nach den eingetragenen Werten; das Schreiben ist ein Muster ohne Rechtsberatung (Mustertext ${MIETERHOEHUNG_VORLAGE.version}, Stand ${MIETERHOEHUNG_VORLAGE.stand}). Sie verschickt nichts.`}
     >
       <form
+        method="post"
         aria-label={kopf.titel}
         className="flex flex-col gap-6 text-sm"
         noValidate

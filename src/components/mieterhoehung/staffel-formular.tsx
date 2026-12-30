@@ -41,6 +41,7 @@ export function StaffelFormular({ kopf, werte }: { kopf: FormularSeiteKopf; wert
   return (
     <FormularSeitenRahmen {...kopf} breit beschreibung="Vereinbarte Staffeln aus dem Mietvertrag (§ 557a BGB). Jede wird eine künftige Mietstufe; das Mietkonto fordert die neue Miete ab ihrem Datum. Ein Schreiben ist nicht nötig. Hinweise ohne Rechtsberatung.">
       <form
+        method="post"
         aria-label={kopf.titel}
         className="flex flex-col gap-6 text-sm"
         noValidate

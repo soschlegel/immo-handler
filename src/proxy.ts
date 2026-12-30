@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { istMieterweg, mieterAdresse } from "@/lib/mieter-image";
 import { ansichtCookieName } from "@/lib/mieteransicht";
-import { brauchtAnmeldung, erzeugeNonce, istHttps, istSeite, kopfzeilenOeffentlicherLink, seitenRichtlinie, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
+import { brauchtAnmeldung, erzeugeNonce, istFruehesFormular, istHttps, istSeite, kopfzeilenOeffentlicherLink, seitenRichtlinie, sicherheitsKopfzeilen } from "@/lib/kopfzeilen";
 
 // Läuft für alle Anfragen außer den fertigen Build-Dateien unter /_next/static und /_next/image und dem Teilen-Ziel:
 //
@@ -14,6 +14,9 @@ import { brauchtAnmeldung, erzeugeNonce, istHttps, istSeite, kopfzeilenOeffentli
 // 3. Mit gesetzter Mieter-Adresse (MIETER_URL, nur in der Verwaltung) enden die Wege der Mieter und Interessenten hier: eine Seite mit
 //    Verweis auf die neue Adresse, für jeden Weg dieselbe und ohne Blick in die Datenbank; Datei-Routen und alles außer GET ergeben 404.
 //    Server Actions lassen sich auch über andere Adressen aufrufen; deshalb lehnen die Dienste zusätzlich selbst ab (mieterwegeHier).
+//
+// 4. Ein Formular, das der Browser vor der Übernahme durch React selbst abschickt (src/lib/kopfzeilen.ts, istFruehesFormular), führt mit 303
+//    auf dieselbe Seite zurück. Die Eingaben liest niemand; sie stehen weder in der Adresse noch in einem Protokoll, und Neuladen sendet nichts erneut.
 const COOKIES = ["authjs.session-token", "__Secure-authjs.session-token", ansichtCookieName(false), ansichtCookieName(true)];
 /** Der aufgerufene Weg für die Seite „/mieter-adresse“ (Umschreiben ändert die Adresse im Browser nicht). */
 const WEG_KOPF = "x-mieterweg";
@@ -30,6 +33,9 @@ export function proxy(request: NextRequest) {
   const umgezogen = mieterAdresse() !== null && istMieterweg(pfad);
   if (umgezogen && (!istSeite(pfad) || !["GET", "HEAD"].includes(request.method))) {
     return NextResponse.json({ fehler: "Nicht gefunden." }, { status: 404, headers: { ...sicherheitsKopfzeilen({ https }), ...OHNE_SPUR } });
+  }
+  if (istFruehesFormular(pfad, request.method, request.headers)) {
+    return NextResponse.redirect(request.nextUrl, { status: 303, headers: { ...sicherheitsKopfzeilen({ https }), ...kopfzeilenOeffentlicherLink(pfad) } });
   }
   let richtlinie: string | null = null;
   if (istSeite(pfad)) {

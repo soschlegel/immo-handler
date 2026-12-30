@@ -128,3 +128,11 @@ export function kopfzeilenOeffentlicherLink(pfad: string): Record<string, string
 export function istSeite(pfad: string): boolean {
   return !/^\/(?:api|_next)\//.test(pfad);
 }
+
+/**
+ * Hat der Browser ein Formular selbst an seine Seite geschickt, bevor React es übernommen hat (Paket „formpost“)? Erkennbar an der Kodierung:
+ * React sendet Server Actions immer als „multipart/form-data“ oder mit der Kopfzeile „next-action“; Formulare mit eigenem Ziel gehen an /api/….
+ */
+export function istFruehesFormular(pfad: string, methode: string, kopf: Pick<Headers, "get" | "has">): boolean {
+  return methode === "POST" && istSeite(pfad) && !kopf.has("next-action") && /^application\/x-www-form-urlencoded\s*(?:;|$)/i.test(kopf.get("content-type") ?? "");
+}

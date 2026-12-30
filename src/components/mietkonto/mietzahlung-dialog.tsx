@@ -79,6 +79,7 @@ function Mietzahlung({ mietverhaeltnisId, datum, betrag, fenster }: Angaben & { 
 
   return !vorschau ? (
     <form
+      method="post"
       className="flex flex-col gap-4 pb-5"
       onSubmit={(e) => {
         e.preventDefault();

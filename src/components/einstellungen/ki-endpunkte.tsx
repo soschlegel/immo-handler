@@ -58,6 +58,7 @@ function EndpunktFormular({ endpunkt, onFertig, onAbbrechen }: { endpunkt?: KiEn
 
   return (
     <form
+      method="post"
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(e) => {

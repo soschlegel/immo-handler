@@ -19,6 +19,7 @@ export function AnsichtKnopf({ mieterId, name }: { mieterId: string; name: strin
   return (
     <div className="mt-1 text-xs">
       <form
+        method="post"
         onSubmit={(e) => {
           e.preventDefault();
           const daten = new FormData(e.currentTarget);

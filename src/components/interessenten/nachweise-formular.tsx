@@ -27,6 +27,7 @@ function Entfernen({ id, name, aktion }: { id: string; name: string; aktion: Akt
   const [zustand, ausloesen, laeuft] = useActionState(aktion, START);
   return (
     <form
+      method="post"
       className="shrink-0"
       onSubmit={(e) => {
         e.preventDefault();
@@ -58,6 +59,7 @@ function Hochladen({ art, aktion, voll }: { art: UnterlageArt; aktion: Aktion; v
   const arbeitet = vorbereitung || laeuft;
   return (
     <form
+      method="post"
       ref={formular}
       className="flex flex-col gap-2"
       onSubmit={async (e) => {

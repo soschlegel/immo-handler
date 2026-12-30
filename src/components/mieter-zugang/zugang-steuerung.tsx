@@ -61,7 +61,7 @@ export function LinkErzeugen({
           {laeuft ? "Bitte warten …" : beschriftung}
         </Button>
       ) : (
-        <form onSubmit={absenden}>
+        <form method="post" onSubmit={absenden}>
           <input type="hidden" name="mieterId" value={mieterId} />
           <Button type="submit" variante="sekundaer" groesse="klein" disabled={laeuft}>
             <KeyRound aria-hidden />
@@ -71,7 +71,7 @@ export function LinkErzeugen({
       )}
       {zweiterFaktor && (
         <Dialog offen={rueckfrage} onSchliessen={() => setRueckfrage(false)} titel="Passwort zurücksetzen" className="max-w-lg">
-          <form onSubmit={absenden} className="flex flex-col gap-4">
+          <form method="post" onSubmit={absenden} className="flex flex-col gap-4">
             <input type="hidden" name="mieterId" value={mieterId} />
             <p className="text-sm text-gedaempft">
               Es entsteht ein neuer Link, mit dem der Mieter ein neues Passwort setzt. Ältere Links werden ungültig.

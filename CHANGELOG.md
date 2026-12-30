@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (formpost)
+
+### Sicherheit
+
+- **Eingaben nie in der Adresse:** Wer ein Formular abschickte, bevor die Seite fertig geladen war (langsames Gerät oder Netz), schickte es als Abruf mit allen Feldern in der Adresse, bei der Anmeldung für Mieter auch mit dem Passwort. Es stand dann im Browserverlauf und möglicherweise im Zugriffsprotokoll eines vorgeschalteten Proxys. Alle Eingabeformulare senden jetzt per POST; ein zu frühes Absenden führt auf dieselbe Seite zurück. Bei Passwort, PIN und Code ist der Absende-Knopf gesperrt, bis die Seite bereit ist. Ein Wächter-Test prüft jedes Formular.
+- **Empfehlung:** Zugriffsprotokolle des Reverse-Proxys einmal nach `passwort=`, `wiederholung=`, `code=` und `pin=` durchsuchen; bei einem Treffer die Zeilen löschen und das Passwort ändern lassen.
+
+### Behoben
+
+- **Meldung zu kurzem `AUTH_SECRET`:** Sie sagte, ein neuer Wert beende alle Sitzungen. Richtig ist: Sitzungen bleiben, aber die Steuer-IDs der Eigentümer und die anderen damit verschlüsselten Angaben sind verloren.
+
 ## 0.2.134 – 30.12.2026
 
 ### Neu

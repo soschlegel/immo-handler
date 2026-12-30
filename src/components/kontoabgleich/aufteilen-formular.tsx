@@ -154,6 +154,7 @@ export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: Formu
       beschreibung={`${p.umsatz.text} · je Zeile eine Buchung, alle mit diesem Umsatz verknüpft. Nicht für Miete und Darlehensraten.`}
     >
         <form
+          method="post"
           className="flex flex-col gap-6"
           aria-label={kopf.titel}
           data-aufteilen

@@ -9,6 +9,34 @@ vi.mock("next/server", () => import("next/server.js"));
 const TOKEN = "b".repeat(43);
 const rufe = (pfad: string, init: { method?: string; headers?: Record<string, string> } = {}) => proxy(new NextRequest(`https://verwaltung.example.org${pfad}`, init));
 
+const FORMULAR = { "content-type": "application/x-www-form-urlencoded" };
+
+describe("Proxy: Formular, das der Browser vor React abschickt", () => {
+  beforeEach(() => {
+    vi.stubEnv("MIETER_IMAGE", "nein");
+    vi.stubEnv("MIETER_URL", "");
+    vi.stubEnv("AUTH_URL", "https://verwaltung.example.org");
+  });
+  afterEach(() => void vi.unstubAllEnvs());
+
+  it("führt mit 303 auf dieselbe Seite zurück, auch ohne Sitzung und mit den Kopfzeilen der Seite", () => {
+    for (const p of ["/anmelden", "/wohnobjekte/neu?ort=x", `/angaben/${TOKEN}`]) {
+      const a = rufe(p, { method: "POST", headers: FORMULAR });
+      expect([a.status, a.headers.get("location")], p).toEqual([303, `https://verwaltung.example.org${p}`]);
+      expect(a.headers.get("x-frame-options")).toBe("DENY");
+    }
+    expect(rufe(`/angaben/${TOKEN}`, { method: "POST", headers: FORMULAR }).headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("lässt Server Actions, Schnittstellen und Abrufe unberührt", () => {
+    const weiter = (p: string, method: string, headers: Record<string, string>) => expect(rufe(p, { method, headers }).headers.get("x-middleware-next"), p).toBe("1");
+    weiter("/anmelden", "POST", { "content-type": "multipart/form-data; boundary=x" });
+    weiter("/anmelden", "POST", { ...FORMULAR, "next-action": "a" });
+    weiter("/api/gmail/verbinden", "POST", FORMULAR);
+    weiter("/anmelden", "GET", {});
+  });
+});
+
 describe("Proxy: Wege der Mieter und Interessenten in der Verwaltung", () => {
   beforeEach(() => {
     vi.stubEnv("MIETER_IMAGE", "nein");

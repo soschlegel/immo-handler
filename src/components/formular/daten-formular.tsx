@@ -19,6 +19,7 @@ import { teileFelder, versteckterWert } from "@/lib/ansicht/felder";
 import { abschnitteAus } from "@/lib/formular/abschnitte";
 import { feldAnker } from "@/lib/formular/adresse";
 import { weitererWerte } from "@/lib/formular/weiterer";
+import { fragtGeheimnis, useBereit } from "./bereit";
 import { FormularAbschnitt } from "./formular-abschnitt";
 import { START, type Aktion, type AktionsErgebnis, type FeldDefinition } from "./typen";
 
@@ -223,6 +224,7 @@ export function DatenFormular({
     if (ergebnis.status === "ok") onGespeichert?.(weiterer && mitWeiterem.current ? weitererWerte(weiterer, daten) : undefined);
     return ergebnis;
   }, START);
+  const gesperrt = !useBereit() && fragtGeheimnis(felder);
   const weitererGedrueckt = useRef(false);
   const basis = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -276,6 +278,7 @@ export function DatenFormular({
 
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       aria-label={bezeichnung}
@@ -336,7 +339,7 @@ export function DatenFormular({
             Abbrechen
           </Button>
         )}
-        <Button type="submit" variante={absendenVariante} disabled={laeuft}>
+        <Button type="submit" variante={absendenVariante} disabled={laeuft || gesperrt}>
           {laeuft ? "Bitte warten …" : absenden}
         </Button>
       </div>

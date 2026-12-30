@@ -52,6 +52,7 @@ export function EinlesenFormular({ aktion }: { aktion: (daten: FormData) => Prom
 
   return (
     <form
+      method="post"
       ref={form}
       noValidate
       className="flex flex-col gap-4"

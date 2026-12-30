@@ -3,7 +3,7 @@
 // Objekt, Wohnung und Mietverhältnis, Dokument für den Mieter, Übergabeprotokoll, zwei Eigentümer, Mietkonto, Zugang des
 // Mieters und seine Ansicht, Navigation; selbst genutztes Haus mit § 35a und Jahresmappe; Kaufkandidat bis in den Bestand.
 
-import { beobachte, expect, test, waehleDokument } from "./fixtures";
+import { beobachte, expect, test, vorDerHydrierung, waehleDokument } from "./fixtures";
 import { dokumentInhalt, dokumentTitel, hausName, lauf, mieterEmail, mieterName, mieterPasswort, objektName, wohnungName } from "./grundlage";
 import { abrechnungsjahr2025, alsAdmin, dialogAbschicken, einheitReiter, reiterLeiste, reiterLink, feld, formular } from "./hilfen";
 
@@ -585,6 +585,30 @@ test.describe("Kette: Vom Objekt bis zum Mieter", () => {
     const [f, l] = [await feldMieter.boundingBox(), await leiste.boundingBox()];
     expect(f && l && f.y + f.height <= l.y).toBe(true);
   });
+});
+
+// Paket „formpost“
+test("Formulare der Verwaltung vor dem Laden der Skripte abschicken: keine Eingabe in der Adresse, danach dieselbe Seite", async ({ browser, page: angemeldet, baseURL }) => {
+  await alsAdmin(angemeldet);
+  const { ctx, page, anfragen, gibFrei } = await vorDerHydrierung(browser, baseURL);
+  const pruefe = async (adresse: string, eingaben: Record<string, string>, knopf: string, ueberschrift: string) => {
+    await page.goto(adresse, { waitUntil: "domcontentloaded" });
+    for (const [name, wert] of Object.entries(eingaben)) await page.locator(`input[name="${name}"]`).last().fill(wert);
+    // Kein Warten auf den Wechsel im Klick: Die Skripte der neuen Seite hängen ebenfalls.
+    await Promise.all([page.waitForEvent("domcontentloaded"), page.getByRole("button", { name: knopf, exact: true }).click({ noWaitAfter: true })]);
+    await expect(page).toHaveURL(`${baseURL}${adresse}`);
+    await expect(page.getByRole("heading", { level: 1, name: ueberschrift })).toBeVisible();
+    expect(anfragen).toContain(`POST ${baseURL}${adresse}`);
+    for (const wert of Object.values(eingaben)) expect(anfragen.filter((a) => a.includes(encodeURIComponent(wert)))).toEqual([]);
+  };
+  await pruefe("/anmelden", { email: "frueh@example.com" }, "Als Testperson anmelden", "Immobilienverwaltung");
+  await ctx.addCookies(await angemeldet.context().cookies());
+  await pruefe("/wohnobjekte/neu", { name: `Zufrüh-${lauf}` }, "Anlegen", "Wohnobjekt anlegen");
+  gibFrei();
+  await ctx.close();
+  // Es ist nichts entstanden.
+  await angemeldet.goto(`/suche?q=${encodeURIComponent(`Zufrüh-${lauf}`)}`);
+  await expect(angemeldet.locator('main a[href^="/wohnobjekte/"]')).toHaveCount(0);
 });
 
 test("Admin sieht unter Einstellungen › Automatik den Stand der Texterkennung", async ({ page }) => {

@@ -35,6 +35,7 @@ export function EntwurfFormular({ wege, versandwegId, id, version, an, betreff, 
   const geaendert = () => waechter.melde(true, "E-Mail-Entwurf");
   return (
     <form
+      method="post"
       noValidate
       aria-label="E-Mail-Entwurf"
       onInput={geaendert}

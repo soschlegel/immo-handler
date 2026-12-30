@@ -158,6 +158,7 @@ export function KautionsabrechnungFormular({
         {fehler && <Meldung className="mb-3">{fehler.meldung}</Meldung>}
         {schritt === 1 ? (
           <form
+            method="post"
             aria-label={kopf.titel}
 
             className="flex flex-col gap-6 text-sm"
@@ -288,6 +289,7 @@ export function KautionsabrechnungFormular({
           </form>
         ) : (
           <form
+            method="post"
             aria-label={kopf.titel}
             className="flex flex-col gap-4 text-sm"
             data-kautionsabrechnung

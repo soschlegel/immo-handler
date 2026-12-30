@@ -14,6 +14,8 @@ describe("Startprüfung der Umgebung: Länge von AUTH_SECRET (Paket „sicher“
   it("production: zu kurzes AUTH_SECRET bricht mit verständlicher Meldung ab", () => {
     setze({ ADMIN_EMAILS: "a@example.com", DATABASE_URL: "postgresql://x/y", NODE_ENV: "production", AUTH_SECRET: "kurz" });
     expect(() => pruefeUmgebungBeimStart()).toThrow(/AUTH_SECRET ist zu kurz \(mindestens 32 Zeichen/);
+    // Folgen eines neuen Werts wie in docs/betrieb/sicherung.md: Die Sitzungen stehen in der Datenbank, die Steuer-IDs sind verschlüsselt.
+    expect(() => pruefeUmgebungBeimStart()).toThrow(/unlesbar.*Steuer-IDs.*Sitzungen bleiben bestehen/);
   });
 
   it("außerhalb von production nur eine Warnung; 32 Zeichen (Wert im CI-Workflow) genügen", () => {

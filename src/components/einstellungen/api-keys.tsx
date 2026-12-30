@@ -47,6 +47,7 @@ function AnlegenFormular({ onFertig }: { onFertig: () => void }) {
 
   return (
     <form
+      method="post"
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(e) => {

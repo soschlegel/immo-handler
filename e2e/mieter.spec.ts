@@ -6,7 +6,7 @@ import { base32Dekodieren, hotp, zeitschritt } from "../src/server/anmeldung/tot
 import { testPdf } from "../src/server/dienste/test-pdf";
 import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
-import { expect, test, verlasseRuhig } from "./fixtures";
+import { expect, sendeOhneReact, test, verlasseRuhig, vorDerHydrierung } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mieterPasswort, mietverhaeltnisPfad } from "./grundlage";
 import { erinnerungslauf, feld, inDatenbank, zeigeHinweis } from "./hilfen";
 
@@ -70,6 +70,39 @@ test("Mieter-Image: Mieter meldet sich an, öffnet ein Dokument, meldet einen Sc
   await expect(page).toHaveURL(/\/anmelden/);
   await page.goto("/mein");
   await expect(page).toHaveURL(/\/anmelden$/);
+});
+
+// Paket „formpost“
+test("Mieter-Image: Anmeldung und PIN vor dem Laden der Skripte abschicken – nichts davon steht in einer Adresse", async ({ browser }) => {
+  const { ctx, page, anfragen, gibFrei } = await vorDerHydrierung(browser, MIETER);
+  const ohneGeheimnis = () => expect(anfragen.filter((a) => /passwort|[?&](email|pin)=/i.test(a) || a.includes(encodeURIComponent(mieterPasswort)) || a.includes(daten.pin))).toEqual([]);
+
+  // Ein Browser, der trotz Sperre abschickt: POST, dann dieselbe Seite wie neu geladen.
+  for (const [adresse, name, wert, knopf] of [["/anmelden", "passwort", mieterPasswort, "Anmelden"], [daten.pinLink, "pin", daten.pin, "Weiter"]]) {
+    await page.goto(adresse, { waitUntil: "domcontentloaded" });
+    const formular = page.locator("form").filter({ has: page.locator(`input[name="${name}"]`) });
+    await formular.locator(`input[name="${name}"]`).fill(wert);
+    await expect(formular.getByRole("button", { name: knopf, exact: true })).toBeDisabled();
+    await sendeOhneReact(formular);
+    await expect(page).toHaveURL(`${MIETER}${adresse}`);
+    await expect(formular.locator(`input[name="${name}"]`)).toHaveValue("");
+    expect(anfragen).toContain(`POST ${MIETER}${adresse}`);
+    ohneGeheimnis();
+  }
+
+  // Der übliche Fall: Die Eingabetaste bleibt ohne Wirkung, bis die Seite bereit ist; die Eingaben bleiben stehen.
+  await page.goto("/anmelden", { waitUntil: "domcontentloaded" });
+  anfragen.length = 0;
+  await feld(page, "E-Mail-Adresse").fill(mieterEmail);
+  await feld(page, "Passwort").fill(mieterPasswort);
+  await feld(page, "Passwort").press("Enter");
+  await page.waitForTimeout(500);
+  expect(anfragen.filter((a) => a.includes("/anmelden"))).toEqual([]);
+  gibFrei();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(page).toHaveURL(/\/mein\/[^/]+$/);
+  ohneGeheimnis();
+  await ctx.close();
 });
 
 test("Mieter-Image: Einladung annehmen und mit dem neuen Passwort anmelden", async ({ page }) => {

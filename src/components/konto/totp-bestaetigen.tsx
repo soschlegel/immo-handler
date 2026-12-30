@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useId } from "react";
 import { bestaetigeTotpAktion, type CodesErgebnis } from "@/app/(auth)/konto-aktionen";
 import { KopierKnopf } from "@/components/ui/kopier-knopf";
+import { useBereit } from "@/components/formular/bereit";
 import { START } from "@/components/formular/typen";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
@@ -14,6 +15,7 @@ import { Meldung } from "@/components/ui/meldung";
 export function TotpBestaetigen() {
   const [zustand, ausloesen, laeuft] = useActionState<CodesErgebnis, FormData>(bestaetigeTotpAktion, START);
   const basis = useId();
+  const bereit = useBereit();
   const router = useRouter();
 
   if (zustand.status === "codes") {
@@ -39,6 +41,7 @@ export function TotpBestaetigen() {
   const fehler = zustand.status === "fehler" ? (zustand.feldFehler ?? {}) : {};
   return (
     <form
+      method="post"
       noValidate
       className="flex flex-col gap-3"
       onSubmit={(e) => {
@@ -52,7 +55,7 @@ export function TotpBestaetigen() {
         <Eingabefeld name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="123456" />
       </Formularfeld>
       <div className="flex justify-end">
-        <Button type="submit" disabled={laeuft}>
+        <Button type="submit" disabled={laeuft || !bereit}>
           {laeuft ? "Bitte warten …" : "Bestätigen und aktivieren"}
         </Button>
       </div>

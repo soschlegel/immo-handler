@@ -49,6 +49,7 @@ export function VorschlaegeFormular({ id, gezeigt, vorschlaege, neu }: { id: str
       {pruefStand.status === "fehler" && <Meldung>{pruefStand.meldung}</Meldung>}
       {vorschlaege.length > 0 && (
         <form
+          method="post"
           ref={formular}
           className="flex flex-col gap-4"
           onSubmit={(e) => {
