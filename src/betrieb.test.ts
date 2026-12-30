@@ -143,7 +143,7 @@ describe("Mieter-Image (zweites Image)", () => {
     const dienst = text.slice(text.indexOf("\n  mieter:\n    profiles:"), text.indexOf("\nnetworks:\n")).replace(/^\s*#.*\n/gm, "");
     expect(dienst).toMatch(/profiles:\n\s+- mieter\n/);
     const umgebung = /environment:\n((?: {6}.*\n)+)/.exec(dienst)![1];
-    expect([...umgebung.matchAll(/^ {6}([A-Z_]+):/gm)].map((m) => m[1])).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL", "DATA_DIR"]);
+    expect([...umgebung.matchAll(/^ {6}([A-Z_]+):/gm)].map((m) => m[1])).toEqual(["DATABASE_URL", "AUTH_SECRET", "AUTH_URL", "DATA_DIR", "MIETER_EINGANG_MAX_MB", "MIETER_EINGANG_MAX_MB_JE_ABSENDER"]);
     expect(umgebung).toContain("postgresql://immo_mieter:${MIETER_DB_PASSWORT:-}@db");
     expect(umgebung).toContain("AUTH_SECRET: ${MIETER_AUTH_SECRET:-}");
     expect(dienst).not.toMatch(/\*app-env|\*haertung|cap_add|GEHEIMNIS|GMAIL|GITHUB|GOOGLE|ANTHROPIC|ADMIN_EMAILS/);
