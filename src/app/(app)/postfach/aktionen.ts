@@ -7,10 +7,12 @@ import { ergebnis, fuehreAus, text } from "@/server/aktion";
 import { aendereRegel, legeRegelAn, loescheRegel } from "@/server/dienste/email-regeln";
 import { loescheEmail, ordneEmailZu } from "@/server/dienste/emails";
 
-/** Von Hand zuordnen; leerer Ort = „nicht zugeordnet“. */
+/** Von Hand zuordnen; leerer Ort = „nicht zugeordnet“. Fehlt das Feld „vorgang“, bleibt er, solange er zum Ort passt. */
 export async function ordneEmailZuAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(
-    await fuehreAus((akteur) => ordneEmailZu(akteur, text(daten, "id"), text(daten, "baseVersion"), { ort: text(daten, "ort") })),
+    await fuehreAus((akteur) =>
+      ordneEmailZu(akteur, text(daten, "id"), text(daten, "baseVersion"), { ort: text(daten, "ort"), ...(daten.has("vorgang") ? { vorgang: text(daten, "vorgang") } : {}) }),
+    ),
   );
 }
 

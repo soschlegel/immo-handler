@@ -30,6 +30,9 @@ import { oder404 } from "@/server/aktion";
 import { holeMailBereit, schreibenVermerke } from "@/server/dienste/mail-listen";
 import { holeInteressent, zaehleUebrige, type InteressentAnsicht } from "@/server/dienste/interessenten";
 import { bedingungenAdresse } from "@/server/dienste/mietverhaeltnis-herkunft";
+import { VorgangsPost } from "@/components/vorgang/vorgangs-post";
+import { postBleibtText, postText, postZahl } from "@/components/vorgang/felder";
+import { ladeVorgangsPost } from "@/server/dienste/vorgaenge";
 import { linkVorgaben } from "@/server/dienste/interessenten-links";
 import { holeNeuvermietungsWeg } from "@/server/dienste/neuvermietung-weg";
 import { entferneNachweisAktion, loescheInteressentAktion, loeschePruefdatenAktion, sageUebrigenAbAktion, setzeLoeschfristAktion, setzeStandAktion } from "../aktionen";
@@ -127,7 +130,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
   const rechte = await rechteAmOrt(akteur, { wohnungId: i.wohnungId });
   const web = rechte.schreiben && akteur.art === "sitzung";
   const heute = heuteBerechnen();
-  const [vorgaben, uebrige, unterschrift, weg] = await Promise.all([web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0, web ? holeUnterschriftWahl(akteur, { wohnungId: i.wohnungId }) : null, holeNeuvermietungsWeg(akteur, "interessent", id)]);
+  const [post, vorgaben, uebrige, unterschrift, weg] = await Promise.all([ladeVorgangsPost(akteur, { art: "interessent", id }), web ? linkVorgaben(akteur, i.wohnungId) : null, i.stand === "VERTRAG" && web ? zaehleUebrige(akteur, id) : 0, web ? holeUnterschriftWahl(akteur, { wohnungId: i.wohnungId }) : null, holeNeuvermietungsWeg(akteur, "interessent", id)]);
   const p = i.pruefung;
   // Paket „pdfversand“
   const [bereit, vermerke] = await Promise.all([p?.schreiben.length ? holeMailBereit(akteur, { interessentId: i.id }) : null, schreibenVermerke(akteur, p?.schreiben.map((x) => x.id) ?? [])]);
@@ -182,7 +185,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
                 aktion={loescheInteressentAktion}
                 id={i.id}
                 was="Interessent"
-                text={`Alles zu dieser Person verschwindet. Im Protokoll bleibt nur, dass gelöscht wurde, ohne Namen.${i.mietverhaeltnisId ? " Das Mietverhältnis bleibt." : ""} Das lässt sich nicht rückgängig machen.`}
+                text={`Alles zu dieser Person verschwindet. Im Protokoll bleibt nur, dass gelöscht wurde, ohne Namen.${i.mietverhaeltnisId ? " Das Mietverhältnis bleibt." : ""} Das lässt sich nicht rückgängig machen.${postText(postZahl(post.eintraege)) ? `${postBleibtText(postZahl(post.eintraege))} Enthalten sie Angaben zu dieser Person, bitte dort einzeln löschen.` : ""}`}
                 mitgeloescht={["Angaben, Notizen und Verlauf", "Links und alle Eingaben", ...(i.pruefung?.schreiben.length ? ["Mietangebot und Vertragsentwurf samt E-Mails dazu"] : []), ...(i.unterlagenArten.length ? [`${i.unterlagenArten.length} ${i.unterlagenArten.length === 1 ? "Nachweis" : "Nachweise"} mit Datei`] : []), ...(i.aufgaben.length ? ["Aufgabe zur Besichtigung"] : [])]}
               />
             )}
@@ -251,6 +254,7 @@ export default async function InteressentSeite({ params }: PageProps<"/interesse
               </KarteInhalt>
             </Karte>
           )}
+          <VorgangsPost bezug={{ art: "interessent", id }} daten={post} hinweis="Nachweise (Einkommen, Bonität) gehören nicht hierher, sondern unter „Nachweise“: Nur dort sind sie geschützt." />
           <div className="raster-breit items-start">
             {p && p.unterlagen.length > 0 && (
               <Karte id="nachweise" className="scroll-mt-20" data-testid="nachweise-karte">

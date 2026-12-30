@@ -25,6 +25,7 @@ import { abrechnungenZurMietzeit } from "@/server/dienste/versand-mietzeit";
 import { ladeVertragsakte } from "@/server/dienste/vertragsakte";
 import { waehlbareVertragsdokumente } from "@/server/dienste/vertragsdokumente";
 import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
+import { ladeVorgangsPost } from "@/server/dienste/vorgaenge";
 import { holeWohnungsgeber } from "@/server/dienste/wohnungsgeber";
 import { anschriftHinweis } from "./anschrift";
 import type { MvAngaben } from "./mietverhaeltnis";
@@ -66,6 +67,7 @@ export async function ReiterVertrag(a: MvAngaben) {
     holeWohnungsgeber(akteur, mv.id),
     rechte.schreiben && mensch ? holeUnterschriftWahl(akteur, { wohnungId: mv.wohnung.id }) : null,
   ]);
+  const post = Object.fromEntries(await Promise.all(kuendigungen.map(async (k) => [k.id, await ladeVorgangsPost(akteur, { art: "kuendigung", id: k.id })] as const)));
   const mail = await holeMailStand(akteur, [wohnungsgeber.dokumentId, ...kuendigungen.map((k) => k.bestaetigungDokument?.id)]);
   return (
     <>
@@ -78,6 +80,7 @@ export async function ReiterVertrag(a: MvAngaben) {
               mail={mail}
               mv={{ ...mv, einheitArt: mv.wohnung.art, anzahlMieter: mv.mieter.length }}
               kuendigungen={kuendigungen}
+              post={post}
               auszug={auszug}
               waehlbar={waehlbareSchreiben}
               mietzeit={mietzeitFrageDaten(mv, abrechnungenZeit)}

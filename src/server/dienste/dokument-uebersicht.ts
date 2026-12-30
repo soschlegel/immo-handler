@@ -14,6 +14,8 @@ import { db } from "@/server/db";
 import { NEUESTE_ZUERST } from "@/server/dokumente/eintrag";
 import { filterBedingung } from "@/server/dokumente/filter";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
+import { VORGANG_SPALTEN } from "@/lib/vorgang/vorgang";
+import { vorgangsAngabenFuer } from "@/server/vorgang/laden";
 import { seitenLage } from "./blatt";
 
 export const DOKUMENTE_PRO_SEITE = 25;
@@ -25,6 +27,7 @@ export interface UebersichtFilter {
   jahr?: number | null;
   fuerMieter?: boolean;
   ohneBelegdatum?: boolean;
+  mitVorgang?: boolean;
   suche?: string;
   /** Vorgabe nur Bestand; true: auch an Kaufkandidaten und verworfenen Objekten, also alles Sichtbare. Mit `ort` zählt der Ort. */
   auchKandidaten?: boolean;
@@ -54,6 +57,7 @@ const ZEILE = {
   wohnungId: true,
   mietverhaeltnisId: true,
   abrechnungId: true,
+  ...VORGANG_SPALTEN,
   wohnobjekt: { select: { id: true, name: true } },
   wohnung: { select: EINHEIT },
   mietverhaeltnis: { select: { id: true, wohnung: { select: EINHEIT }, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
@@ -85,9 +89,11 @@ export async function listeAlleDokumente(akteur: Akteur, f: UebersichtFilter = {
     aendern && zeilen.length > 0
       ? new Set((await db.dokument.findMany({ where: undBereich({ id: { in: zeilen.map((d) => d.id) } }, aendern), select: { id: true } })).map((d) => d.id))
       : null;
+  const vorgaenge = await vorgangsAngabenFuer(db, sicht, zeilen);
   return {
     eintraege: zeilen.map(({ buchungen, ...d }) => ({
       ...d,
+      zuVorgang: vorgaenge.get(d.id) ?? null,
       beleg: buchungen.length > 0,
       /** Schreibrecht am Ort: ändern und (bei geschützten) die Datei öffnen */
       bearbeitbar: aendern === null ? false : aendern === undefined || !!bearbeitbar?.has(d.id),

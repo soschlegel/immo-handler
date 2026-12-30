@@ -19,6 +19,7 @@
 // | papierprotokoll    | Scan des Papierprotokolls                 | PROTOKOLL, Titel nennt Protokoll oder Übergabe            | – |
 // | mietspiegel        | Mietspiegel zur Vergleichsmiete           | alle                                                      | andere Kategorien |
 // | mailanhang         | Anhang einer ausgehenden E-Mail           | KORRESPONDENZ, ABRECHNUNG und von der App erzeugte Schreiben | geschützte; am Schreiben an Mieter: anderer Ort |
+// | vorgang            | Dokument an Aufgabe, Neuvermietung, Interessent, Kündigung | alle                                    | geschützte; was schon zu einem Vorgang gehört |
 
 import { nenntAbrechnung, listenJahr } from "./abschnitt";
 import { nenntEntwurf, neuesteZuerst, type DokumentEintrag } from "./eintrag";
@@ -39,6 +40,7 @@ export const VERWENDUNGEN = [
   "papierprotokoll",
   "mietspiegel",
   "mailanhang",
+  "vorgang",
 ] as const;
 export type Verwendung = (typeof VERWENDUNGEN)[number];
 
@@ -111,6 +113,7 @@ export function istPassend(v: Verwendung, d: DokumentEintrag, k: PassendKontext 
     case "papierprotokoll":
       return d.kategorie === "PROTOKOLL" || nennt(d, /(protokoll|ubergabe)/);
     case "mietspiegel":
+    case "vorgang":
       return true;
     case "mailanhang":
       return d.kategorie === "KORRESPONDENZ" || d.kategorie === "ABRECHNUNG" || d.vorgang !== null;

@@ -10,6 +10,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { holeEingang, listeEingang } from "@/server/dienste/eingang";
 import { ordneEingangZu } from "@/server/dienste/eingang-zuordnen";
+import { vorgangVonEintrag } from "@/server/dienste/vorgaenge";
 import { alsEineDatei } from "@/server/dienste/fotos-dokument";
 import { legeHochgeladeneDateiAb } from "@/server/dienste/upload-adressen";
 import type { Art } from "./arten";
@@ -52,7 +53,7 @@ export async function eingangZuordnen(akteur: Akteur, id: string, eingabe: unkno
   verlangeSchreiben(akteur);
   const daten = pruefeEingabe(ZIEL_FELDER, eingabe);
   const dok = await mitAussenNamen(() => ordneEingangZu(akteur, id, daten));
-  return dokumentDetailAus({ ...dok, kiFehler: null });
+  return dokumentDetailAus({ ...dok, kiFehler: null, zuVorgang: await vorgangVonEintrag(akteur, dok) });
 }
 
 const MAX_JSON = 100_000;

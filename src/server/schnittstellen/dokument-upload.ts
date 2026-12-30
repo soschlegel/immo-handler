@@ -19,6 +19,7 @@ export const UPLOAD_TEXTFELDER = [
   "datum",
   "notiz",
   "abrechnungsRolle",
+  "vorgang",
   "wohnobjektId",
   "wohnungId",
   "mietverhaeltnisId",

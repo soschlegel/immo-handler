@@ -9,7 +9,7 @@ import { testPdf } from "../src/server/dienste/test-pdf";
 import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument, warteAufHydrierung } from "./fixtures";
-import { dokumentTitel, lauf, mieterEmail, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
+import { dokumentTitel, lauf, mieterEmail, mieterName, mietverhaeltnisPfad, nachbarName, objektName, wohnungName, wohnungPfad } from "./grundlage";
 import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, ladeUnfertig, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
 import { beginneVersand, type Post } from "./versand-hilfe";
@@ -1441,6 +1441,104 @@ test("E-Mail zuordnen: Vorschlag aus dem Absender; Mietverhältnis steht unter d
   await page.goto(`${mietverhaeltnisPfad}?reiter=dokumente`);
   await expect(page.locator("#emails").getByRole("link", { name: `Ablesetermin ${lauf}` })).toBeVisible();
   await expect(anWohnung.getByRole("link", { name: `Ablesetermin ${lauf}` })).toHaveCount(0);
+});
+
+// Paket „vorgang“
+test("Vorgang: E-Mail mit Vorschlag dem Schaden zuordnen, Aufgabe aus der E-Mail, Dokument am Schaden hochladen, lösen; anderer Ort löst den Vorgang", async ({ page }) => {
+  const [mailSchaden, mailAufgabe] = [randomUUID(), randomUUID()];
+  const mvId = mietverhaeltnisPfad.split("/").pop();
+  const wohnungId = wohnungPfad.split("/").pop();
+  const einfuegen = 'INSERT INTO "Email" (id, "gmailId", "threadId", von, "vonAdresse", an, betreff, datum, text, "mietverhaeltnisId", "geaendertAm") VALUES ($1, $1, $1, $2, $2, $3, $4, now(), $5, $6, now())';
+  await inDatenbank([
+    [einfuegen, [mailSchaden, `klempner-${lauf}@example.com`, "verwaltung@example.com", `AW: Siphon undicht ${lauf}`, "Wir kommen am Montag.", mvId]],
+    [einfuegen, [mailAufgabe, `klempner-${lauf}@example.com`, "verwaltung@example.com", `Rückruf ${lauf}`, "Bitte melden.", mvId]],
+  ]);
+  await alsAdmin(page);
+  const zuordnen = page.getByRole("dialog", { name: "E-Mail zuordnen" });
+  const vorgangsfeld = zuordnen.locator("[data-vorgangfeld]");
+  const oeffneZuordnen = async (id: string) => {
+    await page.goto(`/postfach/${id}`);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Zuordnen", exact: true }).click();
+    await expect(vorgangsfeld).toHaveAttribute("data-vorgangfeld", "bereit");
+  };
+
+  // Schaden an der Einheit anlegen
+  await page.goto(`${wohnungPfad}?reiter=vorgaenge`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Schaden erfassen" }).first().click();
+  const schadenDialog = page.getByRole("dialog", { name: "Schaden erfassen" });
+  await feld(schadenDialog, "Was ist beschädigt?").fill(`Siphon undicht ${lauf}`);
+  await schadenDialog.getByRole("button", { name: /^(Anlegen|Erfassen)$/ }).click();
+  await expect(page).toHaveURL(/\/schaeden\/[^/?]+$/); // Anlegen führt zum Schaden
+  const schadenHref = new URL(page.url()).pathname;
+
+  // Vorschlag aus dem Betreff; gilt erst nach Antippen und Speichern
+  await oeffneZuordnen(mailSchaden);
+  await expect(feld(zuordnen, "Vorgang")).toHaveText("Kein Vorgang");
+  const vorschlag = zuordnen.getByRole("group", { name: "Vorgeschlagene Vorgänge" }).getByRole("button").filter({ hasText: `Siphon undicht ${lauf}` });
+  await expect(vorschlag).toContainText("Der Text nennt den Titel");
+  await vorschlag.click();
+  await expect(feld(zuordnen, "Vorgang")).toContainText(`Siphon undicht ${lauf}`);
+  await zuordnen.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(zuordnen).toBeHidden();
+  await page.locator(`main a[href="${schadenHref}"]`).first().click();
+
+  // Am Schaden: die E-Mail, dazu ein hochgeladenes Dokument mit Ort und Vorgang
+  const post = page.getByTestId("schaden-dokumente");
+  await expect(post.getByRole("link", { name: `AW: Siphon undicht ${lauf}` })).toHaveAttribute("href", `/postfach/${mailSchaden}`);
+  await page.waitForLoadState("networkidle");
+  await post.getByRole("button", { name: "Hochladen" }).click();
+  const hoch = page.getByRole("dialog", { name: "Dokument zum Schaden hochladen" });
+  await hoch.locator('input[type="file"]').first().setInputFiles({ name: "angebot.pdf", mimeType: "application/pdf", buffer: Buffer.from(testPdf(`Angebot Siphon ${lauf}`)) });
+  await feld(hoch, "Titel").fill(`Angebot Siphon ${lauf}`);
+  await hoch.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(hoch).toBeHidden();
+  await expect(post.getByRole("heading", { name: "E-Mails und Dokumente (2)" })).toBeVisible();
+  await post.getByRole("link", { name: `Angebot Siphon ${lauf}` }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Angebot Siphon ${lauf}` })).toBeVisible();
+  await expect(page.locator(`main a[href="${schadenHref}"]`)).toContainText(`Schaden: Siphon undicht ${lauf}`);
+  await expect(page.locator(`main a[href^="${wohnungPfad}"]`).first()).toBeVisible();
+
+  // Anderer Ort: Der Dialog sagt vorher, dass der Vorgang gelöst wird.
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).first().click();
+  const bearbeiten = page.getByRole("dialog", { name: "Dokument bearbeiten" });
+  await expect(feld(bearbeiten, "Vorgang")).toContainText(`Siphon undicht ${lauf}`);
+  await expect(bearbeiten.locator("[data-vorgang-geloest]")).toHaveCount(0);
+  await waehleOrt(bearbeiten, "Gehört zu", { objekt: nachbarName, einheit: "Nachbar 1" });
+  await expect(bearbeiten.locator("[data-vorgang-geloest]")).toContainText(`Bisher: Schaden: Siphon undicht ${lauf}`);
+  await expect(bearbeiten.locator("[data-vorgang-geloest]")).toContainText("beim Speichern gelöst");
+  await bearbeiten.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(bearbeiten).toBeHidden();
+  await expect(page.locator(`main a[href="${schadenHref}"]`)).toHaveCount(0);
+
+  // Zuordnung am Schaden lösen: Die E-Mail bleibt am Mietverhältnis.
+  await page.goto(schadenHref);
+  await page.waitForLoadState("networkidle");
+  await expect(post.getByRole("heading", { name: "E-Mails und Dokumente (1)" })).toBeVisible();
+  await post.getByRole("button", { name: `Zuordnung von „AW: Siphon undicht ${lauf}“ lösen` }).click();
+  await page.getByRole("dialog", { name: "Zuordnung lösen?" }).getByRole("button", { name: "Lösen", exact: true }).click();
+  await expect(post.locator("[data-post]")).toHaveCount(0);
+
+  // „Aufgabe aus dieser E-Mail“: Die E-Mail steht an der Aufgabe und nennt sie im Postfach; Filter „mit Vorgang“
+  await page.goto(`/postfach/${mailAufgabe}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Aufgabe aus dieser E-Mail" }).click();
+  const aufgabe = page.getByRole("dialog", { name: "Aufgabe aus dieser E-Mail" });
+  await feld(aufgabe, "Titel").fill(`Klempner anrufen ${lauf}`);
+  await aufgabe.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(aufgabe).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/postfach?vorgang=mit");
+  const zeile = page.getByRole("row").filter({ hasText: `Rückruf ${lauf}` });
+  await expect(page.getByRole("row").filter({ hasText: `AW: Siphon undicht ${lauf}` })).toHaveCount(0);
+  await zeile.getByRole("link", { name: `Aufgabe: Klempner anrufen ${lauf}` }).click();
+  await expect(page).toHaveURL(/\/aufgaben\/[^/?]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Klempner anrufen ${lauf}`);
+  await expect(page.getByTestId("vorgang-post").getByRole("link", { name: `Rückruf ${lauf}` })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(wohnungId).toBeTruthy();
 });
 
 // Paket „nachzug“: gemessen statt geschätzt, mit zweistelliger Zahl am Eingang

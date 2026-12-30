@@ -17,6 +17,8 @@ export interface UebersichtWerte {
   mieter: string;
   /** „1“: ohne Belegdatum */
   ohnedatum: string;
+  /** „mit“ oder „ohne“ Vorgang (Schaden, Aufgabe …; eine Abrechnung zählt mit) */
+  vorgang: string;
   /** „1“: auch an Kaufkandidaten und verworfenen Objekten */
   kandidaten: string;
   /** „titel“ oder leer (Datum, neueste zuerst); kein Filter, bleibt aber erhalten */
@@ -36,6 +38,7 @@ export function leseUebersichtWerte(suche: Suche): UebersichtWerte {
     jahr: /^(19|20)\d\d$/.test(w("jahr")) ? w("jahr") : "",
     mieter: an("mieter"),
     ohnedatum: an("ohnedatum"),
+    vorgang: ["mit", "ohne"].includes(w("vorgang")) ? w("vorgang") : "",
     kandidaten: an("kandidaten"),
     sortierung: w("sortierung") === "titel" ? "titel" : "",
   };
@@ -60,11 +63,12 @@ export function uebersichtMarken(werte: UebersichtWerte, orte: readonly OrtsOpti
     werte.jahr !== "" && { name: "jahr", text: `Jahr: ${werte.jahr}` },
     werte.mieter !== "" && { name: "mieter", text: "für Mieter freigegeben" },
     werte.ohnedatum !== "" && { name: "ohnedatum", text: "ohne Belegdatum" },
+    werte.vorgang !== "" && { name: "vorgang", text: `${werte.vorgang} Vorgang` },
     werte.kandidaten !== "" && { name: "kandidaten", text: "auch Kaufkandidaten" },
   ]);
 }
 
 /** Gesetzte Filter ohne den Schalter „auch Kaufkandidaten“, der die Liste erweitert statt einengt. */
 export function istEingegrenzt(w: UebersichtWerte): boolean {
-  return [w.q, w.ort, w.kategorie, w.jahr, w.mieter, w.ohnedatum].some(Boolean);
+  return [w.q, w.ort, w.kategorie, w.jahr, w.mieter, w.ohnedatum, w.vorgang].some(Boolean);
 }

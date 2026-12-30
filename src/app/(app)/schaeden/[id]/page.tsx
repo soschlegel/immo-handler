@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { aufgabenOptionen } from "@/components/aufgaben/felder";
 import { buchungsOptionen, ortText } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
-import { AufgabenKarte, DokumenteKarte, KostenKarte } from "@/components/schaeden/bezuege-karten";
+import { AufgabenKarte, KostenKarte, PostKarte } from "@/components/schaeden/bezuege-karten";
 import { EINORDNUNG_FELDER, schadenWerte, STATUS_TON, verlaufFelder } from "@/components/schaeden/felder";
 import { FotoGalerie } from "@/components/schaeden/foto-galerie";
 import { FotosDialog } from "@/components/schaeden/fotos-dialog";
@@ -32,6 +32,8 @@ import { holeSchaden } from "@/server/dienste/schaeden";
 import { holeSchadenBezuege, schadenAuswahl } from "@/server/dienste/schaeden-bezuege";
 import { MailListe } from "@/components/mail/mail-liste";
 import { holeMailBereit, listeMails } from "@/server/dienste/mail-listen";
+import { ladeVorgangsPost } from "@/server/dienste/vorgaenge";
+import { postBleibtText, postZahl } from "@/components/vorgang/felder";
 import { schadenSchreibenVorgaben } from "@/server/dienste/schaeden-schreiben";
 import { holeUnterschriftWahl } from "@/server/dienste/unterschrift-einsetzen";
 import { aendereSchadenAktion, entferneSchadenFotoAktion, fuegeSchadenFotosHinzuAktion, loescheSchadenAktion, trageVerlaufEinAktion } from "../aktionen";
@@ -46,8 +48,9 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
   const ortWert = `${ort.art}:${ort.id}`;
   const rechte = await rechteAmOrt(akteur, finanzOrtFelder(ort));
   const mensch = akteur.art === "sitzung";
-  const [bezuege, auswahl, aufgaben, finanzen, vorgaben, unterschrift] = await Promise.all([
+  const [bezuege, post, auswahl, aufgaben, finanzen, vorgaben, unterschrift] = await Promise.all([
     holeSchadenBezuege(akteur, s.id),
+    ladeVorgangsPost(akteur, { art: "schaden", id: s.id }),
     rechte.schreiben ? schadenAuswahl(akteur, s.id) : null,
     rechte.schreiben ? aufgabenAuswahl(akteur, ort) : null,
     rechte.schreiben ? finanzAuswahl(akteur, ort) : null,
@@ -109,7 +112,7 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
                 aktion={loescheSchadenAktion}
                 id={s.id}
                 was="Schaden"
-                text={`Der Schaden verschwindet${vomMieter ? ", auch im Mieterbereich" : ""}. Verknüpfte Buchungen, Dokumente und Aufgaben bleiben erhalten. Das lässt sich nicht rückgängig machen.`}
+                text={`Der Schaden verschwindet${vomMieter ? ", auch im Mieterbereich" : ""}. Verknüpfte Buchungen, Dokumente und Aufgaben bleiben erhalten. Das lässt sich nicht rückgängig machen.${postBleibtText(postZahl(post.eintraege))}`}
                 mitgeloescht={[`Verlauf mit ${s.verlauf.length} ${s.verlauf.length === 1 ? "Eintrag" : "Einträgen"}`, ...(s.fotos.length ? [s.fotos.length === 1 ? "1 Foto" : `${s.fotos.length} Fotos`] : [])]}
               />
             )}
@@ -155,7 +158,7 @@ export default async function SchadenSeite({ params }: PageProps<"/schaeden/[id]
           </Karte>
           <div className="raster-breit items-start">
             <KostenKarte s={s} bezuege={bezuege} auswahl={auswahl} optionen={buchungOpt} ort={ortWert} />
-            <DokumenteKarte s={s} bezuege={bezuege} auswahl={auswahl} />
+            <PostKarte s={s} post={post} auswahl={auswahl} />
             <AufgabenKarte s={s} bezuege={bezuege} optionen={aufgaben && aufgabenOptionen(aufgaben)} ort={ortWert} />
           </div>
           <MailListe grenze={SICHTBAR} mails={mails.eintraege} ohneBezug ueberschrift={`Gesendete E-Mails (${mails.gesamt})`} />

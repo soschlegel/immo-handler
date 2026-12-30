@@ -30,6 +30,9 @@ import type { KuendigungAnsicht } from "@/server/dienste/kuendigungen";
 import type { MailStand } from "@/server/dienste/mail-listen";
 import { AuszugAufgabenDialog } from "./auszug-aufgaben-dialog";
 import { BESTAETIGUNG_FELDER, dokumentFelder, kuendigungFelder, type WaehlbaresSchreiben } from "./felder";
+import type { VorgangsPostDaten } from "@/server/dienste/vorgaenge";
+import { postBleibtText, postZahl } from "@/components/vorgang/felder";
+import { VorgangsPost } from "@/components/vorgang/vorgangs-post";
 import { KuendigungDialog, type FristDaten } from "./kuendigung-dialog";
 import type { ReactNode } from "react";
 
@@ -62,6 +65,8 @@ export interface KuendigungProps {
   erhoehungHinweise: string[];
   /** Paket „unterschrift“ */
   unterschrift: UnterschriftWahl | null;
+  /** Paket „vorgang“: E-Mails und Dokumente je Kündigung */
+  post: Record<string, VorgangsPostDaten>;
   /** Abschnitt „Aufhebungsvertrag“ */
   aufhebung: ReactNode;
 }
@@ -274,9 +279,10 @@ export function OffeneKuendigung({ k, p, frist, mitAufgaben }: { k: KuendigungAn
               }
             />
           )}
-          {erfasst && mensch && <LoeschenDialog aktion={loescheKuendigungAktion} id={k.id} was="Kündigung" nurIcon text="Nur für Fehleingaben: Der Eintrag verschwindet ganz. Ein angehängtes Dokument bleibt am Mietverhältnis." />}
+          {erfasst && mensch && <LoeschenDialog aktion={loescheKuendigungAktion} id={k.id} was="Kündigung" nurIcon text={`Nur für Fehleingaben: Der Eintrag verschwindet ganz. Ein angehängtes Dokument bleibt am Mietverhältnis.${postBleibtText(postZahl(p.post[k.id]?.eintraege ?? []))}`} />}
         </div>
       )}
+      {p.post[k.id] && <VorgangsPost eingebettet bezug={{ art: "kuendigung", id: k.id }} daten={p.post[k.id]} />}
     </section>
   );
 }

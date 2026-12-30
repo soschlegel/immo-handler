@@ -7,6 +7,7 @@ import { holeEmail, listeEmails, type EmailFilter } from "@/server/dienste/email
 import type { Art, Filter } from "./arten";
 import { datumAusFilter, TEXT_MAX, TEXT_STANDARD, textAusschnitt } from "./dokumente";
 import { alsSeite, leseSeitenWahl, type SeitenWahl } from "./seiten";
+import { VORGANG_FILTER, vorgangAus, vorgangAusFilter } from "./vorgang";
 
 
 type Roh = Awaited<ReturnType<typeof listeEmails>>["eintraege"][number];
@@ -34,6 +35,7 @@ export function emailListeAus(e: Roh) {
     vonAdresse: e.vonAdresse,
     betreff: e.betreff,
     ...ortAus(e),
+    vorgang: vorgangAus(e.zuVorgang),
     zugeordnet: zugeordnet(e),
     zuordnungVonHand: e.zuordnungVonHand,
     anhaenge: e._count.anhaenge,
@@ -68,6 +70,7 @@ export function emailDetailAus(e: Detail, o: Filter = {}) {
     textLaenge: e.text.length,
     ...(t.text ? textAusschnitt(e.text, t.textAb, t.textLaenge) : {}),
     ...ortAus(e),
+    vorgang: vorgangAus(e.zuVorgang),
     kontaktId: e.kontakt?.id ?? null,
     zugeordnet: zugeordnet(e),
     zuordnungVonHand: e.zuordnungVonHand,
@@ -89,6 +92,7 @@ function filterAus(f: Filter, wahl: SeitenWahl): EmailFilter {
     bis: datumAusFilter(f, "bis"),
     absender: typeof f.absender === "string" ? f.absender : undefined,
     q: typeof f.suche === "string" ? f.suche : undefined,
+    ...vorgangAusFilter(f),
     offset: wahl.offset,
     proSeite: wahl.anzahl,
   };
@@ -103,6 +107,7 @@ export const emails: Art = {
     { name: "wohnung", typ: "id", beschreibung: "E-Mails dieser Wohnung und ihrer Mietverhältnisse (Id)." },
     { name: "mietverhaeltnis", typ: "id", beschreibung: "Nur E-Mails dieses Mietverhältnisses (Id)." },
     { name: "zugeordnet", typ: "boolean", beschreibung: "false: nur nicht zugeordnete, true: nur zugeordnete." },
+    ...VORGANG_FILTER,
     { name: "von", typ: "text", beschreibung: "Nur E-Mails ab diesem Tag (JJJJ-MM-TT)." },
     { name: "bis", typ: "text", beschreibung: "Nur E-Mails bis zu diesem Tag einschließlich (JJJJ-MM-TT)." },
     { name: "absender", typ: "text", beschreibung: "Teil von Name oder Adresse des Absenders." },

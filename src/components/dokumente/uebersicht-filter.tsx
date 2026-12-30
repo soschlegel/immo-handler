@@ -8,6 +8,7 @@ import { KandidatenFeld, KandidatenUmschalter } from "@/components/ui/kandidaten
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
 import { DOKUMENTE_PFAD, istEingegrenzt, uebersichtHref, uebersichtMarken, type UebersichtWerte } from "@/lib/dokumente/uebersicht-filter";
 import type { OrtsOption } from "@/lib/orts-optionen";
+import { VORGANG_FILTER_OPTIONEN } from "@/components/vorgang/felder";
 import { KATEGORIE_OPTIONEN } from "./felder";
 
 /** Filter der Liste „Alle Dokumente“ als GET-Formular. */
@@ -19,7 +20,7 @@ export function UebersichtFilterFormular({ werte, orte, jahre, mitFreigabe }: { 
       marken={uebersichtMarken(werte, orte)}
       vorweg={<KandidatenUmschalter pfad={DOKUMENTE_PFAD} suche={{ ...Object.fromEntries(Object.entries(werte).filter(([, w]) => w)) }} text="Auch Kaufkandidaten und verworfene Objekte" className="self-start sm:-mt-2" />}
     >
-      <form method="get" action={DOKUMENTE_PFAD} className="grid grid-cols-2 gap-3 @4xl:grid-cols-6 @4xl:items-end">
+      <form method="get" action={DOKUMENTE_PFAD} className="grid grid-cols-2 gap-3 @4xl:grid-cols-8 @4xl:items-end">
         <KandidatenFeld aktiv={werte.kandidaten === "1"} />
         <label className={`${feld} col-span-2`}>
           Titel oder Dateiname
@@ -34,11 +35,15 @@ export function UebersichtFilterFormular({ werte, orte, jahre, mitFreigabe }: { 
           Jahr
           <Auswahl name="jahr" optionen={jahre.map((j) => ({ wert: String(j), text: String(j) }))} leer="alle" defaultValue={werte.jahr} />
         </label>
-        <label className={`${feld} col-span-2 @4xl:col-span-1`}>
+        <label className={feld} title="Schaden, Aufgabe, Neuvermietung, Interessent, Kündigung oder Abrechnung">
+          Vorgang
+          <Auswahl name="vorgang" optionen={VORGANG_FILTER_OPTIONEN} leer="alle" defaultValue={werte.vorgang} />
+        </label>
+        <label className={`${feld} @4xl:col-span-2`}>
           Sortierung
           <Auswahl name="sortierung" optionen={[{ wert: "titel", text: "nach Titel" }]} leer="neueste zuerst" defaultValue={werte.sortierung} />
         </label>
-        <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-1 @4xl:col-span-6">
+        <div className="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-1 @4xl:col-span-8">
           {mitFreigabe && (
             <label className={haken}>
               <input type="checkbox" name="mieter" value="1" defaultChecked={werte.mieter === "1"} className="size-4 accent-akzent" />

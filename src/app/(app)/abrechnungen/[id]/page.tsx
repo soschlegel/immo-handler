@@ -50,6 +50,8 @@ import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 import { SchreibenSendenKnopf } from "@/components/mail/mail-am-dokument";
 import { ohneKostenTeile } from "@/components/nebenkosten/ohne-kosten";
 import { VersendetDialog } from "@/components/nebenkosten/versendet-dialog";
+import { AbrechnungsPost } from "@/components/vorgang/vorgangs-post";
+import { ladeVorgangsPost } from "@/server/dienste/vorgaenge";
 import { holeMailStand } from "@/server/dienste/mail-listen";
 
 export const metadata: Metadata = { title: "Abrechnung" };
@@ -60,7 +62,8 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
   const a = await oder404(holeAbrechnung(akteur, id));
   const rechte = await rechteAmOrt(akteur, { abrechnungId: a.id });
   const schreiben = rechte.schreiben;
-  const [dokumente, vorschlaege, kiVerfuegbar, grundsteuer] = await Promise.all([
+  const [post, dokumente, vorschlaege, kiVerfuegbar, grundsteuer] = await Promise.all([
+    ladeVorgangsPost(akteur, { art: "abrechnung", id: a.id }),
     listeDokumente(akteur, { art: "abrechnung", id: a.id }),
     kiVorschlaegeFuerAbrechnung(akteur, a.id),
     kiVerfuegbarPruefen(),
@@ -423,6 +426,7 @@ export default async function AbrechnungSeite({ params }: PageProps<"/abrechnung
             vermerke={vermerke}
           />
         </div>
+        <AbrechnungsPost abrechnungId={a.id} daten={post} />
 
         <KiVorschlagKarte
           vorschlaege={vorschlaege}

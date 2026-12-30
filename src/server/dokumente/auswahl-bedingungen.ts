@@ -3,6 +3,7 @@
 // zuerst erscheint, steht in `src/lib/dokumente/passend.ts`; Rechte und Bereich setzt der Dienst dazu.
 
 import type { Prisma } from "@/generated/prisma/client";
+import { OHNE_VORGANG } from "@/lib/vorgang/vorgang";
 import type { KATEGORIEN } from "@/server/dienste/dokument-schemata";
 
 type Mv = { id: string; wohnungId: string };
@@ -35,8 +36,8 @@ export const dokumentAmHaus = (z: { wohnobjektId: string; wohnungId: string | nu
   return { OR: [{ wohnobjektId: z.wohnobjektId }, { wohnung: einheit }, { mietverhaeltnis: { wohnung: einheit } }] };
 };
 
-/** Noch nicht mit einem Schaden verknüpfte Dokumente des Hauses. */
-export const schadenDokumentWahl = (z: Parameters<typeof dokumentAmHaus>[0]): Wo => ({ AND: [{ schadenId: null }, dokumentAmHaus(z)] });
+/** Dokumente des Hauses, die noch zu keinem Vorgang gehören (höchstens einer je Dokument, Paket „vorgang“). */
+export const schadenDokumentWahl = (z: Parameters<typeof dokumentAmHaus>[0]): Wo => ({ AND: [OHNE_VORGANG, dokumentAmHaus(z)] });
 
 /** Dokumente am Kaufobjekt und darunter, ohne Fotos. */
 export const unterlagenDokumentWahl = (wohnobjektId: string): Wo => {

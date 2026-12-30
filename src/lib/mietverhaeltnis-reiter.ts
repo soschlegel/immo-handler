@@ -49,6 +49,7 @@ export const MV_FORMULARE: Record<string, MvAbschnitt> = {
   kautionsbewegung: "kaution",
   kuendigung: "kuendigung",
   "auszug-aufgaben": "kuendigung",
+  vorgangsdokument: "kuendigung",
   vertragsexemplar: "mietvertrag",
   vertragsanlage: "mietvertrag",
   vertragsdokument: "mietvertrag",

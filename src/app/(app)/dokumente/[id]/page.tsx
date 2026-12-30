@@ -30,6 +30,7 @@ import { formatiereDatum } from "@/lib/datum";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, kiSendenSatz, planeKiSenden } from "@/lib/ki-grundlage";
 import { ortSchluessel, ortVon } from "@/lib/dokument-ort";
 import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
+import { vorgangText } from "@/lib/vorgang/vorgang";
 import { darfDokumentLoeschen, rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
 
@@ -200,6 +201,7 @@ export default async function DokumentSeite({ params, searchParams }: PageProps<
                 ...(d.abrechnung
                   ? [{ titel: "Rolle in der Abrechnung", wert: d.abrechnungsRolle ? ROLLE_BEZEICHNUNG[d.abrechnungsRolle] : "keine" }]
                   : []),
+                ...(d.zuVorgang ? [{ titel: "Vorgang", wert: <Verweis href={d.zuVorgang.href}>{vorgangText(d.zuVorgang)}</Verweis>, breit: true }] : []),
                 { titel: "Freigabe", wert: d.fuerMieter ? `sichtbar ${freigabeBezeichnung(ort?.art ?? null)}` : "nicht für Mieter" },
                 ...(d.loeschenAb ? [{ titel: "Zu löschen ab", wert: formatiereDatum(d.loeschenAb) }] : []),
                 ...(versand.length > 0 ? [{ titel: "Versand", wert: <VermerkListe vermerke={versand} />, breit: true }] : []),

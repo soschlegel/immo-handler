@@ -1215,8 +1215,22 @@ model Dokument {
   schaden               Schaden?            @relation(fields: [schadenId], references: [id], onDelete: SetNull)
   /// Paket „mailversand“: als Anhang ausgehender E-Mails (Versandvermerk)
   mailAnhaenge          AusgehenderAnhang[]
+  /// Paket „vorgang“: Vorgang zusätzlich zum Ort (src/lib/vorgang/) – mit `schadenId` höchstens eine dieser Spalten (CHECK in der Datenbank);
+  /// eine Abrechnung ist weiterhin der Ort. Für Mieter nicht sichtbar.
+  aufgabeId             String?
+  neuvermietungId       String?
+  interessentId         String?
+  kuendigungId          String?
+  aufgabe               Aufgabe?            @relation(fields: [aufgabeId], references: [id], onDelete: SetNull)
+  neuvermietung         Neuvermietung?      @relation(fields: [neuvermietungId], references: [id], onDelete: SetNull)
+  interessent           Interessent?        @relation(fields: [interessentId], references: [id], onDelete: SetNull)
+  kuendigung            Kuendigung?         @relation("KuendigungVorgang", fields: [kuendigungId], references: [id], onDelete: SetNull)
 
   @@index([schadenId])
+  @@index([aufgabeId])
+  @@index([neuvermietungId])
+  @@index([interessentId])
+  @@index([kuendigungId])
 
   @@index([wohnobjektId])
   @@index([wohnungId])
@@ -1328,8 +1342,25 @@ model Email {
   hausverwaltung  Hausverwaltung?  @relation(fields: [hausverwaltungId], references: [id], onDelete: SetNull)
   kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
   anhaenge        Dokument[]
-  aufgaben        Aufgabe[]
+  aufgaben        Aufgabe[]        @relation("AufgabeAnlass")
   antworten       AusgehendeMail[]
+  /// Paket „vorgang“: Vorgang zusätzlich zum Ort, von Hand zugeordnet; höchstens eine dieser Spalten (CHECK in der Datenbank)
+  schadenId       String?
+  aufgabeId       String?
+  neuvermietungId String?
+  interessentId   String?
+  kuendigungId    String?
+  schaden         Schaden?         @relation(fields: [schadenId], references: [id], onDelete: SetNull)
+  aufgabe         Aufgabe?         @relation("EmailVorgang", fields: [aufgabeId], references: [id], onDelete: SetNull)
+  neuvermietung   Neuvermietung?   @relation(fields: [neuvermietungId], references: [id], onDelete: SetNull)
+  interessent     Interessent?     @relation(fields: [interessentId], references: [id], onDelete: SetNull)
+  kuendigung      Kuendigung?      @relation(fields: [kuendigungId], references: [id], onDelete: SetNull)
+
+  @@index([schadenId])
+  @@index([aufgabeId])
+  @@index([neuvermietungId])
+  @@index([interessentId])
+  @@index([kuendigungId])
 
   @@index([datum])
   @@index([vonAdresse])
@@ -1602,7 +1633,10 @@ model Aufgabe {
   wohnung         Wohnung?         @relation(fields: [wohnungId], references: [id], onDelete: Restrict)
   mietverhaeltnis Mietverhaeltnis? @relation(fields: [mietverhaeltnisId], references: [id], onDelete: Restrict)
   kontakt         Kontakt?         @relation(fields: [kontaktId], references: [id], onDelete: SetNull)
-  email           Email?           @relation(fields: [emailId], references: [id], onDelete: SetNull)
+  email           Email?           @relation("AufgabeAnlass", fields: [emailId], references: [id], onDelete: SetNull)
+  /// Paket „vorgang“: der Aufgabe zugeordnete E-Mails und Dokumente
+  emails          Email[]          @relation("EmailVorgang")
+  dokumente       Dokument[]
 
   /// Paket „kuendigung“: Aufgabe zum Auszug – Schritt (src/lib/kuendigung/aufgaben.ts) und Vorgang, aus dem sie entstand
   auszugSchritt       String?
@@ -2115,6 +2149,9 @@ model Kuendigung {
   dokument            Dokument?       @relation("KuendigungDokument", fields: [dokumentId], references: [id], onDelete: SetNull)
   bestaetigungDokument Dokument?      @relation("KuendigungBestaetigung", fields: [bestaetigungDokumentId], references: [id], onDelete: SetNull)
   aufgaben            Aufgabe[]
+  /// Paket „vorgang“
+  emails              Email[]
+  dokumente           Dokument[]      @relation("KuendigungVorgang")
 
   @@unique([mietverhaeltnisId, von], map: "Kuendigung_offen_je_seite_key", where: raw("status <> 'ZURUECKGENOMMEN'"))
   @@index([mietverhaeltnisId, zugangAm])
@@ -3130,6 +3167,8 @@ model Schaden {
   buchungen           Buchung[]
   aufgaben            Aufgabe[]
   mails               AusgehendeMail[]
+  /// Paket „vorgang“
+  emails              Email[]
 
   @@index([status, dringlichkeit])
   @@index([wohnobjektId])
@@ -3300,6 +3339,9 @@ model Neuvermietung {
   mietverhaeltnis Mietverhaeltnis?  @relation(fields: [mietverhaeltnisId], references: [id], onDelete: SetNull)
   interessenten   Interessent[]
   links           InteressentLink[]
+  /// Paket „vorgang“
+  emails          Email[]
+  dokumente       Dokument[]
 
   @@unique([wohnungId], map: "Neuvermietung_offen_je_einheit_key", where: raw("\"abgeschlossenAm\" IS NULL"))
   @@index([wohnungId, begonnenAm])
@@ -3383,6 +3425,9 @@ model Interessent {
   aufgaben        Aufgabe[]
   /// Paket „pdfversand“
   ausgehendeMails AusgehendeMail[]
+  /// Paket „vorgang“
+  emails          Email[]
+  dokumente       Dokument[]
 
   @@index([wohnungId, stand])
   @@index([mietverhaeltnisId])

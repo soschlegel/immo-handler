@@ -14,6 +14,8 @@ import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { ortSchluessel } from "@/lib/dokument-ort";
+import { vorgangFeld } from "@/components/vorgang/vorgang-feld-definition";
+import { vorgangText } from "@/lib/vorgang/vorgang";
 import type { VermerkArt } from "@/lib/email-vermerke";
 import { rechteAmOrt } from "@/server/access/sicht";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -85,9 +87,9 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                 knopf="Zuordnen"
                 icon="stift"
                 titel="E-Mail zuordnen"
-                beschreibung="Von Hand gesetzt: Spätere Abrufe und Regeln ändern diese Zuordnung nicht. Anhänge am bisherigen Ort gehen mit."
+                beschreibung="Von Hand gesetzt: Spätere Abrufe und Regeln ändern diese Zuordnung nicht. Anhänge am bisherigen Ort gehen mit, auch zum Vorgang."
                 aktion={ordneEmailZuAktion}
-                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: ortOptionen(orte), ortsVorschlaege: vorschlaege, leer: "Keine Zuordnung", auswahlTitel: "Zuordnen zu …", breit: true }]}
+                felder={[{ name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: ortOptionen(orte), ortsVorschlaege: vorschlaege, leer: "Keine Zuordnung", auswahlTitel: "Zuordnen zu …", breit: true }, vorgangFeld("email")]}
                 werte={{ ort: ort?.schluessel ?? "" }}
                 versteckt={{ id: e.id, baseVersion: String(e.version) }}
               />
@@ -97,7 +99,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                 knopf="Aufgabe aus dieser E-Mail"
                 icon="plus"
                 titel="Aufgabe aus dieser E-Mail"
-                beschreibung="Titel und Ort sind aus Betreff und Zuordnung vorbelegt; die Aufgabe verweist auf diese E-Mail."
+                beschreibung="Titel und Ort sind aus Betreff und Zuordnung vorbelegt; die E-Mail steht danach an der Aufgabe."
                 aktion={legeAufgabeAnAktion}
                 optionen={aufgabenOptionen(aufgabenWahl)}
                 werte={vorlage}
@@ -162,6 +164,7 @@ export default async function EmailSeite({ params, searchParams }: PageProps<"/p
                     ),
                     breit: true,
                   },
+                  { titel: "Vorgang", wert: e.zuVorgang && <Verweis href={e.zuVorgang.href}>{vorgangText(e.zuVorgang)}</Verweis>, breit: true },
                   {
                     titel: "Hausverwaltung",
                     wert: e.hausverwaltung && (

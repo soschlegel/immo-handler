@@ -12,6 +12,7 @@ import { Formularfeld } from "@/components/ui/formularfeld";
 import { Meldung } from "@/components/ui/meldung";
 import { Ortsauswahl } from "@/components/ui/ortsauswahl";
 import { Textbereich } from "@/components/ui/textbereich";
+import { VorgangFeld } from "@/components/ui/vorgang-feld";
 import { FELD_KLASSEN } from "@/components/ui/felder";
 import { cn } from "@/lib/cn";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
@@ -53,7 +54,9 @@ function EingabeElement({ def, wert, ...rest }: EingabeProps) {
     case "auswahl":
       return <Auswahl optionen={def.optionen ?? []} leer={def.leer} {...verknuepfung} name={def.name} defaultValue={wert} />;
     case "ort":
-      return <Ortsauswahl optionen={def.optionen ?? []} vorschlaege={def.ortsVorschlaege} leer={def.leer} platzhalter={def.platzhalter} titel={def.auswahlTitel} {...verknuepfung} name={def.name} defaultValue={wert} />;
+      return <Ortsauswahl optionen={def.optionen ?? []} vorschlaege={def.ortsVorschlaege} leer={def.leer} platzhalter={def.platzhalter} titel={def.auswahlTitel} suchtext={def.suchtext} {...verknuepfung} name={def.name} defaultValue={wert} />;
+    case "vorgang":
+      return <VorgangFeld {...rest} name={def.name} fuer={def.fuer ?? "dokument"} />;
     case "dokument":
       return <DokumentFeld def={def} wert={wert} {...verknuepfung} />;
     case "datum":

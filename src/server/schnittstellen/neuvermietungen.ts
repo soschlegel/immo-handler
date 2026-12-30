@@ -8,6 +8,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import { aendereAngebot, holeNeuvermietung, listeNeuvermietungen, type NeuvermietungZeile } from "@/server/dienste/neuvermietungen";
 import { leseNeuvermietungFilter } from "@/server/dienste/neuvermietungen-schemata";
 import type { Art } from "./arten";
+import { zugeordnetAus } from "./vorgang";
 import { centZuText, pruefeEingabe, type Felder } from "./eingabe";
 import { datum, kopf, mitAussenNamen, nachAussen, tag, text, verlangeBaseVersion } from "./gemeinsam";
 import { leseSeitenNummerWahl, seiteMitNummer } from "./seiten";
@@ -81,7 +82,7 @@ export const neuvermietungen: Art = {
     const l = await listeNeuvermietungen(a, { ...leseNeuvermietungFilter(f), ...leseSeitenNummerWahl(f) });
     return seiteMitNummer({ ...l, eintraege: l.eintraege.map(neuvermietungAus) }, "Neuvermietungen");
   },
-  hole: async (a, id) => neuvermietungAus(await holeNeuvermietung(a, id)),
+  hole: async (a, id) => ({ ...neuvermietungAus(await holeNeuvermietung(a, id)), zugeordnet: await zugeordnetAus(a, { art: "neuvermietung", id }) }),
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);

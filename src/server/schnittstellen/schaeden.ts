@@ -15,6 +15,7 @@ import { aendereSchaden, holeSchaden, legeSchadenAn, listeSchaeden, type Schaden
 import { holeSchadenBezuege, verknuepfeSchadenBuchung, verknuepfeSchadenDokument } from "@/server/dienste/schaeden-bezuege";
 import { leseSchadenFilter } from "@/server/dienste/schaeden-filter";
 import type { Art } from "./arten";
+import { zugeordnetAus } from "./vorgang";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { datum, kopf, mitAussenNamen as mitAussenNamenAllgemein, nachAussen, tag, text, verlangeBaseVersion, zuDienstMitCent } from "./gemeinsam";
 import { leseSeitenNummerWahl, seiteMitNummer } from "./seiten";
@@ -135,6 +136,7 @@ async function detail(a: Akteur, id: string) {
     buchungen: b.buchungen.map((y) => ({ id: y.id, art: y.art, kategorie: y.kategorie, schadenRolle: y.schadenRolle, betragCent: y.betragCent, datum: tag(y.datum) })),
     aufgabenIds: b.aufgaben.map((y) => y.id),
     kosten: b.kosten,
+    zugeordnet: await zugeordnetAus(a, { art: "schaden", id }),
   };
 }
 

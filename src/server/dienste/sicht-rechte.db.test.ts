@@ -128,6 +128,7 @@ import * as mieterBank from "./mieter-bank";
 import * as wohnungsgeber from "./wohnungsgeber";
 import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
+import * as vorgaenge from "./vorgaenge";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
 import * as mailEntwuerfe from "./mail-entwuerfe";
@@ -740,6 +741,22 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["holeSchadenBezuege", (a) => schaedenBezuege.holeSchadenBezuege(a, f.schaden.id)],
     ["schadenAuswahl", (a) => schaedenBezuege.schadenAuswahl(a, f.schaden.id)],
     ["verknuepfeSchadenDokument", (a) => schaedenBezuege.verknuepfeSchadenDokument(a, f.schaden.id, f.dokW2.id)],
+    ["vorgangsAuswahl (fremder Ort)", (a) => vorgaenge.vorgangsAuswahl(a, { ort: `wohnung:${f.w2.id}` })],
+    ["vorgangsAuswahl (fremde E-Mail)", (a) => vorgaenge.vorgangsAuswahl(a, { ort: `wohnung:${b.eigen.w1.id}`, eintrag: { art: "email", id: f.email.id } })],
+    ["vorgangsAuswahl (fremdes Dokument)", (a) => vorgaenge.vorgangsAuswahl(a, { ort: `wohnung:${b.eigen.w1.id}`, eintrag: { art: "dokument", id: f.dokW2.id } })],
+    ...(["schaden", "neuvermietung", "interessent", "kuendigung"] as const).flatMap((art): Aufruf[] => [
+      [`ladeVorgangsPost (${art})`, (a) => vorgaenge.ladeVorgangsPost(a, { art, id: f[art].id })],
+      [`listeVorgangsPost (${art})`, (a) => vorgaenge.listeVorgangsPost(a, { art, id: f[art].id })],
+      [`zaehleVorgangsPost (${art})`, (a) => vorgaenge.zaehleVorgangsPost(a, { art, id: f[art].id })],
+      [`waehlbareVorgangsMails (${art})`, (a) => vorgaenge.waehlbareVorgangsMails(a, { art, id: f[art].id })],
+      [`ordneVorgangZu (${art}, eigenes Dokument)`, (a) => vorgaenge.ordneVorgangZu(a, `${art}:${f[art].id}`, "dokument", b.eigen.dok1.id)],
+      [`loeseVonVorgang (${art})`, (a) => vorgaenge.loeseVonVorgang(a, `${art}:${f[art].id}`, "dokument", f.dokW2.id)],
+      [`legeVorgangsDokumentAn (${art})`, (a) => vorgaenge.legeVorgangsDokumentAn(a, `${art}:${f[art].id}`, { kategorie: "SONSTIGES" }, { name: "x.txt", inhalt: new TextEncoder().encode("x") })],
+    ]),
+    ["listeVorgangsPost (Aufgabe)", (a) => vorgaenge.listeVorgangsPost(a, { art: "aufgabe", id: f.au.id })],
+    ["listeVorgangsPost (Abrechnung)", (a) => vorgaenge.listeVorgangsPost(a, { art: "abrechnung", id: f.nebenkosten.id })],
+    ["ordneEmailZu (fremder Vorgang)", (a) => emails.ordneEmailZu(a, f.email.id, 1, { ort: `wohnung:${b.eigen.w1.id}`, vorgang: `schaden:${f.schaden.id}` })],
+    ["aendereDokument (fremder Vorgang)", (a) => dokumente.aendereDokument(a, b.eigen.dok1.id, 1, { titel: "x", kategorie: "RECHNUNG", vorgang: `schaden:${f.schaden.id}` })],
     ["loeseSchadenDokument", (a) => schaedenBezuege.loeseSchadenDokument(a, f.schaden.id, f.dokW2.id)],
     ["legeSchadenDokumentAn", (a) => schaedenBezuege.legeSchadenDokumentAn(a, f.schaden.id, {}, { name: "x.txt", inhalt: new TextEncoder().encode("x") })],
     ["verknuepfeSchadenBuchung", (a) => schaedenBezuege.verknuepfeSchadenBuchung(a, f.schaden.id, f.bu.id)],
@@ -1288,6 +1305,9 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "eingang.ts:raeumeEingangAuf": "Aufräumjob des Workers, kein Akteur",
   "email-regeln.ts:leseZiel": "reine Eingabeprüfung",
   "emails.ts:emailBedingung": "reine Filterfunktion; den Bereich hängt listeEmails an",
+  "vorgaenge.ts:vorgangVonEintrag": "nimmt eine schon geladene Zeile; fremde Vorgänge nennt sie nicht (vorgaenge.db.test.ts)",
+  "emails.ts:gleicheAnhangVorgangAn": "Transaktionshilfe von ordneEmailZu (geprüft)",
+  "emails.ts:verknuepfeMitAufgabeInTx": "Transaktionshilfe von legeAufgabeAn (geprüft); prüft das Recht an der E-Mail selbst",
   "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (geprüft)",
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
   "gmail-verbindung.ts:schliesseGmailVerbindungAb":

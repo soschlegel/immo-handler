@@ -5,6 +5,8 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { KurzTabelle } from "@/components/ui/kurz-tabelle";
 import { KopfZelle, Zeile, Zelle } from "@/components/ui/tabelle";
 import { ZeilenLink } from "@/components/ui/verweis";
+import { VorgangVerweis } from "@/components/vorgang/vorgang-verweis";
+import type { VorgangAngabe } from "@/lib/vorgang/vorgang";
 import { absenderAnzeige, emailZuordnung, ZEITPUNKT } from "./anzeige";
 
 export interface EmailZeile {
@@ -18,6 +20,7 @@ export interface EmailZeile {
   mietverhaeltnis: { id: string; wohnung: { bezeichnung: string }; mieter: { name: string }[] } | null;
   abrechnung: { id: string; art: string; jahr: number; wohnung: { bezeichnung: string } } | null;
   hausverwaltung: { id: string; name: string } | null;
+  zuVorgang?: VorgangAngabe | null;
   _count: { anhaenge: number };
 }
 
@@ -82,6 +85,7 @@ export function EmailListe({
                     {!ohneOrt && (
                       <span className="block truncate text-xs text-gedaempft @lg:hidden">{ort ? ort.text : "nicht zugeordnet"}</span>
                     )}
+                    {e.zuVorgang && <VorgangVerweis v={e.zuVorgang} />}
                   </Zelle>
                   {!ohneOrt && (
                     <Zelle className="hidden truncate align-top @lg:table-cell">

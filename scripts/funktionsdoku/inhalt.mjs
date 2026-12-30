@@ -110,6 +110,7 @@ export function schreibeInhalt(s, { version, stand }) {
       "Suche von jeder Seite: Schon beim Tippen erscheinen Wohnungen, Mieter und Kontakte mit kurzen Wegen zu Mietkonto, Mietvertrag und Dokumenten, dazu Funktionen der App – „Schlüssel WE 1“ führt direkt an die richtige Stelle.",
       "Volltext über Dokumente (auch ihren Text), E-Mails, Bestand, Mietinteressenten, Abrechnungen, Buchungen, Aufgaben, Verträge und Wissen.",
       "Wissen: kurze Fachartikel fürs Vermieten (Leistungsbezieher und Wohngeld, Vertrag und Kündigung, Mieterhöhung, Nebenkosten, Kaution) mit Stand und Quellen, dazu eigene Notizen, etwa örtliche Tabellen mit Prüfdatum. Eine Einordnung, keine Rechtsberatung.",
+      "E-Mails und Dokumente gehören zusätzlich zum Ort auf Wunsch zu einem Vorgang – Schaden, Aufgabe, Neuvermietung, Interessent, Kündigung – und stehen dort gesammelt in einer Liste. Die App schlägt den passenden vor, zugeordnet wird von Hand.",
       "Alle Dokumente in einer Liste, gleich an welchem Ort sie liegen: filtern nach Titel, Ort, Art, Jahr, Freigabe und fehlendem Belegdatum.",
       "Einzelne Dokumente lassen sich für den Mieter freigeben.",
       "Die Dokumente eines Mietverhältnisses stehen in Abschnitten, Abrechnungen je Jahr, ältere Fassungen eingeklappt; lange Listen zeigen die neuesten Einträge und klappen den Rest auf. Beim Ablegen schlägt die App einen lesbaren Titel vor.",

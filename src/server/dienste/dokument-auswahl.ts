@@ -18,6 +18,9 @@ import { MAIL_UNBEKANNT, verlangeMail } from "@/server/mail/recht";
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen } from "@/server/dokumente/eintrag";
 import { KATEGORIEN } from "./dokument-schemata";
 import { belegBedingung, finanzOrtFelder, finanzOrtVon, leseFinanzOrt } from "./finanz-ort";
+import { leseVorgang, OHNE_VORGANG } from "@/lib/vorgang/vorgang";
+import { anPassendemOrt, ladeVorgang } from "@/server/vorgang/laden";
+import { MELDUNG_VORGANG_UNBEKANNT } from "@/server/vorgang/zuordnen";
 import { UNBEKANNT_SCHADEN } from "./schaeden";
 
 const MV_UNBEKANNT = ortGibtEsNicht("mietverhaeltnis");
@@ -42,11 +45,19 @@ async function ladeMv(akteur: Akteur, id: string, recht: OrtRecht) {
   return mv;
 }
 
-/** Quelle „art:id“ aus dem Baustein: „vertrag:<mv>“, „kuendigung:<mv>“, „schaden:<id>“, „unterlage:<objekt>“, „protokoll:<mv>“, „mail:<ausgehende E-Mail>“, „beleg:<ort>“ oder „beleg:“. */
+/** Quelle „art:id“ aus dem Baustein: „vertrag:<mv>“, „kuendigung:<mv>“, „schaden:<id>“, „unterlage:<objekt>“, „protokoll:<mv>“, „mail:<ausgehende E-Mail>“, „vorgang:<art>:<id>“, „beleg:<ort>“ oder „beleg:“. */
 async function vorgabeAus(akteur: Akteur, quelle: string): Promise<Vorgabe> {
   const trenner = quelle.indexOf(":");
   const art = quelle.slice(0, trenner);
   const id = quelle.slice(trenner + 1);
+  // Paket „vorgang“: „vorgang:<art>:<id>“ – was am selben Haus liegt und noch zu keinem Vorgang gehört
+  if (art === "vorgang") {
+    verlangeSchreiben(akteur);
+    const v = leseVorgang(id);
+    const x = v && (await ladeVorgang(db, await ladeSicht(akteur), v, "aendern"));
+    if (!x) throw new NichtGefundenFehler(MELDUNG_VORGANG_UNBEKANNT);
+    return { where: { AND: [OHNE_VORGANG, { kuendigungen: { none: { id: x.id } }, kuendigungsBestaetigungen: { none: { id: x.id } } }, anPassendemOrt(x.lage)] }, recht: "aendern", vorrang: null };
+  }
   if (art !== "beleg" && !/^[A-Za-z0-9_-]{1,50}$/.test(id)) throw new EingabeFehler({ quelle: "Unbekannte Auswahl." });
   verlangeSchreiben(akteur);
   switch (art) {

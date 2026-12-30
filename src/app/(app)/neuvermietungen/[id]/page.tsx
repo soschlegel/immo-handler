@@ -38,6 +38,8 @@ import { listeEinladungslinks } from "@/server/dienste/interessenten-linkliste";
 import { holeOffenenLink, linkVorgaben } from "@/server/dienste/interessenten-links";
 import { holeNeuvermietungsWeg } from "@/server/dienste/neuvermietung-weg";
 import { holeNeuvermietung } from "@/server/dienste/neuvermietungen";
+import { VorgangsPost } from "@/components/vorgang/vorgangs-post";
+import { ladeVorgangsPost } from "@/server/dienste/vorgaenge";
 import { vertragsbedingungenStand } from "@/server/dienste/vertragsbedingungen";
 import { holeWohnung } from "@/server/dienste/wohnungen";
 import { brichNeuvermietungAbAktion, sageOffenenAbAktion, schliesseNeuvermietungAbAktion } from "../aktionen";
@@ -107,7 +109,8 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
   const web = rechte.schreiben && akteur.art === "sitzung";
   const bearbeiten = web && n.offen;
   const heute = heuteBerechnen();
-  const [w, interessenten, links, expose, link, vorgaben, bedingungen, weg] = await Promise.all([
+  const [post, w, interessenten, links, expose, link, vorgaben, bedingungen, weg] = await Promise.all([
+    ladeVorgangsPost(akteur, { art: "neuvermietung", id }),
     holeWohnung(akteur, n.wohnungId),
     listeInteressenten(akteur, { neuvermietungId: id, proSeite: 200 }),
     listeEinladungslinks(akteur, { neuvermietungId: id, nurPersoenliche: true, proSeite: 10 }),
@@ -232,6 +235,7 @@ export default async function NeuvermietungSeite({ params }: PageProps<"/neuverm
               </Karte>
             )}
           </div>
+          <VorgangsPost bezug={{ art: "neuvermietung", id }} daten={post} hinweis="Was nur eine Person betrifft, gehört an den Interessenten; Nachweise dort unter „Nachweise“." />
           {links.gesamt > 0 && (
             <section aria-labelledby="nv-links" data-testid="links-der-einheit">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

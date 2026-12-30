@@ -4,6 +4,8 @@
 import { datumZuEingabe } from "@/lib/datum";
 import { HINWEIS_GRUNDLAGE_TEXTERKENNUNG, type KiGrundlage } from "@/lib/ki-grundlage";
 import { HINWEIS_TEXTERKENNUNG, seitenText } from "@/lib/texterkennung";
+import type { VorgangAngabe } from "@/lib/vorgang/vorgang";
+import { vorgangAus } from "./vorgang";
 
 /** Text je Abruf: Standard und Höchstwert (Zeichen). */
 export const TEXT_STANDARD = 50_000;
@@ -38,6 +40,7 @@ interface DokumentRoh {
   mietverhaeltnisId: string | null;
   abrechnungId: string | null;
   emailId: string | null;
+  zuVorgang?: VorgangAngabe | null;
 }
 
 interface DokumentDetailRoh extends DokumentRoh {
@@ -71,6 +74,8 @@ export function dokumentListeAus(d: DokumentRoh) {
     mietverhaeltnisId: d.mietverhaeltnisId,
     abrechnungId: d.abrechnungId,
     emailId: d.emailId,
+    // Paket „vorgang“: Schaden, Aufgabe … zusätzlich zum Ort; null auch, wenn die Person ihn nicht sehen darf
+    vorgang: vorgangAus(d.zuVorgang),
     fuerMieter: d.fuerMieter,
     loeschenAb: d.loeschenAb ? datumZuEingabe(d.loeschenAb) : null,
     // Paket „interessenten“: nur dass es das Dokument gibt; Inhalt und Notiz nie über Schnittstellen

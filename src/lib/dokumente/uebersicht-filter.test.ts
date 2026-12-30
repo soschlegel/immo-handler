@@ -12,10 +12,12 @@ describe("Filter der Liste „Alle Dokumente“", () => {
       jahr: "2025",
       mieter: "1",
       ohnedatum: "",
+      vorgang: "",
       kandidaten: "1",
       sortierung: "titel",
     });
-    const leer = leseUebersichtWerte({ ort: "schloss:1", kategorie: "toString", jahr: "25", sortierung: "x", q: ["a", "b"] });
+    expect(leseUebersichtWerte({ vorgang: "ohne" }).vorgang).toBe("ohne");
+    const leer = leseUebersichtWerte({ ort: "schloss:1", kategorie: "toString", jahr: "25", vorgang: "x", sortierung: "x", q: ["a", "b"] });
     expect(Object.values(leer).every((w) => w === "")).toBe(true);
   });
   it("Adresse und Rückweg ergeben dieselben Werte", () => {

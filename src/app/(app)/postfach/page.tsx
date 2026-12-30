@@ -5,6 +5,8 @@ import Link from "next/link";
 import { EmailListe } from "@/components/emails/email-liste";
 import { ortOptionen } from "@/components/emails/optionen";
 import { OrtsFeld } from "@/components/ui/ortsauswahl";
+import { Auswahl } from "@/components/ui/auswahl";
+import { VORGANG_FILTER_OPTIONEN, vorgangFilter } from "@/components/vorgang/felder";
 import { buttonKlassen } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Karte } from "@/components/ui/karte";
@@ -41,28 +43,30 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
   const bis = leseDatum(wert(s, "bis"));
   const q = wert(s, "q");
   const seite = Number(wert(s, "seite")) || 1;
+  const vorgang = ["mit", "ohne"].includes(wert(s, "vorgang")) ? wert(s, "vorgang") : "";
   const kandidaten = auchKandidaten(s);
 
   const [liste, orte] = await Promise.all([
-    listeEmails(akteur, { nichtZugeordnet: nicht ? true : undefined, ort, absender, von, bis, q, seite }),
+    listeEmails(akteur, { nichtZugeordnet: nicht ? true : undefined, ort, absender, von, bis, q, seite, mitVorgang: vorgangFilter(vorgang) }),
     listeOrte(akteur, { auchKandidaten: kandidaten }),
   ]);
   const optionen = ortOptionen(orte);
-  const gefiltert = Boolean(nicht || ort || absender || von || bis || q);
+  const gefiltert = Boolean(nicht || ort || absender || von || bis || q || vorgang);
 
-  const marken = filterMarken("/postfach", { ...Object.fromEntries(["nicht", "ort", "absender", "von", "bis", "q"].map((n) => [n, wert(s, n)])), kandidaten: kandidaten ? "1" : "" }, [
+  const marken = filterMarken("/postfach", { ...Object.fromEntries(["nicht", "ort", "absender", "von", "bis", "q", "vorgang"].map((n) => [n, wert(s, n)])), kandidaten: kandidaten ? "1" : "" }, [
     q !== "" && { name: "q", text: `Suche: ${q}` },
     absender !== "" && { name: "absender", text: `Absender: ${absender}` },
     ort !== null && { name: "ort", text: filterText("Ort", optionen, ortWert) },
     von !== null && { name: "von", text: `von ${formatiereDatum(von)}` },
     bis !== null && { name: "bis", text: `bis ${formatiereDatum(bis)}` },
+    vorgang !== "" && { name: "vorgang", text: `${vorgang} Vorgang` },
     nicht && { name: "nicht", text: "nur ohne Ort" },
     kandidaten && { name: "kandidaten", text: "auch Kaufkandidaten" },
   ]);
 
   const link = (neueSeite: number) => {
     const p = new URLSearchParams();
-    for (const n of ["nicht", "ort", "absender", "von", "bis", "q"]) if (wert(s, n)) p.set(n, wert(s, n));
+    for (const n of ["nicht", "ort", "absender", "von", "bis", "q", "vorgang"]) if (wert(s, n)) p.set(n, wert(s, n));
     if (kandidaten) p.set("kandidaten", "1");
     if (neueSeite > 1) p.set("seite", String(neueSeite));
     const t = p.toString();
@@ -93,7 +97,7 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
         }
       />
       <FilterKlappe marken={marken} vorweg={<KandidatenUmschalter pfad="/postfach" suche={s as Record<string, string | string[] | undefined>} className="self-start sm:-mt-2" />}>
-        <form method="get" action="/postfach" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-6 @4xl:items-end">
+        <form method="get" action="/postfach" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-7 @4xl:items-end">
           <KandidatenFeld aktiv={kandidaten} />
           <label className="flex flex-col gap-1.5 text-sm font-medium @4xl:col-span-2">
             Suche in Betreff und Absender
@@ -112,7 +116,11 @@ export default async function PostfachSeite({ searchParams }: PageProps<"/postfa
             Bis
             <Eingabefeld type="date" name="bis" defaultValue={wert(s, "bis")} />
           </label>
-          <div className="flex flex-wrap items-center gap-3 @lg:col-span-2 @4xl:col-span-6">
+          <label className="flex flex-col gap-1.5 text-sm font-medium" title="Schaden, Aufgabe, Neuvermietung, Interessent, Kündigung oder Abrechnung">
+            Vorgang
+            <Auswahl name="vorgang" optionen={VORGANG_FILTER_OPTIONEN} leer="alle" defaultValue={vorgang} />
+          </label>
+          <div className="flex flex-wrap items-center gap-3 @lg:col-span-2 @4xl:col-span-7">
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" name="nicht" value="1" defaultChecked={nicht} className="size-4 accent-akzent" />
               nur ohne Ort

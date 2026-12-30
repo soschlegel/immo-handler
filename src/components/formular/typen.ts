@@ -2,6 +2,7 @@ import type { DokumentauswahlProps } from "@/components/ui/dokumentauswahl";
 import type { AnsichtBereich } from "@/lib/ansicht/bereiche";
 import type { TitelOrt } from "@/lib/dokumente/titel";
 import type { OrtsOption, OrtsVorschlag } from "@/lib/orts-optionen";
+import type { VorgangEintragArt } from "@/lib/vorgang/auswahl";
 
 /** Ergebnis einer Server Action für ein Formular. */
 export type AktionsErgebnis =
@@ -23,7 +24,7 @@ export const START: AktionsErgebnis = { status: "start" };
 export interface FeldDefinition {
   name: string;
   beschriftung: string;
-  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "dokument" | "passwort" | "schalter" | "datei" | "mehrfach";
+  typ?: "text" | "email" | "tel" | "datum" | "euro" | "zahl" | "textbereich" | "auswahl" | "ort" | "vorgang" | "dokument" | "passwort" | "schalter" | "datei" | "mehrfach";
   /** Paket „kaution“: erlaubte Dateitypen bei `typ: "datei"` (z. B. „image/jpeg,image/png,image/webp“). */
   accept?: string;
   /** Paket „fotos“: bei `typ: "datei"` eine Datei oder mehrere Fotos, die zu einem PDF werden (`DateiOderFotos`). */
@@ -55,6 +56,10 @@ export interface FeldDefinition {
   ortsVorschlaege?: OrtsVorschlag[];
   /** bei `typ: "ort"`: Überschrift des Blatts am Handy (Vorgabe „Ort wählen“) */
   auswahlTitel?: string;
+  /** bei `typ: "ort"`: Text im Suchfeld */
+  suchtext?: string;
+  /** Paket „vorgang“, bei `typ: "vorgang"`: wozu der Vorgang gesucht wird; Id aus dem Feld „id“, Ort aus dem Feld „ort“ des Formulars */
+  fuer?: VorgangEintragArt;
   /** Eintrag ohne Wert am Anfang einer Auswahl; bei `typ: "ort"` nur, wenn „nichts“ gültig ist (sonst `platzhalter`). */
   leer?: string;
   /** über die ganze Breite */
