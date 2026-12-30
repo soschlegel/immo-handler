@@ -11,6 +11,7 @@ import { DetailfeldProvider, useDetailfeldZustand } from "@/components/formular/
 import { UngespeichertProvider } from "@/components/formular/ungespeichert";
 import { RechtlicheLinks } from "@/components/rechtliches/rechtliche-links";
 import { SchnellsucheAnbieter, useSchnellsuche } from "@/components/suche/schnellsuche";
+import { NACHHOLEN } from "@/components/ui/nachholen";
 import { ZielMarkierung } from "@/components/ui/ziel-markierung";
 import { cn } from "@/lib/cn";
 import { HandyLeiste } from "./handy-leiste";
@@ -295,6 +296,7 @@ function RahmenInhalt({
       {/* Handy: Kopfzeile */}
       <div data-nicht-drucken className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-rand bg-flaeche/90 px-3 backdrop-blur lg:hidden" inert={verdeckt}>
         <button
+          {...NACHHOLEN}
           type="button"
           onClick={(e) => oeffneMenue(e.currentTarget)}
           aria-label="Menü öffnen"

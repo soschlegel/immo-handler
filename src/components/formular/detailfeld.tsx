@@ -24,6 +24,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@/components/ui/dialog";
+import { useNachholen } from "@/components/ui/nachholen";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { cn } from "@/lib/cn";
 import { FORMULAR_PARAM, mitFormular, ohneFormular } from "@/lib/formular/adresse";
@@ -316,7 +317,7 @@ export function DetailfeldProvider({ kontext, children }: { kontext: DetailKonte
 export interface Fenster {
   offen: boolean;
   /** Knopf, der das Formular öffnet: bekommt den Fokus zurück und zeigt den Zustand an */
-  knopf: { ref: RefObject<HTMLButtonElement | null>; onClick: () => void; "aria-expanded"?: boolean; "data-formular"?: string };
+  knopf: ReturnType<typeof useNachholen<HTMLButtonElement>> & { onClick: () => void; "aria-expanded"?: boolean; "data-formular"?: string };
   oeffnen: () => void;
   /** Schließen über Kreuz, „Zurück“ oder Esc: im Detailfeld bei geänderten Feldern mit Rückfrage */
   schliessen: () => void;
@@ -339,6 +340,7 @@ export function useFormularFenster(name: string | null, beimOeffnen?: () => void
   const kontext = useContext(Kontext);
   const instanz = useId();
   const ref = useRef<HTMLButtonElement>(null);
+  const nachholen = useNachholen(ref);
   const [popup, setPopup] = useState(false);
   const detail = name ? kontext : null;
   const anmelden = detail?.anmelden;
@@ -361,7 +363,7 @@ export function useFormularFenster(name: string | null, beimOeffnen?: () => void
   const gespeichert = (weiter?: Record<string, string>) => detail?.gespeichert(weiter);
   return {
     offen,
-    knopf: { ref, onClick: oeffnen, ...(detail ? { "aria-expanded": offen, "data-formular": name ?? undefined } : {}) },
+    knopf: { ...nachholen, onClick: oeffnen, ...(detail ? { "aria-expanded": offen, "data-formular": name ?? undefined } : {}) },
     oeffnen,
     schliessen: () => (detail ? detail.schliessen() : setPopup(false)),
     abbrechen: () => (detail ? detail.abbrechen() : setPopup(false)),

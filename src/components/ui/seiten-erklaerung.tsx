@@ -3,6 +3,7 @@
 import { Info } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { NACHHOLEN } from "./nachholen";
 
 /**
  * Wozu eine Seite da ist (Paket „verdichten“): am Rechner steht der Satz unter dem Titel, am Handy öffnet ihn ein kleiner Knopf neben dem
@@ -14,6 +15,7 @@ export function SeitenErklaerung({ children }: { children: ReactNode }) {
   return (
     <>
       <button
+        {...NACHHOLEN}
         type="button"
         aria-label="Erklärung zur Seite"
         aria-expanded={offen}

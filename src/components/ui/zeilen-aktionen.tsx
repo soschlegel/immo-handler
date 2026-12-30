@@ -7,11 +7,13 @@ import { EllipsisVertical } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { AktionsMenue, leseEintrag, type MenueEintrag } from "./aktions-menue";
+import { useNachholen } from "./nachholen";
 
 export function ZeilenAktionen({ name, children }: { /** Eintrag, zu dem das Menü gehört, z. B. „Grundsteuer 2025 WE 1“ */ name: string; children: ReactNode }) {
   const id = useId();
   const knoepfe = useRef<HTMLDivElement>(null);
   const oeffner = useRef<HTMLButtonElement>(null);
+  const nachholen = useNachholen(oeffner);
   const [eintraege, setEintraege] = useState<MenueEintrag[] | null>(null);
 
   const schliesse = (fokus: boolean) => {
@@ -26,7 +28,7 @@ export function ZeilenAktionen({ name, children }: { /** Eintrag, zu dem das Men
         {children}
       </div>
       <button
-        ref={oeffner}
+        {...nachholen}
         type="button"
         data-aktionsmenue
         aria-haspopup="menu"

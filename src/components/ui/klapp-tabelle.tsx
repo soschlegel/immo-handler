@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { klappText } from "@/lib/kurzliste";
 import { ZEIGE_ZIEL } from "@/lib/ziel";
 import { Button } from "./button";
+import { NACHHOLEN } from "./nachholen";
 
 /**
  * Tabelle, deren weitere Zeilen an Ort und Stelle aufklappen. Die weiteren Zeilen stehen in einem eigenen
@@ -30,6 +31,7 @@ export function KlappTabelle({ children, rumpfId, weitere }: { children: ReactNo
       {children}
       <div ref={knopf} className="mt-2 print:hidden">
         <Button
+          {...NACHHOLEN}
           variante="geist"
           groesse="klein"
           aria-expanded={offen}

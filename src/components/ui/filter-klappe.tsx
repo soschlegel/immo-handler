@@ -11,6 +11,7 @@ import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { FilterMarke } from "@/lib/filter-marken";
 import { Karte } from "./karte";
+import { NACHHOLEN } from "./nachholen";
 
 export function FilterKlappe({
   marken,
@@ -32,6 +33,7 @@ export function FilterKlappe({
     <div className={cn("@container mb-3 sm:mb-4", className)} data-filterleiste>
       {marken.length > 0 && <div data-druck-text={`Filter: ${marken.map((m) => m.text).join(" · ")}`} />}
       <button
+        {...NACHHOLEN}
         type="button"
         aria-expanded={offen}
         aria-controls={inhalt}

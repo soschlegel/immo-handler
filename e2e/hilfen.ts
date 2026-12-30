@@ -288,3 +288,27 @@ export async function inDatenbank(anweisungen: [string, unknown[]][]) {
     await client.end();
   }
 }
+
+/**
+ * Öffnet eine Adresse so, dass die Seite sichtbar, aber noch nicht bereit ist (Paket „klicks“): Alle Skript-Dateien der App bleiben hängen, bis
+ * die zurückgegebene Funktion sie freigibt. Dazwischen liegt das tote Fenster vor der Hydrierung. `goto` würde auf die Hydrierung warten.
+ */
+export async function ladeUnfertig(page: Page, adresse: string): Promise<() => Promise<void>> {
+  let frei = () => {};
+  const warte = new Promise<void>((r) => (frei = r));
+  const muster = /\/_next\/static\/.*\.js(\?|$)/;
+  await page.route(muster, async (route) => {
+    await warte;
+    await route.continue().catch(() => {});
+  });
+  await page.evaluate((a) => {
+    (window as unknown as { alteSeite: boolean }).alteSeite = true;
+    window.location.assign(a);
+  }, new URL(adresse, page.url()).href);
+  await page.waitForFunction(() => !(window as unknown as { alteSeite?: boolean }).alteSeite && document.readyState !== "loading");
+  return async () => {
+    frei();
+    await warteAufHydrierung(page);
+    await page.unroute(muster);
+  };
+}

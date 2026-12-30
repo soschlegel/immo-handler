@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnsichtWahl } from "@/components/ansicht/ansicht-wahl";
 import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { Abzeichen } from "@/components/ui/abzeichen";
+import { NACHHOLEN } from "@/components/ui/nachholen";
 import { ANSICHT_TITEL } from "@/lib/ansicht/bereiche";
 import { cn } from "@/lib/cn";
 
@@ -83,6 +84,7 @@ export function NutzerMenue({ nutzer, abmelden }: { nutzer: NutzerAnzeige; abmel
         </div>
       )}
       <button
+        {...NACHHOLEN}
         type="button"
         aria-haspopup="menu"
         aria-expanded={offen}

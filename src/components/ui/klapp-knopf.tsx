@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { KlappStand } from "@/lib/kurzliste";
 import { Button } from "./button";
+import { NACHHOLEN } from "./nachholen";
 
 /**
  * Knopf unter einer gekürzten Liste (Paket „objektseite“). Er klappt weiter auf, solange etwas fehlt, danach wieder zu; es
@@ -13,7 +14,7 @@ export function KlappKnopf({ stand, schritte, setze, inhaltId, was, laedt = fals
   const zu = stand.rest === 0;
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
-      <Button type="button" variante="geist" groesse="klein" aria-expanded={schritte > 0} aria-controls={inhaltId} aria-busy={laedt || undefined} onClick={() => setze(zu ? 0 : schritte + 1)}>
+      <Button {...NACHHOLEN} type="button" variante="geist" groesse="klein" aria-expanded={schritte > 0} aria-controls={inhaltId} aria-busy={laedt || undefined} onClick={() => setze(zu ? 0 : schritte + 1)}>
         <ChevronDown className={cn("transition-transform", zu && "rotate-180")} aria-hidden />
         {laedt ? "Wird geladen …" : stand.knopf}
         {was && <span className="sr-only"> ({was})</span>}

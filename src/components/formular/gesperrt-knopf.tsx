@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, buttonKlassen, type ButtonVariante } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { NACHHOLEN } from "@/components/ui/nachholen";
 
 /** Art der Aktion für den Seitenkopf (src/lib/kopf-aktionen.ts) */
 const AKTION: Partial<Record<string, string>> = { Bearbeiten: "bearbeiten", Löschen: "loeschen" };
@@ -37,7 +38,7 @@ export function GesperrtKnopf({
   const [offen, setOffen] = useState(false);
   return (
     <>
-      <Button variante={variante} groesse={nurIcon ? "icon" : "klein"} aria-label={`${knopf} – gesperrt`} title={meldung} onClick={() => setOffen(true)} data-gesperrt data-menue={nurIcon ? "Löschen" : knopf} data-aktion={AKTION[knopf]}>
+      <Button {...NACHHOLEN} variante={variante} groesse={nurIcon ? "icon" : "klein"} aria-label={`${knopf} – gesperrt`} title={meldung} onClick={() => setOffen(true)} data-gesperrt data-menue={nurIcon ? "Löschen" : knopf} data-aktion={AKTION[knopf]}>
         <Lock aria-hidden />
         {!nurIcon && knopf}
       </Button>

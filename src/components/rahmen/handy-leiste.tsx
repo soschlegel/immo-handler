@@ -7,9 +7,10 @@
 import { Camera, Car, CircleAlert, ClipboardCheck, DoorOpen, Gauge, LayoutDashboard, Menu, Plus, Search, Wallet, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, type ComponentPropsWithRef } from "react";
+import { useRef, type ComponentPropsWithoutRef } from "react";
 import { usePersoenlich } from "@/components/ansicht/persoenlich";
 import { useSchnellsuche } from "@/components/suche/schnellsuche";
+import { NACHHOLEN } from "@/components/ui/nachholen";
 import { cn } from "@/lib/cn";
 import { hinzufuegenFuer, type HinzufuegenId } from "@/lib/hinzufuegen";
 
@@ -26,8 +27,8 @@ function Inhalt({ symbol: Symbol, text }: { symbol: LucideIcon; text: string }) 
   );
 }
 
-const Knopf = ({ symbol, text, className, ...rest }: ComponentPropsWithRef<"button"> & { symbol: LucideIcon; text: string }) => (
-  <button type="button" className={cn(ZIEL, className)} {...rest}>
+const Knopf = ({ symbol, text, className, ...rest }: Omit<ComponentPropsWithoutRef<"button">, "type"> & { symbol: LucideIcon; text: string }) => (
+  <button {...NACHHOLEN} type="button" className={cn(ZIEL, className)} {...rest}>
     <Inhalt symbol={symbol} text={text} />
   </button>
 );

@@ -605,6 +605,28 @@
 }
 
 /*
+ * Früh gedrückter Knopf (Paket „klicks“, src/lib/klick-nachholen.ts): Der Klick ist angenommen und wirkt, sobald die Seite bereit ist. Bis
+ * dahin ein ruhiges Pulsieren, ohne dass sich etwas verschiebt. Ohne Ebene, damit es gegen die Klassen der Knöpfe gilt.
+ */
+[data-klick-wartet] {
+  opacity: 0.55;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-klick-wartet] {
+    animation: klick-wartet 0.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes klick-wartet {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+/*
  * Aktionen im Seitenkopf (Paket „verdichten“, src/components/ui/kopf-aktionen.tsx). Die Regel steht in src/lib/kopf-aktionen.ts; hier ist
  * sie als CSS umgesetzt, damit beim Laden nichts springt. Änderungen immer an beiden Stellen. Ohne Ebene, damit sie gegen die Klassen der
  * Knöpfe gilt.

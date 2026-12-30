@@ -10,7 +10,7 @@ import { leseMime } from "../src/server/mail/test-mime";
 import { starteTestSmtp } from "../src/server/mail/test-smtp";
 import { expect, oeffneDokumentauswahl, test, waehleDokument } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
-import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
+import { A4_VERHAELTNIS, abMietbeginn, alsAdmin, bildVerhaeltnisse, blattFoto, dialogAbschicken, einheitReiter, reiterLink, feld, formular, FOTO_HOCH, FOTO_KLEIN, FOTO_QUER, inDatenbank, ladeUnfertig, legeInDenEingang, mvReiter, pdfSeiten, PNG, verwerfen, waehleOrt } from "./hilfen";
 import { leseZertifikat } from "./smtp-zertifikat";
 import { beginneVersand, type Post } from "./versand-hilfe";
 
@@ -1600,4 +1600,93 @@ test("Alle Dokumente: über den Reiter der Post, filtern am Handy, bearbeiten, �
   await expect(oeffnen).toHaveAttribute("target", "_blank");
   const antwort = await page.request.get((await oeffnen.getAttribute("href"))!);
   expect([antwort.status(), antwort.headers()["content-type"]]).toEqual([200, "application/pdf"]);
+});
+
+// Paket „klicks“: Zwischen „sichtbar“ und „bereit“ gingen Klicks auf Knöpfe verloren. Regeln: src/lib/klick-nachholen.ts.
+test("Frühe Klicks: vor der Hydrierung gedrückt, danach genau einmal ausgeführt; Schreibendes nie", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await alsAdmin(page);
+  const leiste = page.getByRole("navigation", { name: "Schnellzugriff" });
+  const wartet = page.locator("[data-klick-wartet]");
+  const offen = page.locator("dialog[open], [data-detailfeld]");
+  const menue = page.getByRole("dialog", { name: "Menü" });
+
+  await test.step("„Hinzufügen“ in der Leiste, dazu die Rückmeldung am Knopf", async () => {
+    const weiter = await ladeUnfertig(page, "/");
+    const knopf = leiste.getByRole("button", { name: "Hinzufügen" });
+    const vorher = await knopf.boundingBox();
+    await knopf.click();
+    await expect(knopf).toHaveAttribute("aria-busy", "true");
+    await expect(wartet).toHaveCount(1);
+    expect(await knopf.boundingBox()).toEqual(vorher);
+    await expect(offen).toHaveCount(0);
+    await weiter();
+    await expect(page.getByRole("dialog", { name: "Hinzufügen" })).toBeVisible();
+    await expect(offen).toHaveCount(1);
+    await expect(wartet).toHaveCount(0);
+    await expect(page.locator("[data-nachholen][aria-busy]")).toHaveCount(0);
+  });
+
+  await test.step("Es zählt der letzte Klick, auch mehrfach getippt nur einmal", async () => {
+    const weiter = await ladeUnfertig(page, "/");
+    await leiste.getByRole("button", { name: "Hinzufügen" }).click();
+    for (let i = 0; i < 4; i++) await leiste.getByRole("button", { name: "Menü" }).click();
+    await expect(wartet).toHaveCount(1);
+    await weiter();
+    await expect(menue).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(menue).toBeVisible();
+    await expect(offen).toHaveCount(0);
+  });
+
+  await test.step("Formular im Detailfeld öffnen", async () => {
+    const weiter = await ladeUnfertig(page, "/finanzen");
+    await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+    await expect(wartet).toHaveCount(1);
+    await weiter();
+    await expect(page.getByRole("dialog", { name: "Buchung anlegen" })).toBeVisible();
+    await expect(offen).toHaveCount(1);
+    await expect(page).toHaveURL(/formular=buchung-neu$/);
+  });
+
+  await test.step("Filter aufklappen; danach wirkt jeder Klick genau einmal", async () => {
+    const weiter = await ladeUnfertig(page, "/finanzen");
+    const filter = page.locator("[data-filterleiste] > button");
+    await filter.click();
+    await weiter();
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+    // Länger als die Sperre gegen Nachtippen
+    await page.waitForTimeout(600);
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+    await filter.click();
+    await expect(filter).toHaveAttribute("aria-expanded", "false");
+    await filter.click();
+    await expect(filter).toHaveAttribute("aria-expanded", "true");
+  });
+
+  await test.step("Wechselt die Seite vorher, verfällt der Klick", async () => {
+    const weiter = await ladeUnfertig(page, "/");
+    await leiste.getByRole("button", { name: "Menü" }).click();
+    await leiste.getByRole("link", { name: "Wohnungen" }).click();
+    await page.waitForURL(/\/wohnungen$/, { waitUntil: "commit" });
+    await weiter();
+    await page.waitForTimeout(600);
+    await expect(menue).toBeHidden();
+  });
+
+  await test.step("Gegenprobe: „Erledigt“ schreibt und wird nicht nachgeholt", async () => {
+    const titel = `Früher Klick ${lauf}`;
+    await inDatenbank([['INSERT INTO "Aufgabe" (id, titel, "wohnungId", prioritaet, "geaendertAm") VALUES ($1, $2, $3, $4, now())', [randomUUID(), titel, wohnungPfad.split("/")[2], "DRINGEND"]]]);
+    const erledigt = page.getByRole("button", { name: `Aufgabe „${titel}“ als erledigt markieren` });
+    const weiter = await ladeUnfertig(page, "/");
+    await erledigt.click();
+    await expect(wartet).toHaveCount(0);
+    await weiter();
+    await page.waitForTimeout(1500);
+    await expect(erledigt).toBeVisible();
+    await expect(page.getByText("Aufgabe erledigt")).toHaveCount(0);
+    // Nach der Hydrierung wirkt derselbe Knopf.
+    await erledigt.click();
+    await expect(page.getByText("Aufgabe erledigt")).toBeVisible();
+  });
 });

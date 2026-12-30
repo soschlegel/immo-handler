@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { useLeistenRand } from "@/components/ui/leisten-rand";
 import { reiterKlassen } from "@/components/ui/reiter-stil";
+import { NACHHOLEN } from "@/components/ui/nachholen";
 import { cn } from "@/lib/cn";
 import { aktiverBereich, type BereichId } from "@/lib/einstellungen/bereiche";
 
@@ -26,6 +27,7 @@ export function BereichsReiter({ bereiche }: { bereiche: { id: BereichId; titel:
   return (
     <nav aria-label="Bereiche der Einstellungen" className="mb-4 sm:mb-8">
       <button
+        {...NACHHOLEN}
         type="button"
         aria-expanded={offen}
         aria-controls={liste}

@@ -11,6 +11,7 @@ import { flushSync } from "react-dom";
 import { menueReihenfolge } from "@/lib/kopf-aktionen";
 import { AktionsMenue, leseEintrag, type MenueEintrag } from "./aktions-menue";
 import { ImSeitenkopf } from "./im-seitenkopf";
+import { useNachholen } from "./nachholen";
 import { fensterArt, type FensterArt } from "./auswahl-fenster";
 
 const TITEL = "Weitere Aktionen";
@@ -19,6 +20,7 @@ export function KopfAktionen({ children }: { children: ReactNode }) {
   const id = useId();
   const leiste = useRef<HTMLDivElement>(null);
   const oeffner = useRef<HTMLButtonElement>(null);
+  const nachholen = useNachholen(oeffner);
   const [menue, setMenue] = useState<{ art: FensterArt; eintraege: MenueEintrag[] } | null>(null);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function KopfAktionen({ children }: { children: ReactNode }) {
     <div ref={leiste} data-kopfaktionen className="kopf-aktionen order-3 flex max-w-full shrink-0 flex-wrap items-center gap-2">
       <ImSeitenkopf value>{children}</ImSeitenkopf>
       <button
-        ref={oeffner}
+        {...nachholen}
         type="button"
         data-aktionsmenue
         aria-haspopup="menu"

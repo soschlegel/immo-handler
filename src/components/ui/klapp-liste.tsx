@@ -5,6 +5,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@/lib/cn";
 import { Button } from "./button";
+import { NACHHOLEN } from "./nachholen";
 
 /**
  * Weitere Einträge einer Liste, die an Ort und Stelle aufklappen (Paket „nacharbeit8“). Die Seiten kommen fertig gerendert
@@ -28,6 +29,7 @@ export function KlappListe({ knopf, zusammenfassung, seiten, className }: { knop
         {zusammenfassung && <p className="text-sm text-gedaempft tabular-nums">{zusammenfassung}</p>}
         <div className="print:hidden">
           <Button
+            {...NACHHOLEN}
             variante="geist"
             groesse="klein"
             aria-expanded={offen}
