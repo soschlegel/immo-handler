@@ -19,6 +19,7 @@ import { istEingegrenzt, leseUebersichtWerte, uebersichtHref } from "@/lib/dokum
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { dokumentJahre, listeAlleDokumente } from "@/server/dienste/dokument-uebersicht";
 import { listeOrte } from "@/server/dienste/dokumente";
+import { vorgangFilter } from "@/components/vorgang/felder";
 import { darfEingang } from "@/server/dienste/eingang";
 import { ladeErsteSchritte } from "@/server/dienste/einrichtung";
 
@@ -36,6 +37,7 @@ export default async function AlleDokumenteSeite({ searchParams }: PageProps<"/d
       jahr: werte.jahr ? Number(werte.jahr) : null,
       fuerMieter: werte.mieter === "1",
       ohneBelegdatum: werte.ohnedatum === "1",
+      mitVorgang: vorgangFilter(werte.vorgang),
       suche: werte.q,
       auchKandidaten: kandidaten,
       sortierung: werte.sortierung === "titel" ? "titel" : "datum",

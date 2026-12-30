@@ -1,5 +1,7 @@
 import { abmelden } from "@/app/(auth)/abmelden";
 import { Rahmen } from "@/components/rahmen/rahmen";
+import { VorgangSucheAnbieter } from "@/components/ui/vorgang-suche";
+import { ladeVorgaengeAktion } from "./dokumente/vorgang-aktionen";
 import { DokumentSucheAnbieter } from "@/components/ui/dokument-suche";
 import { ansichtVon } from "@/lib/ansicht/bereiche";
 import { akteurFuerSeite } from "@/server/access/akteur";
@@ -25,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <Rahmen persoenlich={{ ansicht: ansichtVon(akteur), zuschnittVorschlagen: akteur.nutzer.zuschnittVorschlagen ?? true }} nutzer={nutzer} abmelden={abmelden} version={VERSION} eingang={eingang} ungelesen={ungelesen}>
       <DokumentSucheAnbieter suche={sucheDokumenteAktion} verknuepftes={verknuepftesDokumentAktion}>
-        {children}
+        <VorgangSucheAnbieter lade={ladeVorgaengeAktion}>{children}</VorgangSucheAnbieter>
       </DokumentSucheAnbieter>
     </Rahmen>
   );

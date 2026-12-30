@@ -13,6 +13,8 @@ export interface OrtsAngabe {
   gruppe: string;
   /** Überschrift der Gruppe, z. B. der Name des Wohnobjekts */
   titel: string;
+  /** Überschrift in der Einzahl, wo der Eintrag für sich steht (gewählt, vorgeschlagen), z. B. „Schaden“ statt „Schäden“ */
+  einzahl?: string;
   /** Name innerhalb der Gruppe, z. B. „WE 2514“ */
   kurz: string;
   /** Der Eintrag ist selbst die Überschrift (das Wohnobjekt) */

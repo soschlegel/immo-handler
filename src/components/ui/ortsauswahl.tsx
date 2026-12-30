@@ -32,6 +32,10 @@ export interface OrtsauswahlProps {
   onWahl?: (wert: string) => void;
   /** Filter: Die Wahl gilt sofort, ohne Neuladen; alle anderen Felder des Formulars gehen unverändert mit. */
   sofort?: boolean;
+  /** Name der Gruppe mit den Vorschlägen für Vorleseprogramme */
+  vorschlaegeName?: string;
+  /** Text im Suchfeld; Vorgabe für Orte */
+  suchtext?: string;
   /** Überschrift des Blatts am Handy, je Verwendung ausgeschrieben („Bereich wählen“), nie aus der Beschriftung gebaut */
   titel?: string;
   disabled?: boolean;
@@ -46,6 +50,7 @@ export interface OrtsauswahlProps {
 export function Ortsauswahl({
   optionen,
   vorschlaege = [],
+  vorschlaegeName = "Vorschläge",
   name,
   leer,
   platzhalter = "Bitte wählen",
@@ -54,6 +59,7 @@ export function Ortsauswahl({
   onWahl,
   sofort = false,
   titel = "Ort wählen",
+  suchtext,
   disabled,
   required,
   className,
@@ -145,6 +151,7 @@ export function Ortsauswahl({
           mitSuche={alle.length >= SUCHE_AB}
           wert={gewaehlt?.wert ?? ""}
           titel={titel}
+          suchtext={suchtext}
           anker={knopf}
           onWaehle={waehle}
           onSchliesse={schliesse}
@@ -155,7 +162,7 @@ export function Ortsauswahl({
   if (angeboten.length === 0) return auswahlfeld;
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div role="group" aria-label="Vorschläge" className="flex flex-col gap-2" data-ortsvorschlaege>
+      <div role="group" aria-label={vorschlaegeName} className="flex flex-col gap-2" data-ortsvorschlaege>
         {angeboten.map(({ option, grund }) => (
           <button
             key={option.wert}
@@ -185,7 +192,7 @@ export function Ortsauswahl({
 /** „Erika Mustermann · WE 1 · Lindenhof“, „WE 1 · Lindenhof“, „Lindenhof“ */
 function vorschlagText({ ort, text }: OrtsOption): string {
   if (!ort) return text;
-  return [ort.kurz, ort.unter?.kurz, ort.kopf ? null : ort.titel].filter(Boolean).join(" · ");
+  return [ort.kurz, ort.unter?.kurz, ort.kopf ? null : (ort.einzahl ?? ort.titel)].filter(Boolean).join(" · ");
 }
 
 /** Text im geschlossenen Feld: Der Kurzname steht immer ganz da, gekürzt wird der Name des Wohnobjekts. */
@@ -195,7 +202,7 @@ function Gewaehlt({ option }: { option: OrtsOption }) {
   return (
     <span className="flex min-w-0 items-baseline">
       <span className="max-w-full shrink-0 truncate">{ort.kurz}</span>
-      <span className="truncate whitespace-pre text-gedaempft"> · {ort.unter && `${ort.unter.kurz} · `}{ort.titel}</span>
+      <span className="truncate whitespace-pre text-gedaempft"> · {ort.unter && `${ort.unter.kurz} · `}{ort.einzahl ?? ort.titel}</span>
     </span>
   );
 }
@@ -207,6 +214,7 @@ function Liste({
   mitSuche,
   wert,
   titel,
+  suchtext: eigenerSuchtext,
   anker,
   onWaehle,
   onSchliesse,
@@ -217,6 +225,7 @@ function Liste({
   mitSuche: boolean;
   wert: string;
   titel: string;
+  suchtext?: string;
   anker: React.RefObject<HTMLButtonElement | null>;
   onWaehle: (wert: string) => void;
   onSchliesse: (fokus?: boolean) => void;
@@ -230,7 +239,7 @@ function Liste({
   const eintraege = waehlbare(treffer);
   const aktivIndex = Math.max(0, eintraege.findIndex((e) => e.wert === aktiv));
   const aktiver = eintraege[aktivIndex];
-  const suchtext = gruppen.some((g) => g.eintraege.some((x) => x.ort?.unter)) ? "Objekt, Einheit oder Mieter suchen" : "Objekt oder Einheit suchen";
+  const suchtext = eigenerSuchtext ?? (gruppen.some((g) => g.eintraege.some((x) => x.ort?.unter)) ? "Objekt, Einheit oder Mieter suchen" : "Objekt oder Einheit suchen");
   const optionId = (w: string) => `${id}-${w || "leer"}`;
 
   // Aktiven Eintrag sichtbar halten, nur in der Liste scrollen.

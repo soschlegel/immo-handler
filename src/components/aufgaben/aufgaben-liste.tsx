@@ -18,6 +18,8 @@ import { aufgabeWerte, ortHref, PRIORITAET_TON, STATUS_TON, type AufgabenOptione
 import { StatusAuswahl } from "./status-auswahl";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Verweis } from "@/components/ui/verweis";
+import { postBleibtText, postText } from "@/components/vorgang/felder";
+import { vorgangHref } from "@/lib/vorgang/vorgang";
 
 export interface AufgabeZeile {
   id: string;
@@ -39,6 +41,8 @@ export interface AufgabeZeile {
   mietverhaeltnis: { mieter: { name: string }[] } | null;
   kontakt: { name: string; firma: string | null } | null;
   email: { id: string; betreff: string } | null;
+  /** Paket „vorgang“: zugeordnete E-Mails und Dokumente */
+  _count?: { emails: number; dokumente: number };
 }
 
 /** Abzeichen zu Priorität und Fälligkeit (Priorität „Mittel“ ohne Abzeichen, um die Liste ruhig zu halten). */
@@ -102,6 +106,8 @@ export function AufgabenListe({
       zeilen={aufgaben.map((a) => {
           const erledigt = a.status === "ERLEDIGT";
           const mieter = a.mietverhaeltnis && `Mietverhältnis ${a.mietverhaeltnis.mieter.map((m) => m.name).join(", ")}`;
+          // Die E-Mail, aus der die Aufgabe entstand, steht schon mit Betreff da.
+          const zugeordnet = a._count && postText({ ...a._count, emails: Math.max(0, a._count.emails - (a.email ? 1 : 0)) });
           const bezuege = [
             a.kategorie,
             a.kontakt && `zuständig: ${kontaktAnzeigeName(a.kontakt)}`,
@@ -110,7 +116,9 @@ export function AufgabenListe({
           return (
             <Zeile key={a.id} id={`aufgabe-${a.id}`} data-ziel className="scroll-mt-20">
               <Zelle className="w-full max-w-0 align-top @6xl:w-auto @6xl:max-w-none">
-                <span className={`block font-medium break-words ${erledigt ? "text-gedaempft line-through decoration-rand-stark" : ""}`}>{a.titel}</span>
+                <div className={cn("font-medium break-words", erledigt && "line-through decoration-rand-stark")}>
+                  <Verweis href={vorgangHref({ art: "aufgabe", id: a.id })} className={cn(erledigt && "text-gedaempft")}>{a.titel}</Verweis>
+                </div>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
                   <AufgabenAbzeichen a={a} heute={heute} />
                   {a.faelligAm && (
@@ -129,6 +137,7 @@ export function AufgabenListe({
                     <Verweis symbol={Mail} href={`/postfach/${a.email.id}`}>aus E-Mail: {a.email.betreff || "(ohne Betreff)"}</Verweis>
                   </div>
                 )}
+                {zugeordnet && <span className="mt-0.5 block text-xs text-gedaempft">{zugeordnet} zugeordnet</span>}
                 {a.beschreibung && <Klapptext text={a.beschreibung} zeilenumbrueche className="mt-1 text-xs text-gedaempft" />}
               </Zelle>
               {mitOrt && (
@@ -174,7 +183,7 @@ export function AufgabenListe({
                         was="Aufgabe"
                         aktion={loescheAufgabeAktion}
                         id={a.id}
-                        text={`„${a.titel}“ wird gelöscht. Das lässt sich nicht rückgängig machen.`}
+                        text={`„${a.titel}“ wird gelöscht. Das lässt sich nicht rückgängig machen.${postBleibtText(a._count ?? { emails: 0, dokumente: 0 })}`}
                       />
                     )}
                   </ZeilenAktionen>

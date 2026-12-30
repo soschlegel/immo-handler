@@ -8,6 +8,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { ORT_ARTEN, ORT_FELD, ortVon, type Ort } from "@/lib/dokument-ort";
 import { leseVermerke, VERMERK_TEXT, vermerkeAlsJson } from "@/lib/email-vermerke";
+import { gleicherVorgang, VORGANG_SPALTEN, vorgangVon } from "@/lib/vorgang/vorgang";
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeVerwalten } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
@@ -45,7 +46,8 @@ const DOK_FELDER = {
   wohnungId: true,
   mietverhaeltnisId: true,
   abrechnungId: true,
-  email: { select: { id: true, betreff: true, datum: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true } },
+  ...VORGANG_SPALTEN,
+  email: { select: { ...VORGANG_SPALTEN, id: true, betreff: true, datum: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true } },
   _count: { select: { posten: true, buchungen: true, vertraege: true, mietvertragsentwuerfe: true, uebergabeprotokolle: true, kuendigungen: true } },
   // Paket „vertrag“: als unterschriebenes Exemplar, Nachtrag oder Anlage verknüpft
   vertragsunterschrift: { select: { id: true } },
@@ -99,7 +101,7 @@ async function verwieseneIds(ids: string[]): Promise<Set<string>> {
   return s;
 }
 
-/** Nirgends verwendet (Beleg, Vertrag, Posten, Mietvertrag, Protokoll, Exposé), nicht freigegeben, keine KI, keine Notiz. */
+/** Nirgends verwendet (Beleg, Vertrag, Posten, Mietvertrag, Protokoll, Exposé, von Hand einem Vorgang zugeordnet), nicht freigegeben, keine KI, keine Notiz. */
 function unbenutzt(d: Dok, verwiesen: Set<string>): boolean {
   const c = d._count;
   return (
@@ -109,6 +111,8 @@ function unbenutzt(d: Dok, verwiesen: Set<string>): boolean {
     d.abrechnungsRolle === null &&
     d.kiStatus === "KEINE" &&
     !d.notiz?.trim() &&
+    // Folgt der Anhang nur dem Vorgang seiner E-Mail, ist das keine eigene Verwendung.
+    gleicherVorgang(vorgangVon(d), (vorgangVon(d) && d.email && vorgangVon(d.email)) || null) &&
     !verwiesen.has(d.id)
   );
 }

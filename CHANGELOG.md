@@ -15,6 +15,26 @@ Alle nennenswerten Änderungen, neueste zuerst.
 - **Browser-Durchlauf auch in Firefox und WebKit:** Die neue Gruppe „browser“ prüft in allen drei Browsern, was zwischen ihnen abweicht; die übrigen Gruppen bleiben bei Chromium. Neue Worktrees laden beide Browser beim Einrichten.
 - **Tests:** Nach dem Hochladen eines Dokuments wartet der Durchlauf auf die neue Zeile in der Liste statt nur auf das geschlossene Fenster.
 
+## 0.2.138 – 30.12.2026
+
+### Neu
+
+- **E-Mails und Dokumente an Vorgängen:** Zusätzlich zum Ort kann jede E-Mail und jedes Dokument zu einem Schaden, einer Aufgabe, einer Neuvermietung, einem Interessenten oder einer Kündigung gehören. Das Feld „Vorgang“ steht beim Zuordnen einer E-Mail, beim Bearbeiten eines Dokuments und im Eingang; es bietet die offenen Vorgänge des Orts an, oft mit einem Vorschlag. Zugeordnet wird erst mit „Speichern“, nie von selbst.
+- **Am Vorgang** zeigt der Abschnitt „E-Mails und Dokumente“ beides in einer Liste, mit Hochladen, Zuordnen und „Zuordnung lösen“. An der Abrechnung stehen jetzt auch ihre E-Mails.
+- **Seite je Aufgabe:** Ein Klick auf den Titel zeigt die Aufgabe mit Angaben, Status und allem, was ihr zugeordnet ist.
+- **„Aufgabe aus dieser E-Mail“:** Die E-Mail steht danach samt Anhängen an der Aufgabe.
+- **Postfach und „Alle Dokumente“** nennen den Vorgang an der Zeile und filtern nach „mit Vorgang“ und „ohne Vorgang“; auch die Suche nennt ihn.
+- **REST und MCP:** `vorgang` an Dokumenten und E-Mails (E-Mails nur lesen), Filter `vorgang` und `mitVorgang`, setzen und lösen über `update_dokument`, `upload_dokument`, `anfordern_dokument_upload` und `ordne_eingang_zu`; Schaden, Aufgabe, Neuvermietung, Interessent, Kündigung und Abrechnung nennen die Zahlen unter `zugeordnet`.
+
+### Geändert
+
+- **Umhängen löst unpassende Vorgänge:** Kommt ein Dokument an einen anderen Ort, zu dem sein Schaden nicht gehört, fällt die Verknüpfung weg; der Dialog sagt es vorher. Bisher blieb sie stehen.
+- **Regeln für Absender** hängen eine E-Mail nicht mehr um, aus der eine Aufgabe angelegt wurde.
+
+### Technik
+
+- Migration `vorgang`: Spalten für den Vorgang an `Email` und `Dokument` mit Fremdschlüsseln (`SET NULL`), Indizes und der Bedingung „höchstens einer“. Rein ergänzend.
+
 ## 0.2.137 – 30.12.2026
 
 ### Geändert

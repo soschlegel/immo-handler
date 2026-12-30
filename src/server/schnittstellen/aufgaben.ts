@@ -10,6 +10,7 @@ import { aendereAufgabe, holeAufgabe, legeAufgabeAn, listeAufgaben } from "@/ser
 import { leseAufgabenFilter } from "@/server/dienste/aufgaben-filter";
 import { aendereVertrag, holeVertrag, legeVertragAn, leseVertragsFilter, listeVertraege } from "@/server/dienste/vertraege";
 import type { Art } from "./arten";
+import { zugeordnetAus } from "./vorgang";
 import { leseSeitenNummerWahl, seiteMitNummer } from "./seiten";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { datum, kopf, mitAussenNamen as mitAussenNamenAllgemein, nachAussen, tag, text, verlangeBaseVersion, zuDienstMitCent } from "./gemeinsam";
@@ -48,7 +49,7 @@ export const AUFGABE_FELDER: Felder = {
   faelligAm: datum(),
   mietverhaeltnisId: text().describe("Nur bei Aufgaben an einer Wohnung; muss zu dieser Wohnung gehören."),
   kontaktId: text().describe("Zuständig: ein Kontakt des Wohnobjekts (bei einer Wohnung: ihres Wohnobjekts) oder ein allgemeiner Kontakt."),
-  emailId: text().describe("E-Mail, aus der die Aufgabe entstand."),
+  emailId: text().describe("E-Mail, aus der die Aufgabe entstand. Sie zählt an der Aufgabe unter zugeordnet mit; an der E-Mail selbst ändert sich nichts."),
 };
 
 export const VERTRAG_FELDER: Felder = {
@@ -163,7 +164,7 @@ export const aufgaben: Art = {
     const l = await listeAufgaben(a, { ...leseAufgabenFilter(f), ...leseSeitenNummerWahl(f) });
     return seiteMitNummer({ ...l, eintraege: l.eintraege.map(aufgabeAus) }, "Aufgaben");
   },
-  hole: async (a, id) => aufgabeAus(await holeAufgabe(a, id)),
+  hole: async (a, id) => ({ ...aufgabeAus(await holeAufgabe(a, id)), zugeordnet: await zugeordnetAus(a, { art: "aufgabe", id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const daten = pruefeEingabe(AUFGABE_ANLEGEN_FELDER, eingabe);

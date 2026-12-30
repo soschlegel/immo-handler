@@ -33,7 +33,9 @@ import type { Art, Filter } from "./arten";
 import { formularZuDokumentEingabe, leseUploadFormular } from "./dokument-upload";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
+import { vorgangVonEintrag } from "@/server/dienste/vorgaenge";
 import { alsSeite, leseSeitenWahl } from "./seiten";
+import { VORGANG_FELD_AENDERN, VORGANG_FILTER, vorgangAusFilter } from "./vorgang";
 import { mitAussenNamen, text, verlangeBaseVersion } from "./gemeinsam";
 import { dokumentDetailAus, dokumentListeAus, TEXT_MAX, TEXT_STANDARD, type TextOptionen } from "./dokumente-ausgabe";
 
@@ -74,6 +76,7 @@ export const DOKUMENT_AENDERN_FELDER: Felder = {
   wohnungId: text().describe(ORT_BESCHREIBUNG),
   mietverhaeltnisId: text().describe(ORT_BESCHREIBUNG),
   abrechnungId: text().describe(ORT_BESCHREIBUNG),
+  vorgang: VORGANG_FELD_AENDERN,
 };
 
 const MELDUNG_ORT_FILTER = "Höchstens einer der Filter wohnobjekt, wohnung, mietverhaeltnis, abrechnung.";
@@ -115,6 +118,7 @@ function filterAus(f: Filter): DokumentFilter {
     ohneText: typeof f.ohneText === "boolean" ? f.ohneText : undefined,
     ausEmail: typeof f.ausEmail === "boolean" ? f.ausEmail : undefined,
     suche: typeof f.suche === "string" ? f.suche : undefined,
+    ...vorgangAusFilter(f),
   };
 }
 
@@ -153,6 +157,7 @@ export const dokumente: Art = {
     { name: "bis", typ: "text", beschreibung: "Nur Dokumente mit Datum bis zu diesem Tag (JJJJ-MM-TT)." },
     { name: "ohneText", typ: "boolean", beschreibung: "true: nur Dokumente ohne ausgelesenen Text (z. B. Scans, Fotos); false: nur mit Text." },
     { name: "ausEmail", typ: "boolean", beschreibung: "true: nur Anhänge aus E-Mails; false: nur andere." },
+    ...VORGANG_FILTER,
     { name: "suche", typ: "text", beschreibung: "Teil von Titel oder Dateiname (Groß-/Kleinschreibung egal). Für den Inhalt das Werkzeug suche nutzen." },
   ],
   blaettern: true,
@@ -177,7 +182,7 @@ export const dokumente: Art = {
     const { eingabe, dateien } = formularZuDokumentEingabe(await leseUploadFormular(request));
     const datei = await alsEineDatei(a, dateien, { titel: eingabe.titel, kategorie: eingabe.kategorie });
     const neu = await mitAussenNamen(() => legeDokumentAn(a, eingabe, datei));
-    return dokumentDetailAus({ ...neu, kiFehler: null });
+    return dokumentDetailAus({ ...neu, kiFehler: null, zuVorgang: await vorgangVonEintrag(a, neu) });
   },
   // Titel, Kategorie, Datum und Notiz kommen, wenn sie fehlen, aus dem gespeicherten Stand; Freigabe und Rolle
   // behält der Dienst (beim Umhängen an einen Ort ohne Freigabe fällt sie weg).
@@ -189,7 +194,7 @@ export const dokumente: Art = {
     const gespeichert = { titel: g.titel, kategorie: g.kategorie, datum: g.datum ? datumZuEingabe(g.datum) : null, notiz: g.notiz };
     const alles = ergaenze(META_FELDER, gespeichert, daten);
     const neu = await mitAussenNamen(() => aendereDokument(a, id, baseVersion, alles));
-    return dokumentDetailAus({ ...neu, kiFehler: neu.kiStatus === "FEHLER" ? neu.kiFehler : null });
+    return dokumentDetailAus({ ...neu, kiFehler: neu.kiStatus === "FEHLER" ? neu.kiFehler : null, zuVorgang: await vorgangVonEintrag(a, neu) });
   },
   unterpfade: {
     datei: {

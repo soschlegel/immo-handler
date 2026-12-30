@@ -14,6 +14,7 @@ import { hatOrtAngabe, leseOrt, ortFelder, ortGibtEsNicht, ortVon, type Ort } fr
 import { datumZuEingabe } from "@/lib/datum";
 import { schlageTitelVor, titelAusDateiname } from "@/lib/dokumente/titel";
 import { dokumentFreigabeErlaubt, MELDUNG_FREIGABE_DOKUMENT } from "@/lib/mieter-freigabe";
+import { gleicherVorgang, vorgangSchluessel, vorgangVon } from "@/lib/vorgang/vorgang";
 import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import { darfSchreiben, type Akteur } from "@/server/access/regeln";
@@ -40,6 +41,8 @@ import {
   sha256,
 } from "@/server/speicher";
 import { ladeTitelOrt } from "@/server/dokumente/titel";
+import { vorgangsAngabenFuer } from "@/server/vorgang/laden";
+import { bestimmeVorgangInTx, dokumentVorgangFelder, leseVorgangAngabe, merkeBewegungInTx } from "@/server/vorgang/zuordnen";
 import { dokumentAendernSchema, dokumentSchema } from "./dokument-schemata";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { ortExistiert } from "./finanz-ort";
@@ -57,6 +60,7 @@ const MELDUNG_ORT = "Bitte genau einen Ort angeben (Wohnobjekt, Einheit, Mietver
 export const MELDUNG_MIT_UNTERSCHRIFT = "Dieses Schreiben enthält das Unterschriftsbild eines Eigentümers: Die Datei gibt es nur in der Web-Oberfläche, nicht mit einem API-Key.";
 export const MELDUNG_GESCHUETZT = "Dieses Dokument ist geschützt: Seinen Inhalt gibt es nur in der Web-Oberfläche für Personen, die das Mietverhältnis bearbeiten dürfen.";
 export const MELDUNG_GESCHUETZT_ORT = "Dieses Dokument ist geschützt und bleibt am Mietverhältnis.";
+export const MELDUNG_GESCHUETZT_VORGANG = "Dieses Dokument ist geschützt und lässt sich keinem Vorgang zuordnen.";
 export const MELDUNG_GESCHUETZT_FREIGABE = "Dieses Dokument ist geschützt und lässt sich nicht für Mieter freigeben.";
 export const MELDUNG_FREIGABE_NUR_MENSCH =
   "Die Freigabe für Mieter ändert nur ein Mensch in der Web-Oberfläche, nicht ein API-Key oder Assistent.";
@@ -163,7 +167,8 @@ export async function holeDokument(akteur: Akteur, id: string) {
     // Alte Jobs räumt der Worker nach 30 Tagen weg (Paket „pflege3“): dann ein fester Text statt keiner Meldung.
     if (!kiFehler && dok.kiStatus === "FEHLER") kiFehler = "Die Auswertung ist fehlgeschlagen; Einzelheiten liegen nicht mehr vor.";
   }
-  return { ...dok, kiFehler };
+  // Paket „vorgang“: nur, wenn die Person den Vorgang sehen darf
+  return { ...dok, kiFehler, zuVorgang: (await vorgangsAngabenFuer(db, s, [dok])).get(id) ?? null };
 }
 
 export interface HochgeladeneDatei {
@@ -179,14 +184,14 @@ export interface AbgelegteDatei {
   groesse: number;
 }
 
-/** Prüft Metadaten und Ort eines neuen Dokuments (ohne Datenbank). */
+/** Prüft Metadaten, Ort und Vorgang eines neuen Dokuments (ohne Datenbank; ob der Vorgang zum Ort passt, prüft `erzeugeDokument`). */
 export function pruefeNeuesDokument(eingabe: unknown) {
   const roh = alsObjekt(eingabe);
   const daten = pruefe(dokumentSchema, roh);
   const ort = leseOrt(roh);
   if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
   if (daten.abrechnungsRolle && !rolleErlaubt(ort.art)) throw new EingabeFehler({ abrechnungsRolle: MELDUNG_ROLLE });
-  return { daten, ort };
+  return { daten, ort, vorgang: leseVorgangAngabe(roh) ?? null };
 }
 
 /**
@@ -201,6 +206,7 @@ export async function pruefeDokumentZiel(akteur: Akteur, eingabe: unknown) {
   await db.$transaction(async (tx) => {
     const { freigabeErlaubt } = await pruefeOrt(tx, neu.ort);
     if (neu.daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
+    await bestimmeVorgangInTx(tx, akteur, { bisher: null, ort: neu.ort, ortGeaendert: true, angabe: neu.vorgang });
   });
   return neu;
 }
@@ -224,11 +230,14 @@ export async function erzeugeDokument(
   await verlangeZielOrt(akteur, ort);
   if (daten.fuerMieter && !freigabeErlaubt) throw new EingabeFehler({ fuerMieter: MELDUNG_FREIGABE_DOKUMENT });
   if (schutz && daten.fuerMieter) throw new EingabeFehler({ fuerMieter: MELDUNG_GESCHUETZT_FREIGABE });
+  if (schutz && neu.vorgang) throw new EingabeFehler({ vorgang: MELDUNG_GESCHUETZT_VORGANG });
   const typFehler = kategorieTypFehler(daten.kategorie, datei.mimeTyp);
   if (typFehler) throw new EingabeFehler({ kategorie: typFehler });
+  const vorgang = await bestimmeVorgangInTx(tx, akteur, { bisher: null, ort, ortGeaendert: true, angabe: neu.vorgang });
   const dok = await tx.dokument.create({
     data: {
       ...daten,
+      ...(vorgang ? dokumentVorgangFelder(null, vorgang) : {}),
       abrechnungsRolle: daten.abrechnungsRolle ?? null,
       fuerMieter: daten.fuerMieter ?? false,
       titel: daten.titel ?? (await titelOhneAngabe(tx, neu, datei.dateiname)),
@@ -240,6 +249,7 @@ export async function erzeugeDokument(
       ...(schutz ? { geschuetzt: true, loeschenAb: schutz.loeschenAb } : {}),
     },
   });
+  await merkeBewegungInTx(tx, null, vorgang);
   if (!schutz && textJobNoetig(datei.mimeTyp)) {
     await legeJobAn(tx, JOB_TEXT_AUSLESEN, { objekt: dok.id });
   }
@@ -249,6 +259,7 @@ export async function erzeugeDokument(
     groesse: dok.groesse,
     ort: `${ort.art}:${ort.id}`,
     ...(dok.abrechnungsRolle ? { abrechnungsRolle: dok.abrechnungsRolle } : {}),
+    ...(vorgang ? { vorgang: vorgangSchluessel(vorgang) } : {}),
     ...herkunft,
   });
   return dok;
@@ -288,7 +299,8 @@ export async function legeDokumentAn(
 
 /**
  * Ändert Metadaten; mit Ortsangabe wird das Dokument zugleich umgehängt. Die Freigabe für Mieter fällt weg,
- * wenn das Dokument an einen Ort kommt, an dem sie nicht erlaubt ist (Wohnung, Hausgeld-Abrechnung).
+ * wenn das Dokument an einen Ort kommt, an dem sie nicht erlaubt ist (Wohnung, Hausgeld-Abrechnung). `vorgang` („art:id“, leer = keiner)
+ * fehlt = bleibt, solange er zum Ort passt (src/server/vorgang/zuordnen.ts).
  */
 export async function aendereDokument(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
@@ -301,6 +313,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
     ort = leseOrt(roh);
     if (!ort) throw new EingabeFehler({ ort: MELDUNG_ORT });
   }
+  const angabe = leseVorgangAngabe(roh);
   // Quelle und (beim Umhängen) Ziel im Bereich mit Änderungsrecht.
   await verlangeDokumentImBereich(akteur, id, "aendern");
   if (ort) await verlangeZielOrt(akteur, ort);
@@ -322,11 +335,16 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
     const rolle = rolleNachAenderung(daten.abrechnungsRolle, alt.abrechnungsRolle, ziel?.art, !!umgehaengt);
     if (!rolle.ok) throw new EingabeFehler({ abrechnungsRolle: rolle.meldung });
     const abrechnungsRolle = rolle.rolle;
+    const vorgangVorher = vorgangVon(alt);
+    if (alt.geschuetzt && angabe && !gleicherVorgang(angabe, vorgangVorher)) throw new EingabeFehler({ vorgang: MELDUNG_GESCHUETZT_VORGANG });
+    const vorgang = await bestimmeVorgangInTx(tx, akteur, { bisher: vorgangVorher, ort: ziel, ortGeaendert: !!umgehaengt, angabe });
+    const vorgangGewechselt = !gleicherVorgang(vorgang, vorgangVorher);
     const { count } = await tx.dokument.updateMany({
       where: { id, version },
-      data: { ...daten, abrechnungsRolle, fuerMieter, ...(ort ? ortFelder(ort) : {}), version: { increment: 1 } },
+      data: { ...daten, abrechnungsRolle, fuerMieter, ...(ort ? ortFelder(ort) : {}), ...(vorgangGewechselt ? dokumentVorgangFelder(alt, vorgang) : {}), version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.dokument.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT);
+    await merkeBewegungInTx(tx, vorgangVorher, vorgang);
     // Herkunft von Posten gilt nur innerhalb derselben Abrechnung.
     if (umgehaengt && alt.abrechnungId) {
       await tx.abrechnungsposten.updateMany({ where: { dokumentId: id }, data: { dokumentId: null } });
@@ -337,6 +355,7 @@ export async function aendereDokument(akteur: Akteur, id: string, baseVersion: u
       ...(abrechnungsRolle !== alt.abrechnungsRolle ? { abrechnungsRolle } : {}),
       ...(daten.loeschenAb !== undefined && daten.loeschenAb?.getTime() !== alt.loeschenAb?.getTime() ? { loeschenAb: daten.loeschenAb ? datumZuEingabe(daten.loeschenAb) : null } : {}),
       ...(umgehaengt ? { von: vorher ? `${vorher.art}:${vorher.id}` : null, nach: `${ort!.art}:${ort!.id}` } : {}),
+      ...(vorgangGewechselt ? { vorgangVon: vorgangVorher && vorgangSchluessel(vorgangVorher), vorgangNach: vorgang && vorgangSchluessel(vorgang) } : {}),
     });
     return tx.dokument.findUniqueOrThrow({ where: { id } });
   });

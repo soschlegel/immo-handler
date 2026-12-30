@@ -22,6 +22,8 @@ import { filterBedingung, type DokumentFilter as OrteFilter } from "@/server/dok
 import { EINTRAG_AUSWAHL, NEUESTE_ZUERST, zuEintraegen, type EintragRoh } from "@/server/dokumente/eintrag";
 import { titelVorschlaegeFuer } from "@/server/dokumente/titel";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
+import { VORGANG_SPALTEN } from "@/lib/vorgang/vorgang";
+import { vorgangsAngabenFuer } from "@/server/vorgang/laden";
 import type { KATEGORIEN } from "./dokument-schemata";
 
 /** Felder für Listen (ohne Text und KI-Ergebnis). */
@@ -88,7 +90,8 @@ export interface DokumentFilter extends Omit<OrteFilter, "kategorie"> {
  */
 export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFilter = {}) {
   verlangeLesen(akteur);
-  const where = undBereich(filterBedingung(filter), dokumentImBereich(await ladeSicht(akteur)));
+  const s = await ladeSicht(akteur);
+  const where = undBereich(filterBedingung(filter), dokumentImBereich(s));
   const [zeilen, gesamt] = await Promise.all([
     db.dokument.findMany({
       where,
@@ -98,6 +101,7 @@ export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFi
         version: true,
         geaendertAm: true,
         emailId: true,
+        ...VORGANG_SPALTEN,
       },
       orderBy: [...NEUESTE_ZUERST],
       skip: Math.max(Math.floor(filter.offset ?? 0), 0),
@@ -106,7 +110,8 @@ export async function listeDokumenteGefiltert(akteur: Akteur, filter: DokumentFi
     db.dokument.count({ where }),
   ]);
   const eintraege = await zuEintraegen(db, zeilen);
-  return { eintraege: zeilen.map((d, i) => ({ ...ohneBezuege(d), eintrag: eintraege[i] })), gesamt };
+  const vorgaenge = await vorgangsAngabenFuer(db, s, zeilen);
+  return { eintraege: zeilen.map((d, i) => ({ ...ohneBezuege(d), eintrag: eintraege[i], zuVorgang: vorgaenge.get(d.id) ?? null })), gesamt };
 }
 
 /** Id der neuesten Fassung (null: das Dokument ist die neueste oder steht für sich) und die Ids der älteren. */

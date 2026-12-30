@@ -40,8 +40,8 @@ export class UploadAdresseUnbekanntFehler extends NichtGefundenFehler {
   }
 }
 
-const META_OHNE_ZIEL = "Ohne Ziel kommt die Datei in den Eingang; Kategorie, Datum, Notiz und Rolle erst beim Zuordnen angeben.";
-const META_FELDER = ["titel", "kategorie", "datum", "notiz", "abrechnungsRolle"] as const;
+const META_OHNE_ZIEL = "Ohne Ziel kommt die Datei in den Eingang; Kategorie, Datum, Notiz, Rolle und Vorgang erst beim Zuordnen angeben.";
+const META_FELDER = ["titel", "kategorie", "datum", "notiz", "abrechnungsRolle", "vorgang"] as const;
 
 function alsObjekt(eingabe: unknown): Record<string, unknown> {
   return typeof eingabe === "object" && eingabe !== null && !Array.isArray(eingabe) ? (eingabe as Record<string, unknown>) : {};
@@ -49,7 +49,7 @@ function alsObjekt(eingabe: unknown): Record<string, unknown> {
 
 /** Ohne Ziel ist nur ein Titel erlaubt (er steht am Eintrag im Eingang). */
 function verbieteMetaOhneZiel(roh: Record<string, unknown>) {
-  const zuviel = ["kategorie", "datum", "notiz", "abrechnungsRolle", "fuerMieter"].filter((f) => roh[f] !== undefined && roh[f] !== null && roh[f] !== "");
+  const zuviel = ["kategorie", "datum", "notiz", "abrechnungsRolle", "vorgang", "fuerMieter"].filter((f) => roh[f] !== undefined && roh[f] !== null && roh[f] !== "");
   if (zuviel.length > 0) throw new EingabeFehler(Object.fromEntries(zuviel.map((f) => [f, META_OHNE_ZIEL])), META_OHNE_ZIEL);
 }
 

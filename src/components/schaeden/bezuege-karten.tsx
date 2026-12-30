@@ -1,13 +1,11 @@
 // Verknüpftes eines Schadens (Paket „schaeden“): Kosten aus Buchungen, Dokumente (Angebot, Rechnung …) und Aufgaben.
 
 import { KurzListe } from "@/components/ui/kurz-liste";
-import { FileText } from "lucide-react";
 import {
   legeSchadenAufgabeAnAktion,
   legeSchadenBuchungAnAktion,
   legeSchadenDokumentAnAktion,
   loeseSchadenBuchungAktion,
-  loeseSchadenDokumentAktion,
   verknuepfeSchadenBuchungAktion,
   verknuepfeSchadenDokumentAktion,
 } from "@/app/(app)/schaeden/aktionen";
@@ -18,7 +16,7 @@ import type { BuchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
-import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { Verweis } from "@/components/ui/verweis";
 import { STATUS_BEZEICHNUNG } from "@/lib/aufgaben";
 import { datumZuEingabe, formatiereDatum, heute } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
@@ -26,6 +24,9 @@ import { euroText } from "@/lib/geld";
 import { DOKUMENT_ROLLE_TEXT, DOKUMENT_ROLLEN, EINNAHME_ROLLE_TEXT } from "@/lib/schaeden/arten";
 import type { SchadenAnsicht } from "@/server/dienste/schaeden";
 import type { SchadenBezuege, schadenAuswahl } from "@/server/dienste/schaeden-bezuege";
+import type { VorgangsPostDaten } from "@/server/dienste/vorgaenge";
+import { PostAktionen, PostListe } from "@/components/vorgang/vorgangs-post";
+import { vorgangHref } from "@/lib/vorgang/vorgang";
 import { buchungText, dokumentFelder, EINNAHME_ROLLE_FELD } from "./felder";
 
 type Auswahl = Awaited<ReturnType<typeof schadenAuswahl>> | null;
@@ -121,54 +122,36 @@ export function KostenKarte({ s, bezuege, auswahl, optionen, ort }: { s: Schaden
   );
 }
 
-export function DokumenteKarte({ s, bezuege, auswahl }: { s: SchadenAnsicht; bezuege: SchadenBezuege; auswahl: Auswahl }) {
+/** „E-Mails und Dokumente“ am Schaden: gemeinsame Liste (Paket „vorgang“); Dokumente behalten hier ihre Rolle und ihre eigenen Dialoge. */
+export function PostKarte({ s, post, auswahl }: { s: SchadenAnsicht; post: VorgangsPostDaten; auswahl: Auswahl }) {
+  const bezug = { art: "schaden", id: s.id } as const;
   return (
     <Karte data-testid="schaden-dokumente">
-      <KarteKopf titel="Dokumente" />
-      {bezuege.dokumente.length === 0 ? (
-        <KarteInhalt className="text-sm text-gedaempft">Noch kein Angebot, keine Rechnung und kein Schreiben.</KarteInhalt>
+      <KarteKopf titel={`E-Mails und Dokumente${post.eintraege.length > 0 ? ` (${post.eintraege.length})` : ""}`} />
+      {post.eintraege.length === 0 ? (
+        <KarteInhalt className="text-sm text-gedaempft">Noch keine E-Mail, kein Angebot, keine Rechnung und kein Schreiben.</KarteInhalt>
       ) : (
-        <KurzListe>
-          {bezuege.dokumente.map((d) => (
-            <li key={d.id} data-linkzeile className={ZEILE}>
-              <span className="flex min-w-0 items-start gap-3">
-                {d.mimeTyp.startsWith("image/") ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/api/dokumente/${d.id}/datei?klein=1`} alt="" loading="lazy" className="size-12 shrink-0 rounded border border-rand bg-flaeche-2 object-cover" />
-                ) : (
-                  <FileText className="mt-0.5 size-4 shrink-0 text-gedaempft" aria-hidden />
-                )}
-                <span className="min-w-0 break-words">
-                  <ZeilenLink href={`/dokumente/${d.id}`}>{d.titel}</ZeilenLink>
-                  <span className="block text-xs text-gedaempft">
-                    {[DOKUMENT_ROLLE_TEXT[d.schadenRolle ?? "SONSTIGES"], formatiereDatum(d.datum), d.fuerMieter && "für Mieter freigegeben"].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-              </span>
-              {auswahl && (
-                <LoeschenDialog aktion={loeseSchadenDokumentAktion} versteckt={{ schadenId: s.id, dokumentId: d.id }} was="Verknüpfung" art="entfernen" nurIcon knopf={`Verknüpfung mit „${d.titel}“ entfernen`} text="Das Dokument selbst bleibt an seinem Ort." />
-              )}
-            </li>
-          ))}
-        </KurzListe>
+        <PostListe eintraege={post.eintraege} bezug={bezug} loesen={post.schreiben} />
       )}
       {auswahl && (
         <div className={LEISTE}>
-          <FormularDialog adresse="schadendokument-neu" mindestens="mittel" knopf="Hochladen" icon="plus" titel="Dokument zum Schaden hochladen" beschreibung="Liegt danach am Ort des Schadens und ist nicht für Mieter freigegeben." aktion={legeSchadenDokumentAnAktion} felder={dokumentFelder} werte={{ rolle: "RECHNUNG" }} versteckt={{ schadenId: s.id }} absenden="Hochladen" />
-          {auswahl.dokumente.length > 0 && (
-            <FormularDialog
-              knopf="Dokument verknüpfen"
-              titel="Vorhandenes Dokument verknüpfen"
-              aktion={verknuepfeSchadenDokumentAktion}
-              felder={[
-                { name: "dokumentId", beschriftung: "Dokument", typ: "dokument", pflicht: true, breit: true, auswahl: { dokumente: auswahl.dokumente, verwendung: "schaden", quelle: `schaden:${s.id}` } },
-                { name: "rolle", beschriftung: "Art", typ: "auswahl", breit: true, optionen: DOKUMENT_ROLLEN.map((r) => ({ wert: r, text: DOKUMENT_ROLLE_TEXT[r] })) },
-              ]}
-              versteckt={{ schadenId: s.id }}
-              absenden="Verknüpfen"
-              rueckmeldung="Verknüpft"
-            />
-          )}
+          <PostAktionen bezug={bezug} daten={post} ohneDokumente>
+            <FormularDialog adresse="schadendokument-neu" mindestens="mittel" knopf="Hochladen" icon="plus" titel="Dokument zum Schaden hochladen" beschreibung="Liegt danach am Ort des Schadens und ist nicht für Mieter freigegeben." aktion={legeSchadenDokumentAnAktion} felder={dokumentFelder} werte={{ rolle: "RECHNUNG" }} versteckt={{ schadenId: s.id }} absenden="Hochladen" />
+            {auswahl.dokumente.length > 0 && (
+              <FormularDialog
+                knopf="Dokument verknüpfen"
+                titel="Vorhandenes Dokument verknüpfen"
+                aktion={verknuepfeSchadenDokumentAktion}
+                felder={[
+                  { name: "dokumentId", beschriftung: "Dokument", typ: "dokument", pflicht: true, breit: true, auswahl: { dokumente: auswahl.dokumente, verwendung: "schaden", quelle: `schaden:${s.id}` } },
+                  { name: "rolle", beschriftung: "Art", typ: "auswahl", breit: true, optionen: DOKUMENT_ROLLEN.map((r) => ({ wert: r, text: DOKUMENT_ROLLE_TEXT[r] })) },
+                ]}
+                versteckt={{ schadenId: s.id }}
+                absenden="Verknüpfen"
+                rueckmeldung="Verknüpft"
+              />
+            )}
+          </PostAktionen>
         </div>
       )}
     </Karte>
@@ -205,7 +188,7 @@ export function AufgabenKarte({ s, bezuege, optionen, ort }: { s: SchadenAnsicht
           {bezuege.aufgaben.map((a) => (
             <li key={a.id} className={ZEILE}>
               <span className="min-w-0 break-words">
-                <Verweis href={`/aufgaben?ort=${ort}&status=alle`}>{a.titel}</Verweis>
+                <Verweis href={vorgangHref({ art: "aufgabe", id: a.id })}>{a.titel}</Verweis>
                 {a.faelligAm && <span className="block text-xs text-gedaempft">fällig {formatiereDatum(a.faelligAm)}</span>}
               </span>
               <Abzeichen ton={AUFGABE_TON[a.status]}>{STATUS_BEZEICHNUNG[a.status]}</Abzeichen>

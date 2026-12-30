@@ -17,6 +17,8 @@ import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { andereSeite, VON_GENITIV } from "@/lib/kuendigung/regeln";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
+import { postBleibtText, postZahl } from "@/components/vorgang/felder";
+import { VorgangsPost } from "@/components/vorgang/vorgangs-post";
 import { kuendigungFelder, REGELN_FELDER } from "./felder";
 import { KuendigungDialog, type FristDaten } from "./kuendigung-dialog";
 import { AuszugAufgaben, kopfText, OffeneKuendigung, type KuendigungProps } from "./offene-kuendigung";
@@ -133,7 +135,12 @@ export function KuendigungBereich(p: KuendigungProps) {
                   <span>
                     {kopfText(k)} · Zugang {formatiereDatum(k.zugangAm)} · zurückgenommen am {formatiereDatum(k.zurueckgenommenAm)}
                   </span>
-                  {schreiben && mensch && <LoeschenDialog aktion={loescheKuendigungAktion} id={k.id} was="Kündigung" nurIcon text="Der Eintrag verschwindet aus dem Verlauf. Dokumente und Aufgaben bleiben." />}
+                  {schreiben && mensch && <LoeschenDialog aktion={loescheKuendigungAktion} id={k.id} was="Kündigung" nurIcon text={`Der Eintrag verschwindet aus dem Verlauf. Dokumente und Aufgaben bleiben.${postBleibtText(postZahl(p.post[k.id]?.eintraege ?? []))}`} />}
+                  {(p.post[k.id]?.eintraege.length ?? 0) > 0 && (
+                    <div className="basis-full">
+                      <VorgangsPost eingebettet bezug={{ art: "kuendigung", id: k.id }} daten={p.post[k.id]} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

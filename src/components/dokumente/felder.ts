@@ -7,6 +7,7 @@ import type { AbzeichenTon } from "@/components/ui/abzeichen";
 import { ABRECHNUNGS_ROLLEN, ROLLE_BEZEICHNUNG } from "@/lib/abrechnungs-rolle";
 import { datumZuEingabe } from "@/lib/datum";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/dokumente/kategorien";
+import { vorgangFeld } from "@/components/vorgang/vorgang-feld-definition";
 
 export { KATEGORIE_BEZEICHNUNG };
 
@@ -68,7 +69,7 @@ export function dokumentBearbeitenFelder(orte: OrtsOption[], mitRolle = false, g
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum" },
     { name: "loeschenAb", beschriftung: "Löschen ab", typ: "datum", breit: true, hinweis: "Freiwillig. Ab diesem Tag erinnert die App ans Löschen; gelöscht wird nur durch Sie. Leer = ohne Löschdatum." },
-    ...(geschuetzt ? [] : [{ name: "ort", beschriftung: "Gehört zu", typ: "ort", auswahlTitel: "Zuordnen zu …", optionen: orte, pflicht: true, breit: true } satisfies FeldDefinition]),
+    ...(geschuetzt ? [] : [{ name: "ort", beschriftung: "Gehört zu", typ: "ort", auswahlTitel: "Zuordnen zu …", optionen: orte, pflicht: true, breit: true } satisfies FeldDefinition, vorgangFeld("dokument")]),
     ...(mitRolle ? [{ ...ROLLE_FELD, hinweis: "Fällt weg, wenn das Dokument woandershin umgehängt wird", breit: true }] : []),
     { name: "notiz", beschriftung: "Notiz", typ: "textbereich", breit: true },
     ...(geschuetzt ? [] : [{

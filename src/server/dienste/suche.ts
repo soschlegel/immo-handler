@@ -9,10 +9,12 @@ import { bereiteSuchanfrageAuf, gruppiere, zerlegeAuszug, type Abschnitt } from 
 import { EingabeFehler } from "@/server/access/fehler";
 import { verlangeLesen } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
+import { ladeSicht, verlangeOrt, verlangeWohnobjekt } from "@/server/access/sicht";
+import { db } from "@/server/db";
 import { benenneOrte, ladeBereich, ortSchluessel, SUCH_ORT_ARTEN, type OrtAngabe, type SuchOrt } from "@/server/suche/orte";
 import { QUELLEN, type RohTreffer } from "@/server/suche/quellen";
 import { suchSicht } from "@/server/suche/such-sicht";
+import { vorgangsTexteFuer } from "@/server/vorgang/laden";
 
 /** Treffer je Gruppe ohne Quellen-Filter bzw. mit Quellen-Filter; Höchstwert. */
 export const ANZAHL_UEBERSICHT = 5;
@@ -109,6 +111,10 @@ export async function suche(akteur: Akteur, eingabe: SuchEingabe): Promise<SuchE
     .flatMap((g) => g.treffer.flatMap((t) => (t.ort ? [t.ort] : [])))
     .filter((o) => !sicht || o.art !== "hausverwaltung" || sicht.hausverwaltungen.includes(o.id));
   const orte = await benenneOrte(verweise);
+  // Paket „vorgang“: E-Mails und Dokumente nennen ihren Vorgang, soweit die Person ihn sehen darf.
+  const idsAus = (quelle: string) => gruppen.filter((g) => g.quelle === quelle).flatMap((g) => g.treffer.map((t) => t.id));
+  const s = await ladeSicht(akteur);
+  const vorgaenge: Record<string, Map<string, string>> = { dokumente: await vorgangsTexteFuer(db, s, "dokument", idsAus("dokumente")), emails: await vorgangsTexteFuer(db, s, "email", idsAus("emails")) };
   return {
     anfrage: a.text,
     quelle: quelleName,
@@ -121,7 +127,7 @@ export async function suche(akteur: Akteur, eingabe: SuchEingabe): Promise<SuchE
         quelle: g.quelle,
         id: t.id,
         titel: t.titel,
-        untertitel: t.untertitel,
+        untertitel: [t.untertitel, vorgaenge[g.quelle]?.get(t.id)].filter(Boolean).join(" · ") || null,
         auszug: zerlegeAuszug(t.auszug),
         datum: t.datum ? datumZuEingabe(new Date(t.datum)) : null,
         rang: Math.round(t.rang * 10_000) / 10_000,

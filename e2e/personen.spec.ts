@@ -228,6 +228,33 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     expect(antwort?.status()).toBe(404);
     await person.goto("/konto");
     await expect(person.getByText(/Sie sehen 1 Objekt/)).toBeVisible();
+
+    // Paket „vorgang“: Aufgabe am eigenen Objekt mit ihrer E-Mail sichtbar, die am fremden Haus nicht – auch nicht zur Wahl.
+    const ids = { eigene: randomUUID(), fremde: randomUUID(), mail: randomUUID(), mailFremd: randomUUID() };
+    const wohnungId = wohnungPfad.split("/").pop();
+    const neueAufgabe = (spalte: string) => `INSERT INTO "Aufgabe" (id, titel, "${spalte}", "geaendertAm") VALUES ($1, $2, $3, now())`;
+    const neueMail = (spalte: string) => `INSERT INTO "Email" (id, "gmailId", "threadId", von, "vonAdresse", an, betreff, datum, text, "${spalte}", "aufgabeId", "geaendertAm") VALUES ($1, $1, $1, 'x@example.com', 'x@example.com', 'y@example.com', $2, now(), '', $3, $4, now())`;
+    await inDatenbank([
+      [neueAufgabe("wohnungId"), [ids.eigene, `Eigene Sache ${lauf}`, wohnungId]],
+      [neueAufgabe("wohnobjektId"), [ids.fremde, `Fremde Sache ${lauf}`, fremd!.split("/").pop()]],
+      [neueMail("wohnungId"), [ids.mail, `Post eigen ${lauf}`, wohnungId, ids.eigene]],
+      [neueMail("wohnobjektId"), [ids.mailFremd, `Post fremd ${lauf}`, fremd!.split("/").pop(), ids.fremde]],
+    ]);
+    expect((await person.goto(`/aufgaben/${ids.fremde}`))?.status()).toBe(404);
+    await person.goto(`/aufgaben/${ids.eigene}`);
+    await expect(person.getByTestId("vorgang-post").getByRole("link", { name: `Post eigen ${lauf}` })).toBeVisible();
+    await person.goto(`/postfach/${ids.mail}`);
+    await person.waitForLoadState("networkidle");
+    await person.getByRole("button", { name: "Zuordnen", exact: true }).click();
+    const wahl = person.getByRole("dialog", { name: "E-Mail zuordnen" });
+    await expect(feld(wahl, "Vorgang")).toContainText(`Eigene Sache ${lauf}`);
+    await feld(wahl, "Vorgang").click();
+    await expect(wahl.locator("[data-ortsliste]").last().getByRole("option", { name: new RegExp(`Eigene Sache ${lauf}`) })).toBeVisible();
+    await expect(wahl.getByText(`Fremde Sache ${lauf}`)).toHaveCount(0);
+    await inDatenbank([
+      ['DELETE FROM "Email" WHERE id = ANY($1)', [[ids.mail, ids.mailFremd]]],
+      ['DELETE FROM "Aufgabe" WHERE id = ANY($1)', [[ids.eigene, ids.fremde]]],
+    ]);
     await kontext.close();
   });
 

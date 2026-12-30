@@ -20,6 +20,7 @@ import { freigabeBezeichnung } from "@/lib/mieter-freigabe";
 import type { OrtsOption } from "@/lib/orts-optionen";
 import { spalte, stattSpalte } from "@/lib/tabellen-spalten";
 import type { UebersichtZeile } from "@/server/dienste/dokument-uebersicht";
+import { VorgangVerweis } from "@/components/vorgang/vorgang-verweis";
 import { dokumentBearbeitenFelder, dokumentWerte, KATEGORIE_BEZEICHNUNG } from "./felder";
 
 /** „Lindenhof · WE 1 · Erika Mustermann“, „Lindenhof“; ohne Ort die E-Mail, an der es hängt. */
@@ -81,6 +82,7 @@ export function UebersichtListe({ dokumente, orte }: { dokumente: UebersichtZeil
                       {d.beleg && <Abzeichen>Beleg einer Buchung</Abzeichen>}
                       {d.emailId && eigener && <Abzeichen>aus einer E-Mail</Abzeichen>}
                     </span>
+                    {d.zuVorgang && <VorgangVerweis v={d.zuVorgang} />}
                   </div>
                 </div>
               </Zelle>

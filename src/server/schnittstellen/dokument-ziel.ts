@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ABRECHNUNGS_ROLLEN } from "@/lib/abrechnungs-rolle";
 import { KATEGORIEN } from "@/server/dienste/dokument-schemata";
 import type { Felder } from "./eingabe";
+import { VORGANG_BESCHREIBUNG } from "./vorgang";
 
 const ORT = "Ziel: genau einer von wohnobjektId, wohnungId, mietverhaeltnisId, abrechnungId (Ids aus liste_wohnobjekte, liste_wohnungen, liste_mietverhaeltnisse, liste_abrechnungen).";
 const id = () => z.string({ error: "Bitte eine Id angeben." }).min(1).max(50).optional().describe(ORT);
@@ -31,4 +32,5 @@ export const ZIEL_FELDER: Felder = {
     .enum(ABRECHNUNGS_ROLLEN, { error: `Bitte eine Rolle angeben: ${ABRECHNUNGS_ROLLEN.join(", ")}.` })
     .optional()
     .describe(`Nur mit abrechnungId: ${ABRECHNUNGS_ROLLEN.join(", ")}.`),
+  vorgang: z.string({ error: "Bitte einen Text angeben." }).max(80).optional().describe(`Nur mit Ziel. ${VORGANG_BESCHREIBUNG}`),
 };

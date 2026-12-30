@@ -36,6 +36,7 @@ import * as mieterBank from "./mieter-bank";
 import * as wohnungsgeber from "./wohnungsgeber";
 import * as schaeden from "./schaeden";
 import * as schaedenBezuege from "./schaeden-bezuege";
+import * as vorgaenge from "./vorgaenge";
 import * as schaedenFotos from "./schaeden-fotos";
 import * as schaedenSchreiben from "./schaeden-schreiben";
 import * as mailEntwuerfe from "./mail-entwuerfe";
@@ -785,6 +786,15 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["holeSchadenBezuege", (a) => schaedenBezuege.holeSchadenBezuege(a, schaden.id)],
       ["schadenAuswahl", (a) => schaedenBezuege.schadenAuswahl(a, schaden.id)],
       ["verknuepfeSchadenDokument", (a) => schaedenBezuege.verknuepfeSchadenDokument(a, schaden.id, "x")],
+      ["vorgangsAuswahl", (a) => vorgaenge.vorgangsAuswahl(a, { ort: "" })],
+      ["ladeVorgangsPost", (a) => vorgaenge.ladeVorgangsPost(a, { art: "schaden", id: schaden.id })],
+      ["listeVorgangsPost", (a) => vorgaenge.listeVorgangsPost(a, { art: "schaden", id: schaden.id })],
+      ["zaehleVorgangsPost", (a) => vorgaenge.zaehleVorgangsPost(a, { art: "schaden", id: schaden.id })],
+      ["vorgangVonEintrag", (a) => vorgaenge.vorgangVonEintrag(a, { id: "x", schadenId: schaden.id })],
+      ["waehlbareVorgangsMails", (a) => vorgaenge.waehlbareVorgangsMails(a, { art: "schaden", id: schaden.id })],
+      ["ordneVorgangZu", (a) => vorgaenge.ordneVorgangZu(a, `schaden:${schaden.id}`, "email", "x")],
+      ["loeseVonVorgang", (a) => vorgaenge.loeseVonVorgang(a, `schaden:${schaden.id}`, "email", "x")],
+      ["legeVorgangsDokumentAn", (a) => vorgaenge.legeVorgangsDokumentAn(a, `schaden:${schaden.id}`, { kategorie: "SONSTIGES" }, { name: "x.txt", inhalt: new TextEncoder().encode("x") })],
       ["loeseSchadenDokument", (a) => schaedenBezuege.loeseSchadenDokument(a, schaden.id, "x")],
       ["legeSchadenDokumentAn", (a) => schaedenBezuege.legeSchadenDokumentAn(a, schaden.id, {}, { name: "x.txt", inhalt: new TextEncoder().encode("x") })],
       ["verknuepfeSchadenBuchung", (a) => schaedenBezuege.verknuepfeSchadenBuchung(a, schaden.id, "x")],
@@ -1162,6 +1172,8 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "eingang.ts:raeumeEingangAuf": "Aufräumjob des Workers, kein Akteur",
   "email-regeln.ts:leseZiel": "reine Eingabeprüfung",
   "emails.ts:emailBedingung": "reine Filterfunktion",
+  "emails.ts:gleicheAnhangVorgangAn": "Transaktionshilfe von ordneEmailZu (bereits geprüft)",
+  "emails.ts:verknuepfeMitAufgabeInTx": "Transaktionshilfe von legeAufgabeAn (bereits geprüft); prüft das Recht an der E-Mail selbst",
   "emails.ts:haengeAnhaengeUm": "Transaktionshilfe von ordneEmailZu (bereits geprüft)",
   "gmail-verbindung.ts:callbackAdresse": "reine Adressbildung",
   "gmail-verbindung.ts:istSendenZweck": "liest nur den Zweck aus dem eigenen OAuth-Cookie",

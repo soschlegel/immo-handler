@@ -4,6 +4,8 @@
 import type { DokumentKategorie, Prisma } from "@/generated/prisma/client";
 import { dokumentImJahrBedingung } from "@/lib/belege/jahr-bedingung";
 import { ORT_FELD, type Ort } from "@/lib/dokument-ort";
+import type { Bezug } from "@/lib/vorgang/vorgang";
+import { bezugBedingung, mitVorgangBedingung } from "@/server/vorgang/laden";
 
 export interface DokumentFilter {
   /** Nur Dokumente genau an diesem Ort (mit `mitUntergeordneten` auch an den untergeordneten Orten). */
@@ -27,6 +29,10 @@ export interface DokumentFilter {
   ohneText?: boolean;
   /** true: nur E-Mail-Anhänge; false: nur andere */
   ausEmail?: boolean;
+  /** Paket „vorgang“: alles an diesem Vorgang bzw. dieser Abrechnung */
+  bezug?: Bezug | null;
+  /** true: nur mit Vorgang (eine Abrechnung als Ort zählt mit); false: nur ohne */
+  mitVorgang?: boolean;
   /** Teil von Titel oder Dateiname (ohne Groß-/Kleinschreibung) */
   suche?: string;
 }
@@ -61,6 +67,8 @@ export function filterBedingung(filter: DokumentFilter): Prisma.DokumentWhereInp
   if (filter.ohneText === false) und.push({ AND: [{ text: { not: null } }, { text: { not: "" } }] });
   if (filter.ausEmail === true) und.push({ emailId: { not: null } });
   if (filter.ausEmail === false) und.push({ emailId: null });
+  if (filter.bezug) und.push(bezugBedingung(filter.bezug).dokument);
+  if (filter.mitVorgang !== undefined) und.push(mitVorgangBedingung(filter.mitVorgang));
   const suche = filter.suche?.trim();
   if (suche) und.push({ OR: [{ titel: enthaelt(suche) }, { dateiname: enthaelt(suche) }] });
   return und.length ? { AND: und } : {};

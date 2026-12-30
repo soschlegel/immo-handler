@@ -21,6 +21,7 @@ import { VORAUSZAHLUNG_GRUNDLAGEN } from "@/lib/nebenkosten/ergebnis";
 import { AUFTEILUNGEN } from "@/lib/nebenkosten/kostenarten";
 import { UMLAGESCHLUESSEL } from "@/lib/nebenkosten/schluessel";
 import type { Art, Filter } from "./arten";
+import { zugeordnetAus } from "./vorgang";
 import { centZuText, ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { jsonAntwort } from "./json-antwort";
 import { seiteAusDienst } from "./seiten";
@@ -205,7 +206,7 @@ export const abrechnungen: Art = {
   blaettern: true,
   liste: (a, f) => seiteAusDienst(f, "Abrechnungen", (b) => listeAbrechnungen(a, filterAus(f), b), abrechnungListeAus),
   holeBeschreibung: "hinweise nennt, was vor dem Versand zu prüfen ist (Frist, Stichtag bei Kabelgebühren, fehlende CO2-Angaben, Fernablesung, abweichender Umlageschlüssel …), je mit kennung, text und betroffenen Posten; entschieden wird nur in der Web-Oberfläche.",
-  hole: holeMitHinweisen,
+  hole: async (a, id) => ({ ...(await holeMitHinweisen(a, id)), zugeordnet: await zugeordnetAus(a, { art: "abrechnung", id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const { wohnungId, ...daten } = pruefeEingabe(ABRECHNUNG_ANLEGEN_FELDER, eingabe);

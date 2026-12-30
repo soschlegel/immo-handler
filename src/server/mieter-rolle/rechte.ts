@@ -47,7 +47,7 @@ export const RECHTE: Record<string, TabellenRechte> = {
   // Nur Freigegebenes. Deshalb darf das Mieter-Image nie selbst entscheiden, ob eine Datei noch gebraucht wird (dienste/dokument-ablage.ts).
   Dokument: {
     lesen: ["id", "titel", "kategorie", "datum", "dateiname", "mimeTyp", "groesse", "sha256", "wohnobjektId", "mietverhaeltnisId", "abrechnungId", "fuerMieter", "mitUnterschriftsbild", "erstelltAm", "schadenId"],
-    gesperrt: ["text", "notiz", "kiStatus", "kiErgebnis", "kiZusammenfassung", "kiFehler", "kiAuswerter", "kiGrundlage", "textQuelle", "ocrStatus", "ocrSeiten", "ocrSeitenGesamt", "ocrFehler", "ocrAm", "wohnungId", "emailId", "geschuetzt", "loeschenAb", "abrechnungsRolle", "version", "geaendertAm", "schadenRolle"],
+    gesperrt: ["text", "notiz", "kiStatus", "kiErgebnis", "kiZusammenfassung", "kiFehler", "kiAuswerter", "kiGrundlage", "textQuelle", "ocrStatus", "ocrSeiten", "ocrSeitenGesamt", "ocrFehler", "ocrAm", "wohnungId", "emailId", "geschuetzt", "loeschenAb", "abrechnungsRolle", "version", "geaendertAm", "schadenRolle", "aufgabeId", "neuvermietungId", "interessentId", "kuendigungId"],
     zeilen: `"fuerMieter"`,
   },
   Eigentuemer: {

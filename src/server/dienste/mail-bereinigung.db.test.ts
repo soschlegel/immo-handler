@@ -69,11 +69,17 @@ describe.skipIf(!hatTestDatenbank)("Bereinigung aus dem E-Mail-Abruf (Datenbank)
     const beleg = await dok(m3.id, "image006.png", k(7));
     await db.buchung.create({ data: { wohnobjektId: objekt.id, art: "AUSGABE", kategorie: "SONSTIGE", betragCent: 100, steuerrelevant: true, datum: new Date("2026-01-01"), dokumentId: beleg.id } });
     const vonHand = await dok(null, "skizze.png", k(8));
+    // Paket „vorgang“: von Hand am Schaden → nie; nur mit der E-Mail mitgegangen → weiter Kandidat
+    const schaden = await db.schaden.create({ data: { titel: "Riss", wohnobjektId: objekt.id, gemeldetAm: new Date("2026-01-01") } });
+    const amSchaden = await dok(m3.id, "image007.png", k(9), { schadenId: schaden.id });
+    const m4 = await mail();
+    await db.email.update({ where: { id: m4.id }, data: { schadenId: schaden.id } });
+    const mitgegangen = await dok(m4.id, "image008.png", k(10), { schadenId: schaden.id });
 
     const { bilder } = await listeBereinigungsKandidaten(admin);
     const ids = bilder.liste.map((b) => b.id).sort();
-    expect(ids).toEqual([logo.id, b1.id, b2.id, b3.id].sort());
-    for (const x of [foto, umbenannt, umgehaengt, freigegeben, beleg, vonHand]) expect(ids).not.toContain(x.id);
+    expect(ids).toEqual([logo.id, b1.id, b2.id, b3.id, mitgegangen.id].sort());
+    for (const x of [foto, umbenannt, umgehaengt, freigegeben, beleg, vonHand, amSchaden]) expect(ids).not.toContain(x.id);
     expect(bilder.liste.find((b) => b.id === logo.id)).toMatchObject({ abmessungen: { breite: 180, hoehe: 60 }, gruende: ["klein: 180 × 60 px", "Outlook-Name"] });
     expect(bilder.liste.find((b) => b.id === b1.id)!.gruende).toContain("gleiches Bild in 3 E-Mails");
 

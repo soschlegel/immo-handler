@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarX, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarX, Pencil, Plus, Trash2, Unlink } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, type ButtonVariante } from "@/components/ui/button";
 import { formularStufe } from "@/lib/formular/stufe";
@@ -9,12 +9,12 @@ import { DatenFormular, type DatenFormularProps } from "./daten-formular";
 import { FormularFenster, useFormularFenster } from "./detailfeld";
 
 /** Kurzer Text eines Symbol-Knopfs im Drei-Punkte-Menü (`ZeilenAktionen`). */
-const MENUE_TEXT: Partial<Record<string, string>> = { stift: "Bearbeiten", loeschen: "Löschen" };
+const MENUE_TEXT: Partial<Record<string, string>> = { stift: "Bearbeiten", loeschen: "Löschen", loesen: "Lösen" };
 
 /** Art der Aktion für den Seitenkopf (src/lib/kopf-aktionen.ts) */
 const AKTION: Partial<Record<string, string>> = { stift: "bearbeiten", loeschen: "loeschen" };
 
-const ICONS = { plus: Plus, stift: Pencil, ende: CalendarX, loeschen: Trash2 };
+const ICONS = { plus: Plus, stift: Pencil, ende: CalendarX, loeschen: Trash2, loesen: Unlink };
 
 /** Rückmeldung nach Erfolg je Beschriftung des Absende-Knopfs (sonst „Gespeichert“). */
 export const RUECKMELDUNG: Record<string, string> = {
@@ -119,6 +119,8 @@ const LOESCH_ARTEN = {
   loeschen: { verb: "Löschen", partizip: "Gelöscht" },
   /** nur aus einer Zuordnung nehmen; der Eintrag selbst bleibt */
   entfernen: { verb: "Entfernen", partizip: "Entfernt" },
+  /** Zuordnung eines Eintrags zu einem Vorgang (Paket „vorgang“) */
+  loesen: { verb: "Lösen", partizip: "Gelöst" },
   /** Entwürfe und Eingänge */
   verwerfen: { verb: "Verwerfen", partizip: "Verworfen" },
 } as const;
@@ -166,7 +168,7 @@ export function LoeschenDialog({
       knopf={knopf ?? verb}
       nurIcon={nurIcon}
       knopfVariante="geist"
-      icon="loeschen"
+      icon={art === "loesen" ? "loesen" : "loeschen"}
       titel={titel ?? `${was} ${verb.toLowerCase()}?`}
       aktion={aktion}
       felder={[]}

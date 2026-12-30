@@ -13,6 +13,7 @@ import type { Akteur } from "@/server/access/regeln";
 import {
   ALLGEMEINER_KONTAKT,
   anWohnungBedingung,
+  dokumentBedingung,
   emailBedingung,
   kontaktBedingung,
   kontaktObjektBedingung,
@@ -34,6 +35,7 @@ import { aufgabeSchema, aufgabenStatusSchema, type AufgabeDaten } from "./aufgab
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { seitenLage } from "./blatt";
+import { verknuepfeMitAufgabeInTx } from "./emails";
 
 export type { AufgabenFilter } from "./aufgaben-filter";
 
@@ -44,13 +46,15 @@ export const MELDUNG_MV_OBJEKT = "Ein Mietverhältnis lässt sich nur bei Aufgab
 export const MELDUNG_KONTAKT_FREMD = "Zuständig kann nur ein Kontakt dieses Wohnobjekts oder ein allgemeiner Kontakt sein.";
 export const MELDUNG_EMAIL_UNBEKANNT = "Diese E-Mail gibt es nicht.";
 
-const MIT_BEZUG = {
+const MIT_BEZUG = (s: Sicht) => ({
   wohnobjekt: { select: { id: true, name: true } },
   wohnung: { select: { id: true, bezeichnung: true, wohnobjekt: { select: { id: true, name: true } } } },
   mietverhaeltnis: { select: { id: true, beginn: true, mieter: { select: { name: true }, orderBy: MIETER_REIHENFOLGE } } },
   kontakt: { select: { id: true, name: true, firma: true, rolle: true } },
   email: { select: { id: true, betreff: true } },
-} satisfies Prisma.AufgabeInclude;
+  // Paket „vorgang“: zugeordnete E-Mails und Dokumente, soweit die Person sie sehen darf
+  _count: { select: { emails: { where: emailBedingung(s) }, dokumente: { where: dokumentBedingung(s) } } },
+}) satisfies Prisma.AufgabeInclude;
 
 /** Fälligste zuerst (ohne Datum zuletzt), dann dringendste, dann älteste. */
 const REIHENFOLGE: Prisma.AufgabeOrderByWithRelationInput[] = [
@@ -95,16 +99,17 @@ export async function listeAufgaben(akteur: Akteur, f: AufgabenFilter = {}) {
   const gesamt = await db.aufgabe.count({ where });
   const seiten = Math.max(1, Math.ceil(gesamt / proSeite));
   const { seite, ab } = seitenLage(f, proSeite, seiten);
-  const eintraege = await db.aufgabe.findMany({ where, include: MIT_BEZUG, orderBy: REIHENFOLGE, skip: ab, take: proSeite });
+  const eintraege = await db.aufgabe.findMany({ where, include: MIT_BEZUG(s), orderBy: REIHENFOLGE, skip: ab, take: proSeite });
   return { eintraege: await ohneFremdeBezuege(s, eintraege), gesamt, seite, seiten, ab, proSeite };
 }
 
 export async function holeAufgabe(akteur: Akteur, id: string) {
   verlangeLesen(akteur);
-  const a = await db.aufgabe.findUnique({ where: { id }, include: MIT_BEZUG });
+  const s = await ladeSicht(akteur);
+  const a = await db.aufgabe.findUnique({ where: { id }, include: MIT_BEZUG(s) });
   if (!a) throw new NichtGefundenFehler(UNBEKANNT);
   await verlangeOrt(akteur, a, "lesen", UNBEKANNT);
-  return (await ohneFremdeBezuege(await ladeSicht(akteur), [a]))[0];
+  return (await ohneFremdeBezuege(s, [a]))[0];
 }
 
 /** Wohnobjekt eines Orts (bei einer Wohnung das Wohnobjekt, zu dem sie gehört). */
@@ -181,6 +186,7 @@ export async function legeAufgabeAnInTx(tx: Tx, akteur: Akteur, ort: FinanzOrt, 
     ...(a.emailId ? { emailId: a.emailId } : {}),
     ...verweis,
   });
+  if (a.emailId) await verknuepfeMitAufgabeInTx(tx, akteur, a.emailId, a.id);
   return a;
 }
 

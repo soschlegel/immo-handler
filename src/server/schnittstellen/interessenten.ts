@@ -10,6 +10,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import { holeInteressent, listeInteressenten, setzeInteressentStand, type InteressentZeile } from "@/server/dienste/interessenten";
 import { leseInteressentenFilter } from "@/server/dienste/interessenten-filter";
 import type { Art } from "./arten";
+import { zugeordnetAus } from "./vorgang";
 import { pruefeEingabe, type Felder } from "./eingabe";
 import { datum, kopf, mitAussenNamen, nachAussen, tag, text, verlangeBaseVersion } from "./gemeinsam";
 import { leseSeitenNummerWahl, seiteMitNummer } from "./seiten";
@@ -67,7 +68,7 @@ export const interessenten: Art = {
     const l = await listeInteressenten(a, { ...leseInteressentenFilter(f), ...leseSeitenNummerWahl(f) });
     return seiteMitNummer({ ...l, eintraege: l.eintraege.map(interessentAus) }, "Interessenten");
   },
-  hole: async (a, id) => detail(await holeInteressent(a, id)),
+  hole: async (a, id) => ({ ...detail(await holeInteressent(a, id)), zugeordnet: await zugeordnetAus(a, { art: "interessent", id }) }),
   aendern: async (a, id, baseVersion, eingabe) => {
     verlangeSchreiben(a);
     verlangeBaseVersion(baseVersion);

@@ -12,6 +12,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { aendereKuendigung, holeKuendigung, legeKuendigungAn, listeKuendigungen, pruefeKuendigungsfrist, type KuendigungAnsicht } from "@/server/dienste/kuendigungen";
 import type { Art } from "./arten";
+import { zugeordnetAus } from "./vorgang";
 import { ergaenze, pruefeEingabe, type Felder } from "./eingabe";
 import { datum, kopf, mitAussenNamen, tag, text, verlangeBaseVersion } from "./gemeinsam";
 import { seiteAusDienst } from "./seiten";
@@ -122,7 +123,7 @@ export const kuendigungen: Art = {
     if (typeof id !== "string" || !id) throw new EingabeFehler({ mietverhaeltnis: meldung }, meldung);
     return seiteAusDienst(f, "Kündigungen", (b) => listeKuendigungen(a, id, b), kuendigungAus);
   },
-  hole: async (a, id) => kuendigungAus(await holeKuendigung(a, id)),
+  hole: async (a, id) => ({ ...kuendigungAus(await holeKuendigung(a, id)), zugeordnet: await zugeordnetAus(a, { art: "kuendigung", id }) }),
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const { mietverhaeltnisId, ...daten } = pruefeEingabe(ANLEGEN_FELDER, eingabe);

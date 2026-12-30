@@ -28,12 +28,14 @@ import { legeBuchungMitBelegAn, mitAbgelegterDatei } from "./beleg-buchung";
 import { erzeugeDokument, pruefeNeuesDokument, type HochgeladeneDatei } from "./dokumente";
 import { finanzOrtFelder, finanzOrtVon, type FinanzOrt } from "./finanz-ort";
 import { pruefe } from "./gemeinsam";
+import { OHNE_VORGANG } from "@/lib/vorgang/vorgang";
 import { UNBEKANNT_SCHADEN } from "./schaeden";
 import { optText } from "./schemata";
 
 export const MELDUNG_DOKUMENT_FREMD = "Bitte ein Dokument dieser Einheit, ihres Mietverhältnisses oder ihres Objekts wählen.";
 export const MELDUNG_BUCHUNG_FREMD = "Bitte eine Buchung dieser Einheit oder ihres Objekts wählen.";
 export const MELDUNG_SCHON_VERKNUEPFT = "Dieser Eintrag ist schon mit einem anderen Schaden verknüpft. Bitte ihn dort zuerst lösen.";
+export const MELDUNG_ANDERER_VORGANG = "Dieses Dokument gehört schon zu einem anderen Vorgang. Bitte es dort zuerst lösen.";
 const MAX_WAHL = 200;
 
 interface Ziel {
@@ -131,8 +133,9 @@ export async function verknuepfeSchadenDokument(akteur: Akteur, schadenId: strin
   await db.$transaction(async (tx) => {
     const d = await tx.dokument.findFirst({ where: undBereich({ AND: [{ id: dokumentId }, dokumentAmHaus(z)] }, dokumentBedingung(s, "aendern")), select: { schadenId: true } });
     if (!d) throw new EingabeFehler({ dokumentId: MELDUNG_DOKUMENT_FREMD });
-    const { count } = await tx.dokument.updateMany({ where: { id: dokumentId, OR: [{ schadenId: null }, { schadenId }] }, data: { schadenId, schadenRolle: rolle } });
-    if (count === 0) throw new RegelFehler(MELDUNG_SCHON_VERKNUEPFT, "dokumentId");
+    // Höchstens ein Vorgang je Dokument (Paket „vorgang“): auch von einer Aufgabe oder Kündigung muss man es dort zuerst lösen.
+    const { count } = await tx.dokument.updateMany({ where: { id: dokumentId, OR: [OHNE_VORGANG, { schadenId }] }, data: { schadenId, schadenRolle: rolle } });
+    if (count === 0) throw new RegelFehler(d.schadenId ? MELDUNG_SCHON_VERKNUEPFT : MELDUNG_ANDERER_VORGANG, "dokumentId");
     await bewege(tx, akteur, schadenId, "dokument-verknuepfen", { dokumentId, rolle });
   });
 }

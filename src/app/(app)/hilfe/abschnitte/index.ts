@@ -14,6 +14,7 @@ import { Eigentuemer } from "./eigentuemer";
 import { Auswertungen } from "./auswertungen";
 import { EingeschraenkterZugang } from "./eingeschraenkter-zugang";
 import { EmailsGmail } from "./emails-gmail";
+import { Vorgaenge } from "./vorgaenge";
 import { ErsterTagNachtragen } from "./erster-tag-nachtragen";
 import { Erinnerungen } from "./erinnerungen";
 import { ErsteSchritte } from "./erste-schritte";
@@ -68,6 +69,7 @@ export const HILFE_ABSCHNITTE: HilfeAbschnitt[] = [
   Texterkennung,
   Abrechnungsteile,
   EmailsGmail,
+  Vorgaenge,
   MailVersand,
   Finanzen,
   Auswertungen,

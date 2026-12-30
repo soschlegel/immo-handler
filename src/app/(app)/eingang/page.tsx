@@ -11,6 +11,7 @@ import { ZusammenfuegenDialog } from "@/components/eingang/zusammenfuegen-dialog
 import { BuchungDialog } from "@/components/finanzen/buchung-dialog";
 import { buchungsOptionen } from "@/components/finanzen/felder";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
+import { vorgangFeld } from "@/components/vorgang/vorgang-feld-definition";
 import { formularName } from "@/lib/formular/adresse";
 import type { FeldDefinition } from "@/components/formular/typen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export const metadata: Metadata = { title: "Eingang" };
 function zuordnenFelder(orte: OrtsOption[], titelVorschlag: FeldDefinition["titelVorschlag"]): FeldDefinition[] {
   return [
     { name: "ort", beschriftung: "Gehört zu", typ: "ort", optionen: orte, auswahlTitel: "Zuordnen zu …", pflicht: true, breit: true },
+    vorgangFeld("eingang"),
     { name: "titel", beschriftung: "Titel", hinweis: TITEL_HINWEIS.replace("der Datei", "des Orts"), breit: true, titelVorschlag },
     { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: KATEGORIE_OPTIONEN, pflicht: true },
     { name: "datum", beschriftung: "Datum", typ: "datum", hinweis: "Datum des Schreibens" },

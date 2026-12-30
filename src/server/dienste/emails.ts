@@ -24,6 +24,9 @@ import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { JOB_KI_AUSWERTUNG, JOB_TEXT_AUSLESEN } from "@/server/jobs/warteschlange";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
+import { gleicherVorgang, VORGANG_SPALTEN, vorgangFelder, vorgangSchluessel, vorgangVon, type Bezug, type Vorgang, type VorgangFelder } from "@/lib/vorgang/vorgang";
+import { bezugBedingung, mitVorgangBedingung, vorgangsAngabenFuer } from "@/server/vorgang/laden";
+import { bestimmeVorgangInTx, dokumentVorgangFelder, leseVorgangAngabe, merkeBewegungInTx, passtNoch } from "@/server/vorgang/zuordnen";
 import { raeumeDateiAuf } from "./dokumente";
 import { pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
 import { ortExistiert } from "./finanz-ort";
@@ -55,6 +58,7 @@ const LISTEN_FELDER = {
   vonAdresse: true,
   betreff: true,
   zuordnungVonHand: true,
+  ...VORGANG_SPALTEN,
   ...ORT_AUSWAHL,
   _count: { select: { anhaenge: true } },
 } as const;
@@ -65,6 +69,10 @@ export interface EmailFilter {
   /** Ort; bei einer Wohnung zählen auch die Mails ihrer Mietverhältnisse (nicht die des Wohnobjekts). */
   ort?: Ort | null;
   absender?: string;
+  /** Paket „vorgang“: alles an diesem Vorgang bzw. dieser Abrechnung */
+  bezug?: Bezug | null;
+  /** true: nur mit Vorgang (eine Abrechnung als Ort zählt mit), false: nur ohne */
+  mitVorgang?: boolean;
   /** Datum ab (einschließlich) bzw. bis (einschließlich, ganzer Tag) */
   von?: Date | null;
   bis?: Date | null;
@@ -91,6 +99,8 @@ export function emailBedingung(f: EmailFilter): Prisma.EmailWhereInput {
     if (f.ort.art === "wohnung") und.push({ OR: [{ wohnungId: f.ort.id }, { mietverhaeltnis: { wohnungId: f.ort.id } }] });
     else und.push({ [ORT_FELD[f.ort.art]]: f.ort.id } as Prisma.EmailWhereInput);
   }
+  if (f.bezug) und.push(bezugBedingung(f.bezug).email);
+  if (f.mitVorgang !== undefined) und.push(mitVorgangBedingung(f.mitVorgang));
   if (f.absender?.trim()) und.push({ von: enthaelt(f.absender.trim()) });
   if (f.q?.trim()) und.push({ OR: [{ betreff: enthaelt(f.q.trim()) }, { von: enthaelt(f.q.trim()) }] });
   if (f.von) und.push({ datum: { gte: f.von } });
@@ -114,6 +124,12 @@ async function ohneFremdeHausverwaltung<T extends { hausverwaltung: { id: string
   return liste.map((e) => (e.hausverwaltung && !sichtbar.has(e.hausverwaltung.id) ? { ...e, hausverwaltung: null } : e));
 }
 
+/** Listenzeilen: erkannte Hausverwaltung und Vorgang nur, soweit die Person sie sehen darf. */
+async function mitVerweisenDerZeile<T extends { id: string; hausverwaltung: { id: string; name: string } | null } & VorgangFelder>(s: Sicht, liste: T[]) {
+  const vorgaenge = await vorgangsAngabenFuer(db, s, liste);
+  return (await ohneFremdeHausverwaltung(s, liste)).map((e) => ({ ...e, zuVorgang: vorgaenge.get(e.id) ?? null }));
+}
+
 export async function listeEmails(akteur: Akteur, f: EmailFilter = {}) {
   verlangeLesen(akteur);
   const proSeite = Math.min(Math.max(f.proSeite ?? PRO_SEITE, 1), 200);
@@ -130,7 +146,7 @@ export async function listeEmails(akteur: Akteur, f: EmailFilter = {}) {
     skip: f.offset !== undefined ? Math.max(Math.floor(f.offset), 0) : (seite - 1) * proSeite,
     take: proSeite,
   });
-  return { eintraege: await ohneFremdeHausverwaltung(s, eintraege), gesamt, seite, seiten };
+  return { eintraege: await mitVerweisenDerZeile(s, eintraege), gesamt, seite, seiten };
 }
 
 export type EmailListenEintrag = Awaited<ReturnType<typeof listeEmails>>["eintraege"][number];
@@ -144,7 +160,7 @@ export async function neuesteEmails(akteur: Akteur, anzahl = 5) {
     db.email.findMany({ where: bereich, select: LISTEN_FELDER, orderBy: [{ datum: "desc" }, { id: "asc" }], take: anzahl }),
     db.email.count({ where: undBereich<Prisma.EmailWhereInput>(KEIN_ORT, bereich) }),
   ]);
-  return { eintraege: await ohneFremdeHausverwaltung(s, eintraege), nichtZugeordnet };
+  return { eintraege: await mitVerweisenDerZeile(s, eintraege), nichtZugeordnet };
 }
 
 export async function holeEmail(akteur: Akteur, id: string) {
@@ -175,7 +191,7 @@ export async function holeEmail(akteur: Akteur, id: string) {
     },
   });
   if (!e) throw new NichtGefundenFehler(UNBEKANNT);
-  const [mitHv] = await ohneFremdeHausverwaltung(s, [e]);
+  const [mitHv] = await mitVerweisenDerZeile(s, [e]);
   const kontaktSichtbar =
     !e.kontakt || !s.bereich || (await db.kontakt.count({ where: undBereich({ id: e.kontakt.id }, kontaktBedingung(s)) })) > 0;
   return {
@@ -205,14 +221,32 @@ function gleicherOrt(a: Ort | null, b: Ort | null): boolean {
 
 /**
  * Hängt die Anhänge einer E-Mail mit um: Dokumente, die noch am bisherigen Ort der E-Mail (oder nur an der E-Mail)
- * hängen, kommen an den neuen Ort. Von Hand umgehängte Anhänge bleiben, wo sie sind.
+ * hängen, kommen an den neuen Ort. Von Hand umgehängte Anhänge bleiben, wo sie sind. Ein Vorgang, der dort nicht mehr passt, wird gelöst.
  */
 export async function haengeAnhaengeUm(tx: Tx, emailId: string, alt: Ort | null, neu: Ort | null): Promise<number> {
   if (gleicherOrt(alt, neu)) return 0;
   const where: Prisma.DokumentWhereInput = { emailId, ...(alt ? ortFelder(alt) : KEIN_ORT) };
+  for (const d of await tx.dokument.findMany({ where: { ...where, ...mitVorgangSpalte() }, select: { id: true, ...VORGANG_SPALTEN } })) {
+    if (!(await passtNoch(tx, vorgangVon(d)!, neu))) await tx.dokument.update({ where: { id: d.id }, data: dokumentVorgangFelder(null, null), select: { id: true } });
+  }
   const { count } = await tx.dokument.updateMany({
     where,
     data: { ...(neu ? ortFelder(neu) : KEIN_ORT), version: { increment: 1 } },
+  });
+  return count;
+}
+
+const mitVorgangSpalte = (): Prisma.DokumentWhereInput => ({ OR: Object.keys(VORGANG_SPALTEN).map((spalte) => ({ [spalte]: { not: null } })) });
+
+/**
+ * Anhänge folgen dem Vorgang ihrer E-Mail wie ihrem Ort (Paket „vorgang“): alle am Ort der E-Mail, die noch keinen Vorgang haben oder den
+ * bisherigen der E-Mail. Was von Hand an einem anderen Vorgang hängt, bleibt dort.
+ */
+export async function gleicheAnhangVorgangAn(tx: Tx, emailId: string, ort: Ort | null, bisher: Vorgang | null, neu: Vorgang | null): Promise<number> {
+  if (gleicherVorgang(bisher, neu) || !ort) return 0;
+  const { count } = await tx.dokument.updateMany({
+    where: { emailId, geschuetzt: false, ...ortFelder(ort), OR: [vorgangFelder(null), ...(bisher ? [vorgangFelder(bisher)] : [])] },
+    data: { ...dokumentVorgangFelder(null, neu), version: { increment: 1 } },
   });
   return count;
 }
@@ -223,7 +257,8 @@ async function pruefeOrt(tx: Tx, ort: Ort): Promise<void> {
 
 /**
  * Von Hand zuordnen (ab EDITOR): `ort` = „art:id“ oder leer für „nicht zugeordnet“. Die Zuordnung gilt danach als
- * von Hand gesetzt; kein späterer Lauf und keine Regel ändert sie.
+ * von Hand gesetzt; kein späterer Lauf und keine Regel ändert sie. `vorgang` = „art:id“ oder leer für keinen; fehlt er, bleibt der bisherige,
+ * solange er zum Ort passt.
  */
 export async function ordneEmailZu(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
@@ -234,6 +269,7 @@ export async function ordneEmailZu(akteur: Akteur, id: string, baseVersion: unkn
     ort = leseOrt(roh);
     if (!ort) throw new EingabeFehler({ ort: "Bitte einen Ort wählen." });
   }
+  const angabe = leseVorgangAngabe(roh);
   // Quelle und Ziel im Bereich mit Änderungsrecht (eingeschränkte Sicht). „Nicht zugeordnet“ als Ziel nur für
   // E-Mails der eigenen Verbindung (sonst verschwände die Mail aus dem Bereich in den fremder Personen).
   await verlangeEmail(akteur, id, "aendern");
@@ -247,20 +283,43 @@ export async function ordneEmailZu(akteur: Akteur, id: string, baseVersion: unkn
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     if (ort) await pruefeOrt(tx, ort);
     const felder: OrtFelder = ort ? ortFelder(ort) : { ...KEIN_ORT };
+    const vorher = ortVon(alt);
+    const vorgangVorher = vorgangVon(alt);
+    const vorgang = await bestimmeVorgangInTx(tx, akteur, { bisher: vorgangVorher, ort, ortGeaendert: !gleicherOrt(vorher, ort), angabe });
     const { count } = await tx.email.updateMany({
       where: { id, version },
-      data: { ...felder, zuordnungVonHand: true, version: { increment: 1 } },
+      data: { ...felder, ...vorgangFelder(vorgang), zuordnungVonHand: true, version: { increment: 1 } },
     });
     await pruefeAktualisiert(count, () => tx.email.findUnique({ where: { id }, select: { id: true } }), UNBEKANNT);
-    const vorher = ortVon(alt);
     const dokumente = await haengeAnhaengeUm(tx, id, vorher, ort);
+    await gleicheAnhangVorgangAn(tx, id, ort, vorgangVorher, vorgang);
+    await merkeBewegungInTx(tx, vorgangVorher, vorgang);
     await auditEintrag(tx, akteur, "zuordnen", "Email", id, {
       von: vorher ? `${vorher.art}:${vorher.id}` : null,
       nach: ort ? `${ort.art}:${ort.id}` : null,
       dokumente,
+      ...(gleicherVorgang(vorgang, vorgangVorher) ? {} : { vorgangVon: vorgangVorher && vorgangSchluessel(vorgangVorher), vorgangNach: vorgang && vorgangSchluessel(vorgang) }),
     });
     return tx.email.findUniqueOrThrow({ where: { id }, select: { id: true, version: true } });
   });
+}
+
+/**
+ * „Aufgabe aus dieser E-Mail“ (Paket „vorgang“): Die Aufgabe wird Vorgang der E-Mail – nur, wenn sie noch keinen hat, einen passenden Ort trägt
+ * und die Person sie ändern darf. Sonst bleibt es beim Verweis der Aufgabe auf ihren Anlass; an der Aufgabe erscheint die E-Mail so oder so.
+ * Nur in der Web-Oberfläche: Über REST und MCP sind E-Mails nur lesbar.
+ */
+export async function verknuepfeMitAufgabeInTx(tx: Tx, akteur: Akteur, emailId: string, aufgabeId: string): Promise<boolean> {
+  if (akteur.art !== "sitzung") return false;
+  const e = await tx.email.findFirst({ where: undBereich({ id: emailId }, emailImBereich(await ladeSicht(akteur), "aendern")), select: { id: true, wohnobjektId: true, wohnungId: true, mietverhaeltnisId: true, abrechnungId: true, ...VORGANG_SPALTEN } });
+  const ort = e && ortVon(e);
+  const vorgang: Vorgang = { art: "aufgabe", id: aufgabeId };
+  if (!e || !ort || vorgangVon(e) || !(await passtNoch(tx, vorgang, ort))) return false;
+  // Von Hand gesetzt: Eine Regel für den Absender hängt die E-Mail danach nicht mehr um.
+  await tx.email.update({ where: { id: emailId }, data: { ...vorgangFelder(vorgang), zuordnungVonHand: true, version: { increment: 1 } }, select: { id: true } });
+  await gleicheAnhangVorgangAn(tx, emailId, ort, null, vorgang);
+  await auditEintrag(tx, akteur, "zuordnen", "Email", emailId, { vorgangVon: null, vorgangNach: vorgangSchluessel(vorgang) });
+  return true;
 }
 
 /**
