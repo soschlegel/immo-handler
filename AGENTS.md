@@ -307,12 +307,14 @@ Herkunft: Die Skills stammen unverändert aus der Skills-Vorlage (Repo „Skills
 - **Seitenkopf:** Aktionen stehen ohne eigene Hülle im `Seitenkopf` (Komponenten mit `ImSeitenkopf`); am Handy geht eine andere Hauptaktion nur über `kopfAktion="bevorzugt"`, höchstens eine je Seite. `beschreibung` ist die kurze Zeile, `erklaerung` der aufklappbare Text.
 - **Filter und Stammdaten am Handy:** Filter stehen in `FilterKlappe` mit `filterMarken`, Stammdaten in `Datenliste`.
 - **Auswertungen aus einer Rechnung:** Seite, PDF, REST und MCP nehmen `ladeAuswertung` und `stelleDar`; Achsen und Balken rechnet `src/lib/auswertungen/diagramm.ts`; Anteile der Selbstnutzung `selbstAnteile`.
-- **Teilweise Kennzahlen:** Zähler und Nenner stammen aus denselben Einheiten; das Fehlende nennt `Kennzahl.umfang` (`mitUmfang`), `fehlt` wird nicht umgedeutet.
+- **Teilweise Kennzahlen:** Zähler und Nenner stammen aus denselben Einheiten; das Fehlende nennt `Kennzahl.umfang` – nur über `mitUmfang` bzw. `ueberVorhandene` (`src/lib/auswertungen/kennzahlen.ts`) –, `fehlt` wird nicht umgedeutet; ein neuer Grund bekommt sein Ziel in `eintragenHref`.
 - **Kündigungstermin eines Vertrags:** Ob zu handeln ist, sagt allein `vertragsStand(…).handeln` (`src/lib/vertraege.ts`).
 - **Adressen von Reitern nur über Funktionen:** `einheitReiterHref`, `einheitAbschnittHref`, `bearbeitenHref`, `formularHref`; nie `?reiter=…` von Hand (Wächter `src/lib/reiter-adressen.test.ts`). Browser-Schritte nutzen `mvReiter`/`einheitReiter`.
 - **Formular im Seitenkopf jedes Reiters:** Nicht in `MV_FORMULARE` eintragen, sondern über `formularHref` verlinken; sonst wechselt Speichern den Reiter.
 - **Dokumente filtern:** Filter über Dokumente mehrerer Orte nur in `src/server/dokumente/filter.ts`; das Jahr in der Datenbank nur über `dokumentImJahrBedingung`.
 - **Ortsauswahl und Ortsvorschlag:** Mietverhältnisse stehen nur über `mvs` in `ortsOptionen` unter ihrer Einheit, nie als eigene Gruppe; Ortsvorschläge für E-Mails nur über `schlageOrteVor`.
+- **Enge Reiterleisten am Handy:** Nur über `dicht` am Menüpunkt, nie über geänderte Abstände in `SegmentLeiste`.
+- **Reiter im Browser-Durchlauf:** Sichtbarkeit mit `toBeInViewport({ ratio: 0.95 })` prüfen (die Leiste schneidet unten 1 px ab), Breiten per `boundingBox`; Klicks nach `page.goBack()` stehen in `expect(…).toPass()`.
 
 ## Sparsam mit Kontext arbeiten
 
