@@ -53,6 +53,8 @@ wenn Id und Secret gesetzt sind. Ohne Anbieter startet die App, aber nur Mieter 
 | `MIETER_AUTH_SECRET` | leer | Eigenes Geheimnis des Mieter-Images, nie das der Verwaltung. |
 | `MIETER_DB_PASSWORT` | leer | Passwort der eingeschränkten Datenbank-Rolle `immo_mieter`, die der Worker damit anlegt (mindestens 16 Zeichen, nur Ziffern und Buchstaben: `openssl rand -hex 32`). |
 | `MIETER_BIND`, `MIETER_PORT` | `127.0.0.1`, `3001` | Adresse und Port auf dem Host für den Reverse Proxy. |
+| `MIETER_EINGANG_MAX_MB` | `1000` | So viel MB dürfen Uploads von Mietern und Interessenten zusammen belegen, bis `mieter-dateien` sie übernommen hat (1–1.000.000; Unlesbares = Vorgabe, [mieter-image.md](mieter-image.md#dateien)). |
+| `MIETER_EINGANG_MAX_MB_JE_ABSENDER` | `100` | Dasselbe je Mietverhältnis bzw. Interessent. Unter 50 passen die fünf Nachweise eines Links nicht mehr sicher hinein. |
 | `DB_WAIT_SECONDS` | `60` | Wie lange App und Worker beim Start auf die Datenbank warten, bevor sie mit Fehler enden. |
 
 ## Fest im Stack

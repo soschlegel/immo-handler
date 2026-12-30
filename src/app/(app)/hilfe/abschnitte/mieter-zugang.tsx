@@ -60,6 +60,8 @@ export const MieterZugang: HilfeAbschnitt = {
         sich dort mit ihrem bisherigen Passwort neu an; App, Mitteilungen aufs Gerät und zweiten Faktor richten sie neu
         ein. Beim ersten Mal hilft statt des Codes der App ein Wiederherstellungscode; ohne Codes setzen Sie den zweiten Faktor wie oben zurück.
         Fotos und Nachweise von dort erscheinen nach wenigen Sekunden in der Verwaltung; bis dahin steht dort „wird übernommen“.
+        Ist der Speicher für neue Dateien voll, bekommt der Absender eine Meldung (ein Schaden lässt sich weiter ohne Fotos melden), und Administratoren
+        sehen unter <strong>Was steht an</strong> den Hinweis „Dateien von Mietern wurden abgelehnt“.
       </p>
       <p>
         <strong>Mieterbereich ansehen:</strong> Mit eigener Mieter-Adresse steht dieser Knopf am Mietverhältnis bei jedem Mieter

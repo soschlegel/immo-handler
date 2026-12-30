@@ -333,7 +333,20 @@ describe.skipIf(!hatTestDatenbank)("Mieter-Image mit eingeschränkter Datenbank-
     ]) expect(await code(sql), sql).toBe("42501");
     // Funktionen mit den Rechten des Eigentümers umgehen jede Zeilenregel: Es gibt für die Rolle nur die genannten.
     const { rows } = await roh.query(`SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' AS f FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND has_function_privilege(p.oid, 'EXECUTE')`);
-    expect(rows.map((r: { f: string }) => r.f.replace(/p_\w+ /g, ""))).toEqual([...FUNKTIONEN]);
+    expect(rows.map((r: { f: string }) => r.f.replace(/p_\w+ /g, "")).sort()).toEqual([...FUNKTIONEN].sort());
+  });
+
+  it("Platz im Eingang: erfährt nur die Summen, nicht die Größen einzelner Dateien; über der Grenze Meldung und Vermerk", async () => {
+    const b = await zweiMietverhaeltnisse(n.admin.sitzung);
+    const { akteur } = await zugangFuer(n.admin.sitzung, b.mieterA.id);
+    const melde = () => alsMieterImage(() => schaeden.meldeSchaden(akteur, b.mvA.id, { titel: "Rohrbruch", beschreibung: "Nass", raum: "Bad", dringlichkeit: "NORMAL" }, [quelle(testPng(80, 40), "a.png")]));
+    const { id } = await melde();
+    await db.schadenFoto.updateMany({ where: { schadenId: id }, data: { groesse: 100 * 1024 * 1024 } });
+    expect((await roh.query(`SELECT * FROM mieter_eingang_bytes('mietverhaeltnis', $1)`, [b.mvA.id])).rows).toEqual([{ gesamt: "104857600", absender: "104857600" }]);
+    expect((await roh.query(`SELECT * FROM mieter_eingang_bytes('mietverhaeltnis', $1)`, [b.mvB.id])).rows).toEqual([{ gesamt: "104857600", absender: "0" }]);
+    expect(((await fehlerVon(roh.query(`SELECT groesse FROM "SchadenFoto"`))) as { code: string }).code).toBe("42501");
+    expect(String(await fehlerVon(melde()))).toMatch(/Speicher für neue Dateien ist gerade voll/);
+    expect(await db.auditLog.count({ where: { aktion: "eingang-absender-voll" } })).toBe(1);
   });
 
   it("eine neue Tabelle bekommt nichts von selbst; das Einrichten nimmt zu viel Vergebenes zurück und rührt fremde Rollen nicht an", async () => {

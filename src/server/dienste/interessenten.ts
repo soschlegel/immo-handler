@@ -20,6 +20,7 @@ import { darfSchreiben, type Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, darfAmOrt, ladeSicht, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { fuehreAufgabenHinweisNachInTx } from "@/server/erinnerungen/aufgabe-status";
 import { sichereNeuvermietungInTx } from "@/server/neuvermietung/angebot";
 import { alsStand, amtAngegeben, geltendeEingaben, kennzeichen, ladeLinks, ladeStammdaten } from "@/server/interessenten/laden";
 import { eigeneFelder, speicherePersonen } from "@/server/interessenten/speichern";
@@ -211,7 +212,12 @@ export async function wechsleStandInTx(tx: Tx, akteur: Akteur, x: { id: string; 
   await tx.interessentVerlauf.create({ data: { interessentId: x.id, vonStand: x.stand, nachStand: neu, notiz: o.notiz ?? null, nutzerId: akteur.nutzer.id, ueberKey: akteur.art === "key" } });
   const phasen = (["BESICHTIGUNG", "ANMIETUNG", "ENTSCHEIDUNG"] as const).filter((p) => !phaseErlaubt(p, neu));
   if (phasen.length) await tx.interessentLink.updateMany({ where: { interessentId: x.id, widerrufenAm: null, phase: { in: phasen } }, data: { widerrufenAm: new Date() } });
-  if (neu !== "ANFRAGE" && neu !== "BESICHTIGUNG_GEPLANT") await tx.aufgabe.updateMany({ where: { interessentId: x.id, status: { not: "ERLEDIGT" } }, data: { status: "ERLEDIGT", erledigtAm: heute, version: { increment: 1 } } });
+  if (neu !== "ANFRAGE" && neu !== "BESICHTIGUNG_GEPLANT") {
+    const offen = { interessentId: x.id, status: { not: "ERLEDIGT" } } satisfies Prisma.AufgabeWhereInput;
+    const termine = await tx.aufgabe.findMany({ where: offen, select: { id: true, status: true, faelligAm: true } });
+    await tx.aufgabe.updateMany({ where: { ...offen, id: { in: termine.map((a) => a.id) } }, data: { status: "ERLEDIGT", erledigtAm: heute, version: { increment: 1 } } });
+    for (const a of termine) await fuehreAufgabenHinweisNachInTx(tx, a, { status: "ERLEDIGT", faelligAm: a.faelligAm });
+  }
   await auditEintrag(tx, akteur, "status", "Interessent", x.id, { von: x.stand, nach: neu });
 }
 

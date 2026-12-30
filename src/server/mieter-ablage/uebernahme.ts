@@ -8,7 +8,7 @@
 // - Typ am Inhalt, mit den Regeln beim Hochladen: Schadensfotos nur JPEG (dort immer neu kodiert), Nachweise JPEG oder PDF ohne aktive Inhalte. Name,
 //   Typ und Größe in der Zeile setzt die Übernahme selbst.
 // - Dass eine Datei mit diesem Hash schon in der Ablage liegt, genügt nie: Sonst käme mit einem bekannten Hash eine fremde Datei in die Freigabe.
-// - Abgelehntes wird gelöscht. Die Zeile bleibt stehen, und die Verwaltung sieht den Hinweis (src/lib/im-eingang.ts).
+// - Abgelehntes wird gelöscht. Die Zeile bleibt mit Größe 0 stehen (sie zählt nicht mehr zum Platz im Eingang, src/server/mieter-eingang.ts), und die Verwaltung sieht den Hinweis (src/lib/im-eingang.ts).
 //
 // Aus dem Eingang verschwindet eine übernommene Datei erst, wenn sie in der Freigabe liegt (`raeumeEingangAuf` nach `gleicheFreigabeAb`): So hat der
 // Mieter keine Lücke. Der Worker lädt kein sharp; deshalb wird hier nichts neu kodiert.
@@ -128,6 +128,9 @@ export async function uebernimmEingang(wurzel: string): Promise<Uebernahme> {
       else if ("grund" in p) {
         console.error(`Eingang des Mieter-Images: Datei ${hash.slice(0, 12)}… abgelehnt (${p.grund}).`);
         await loescheAusEingang(wurzel, hash);
+        const abgelehnt = { where: { sha256: hash, imEingang: true }, data: { groesse: 0 } };
+        await db.schadenFoto.updateMany(abgelehnt);
+        await db.interessentUnterlage.updateMany(abgelehnt);
         ergebnis.abgelehnt++;
       }
     } catch (fehler) {

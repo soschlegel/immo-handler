@@ -34,6 +34,7 @@ export const QUELLEN_TEXT: Record<Quelle, QuellenText> = {
   "interessent-angaben": { knopf: "Angaben prüfen", mehrere: "Interessenten mit neuen Angaben" },
   "interessent-link-gesperrt": { knopf: "Link öffnen", mehrere: "gesperrte Einladungslinks", liste: "/interessenten/links" },
   "interessent-link-ablauf": { knopf: "Link öffnen", mehrere: "Einladungslinks laufen ab", liste: "/interessenten/links" },
+  "mieter-eingang-voll": { knopf: "Stand ansehen", mehrere: "Hinweise zum Speicher für Dateien von Mietern" },
   befristung: { knopf: "Mietverhältnis", mehrere: "Mietverhältnisse enden" },
   staffel: { knopf: "Miete ansehen", mehrere: "neue Staffelmieten" },
   "index-uebernehmen": { knopf: "Miete anpassen", mehrere: "Indexanpassungen zu übernehmen" },
@@ -84,7 +85,7 @@ const SEIT: readonly Quelle[] = ["rueckstand", "kaution-offen", "schaden-notfall
 
 /** Abzeichen „wann“ zu einem Punkt; null, wenn es keinen Termin gibt. */
 export function wann(p: Punkt, heute: Date): { text: string; ton: AbzeichenTon } | null {
-  if (!p.termin || p.quelle === "unterschrift-fehlt" || p.quelle === "unterschrift-verknuepfen") return null;
+  if (!p.termin || p.quelle === "unterschrift-fehlt" || p.quelle === "unterschrift-verknuepfen" || p.quelle === "mieter-eingang-voll") return null;
   const stufe = stufeVon(p, heute);
   const tage = tageBis(p.termin, heute);
   const ton: AbzeichenTon = stufe === "notfall" || stufe === "geld" || stufe === "ueberfaellig" || (stufe === "rechtsfrist" && tage <= 7) ? "fehler" : stufe === "antwort" || stufe === "bald" ? "warnung" : "neutral";

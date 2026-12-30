@@ -24,10 +24,12 @@ async function warteAufAntworten(page: Page): Promise<void> {
 /**
  * Wartet nach dem Laden einer Adresse, bis React alle Bedienelemente übernommen hat (Hydrierung): Vorher gehen Eingaben
  * verloren und Knöpfe wirken nicht – auf einem ausgelasteten Rechner dauert das Sekunden. React merkt sich die
- * Eigenschaften am Element; daran ist die Übernahme erkennbar. Nach 15 s geht es in jedem Fall weiter.
+ * Eigenschaften am Element; daran ist die Übernahme erkennbar. Solange die Seite noch ankommt, zählt sie nicht als bereit: Gleich nach dem Wechsel
+ * (Formular, das die Seite neu lädt) gibt es noch gar keine Knöpfe, und „alle Knöpfe übernommen“ stimmte sofort (Paket „luecken3“). Nach 15 s geht es in jedem Fall weiter.
  */
 export async function warteAufHydrierung(page: Page): Promise<void> {
   const fertig = () => {
+    if (document.readyState === "loading") return false;
     const teile = [...document.querySelectorAll("button, input:not([type=hidden]), select, textarea, summary")];
     return teile.every((t) => Object.keys(t).some((k) => k.startsWith("__reactProps$")));
   };

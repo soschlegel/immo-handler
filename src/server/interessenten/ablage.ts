@@ -9,9 +9,11 @@ import { MAX_UNTERLAGEN, type UnterlageArt } from "@/lib/interessenten/arten";
 import { unterlageName } from "@/lib/interessenten/unterlage-name";
 import { istMieterImage } from "@/lib/mieter-image";
 import { RegelFehler } from "@/server/access/fehler";
+import { oeffentlicherEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { raeumeDateiAuf, sperreDatei } from "@/server/dienste/dokument-ablage";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
+import { mitEingangVermerk, pruefeEingangPlatz } from "@/server/mieter-eingang";
 import { legeDateiAb } from "@/server/speicher";
 import { bereiteUnterlageAuf, pruefeUnterlageAuswahl } from "./unterlagen";
 
@@ -28,18 +30,31 @@ async function pruefeAnzahl(client: Tx | typeof db, z: UnterlageZiel) {
   if (vorhanden >= MAX_UNTERLAGEN) throw new RegelFehler(`Es sind schon ${MAX_UNTERLAGEN} Dateien hochgeladen. Bitte zuerst eine entfernen.`, "datei");
 }
 
-/** `pruefe` sperrt und prüft zu Beginn der Transaktion, `danach` schreibt Vermerke und AuditLog. */
+/**
+ * `pruefe` sperrt und prüft zu Beginn der Transaktion, `danach` schreibt Vermerke und AuditLog. Im Mieter-Image muss dazu im Eingang Platz sein
+ * (src/server/mieter-eingang.ts).
+ */
 export async function legeUnterlageAn(z: UnterlageZiel, quellen: readonly DateiQuelle[], o: { pruefe: (tx: Tx) => Promise<unknown>; danach: (tx: Tx) => Promise<unknown> }): Promise<void> {
+  await mitEingangVermerk(
+    (aktion) => oeffentlicherEintrag(db, aktion, "Interessent", z.interessentId, z.linkId ? { linkId: z.linkId } : {}),
+    () => legeAn(z, quellen, o),
+  );
+}
+
+async function legeAn(z: UnterlageZiel, quellen: readonly DateiQuelle[], o: { pruefe: (tx: Tx) => Promise<unknown>; danach: (tx: Tx) => Promise<unknown> }): Promise<void> {
   // Große Fotos nur von der Verwaltung (Paket „kleinkram“)
   const grosseFotos = z.linkId === null;
   const quelle = pruefeUnterlageAuswahl(quellen, grosseFotos);
+  const absender = { art: "interessent", id: z.interessentId } as const;
   await pruefeAnzahl(db, z);
+  await pruefeEingangPlatz(db, absender, 0);
   const fertig = await bereiteUnterlageAuf(quelle, grosseFotos);
   try {
     await db.$transaction(
       async (tx) => {
         await o.pruefe(tx);
         await pruefeAnzahl(tx, z);
+        await pruefeEingangPlatz(tx, absender, fertig.inhalt.length);
         await sperreDatei(tx, fertig.hash);
         await legeDateiAb(fertig.inhalt);
         const nr = (await tx.interessentUnterlage.count({ where: { interessentId: z.interessentId, art: z.art } })) + 1;

@@ -367,6 +367,9 @@ services:
       AUTH_SECRET: ${MIETER_AUTH_SECRET:-}
       AUTH_URL: ${MIETER_URL:-}
       DATA_DIR: /srv/data/mieter
+      # Grenzen für Uploads, die mieter-dateien noch nicht übernommen hat (leer = 1000 bzw. 100 MB).
+      MIETER_EINGANG_MAX_MB: ${MIETER_EINGANG_MAX_MB:-}
+      MIETER_EINGANG_MAX_MB_JE_ABSENDER: ${MIETER_EINGANG_MAX_MB_JE_ABSENDER:-}
     volumes:
       # Nie ${DATA_ROOT}/app: Vom Dateisystem der Verwaltung sieht dieser Container nur Kopien des Freigegebenen, und die nur lesend.
       - ${DATA_ROOT}/mieter/freigabe:/srv/data/mieter/freigabe:ro

@@ -8,6 +8,7 @@ import { LinkErzeugen } from "@/components/mieter-zugang/zugang-steuerung";
 import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
+import { groesseText } from "@/components/dokumente/felder";
 import { formatiereZeitpunkt } from "@/lib/datum";
 import { akteurFuerSeite } from "@/server/access/akteur";
 import { darfVerwalten } from "@/server/access/regeln";
@@ -39,7 +40,7 @@ const LISTE = "max-w-3xl divide-y divide-rand rounded-xl border border-rand bg-f
 export default async function MieterAdresseEinstellungen() {
   const akteur = await akteurFuerSeite();
   if (!darfVerwalten(akteur)) notFound();
-  const [{ adresse, einladungen, alteFaktoren }, links] = await Promise.all([holeMieterAdresse(akteur), listeEinladungslinks(akteur, { proSeite: 200 })]);
+  const [{ adresse, eingang, einladungen, alteFaktoren }, links] = await Promise.all([holeMieterAdresse(akteur), listeEinladungslinks(akteur, { proSeite: 200 })]);
   return (
     <Abschnitte>
       <Abschnitt id="adresse" titel="Mieter-Adresse" beschreibung="Unter welcher Adresse Mieter und Interessenten arbeiten. Eingestellt wird sie auf dem Server (MIETER_URL).">
@@ -51,6 +52,24 @@ export default async function MieterAdresseEinstellungen() {
           <Meldung ton="hinweis">Keine eigene Adresse eingestellt: Mieterbereich und Links für Interessenten laufen unter der Adresse der Verwaltung.</Meldung>
         )}
       </Abschnitt>
+
+      {(adresse || eingang.dateien > 0 || eingang.abgelehntAm) && (
+        <Abschnitt
+          id="eingang"
+          titel="Dateien von Mietern"
+          beschreibung="Fotos und Nachweise, die unter der Mieter-Adresse hochgeladen wurden, warten auf dem Server, bis der Dienst „mieter-dateien“ sie übernimmt, sonst nur Sekunden. Wie viel dort Platz hat, wird auf dem Server eingestellt (MIETER_EINGANG_MAX_MB)."
+        >
+          {eingang.abgelehntAm && (
+            <Meldung ton={eingang.dateien > 0 ? "fehler" : "hinweis"}>
+              Der Speicher war voll, Dateien wurden abgelehnt, zuletzt am {formatiereZeitpunkt(eingang.abgelehntAm)} Uhr. Wer hochladen wollte, hat eine Meldung bekommen und kann es noch einmal versuchen, sobald Platz ist.
+              {eingang.dateien > 0 && " Warten die Dateien unten länger als ein paar Minuten, bitte auf dem Server nachsehen, ob der Dienst „mieter-dateien“ läuft und was sein Protokoll meldet."}
+            </Meldung>
+          )}
+          <p className="lesebreite text-sm">
+            {eingang.dateien === 0 ? "Es warten keine Dateien." : `${eingang.dateien === 1 ? "Es wartet 1 Datei" : `Es warten ${eingang.dateien} Dateien`} mit zusammen ${groesseText(eingang.bytes)}.`}
+          </p>
+        </Abschnitt>
+      )}
 
       <Abschnitt
         id="einladungen"

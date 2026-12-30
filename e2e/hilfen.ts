@@ -69,6 +69,8 @@ export async function verwerfen(page: Page) {
 export async function waehleOrt(bereich: Page | Locator, beschriftung: string, wahl: { wert: string } | { eintrag: string } | { objekt: string; einheit?: string; mieter?: string }) {
   const auswahl = feld(bereich, beschriftung);
   const liste = auswahl.locator("xpath=..").locator("[data-ortsliste]");
+  // Fehlt das Feld (Dialog ging nicht auf), soll das hier stehen und nicht als Zeitüberschreitung der Schleife.
+  await expect(auswahl, `Feld „${beschriftung}“ der Ortsauswahl`).toBeEnabled();
   // Direkt nach dem Laden wirkt der Klick erst, wenn das Feld bereit ist.
   await expect(async () => {
     if (!(await liste.isVisible())) await auswahl.click();

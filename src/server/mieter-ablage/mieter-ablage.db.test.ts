@@ -25,8 +25,13 @@ import * as portal from "@/server/dienste/mieterportal";
 import * as schaeden from "@/server/dienste/mieterportal-schaeden";
 import { holeSchaden } from "@/server/dienste/schaeden";
 import { entferneSchadenFoto, ladeSchadenFoto } from "@/server/dienste/schaeden-fotos";
+import { listeMeineErinnerungen } from "@/server/dienste/erinnerungen";
+import { holeMieterAdresse } from "@/server/dienste/mieteradresse";
 import { hatTestDatenbank } from "@/server/dienste/test-hilfe";
 import { testPdf } from "@/server/dienste/test-pdf";
+import { legeVermieterangabenAn } from "@/server/dienste/vermieterangaben";
+import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
+import { EingangVollFehler } from "@/server/mieter-eingang";
 import { testPng } from "@/server/pdf/test-hilfe";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { dateiVorhanden, legeDateiAb, MAX_GROESSE, sha256 } from "@/server/speicher";
@@ -323,6 +328,137 @@ describe.skipIf(!hatTestDatenbank)("Getrennte Dateiablage des Mieter-Images (Dat
       await utimes(join(mieter, "eingang", temp), new Date(Date.now() - 2 * STUNDE), new Date(Date.now() - 2 * STUNDE));
       expect(await raeumeEingangAuf(mieter)).toBe(1);
       expect(await inhaltVon("eingang")).toEqual(["fremd.txt"]);
+    });
+  });
+
+  // Paket „luecken3“. Die Größen der wartenden Zeilen stehen in der Datenbank; die Tests setzen sie, statt 100 MB hochzuladen.
+  describe("Grenzen des Eingangs", () => {
+    const MB = 1024 * 1024;
+    const melde = (akteur: Akteur, mvId: string, farbe: number | null) =>
+      imMieterImage(() => schaeden.meldeSchaden(akteur, mvId, { titel: "Rohrbruch", beschreibung: "Nass", raum: "Bad", dringlichkeit: "NORMAL" }, farbe === null ? [] : [quelle(testPng(80, 40, [farbe, 1, 1]), "a.png")]));
+    const setzeGroesse = (schadenId: string, mb: number) => db.schadenFoto.updateMany({ where: { schadenId }, data: { groesse: mb * MB } });
+    const vermerke = () => db.auditLog.findMany({ where: { aktion: { startsWith: "eingang-" } }, orderBy: { zeitpunkt: "asc" } });
+    const hinweise = () => db.erinnerung.findMany({ where: { anlass: "mieter-eingang-voll" } });
+
+    beforeEach(() => {
+      vi.stubEnv("MIETER_EINGANG_MAX_MB", "");
+      vi.stubEnv("MIETER_EINGANG_MAX_MB_JE_ABSENDER", "");
+    });
+
+    it("je Mietverhältnis: über der Grenze keine Fotos mehr, Text geht weiter, andere sind nicht betroffen; Übernommenes zählt nicht mehr", async () => {
+      const b = await annaMitZugang();
+      const { akteur: bernd } = await zugangFuer(n.admin.sitzung, b.mieterB.id);
+      const { id } = await melde(b.anna, b.mvA.id, 1);
+      await setzeGroesse(id, 100);
+      const vorher = await inhaltVon("eingang");
+      const f = await fehlerVon(melde(b.anna, b.mvA.id, 2));
+      expect(f).toBeInstanceOf(EingangVollFehler);
+      expect(f).toMatchObject({ aktion: "eingang-absender-voll", feld: "fotos", message: expect.stringMatching(/Speicher für neue Dateien ist gerade voll.*ohne Fotos.*Vermieter/) });
+      expect(await fehlerVon(imMieterImage(() => schaeden.ergaenzeSchaden(b.anna, b.mvA.id, id, { text: "Mehr" }, [quelle(testPng(80, 40, [3, 1, 1]), "a.png")])))).toBeInstanceOf(EingangVollFehler);
+      // Abgelehntes hinterlässt weder Meldung noch Datei.
+      expect(await db.schaden.count()).toBe(1);
+      expect(await inhaltVon("eingang")).toEqual(vorher);
+      await melde(b.anna, b.mvA.id, null);
+      await melde(bernd, b.mvB.id, 4);
+
+      expect(await gleicheMieterDateienAb(mieter)).toMatchObject({ uebernommen: 2 });
+      await setzeGroesse(id, 500);
+      await melde(b.anna, b.mvA.id, 2);
+    });
+
+    it("prüft mit den fertigen Größen in der Transaktion, auch wenn vorher noch Platz schien; nichts bleibt liegen", async () => {
+      const b = await annaMitZugang();
+      const { id } = await melde(b.anna, b.mvA.id, 1);
+      await db.schadenFoto.updateMany({ where: { schadenId: id }, data: { groesse: 100 * MB - 5 } });
+      const vorher = await inhaltVon("eingang");
+      expect(await fehlerVon(melde(b.anna, b.mvA.id, 2))).toBeInstanceOf(EingangVollFehler);
+      expect(await db.schaden.count()).toBe(1);
+      await raeumeEingangAuf(mieter);
+      expect(await inhaltVon("eingang")).toEqual(vorher);
+    });
+
+    it("gleichzeitige Uploads eines Absenders überschreiten seine Grenze nicht", async () => {
+      const b = await annaMitZugang();
+      const { id } = await melde(b.anna, b.mvA.id, 1);
+      const { groesse } = await db.schadenFoto.findFirstOrThrow({ where: { schadenId: id } });
+      await db.schadenFoto.updateMany({ where: { schadenId: id }, data: { groesse: 100 * MB - Math.round(groesse * 1.5) } });
+      const eingabe = { titel: "Rohrbruch", beschreibung: "Nass", raum: "Bad", dringlichkeit: "NORMAL" };
+      const beide = await imMieterImage(() => Promise.all([2, 3].map((x) => fehlerVon(schaeden.meldeSchaden(b.anna, b.mvA.id, eingabe, [quelle(testPng(80, 40, [x, 1, 1]), "a.png")])))));
+      expect(beide.filter((x) => x === null)).toHaveLength(1);
+      expect(beide.filter((x) => x instanceof EingangVollFehler)).toHaveLength(1);
+    });
+
+    it("insgesamt: Fotos und Nachweise zählen zusammen und treffen auch andere Absender; Abgelehntes der Übernahme zählt nicht", async () => {
+      const a = n.admin.sitzung;
+      const b = await annaMitZugang();
+      const interessent = await neuerInteressent(a, b.wohnungA.id, "AUSGEWAEHLT");
+      await legeVermieterangabenAn(a, { name: "Vera Vermieter", anschrift: "Musterweg 1\n04109 Leipzig", email: "vera@example.com" });
+      const token = await linkFuer(a, interessent, "ENTSCHEIDUNG");
+      const lade = (titel: string) => imMieterImage(() => interessenten.ladeNachweisHoch(token, "x", "EINKOMMEN", [quelle(new Uint8Array(testPdf(titel)), "a.pdf")]));
+      vi.stubEnv("MIETER_EINGANG_MAX_MB", "50");
+      const { id } = await melde(b.anna, b.mvA.id, 1);
+      await setzeGroesse(id, 49);
+      await lade("Eins");
+      await setzeGroesse(id, 50);
+      const f = await fehlerVon(lade("Zwei"));
+      expect(f).toMatchObject({ aktion: "eingang-voll", feld: "datei", message: expect.stringMatching(/Speicher für neue Dateien ist gerade voll.*Vermieter/) });
+      expect(await db.interessentUnterlage.count()).toBe(1);
+      expect(await vermerke()).toMatchObject([{ aktion: "eingang-voll", kanal: "SYSTEM", objektArt: "Interessent", objektId: interessent }]);
+
+      const { sha256: hash } = await db.schadenFoto.findFirstOrThrow({ where: { schadenId: id } });
+      await writeFile(join(mieter, "eingang", hash), "kein Foto");
+      expect(await uebernimmEingang(mieter)).toEqual({ uebernommen: 1, abgelehnt: 1 });
+      await lade("Zwei");
+    });
+
+    it("Nachweise: Grenze je Interessent", async () => {
+      const a = n.admin.sitzung;
+      const { w1 } = await interessentenBestand(a);
+      const token = await linkFuer(a, await neuerInteressent(a, w1.id, "AUSGEWAEHLT"), "ENTSCHEIDUNG");
+      const lade = (titel: string) => imMieterImage(() => interessenten.ladeNachweisHoch(token, "x", "EINKOMMEN", [quelle(new Uint8Array(testPdf(titel)), "a.pdf")]));
+      await lade("Eins");
+      await db.interessentUnterlage.updateMany({ data: { groesse: 100 * MB } });
+      expect(await fehlerVon(lade("Zwei"))).toMatchObject({ aktion: "eingang-absender-voll" });
+      await db.interessentUnterlage.updateMany({ data: { imEingang: false } });
+      await lade("Zwei");
+    });
+
+    it("Hinweis für Administratoren: einer für alle Versuche, bleibt, solange etwas wartet, und geht danach von selbst", async () => {
+      const b = await annaMitZugang();
+      const { id } = await melde(b.anna, b.mvA.id, 1);
+      await setzeGroesse(id, 100);
+      await fuehreErinnerungslaufAus({ ohneVersand: true });
+      expect(await hinweise()).toEqual([]);
+      for (let i = 0; i < 3; i++) await fehlerVon(melde(b.anna, b.mvA.id, 2));
+      expect(await vermerke()).toMatchObject([{ aktion: "eingang-absender-voll", objektArt: "User", objektId: b.anna.nutzer.id, details: { mietverhaeltnisId: b.mvA.id } }]);
+      const jetzt = Date.now();
+      const lauf = (tage: number) => fuehreErinnerungslaufAus({ ohneVersand: true, jetzt: new Date(jetzt + tage * 24 * STUNDE) });
+      await lauf(0);
+      await lauf(0);
+      expect(await hinweise()).toMatchObject([{ nutzerId: n.admin.id, erledigtAm: null }]);
+      const text = (await listeMeineErinnerungen(n.admin.sitzung)).find((h) => h.anlass === "mieter-eingang-voll");
+      expect(text).toMatchObject({ titel: "Dateien von Mietern wurden abgelehnt", ziel: "/einstellungen/mieter-adresse#eingang" });
+      expect((await holeMieterAdresse(n.admin.sitzung)).eingang).toMatchObject({ dateien: 1, bytes: 100 * MB, abgelehntAm: expect.any(Date) });
+
+      // Ein neuer Versuch am nächsten Tag führt denselben Hinweis nach.
+      await db.auditLog.updateMany({ where: { aktion: "eingang-absender-voll" }, data: { zeitpunkt: new Date(jetzt - 24 * STUNDE) } });
+      await fehlerVon(melde(b.anna, b.mvA.id, 2));
+      expect(await vermerke()).toHaveLength(2);
+      await lauf(0);
+      expect(await hinweise()).toHaveLength(1);
+
+      await lauf(3);
+      expect(await hinweise()).toMatchObject([{ erledigtAm: null }]);
+      await gleicheMieterDateienAb(mieter);
+      await lauf(3);
+      expect(await hinweise()).toMatchObject([{ erledigtAm: expect.any(Date) }]);
+    });
+
+    it("gilt nur im Mieter-Image, nicht in der Verwaltung", async () => {
+      const b = await annaMitZugang();
+      const { id } = await melde(b.anna, b.mvA.id, 1);
+      await setzeGroesse(id, 2000);
+      await schaeden.meldeSchaden(b.anna, b.mvA.id, { titel: "Tür", beschreibung: "Klemmt", raum: "Flur", dringlichkeit: "NORMAL" }, [quelle(testPng(80, 40), "a.png")]);
     });
   });
 

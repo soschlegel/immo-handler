@@ -304,8 +304,9 @@ export const OHNE_ZUGRIFF: readonly string[] = [
 /**
  * Datenbank-Funktionen, die das Mieter-Image aufrufen darf. Sie laufen mit den Rechten des Eigentümers (SECURITY DEFINER) und prüfen selbst,
  * was die Rolle damit darf: `zaehle_anmeldeversuch` zählt nur aufwärts und für sie nur Bereiche mit der Vorsilbe „mieter-“.
+ * `mieter_eingang_bytes` liefert nur zwei Summen: was insgesamt und was von einem Absender auf die Übernahme wartet.
  */
-export const FUNKTIONEN: readonly string[] = ["zaehle_anmeldeversuch(text, text)"];
+export const FUNKTIONEN: readonly string[] = ["zaehle_anmeldeversuch(text, text)", "mieter_eingang_bytes(text, text)"];
 
 const spalten = (liste: readonly string[]) => liste.map((x) => `"${x}"`).join(", ");
 

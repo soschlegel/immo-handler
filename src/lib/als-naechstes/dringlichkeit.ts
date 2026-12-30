@@ -8,7 +8,8 @@
 //                  Verjährung nach der Rückgabe, Löschpflichten, Wohnungsgeberbestätigung)
 //   3 geld         Geld ist überfällig: Mietrückstand, abgelaufene Mahnfrist, fehlende Kaution
 //   4 ueberfaellig Aufgabe, deren Termin vor heute liegt
-//   5 antwort      jemand wartet: Schadensmeldung, neue Angaben eines Mieters oder Interessenten, gesperrter Link
+//   5 antwort      jemand wartet: Schadensmeldung, neue Angaben eines Mieters oder Interessenten, gesperrter Link, abgelehnte
+//                  Dateien von Mietern
 //   6 bald         Termin heute oder in den nächsten 30 Tagen; dazu zählt der Kündigungstermin eines Vertrags unter „Versorger & Wartung“
 //                  (Paket „weiterlaufen“, Entscheidung des Eigentümers: ein gewöhnlicher Termin, keine Frist mit Rechtsfolge)
 //   7 spaeter      Termin weiter weg oder offen ohne Termin
@@ -53,6 +54,7 @@ const KLASSE: Record<Quelle, Klasse> = {
   "schaden-ergaenzung": "antwort",
   "interessent-angaben": "antwort",
   "interessent-link-gesperrt": "antwort",
+  "mieter-eingang-voll": "antwort",
   "interessent-link-ablauf": "termin",
   vertrag: "termin",
   befristung: "termin",

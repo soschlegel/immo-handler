@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (luecken3)
+
+### Neu
+
+- **Speicher für Dateien von Mietern begrenzt** (nur mit Mieter-Image): Uploads, die die Verwaltung noch nicht übernommen hat, belegen insgesamt höchstens 1000 MB und je Mietverhältnis bzw. Interessent 100 MB (`MIETER_EINGANG_MAX_MB`, `MIETER_EINGANG_MAX_MB_JE_ABSENDER`). Darüber nimmt der Mieterbereich keine Fotos und Nachweise an und sagt das; ein Schaden lässt sich weiter ohne Fotos melden. Administratoren sehen einen Hinweis unter „Was steht an“ (abschaltbar) und den Stand unter „Einstellungen › Mieter-Adresse“. Migration `luecken3` legt dafür nur eine Datenbank-Funktion an.
+
+### Behoben
+
+- **Glocke und „Was steht an“:** Erledigt die App eine Aufgabe selbst (Kaution, Nebenkosten, Übergabe, Bestätigungen, Besichtigung eines Interessenten), verschwindet ihr Hinweis sofort und nicht erst mit dem nächsten Abgleich.
+- **Browser-Durchlauf:** Nach einem Formular, das die Seite neu lädt, wartete er manchmal nicht auf die neue Seite; der nächste Klick ging dann verloren („Beleg beim Buchen“).
+
 ## 0.2.132 – 30.12.2026
 
 ### Geändert

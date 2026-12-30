@@ -12,7 +12,10 @@ import { db } from "@/server/db";
 import { mitNutzern } from "@/server/schnittstellen/test-hilfe";
 import { legeAbrechnungAn, setzeAbrechnungsStatus } from "./abrechnungen";
 import { aendereAufgabe } from "./aufgaben";
-import { interessentenBestand } from "./interessenten-test-hilfe";
+import { fuehreErinnerungslaufAus } from "@/server/erinnerungen/lauf";
+import { zaehleMeineErinnerungen } from "./erinnerungen";
+import { setzeInteressentStand } from "./interessenten";
+import { interessentenBestand, neuerInteressent, version as interessentVersion } from "./interessenten-test-hilfe";
 import { aendereKautionsbewegung, legeKautionsbewegungAn } from "./kaution";
 import { rechneKautionAb } from "./kaution-abrechnung";
 import { markiereKautionErledigt } from "./kaution-erledigung";
@@ -136,5 +139,36 @@ describe.skipIf(!hatTestDatenbank)("Aufgaben der App erledigen (Datenbank)", () 
     const app = await aufgabe("AUSZUGSBESTAETIGUNG");
     await erzeugeAuszugsbestaetigung(ed, mv.id, { auszug: ENDE });
     expect(await status(app)).toBe("ERLEDIGT");
+  });
+
+  // Paket „luecken3“: Der Hinweis verschwindet für alle Personen in derselben Transaktion, nicht erst mit dem nächsten Lauf des Workers.
+  const offeneHinweise = (id: string) => db.erinnerung.count({ where: { anlass: "aufgabe", bezugId: id, erledigtAm: null } });
+
+  it("Hinweis und Zahl an der Glocke gehen mit, bei allen Personen; Hinweise zu anderen Aufgaben bleiben", async () => {
+    const { ed, mv, aufgabe } = await ausgezogen();
+    const [app, eigene] = [await aufgabe("AUSZUGSBESTAETIGUNG"), await aufgabe(null)];
+    await db.aufgabe.updateMany({ where: { id: { in: [app, eigene] } }, data: { faelligAm: plusTage(heute(), -1) } });
+    await fuehreErinnerungslaufAus({ ohneVersand: true });
+    const personen = await offeneHinweise(app);
+    expect(personen).toBeGreaterThan(1);
+    const glocke = await zaehleMeineErinnerungen(ed);
+    await erzeugeAuszugsbestaetigung(ed, mv.id, { auszug: ENDE });
+    expect(await status(app)).toBe("ERLEDIGT");
+    expect(await offeneHinweise(app)).toBe(0);
+    expect(await offeneHinweise(eigene)).toBe(personen);
+    expect(await zaehleMeineErinnerungen(ed)).toBe(glocke - 1);
+  });
+
+  it("Besichtigung eines Interessenten: Der Standwechsel erledigt die Terminaufgabe samt Hinweis", async () => {
+    const ed = n.editor.sitzung;
+    const { w1 } = await interessentenBestand(n.admin.sitzung);
+    const id = await neuerInteressent(ed, w1.id, "BESICHTIGUNG_GEPLANT");
+    const termin = await db.aufgabe.findFirstOrThrow({ where: { interessentId: id } });
+    await db.aufgabe.update({ where: { id: termin.id }, data: { faelligAm: heute() } });
+    await fuehreErinnerungslaufAus({ ohneVersand: true });
+    expect(await offeneHinweise(termin.id)).toBeGreaterThan(1);
+    await setzeInteressentStand(ed, id, await interessentVersion(id), { stand: "AUSGEWAEHLT" });
+    expect(await status(termin.id)).toBe("ERLEDIGT");
+    expect(await offeneHinweise(termin.id)).toBe(0);
   });
 });

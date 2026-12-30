@@ -16,7 +16,7 @@ import { anWohnungBedingung, dokumentBedingung, energieausweisBedingung, ladeSic
 import { db } from "@/server/db";
 import { einheitAbschnittHref, einheitReiterHref } from "@/lib/einheit-reiter";
 import { tagVon } from "@/lib/mietvertrag/unterschrift";
-import { darfSchreiben } from "@/server/access/regeln";
+import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { wochenHinweise, wochenZahlen, zaehleEingang } from "./woche";
 
 export interface GespeicherterHinweis {
@@ -271,6 +271,11 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
         const x = zuLoeschen.find((v) => v.id === b);
         if (!x) break;
         t = { titel: `Dokument löschen: ${x.titel}`, text: verbinde(ortText(x.mietverhaeltnis ?? x), `vorgemerkt ab ${datum}`), ziel: `/dokumente/${x.id}` };
+        break;
+      }
+      case "mieter-eingang-voll": {
+        if (!darfVerwalten(akteur)) break;
+        t = { titel: "Dateien von Mietern wurden abgelehnt", text: `Speicher für neue Dateien voll · zuletzt am ${datum}`, ziel: "/einstellungen/mieter-adresse#eingang" };
         break;
       }
       case "woche": {

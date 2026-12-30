@@ -8,7 +8,7 @@ import { testPng } from "../src/server/pdf/test-hilfe";
 import type { MieterDaten } from "./mieter-daten";
 import { expect, test, verlasseRuhig } from "./fixtures";
 import { dokumentTitel, lauf, mieterEmail, mieterName, mieterPasswort, mietverhaeltnisPfad } from "./grundlage";
-import { feld } from "./hilfen";
+import { erinnerungslauf, feld, inDatenbank, zeigeHinweis } from "./hilfen";
 
 const daten = JSON.parse(process.env.DURCHLAUF_MIETER || "{}") as MieterDaten;
 const ABGELEHNT = "E-Mail-Adresse oder Passwort sind falsch, oder der Zugang ist gesperrt.";
@@ -210,6 +210,46 @@ test("Getrennte Dateien: Foto des Mieters kommt in der Verwaltung an; ein freige
   await expect.poll(status, { timeout: 60_000 }).toBe(404);
   await mieter.reload();
   await expect(mieter.getByRole("link", { name: `Nachtrag ${lauf} herunterladen` })).toHaveCount(0);
+  await mieterKontext.close();
+});
+
+// Paket „luecken3“: Statt 100 MB hochzuladen, steht ein großes Foto in der Datenbank, dessen Datei nie ankam.
+test("Voller Speicher für neue Dateien: Der Mieter bekommt eine Meldung und sendet ohne Foto, die Verwaltung sieht einen Hinweis", async ({ page, browser }) => {
+  const mieterKontext = await browser.newContext({ baseURL: MIETER, locale: "de-DE", timezoneId: "Europe/Berlin" });
+  verlasseRuhig(mieterKontext);
+  const mieter = await mieterKontext.newPage();
+  await meldeAn(mieter, mieterEmail, mieterPasswort);
+  await expect(mieter).toHaveURL(/\/mein\/[^/]+$/);
+  await mieter.goto(`${new URL(mieter.url()).pathname}/schaeden/neu`);
+  const melden = mieter.getByRole("form", { name: "Schaden melden" });
+  await feld(melden, "Was ist beschädigt?").fill(`Fenster undicht ${lauf}`);
+  await feld(melden, "Beschreibung").fill("Es zieht.");
+  await melden.getByRole("button", { name: "Meldung senden" }).click();
+  await expect(mieter).toHaveURL(/\/schaeden\/[^/]+\?gemeldet=1$/);
+  const schadenId = new URL(mieter.url()).pathname.split("/").at(-1)!;
+  const wartend = `voll-${lauf}`;
+  await inDatenbank([[`INSERT INTO "SchadenFoto" (id, "schadenId", "vomMieter", dateiname, "mimeTyp", groesse, sha256, reihenfolge, "imEingang") VALUES ($1, $2, true, 'foto-1.jpg', 'image/jpeg', 104857600, $3, 1, true)`, [wartend, schadenId, "0".repeat(64)]]]);
+
+  await feld(mieter, "Ergänzung").fill("Mit Bild.");
+  await mieter.getByLabel("Fotos vom Gerät").setInputFiles({ name: "fenster.png", mimeType: "image/png", buffer: testPng(60, 40) });
+  await expect(mieter.getByText("1 von höchstens 6")).toBeVisible();
+  await mieter.getByRole("button", { name: "Ergänzung senden" }).click();
+  await expect(mieter.getByText("Der Speicher für neue Dateien ist gerade voll.", { exact: false })).toBeVisible();
+  await expect(feld(mieter, "Ergänzung")).toHaveValue("Mit Bild.");
+
+  erinnerungslauf();
+  await alsAdminInDerVerwaltung(page);
+  await page.goto(`${VERWALTUNG}/was-steht-an`);
+  const hinweis = page.getByRole("link", { name: "Dateien von Mietern wurden abgelehnt" });
+  await zeigeHinweis(hinweis);
+  await hinweis.click();
+  await expect(page).toHaveURL(/\/einstellungen\/mieter-adresse#eingang$/);
+  await expect(page.locator("#eingang")).toContainText("Dateien wurden abgelehnt, zuletzt am");
+  await expect(page.locator("#eingang")).toContainText("100 MB");
+
+  await inDatenbank([[`DELETE FROM "SchadenFoto" WHERE id = $1`, [wartend]]]);
+  await mieter.getByRole("button", { name: "Ergänzung senden" }).click();
+  await expect(mieter.getByTestId("schaden-fotos").getByRole("img")).toHaveCount(1);
   await mieterKontext.close();
 });
 

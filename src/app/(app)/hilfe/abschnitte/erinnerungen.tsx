@@ -57,6 +57,10 @@ export const Erinnerungen: HilfeAbschnitt = {
           das Jahr „versendet“ oder „erledigt“ ist).
         </li>
         <li>
+          <strong>Speicher für Dateien von Mietern</strong> (nur Administratoren, nur mit eigener Mieter-Adresse), wenn Fotos oder Nachweise abgelehnt wurden,
+          weil auf dem Server zu viele auf die Übernahme warten.
+        </li>
+        <li>
           <strong>Wochenübersicht</strong> montags ab 7 Uhr: was bis Sonntag ansteht, offene Rückstände und neue Dateien
           im Eingang.
         </li>

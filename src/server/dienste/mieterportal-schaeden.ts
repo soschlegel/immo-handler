@@ -13,6 +13,8 @@
 //   „nacharbeit7“, src/server/erinnerungen/mieter-lauf.ts liest `neuesFuerMieterAm`); E-Mails verschickt die App nicht.
 // - Begrenzung je Mietverhältnis und 24 Stunden (Sperre in der Transaktion), dazu wenige Bildplätze je Prozess nur für Mieter.
 //   Beides wird vor dem Aufbereiten der Fotos geprüft, die Zahl danach noch einmal in der Transaktion.
+// - Im Mieter-Image dazu der Platz im Eingang je Mietverhältnis und insgesamt (src/server/mieter-eingang.ts), an denselben beiden Stellen. Text ohne
+//   Fotos geht immer, auch bei vollem Eingang.
 // - Mitteilungen an die Verwaltung entstehen über den Anlass „Schadensmeldung eines Mieters“ (Erinnerungen, neutraler Text); für
 //   einen Notfall wird nach dem Speichern sofort ein Lauf eingeplant (`planeSofortlauf`), ohne die Meldung aufzuhalten.
 //
@@ -28,11 +30,12 @@ import { verlangeEigeneAnmeldung } from "@/server/access/pruefen";
 import { istNurAnsicht, type Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { mitEingangVermerk, pruefeEingangPlatz } from "@/server/mieter-eingang";
 import { planeSofortlauf } from "@/server/jobs/sofortlauf";
 import { plaetze } from "@/server/last/plaetze";
 import { sichtbarerSchaden as sichtbar, sichtbaresDokument, sichtbaresSchadenFoto } from "@/server/mieter-sicht";
 import type { DateiQuelle } from "@/server/pdf/fotos-pdf";
-import { bereiteFotosAuf, legeFotosAbInTx, mitFotos, pruefeFotoAuswahl } from "@/server/schaden-fotos";
+import { bereiteFotosAuf, legeFotosAbInTx, mitFotos, pruefeFotoAuswahl, type FertigesFoto } from "@/server/schaden-fotos";
 import { dateiVorhanden, leseAbgelegteDatei } from "@/server/speicher";
 import { aktuellBedingung, pruefe } from "./gemeinsam";
 import { erlaubteMietverhaeltnisse } from "./mieterportal";
@@ -71,6 +74,23 @@ async function begrenzeErgaenzungen(tx: Tx | typeof db, mietverhaeltnisId: strin
 /** Meldungen eines Mietverhältnisses nacheinander, damit die Begrenzung auch bei gleichzeitigen Anfragen gilt. */
 const sperreMelden = (tx: Tx, mietverhaeltnisId: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`schaden-melden:${mietverhaeltnisId}`}))`;
 
+/** Bereitet Fotos auf, wenn im Eingang des Mieter-Images Platz ist, und legt sie samt Meldung in einer Transaktion ab (`arbeit`). */
+async function mitPlatzFuerFotos<T>(akteur: Akteur, mietverhaeltnisId: string, auswahl: readonly DateiQuelle[], arbeit: (tx: Tx, fotos: readonly FertigesFoto[]) => Promise<T>): Promise<T> {
+  const absender = { art: "mietverhaeltnis", id: mietverhaeltnisId } as const;
+  return mitEingangVermerk(
+    (aktion) => auditEintrag(db, akteur, aktion, "User", akteur.nutzer.id, { mietverhaeltnisId }),
+    async () => {
+      if (auswahl.length > 0) await pruefeEingangPlatz(db, absender, 0);
+      const fotos = await bereiteFotosAuf(auswahl, plaetze.meldungen);
+      return mitFotos(fotos, async (tx) => {
+        await sperreMelden(tx, mietverhaeltnisId);
+        if (fotos.length > 0) await pruefeEingangPlatz(tx, absender, fotos.reduce((n, f) => n + f.inhalt.length, 0));
+        return arbeit(tx, fotos);
+      });
+    },
+  );
+}
+
 /** Lässt sich an diesem Mietverhältnis heute etwas melden? (Knopf in der Oberfläche; der Dienst prüft beim Melden selbst.) */
 export async function darfSchadenMelden(akteur: Akteur, mietverhaeltnisId: string): Promise<boolean> {
   await verlangeEigenes(akteur, mietverhaeltnisId);
@@ -85,10 +105,8 @@ export async function meldeSchaden(akteur: Akteur, mietverhaeltnisId: string, ei
   const d = pruefe(meldungSchema, eingabe);
   const auswahl = pruefeFotoAuswahl(quellen, MAX_FOTOS_MELDUNG);
   await begrenzeMeldungen(db, mietverhaeltnisId);
-  const fotos = await bereiteFotosAuf(auswahl, plaetze.meldungen);
   const notfall = d.dringlichkeit === "NOTFALL";
-  const neu = await mitFotos(fotos, async (tx) => {
-    await sperreMelden(tx, mietverhaeltnisId);
+  const neu = await mitPlatzFuerFotos(akteur, mietverhaeltnisId, auswahl, async (tx, fotos) => {
     await begrenzeMeldungen(tx, mietverhaeltnisId);
     const x = await tx.schaden.create({
       data: { titel: d.titel, beschreibung: d.beschreibung, raum: d.raum, dringlichkeit: d.dringlichkeit, notfallGemeldet: notfall, gemeldetVon: "MIETERBEREICH", gemeldetAm: heute(), mietverhaeltnisId, wohnungId },
@@ -115,9 +133,7 @@ export async function ergaenzeSchaden(akteur: Akteur, mietverhaeltnisId: string,
   const auswahl = pruefeFotoAuswahl(quellen, MAX_FOTOS_MELDUNG);
   if (!text && auswahl.length === 0) throw new EingabeFehler({ text: "Bitte etwas eintragen oder ein Foto auswählen." });
   await begrenzeErgaenzungen(db, mietverhaeltnisId);
-  const fotos = await bereiteFotosAuf(auswahl, plaetze.meldungen);
-  await mitFotos(fotos, async (tx) => {
-    await sperreMelden(tx, mietverhaeltnisId);
+  await mitPlatzFuerFotos(akteur, mietverhaeltnisId, auswahl, async (tx, fotos) => {
     await begrenzeErgaenzungen(tx, mietverhaeltnisId);
     const { count } = await tx.schaden.updateMany({ where: { id: schadenId, ...sichtbar([mietverhaeltnisId]), status: { notIn: [...ABGESCHLOSSEN] } }, data: { bewegtAm: new Date() } });
     if (count === 0) throw new RegelFehler(MELDUNG_ABGESCHLOSSEN);

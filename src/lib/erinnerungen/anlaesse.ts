@@ -5,7 +5,7 @@
 // ohne Titel; Einzelheiten nur in der App oder, wenn die Person es einschaltet, „mit Einzelheiten“.
 
 /** Schalter in den Einstellungen; ein Schalter kann mehrere Anlässe umfassen (Rückstand und „ausgeglichen“). */
-export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "interessenten", "loeschdatum", "woche"] as const;
+export const ANLASS_SCHALTER = ["aufgaben", "vertraege", "rueckstaende", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution", "mahnfristen", "mietvertrag", "mietanpassung", "schadensmeldung", "schaeden", "interessenten", "loeschdatum", "mieterdateien", "woche"] as const;
 export type AnlassSchalter = (typeof ANLASS_SCHALTER)[number];
 
 export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: string }> = {
@@ -29,10 +29,12 @@ export const SCHALTER_TEXT: Record<AnlassSchalter, { titel: string; hinweis: str
   // Paket „interessenten“
   interessenten: { titel: "Interessenten", hinweis: "Wenn über einen Link Angaben eines Interessenten eingehen (bis Sie sie geprüft haben) und wenn Daten zu löschen sind: nach einer Absage, nach dem Vertragsschluss oder wenn sich sechs Monate nichts bewegt hat (einmal am Tag, bis gelöscht ist). Dazu, wenn ein Link nach falschen PINs gesperrt ist oder in zwei Tagen abläuft, ohne dass etwas eingegangen ist." },
   loeschdatum: { titel: "Löschdatum von Dokumenten", hinweis: "Wenn das Löschdatum eines Dokuments erreicht ist, zum Beispiel ein Jahr nach Mietbeginn bei den Nachweisen eines Mieters (einmal am Tag, bis gelöscht oder das Datum geändert ist)." },
+  // Paket „luecken3“
+  mieterdateien: { titel: "Speicher für Dateien von Mietern", hinweis: "Wenn unter der eigenen Mieter-Adresse Fotos oder Nachweise abgelehnt wurden, weil der Speicher für neue Dateien voll ist. Nur für Administratoren." },
   woche: { titel: "Wochenübersicht", hinweis: "Montags ab 7 Uhr: was diese Woche ansteht, offene Rückstände, neue Dateien im Eingang." },
 };
 
-export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "interessent-angaben", "interessent-loeschen", "interessent-link-gesperrt", "interessent-link-ablauf", "dokument-loeschen", "woche"] as const;
+export const ANLAESSE = ["aufgabe", "vertrag", "rueckstand", "ausgeglichen", "zinsbindung", "energieausweis", "befristung", "nebenkosten", "kaution-offen", "kaution-abrechnen", "mahnfrist", "unterschrift-fehlt", "unterschrift-verknuepfen", "mieterhoehung-frist", "index-uebernehmen", "staffel", "schaden-meldung", "schaden-notfallmeldung", "schaden-ergaenzung", "schaden-notfall", "schaden-stillstand", "interessent-angaben", "interessent-loeschen", "interessent-link-gesperrt", "interessent-link-ablauf", "dokument-loeschen", "mieter-eingang-voll", "woche"] as const;
 export type Anlass = (typeof ANLAESSE)[number];
 
 export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
@@ -62,6 +64,7 @@ export const ANLASS_SCHALTER_VON: Record<Anlass, AnlassSchalter> = {
   "interessent-link-gesperrt": "interessenten",
   "interessent-link-ablauf": "interessenten",
   "dokument-loeschen": "loeschdatum",
+  "mieter-eingang-voll": "mieterdateien",
   woche: "woche",
 };
 
@@ -150,6 +153,8 @@ export function neutralerText(anlass: string, n = 1, daten?: { anzahl?: number }
       return mehr ? `${n} Einladungslinks laufen bald ab` : "Ein Einladungslink läuft bald ab";
     case "dokument-loeschen":
       return mehr ? `${n} Dokumente sind zu löschen` : "Ein Dokument ist zu löschen";
+    case "mieter-eingang-voll":
+      return "Der Speicher für Dateien von Mietern ist voll";
     case "woche": {
       const a = daten?.anzahl ?? 0;
       return a > 0 ? `Wochenübersicht: ${a} ${a === 1 ? "Hinweis" : "Hinweise"}` : "Wochenübersicht";

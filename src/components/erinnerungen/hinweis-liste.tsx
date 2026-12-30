@@ -1,6 +1,6 @@
 "use client";
 
-import { AlarmClock, Bell, CalendarClock, ChevronDown, CircleCheck, FileClock, Gauge, Landmark, Link2, Lock, ListTodo, Receipt, Trash2, UserRoundSearch, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { AlarmClock, Bell, CalendarClock, ChevronDown, CircleCheck, FileClock, Gauge, HardDrive, Landmark, Link2, Lock, ListTodo, Receipt, Trash2, UserRoundSearch, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
 import { markiereBuendelGelesenAktion, markiereGelesenAktion, markiereGelesenBeimOeffnen, type GelesenErgebnis } from "@/app/(app)/was-steht-an/aktionen";
 import { zeigeGelesenMitRueckgaengig } from "./rueckgaengig";
@@ -49,6 +49,7 @@ const SYMBOL: Record<string, LucideIcon> = {
   "interessent-link-gesperrt": Lock,
   "interessent-link-ablauf": Link2,
   "dokument-loeschen": Trash2,
+  "mieter-eingang-voll": HardDrive,
   woche: AlarmClock,
 };
 

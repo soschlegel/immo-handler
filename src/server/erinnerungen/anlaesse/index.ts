@@ -8,6 +8,7 @@ import { nebenkostenfristAnlass } from "./nebenkostenfrist";
 import { rueckstaendeAnlass } from "./rueckstaende";
 import { kautionAnlass, mahnfristAnlass } from "./kaution";
 import { dokumentLoeschenAnlass } from "./dokumente";
+import { mieterEingangAnlass } from "./mieter-eingang";
 import { interessentenAnlass } from "./interessenten";
 import { mietanpassungAnlass } from "./mietanpassung";
 import { schadensmeldungAnlass, schaedenAnlass } from "./schaeden";
@@ -30,4 +31,5 @@ export const ANLASS_REGISTRY: readonly { schalter: Exclude<AnlassSchalter, "woch
   { schalter: "schaeden", definition: schaedenAnlass },
   { schalter: "interessenten", definition: interessentenAnlass },
   { schalter: "loeschdatum", definition: dokumentLoeschenAnlass },
+  { schalter: "mieterdateien", definition: mieterEingangAnlass },
 ];

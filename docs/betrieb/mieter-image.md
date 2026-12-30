@@ -92,7 +92,8 @@ abschließende Liste steht in `rechte.ts`:
   Gmail und KI, API-Keys, Bankverbindungen, Steuer-IDs, das Unterschriftsbild, Notizen und das AuditLog.
 - **Zeilen:** Konten, Sitzungen und Geräte nur von Mietern, nur freigegebene Dokumente, nur abgeschlossene Protokolle und
   versendete Abrechnungen. Einen Verwalter oder eine Sitzung für ihn kann es nicht anlegen.
-- **Funktionen:** Anmeldeversuche zählt es über die Datenbank-Funktion `zaehle_anmeldeversuch`, ohne Recht an der Tabelle dahinter.
+- **Funktionen:** Anmeldeversuche zählt es über die Datenbank-Funktion `zaehle_anmeldeversuch`, ohne Recht an der Tabelle dahinter. `mieter_eingang_bytes`
+  nennt ihm zwei Summen: wie viel im Eingang insgesamt und von einem Absender wartet.
 - **Neue Tabellen und Spalten** bekommt die Rolle nie von selbst. Im Repository verlangt ein Test für jede neue einen Eintrag
   in `rechte.ts`; im Betrieb ist nach einer Migration nichts zu tun.
 - Voraussetzung: Der Datenbank-Benutzer der Verwaltung darf Rollen anlegen und ist Eigentümer der Tabellen (im Stack so). Bei
@@ -119,6 +120,14 @@ Port) sieht als einziger beide Seiten:
   keinen Links und schreibt den Inhalt neu in die Ablage. Bis dahin (Sekunden) zeigt die Verwaltung „wird übernommen“. Steht dort
   nach fünf Minuten „konnte nicht übernommen werden“, ins Log von `mieter-dateien` sehen. Nachweise kommen nie in die Freigabe:
   Ansehen kann sie im Mieter-Image niemand.
+- **Grenzen des Eingangs:** Uploads, die noch nicht übernommen sind, belegen höchstens `MIETER_EINGANG_MAX_MB` (1000 MB), je Mietverhältnis bzw.
+  Interessent höchstens `MIETER_EINGANG_MAX_MB_JE_ABSENDER` (100 MB), gerechnet aus den Größen in der Datenbank. Übernommenes zählt nicht mehr, im Normalfall wird die
+  Grenze also nie erreicht. Darüber lehnt das Mieter-Image neue Dateien mit einer Meldung ab (ein Schaden ohne Fotos geht weiter), und Administratoren sehen einen
+  Hinweis unter „Was steht an“; Stand und Zahl der wartenden Dateien stehen unter **Einstellungen › Mieter-Adresse**. Meist läuft dann
+  `mieter-dateien` nicht oder meldet Fehler: Log ansehen, neu starten. Bei vielen gleichzeitigen Uploads kann die Gesamtgrenze um die gerade laufenden
+  überschritten werden (je Upload höchstens 25 MB). Entfernt jemand einen Nachweis, bevor er übernommen ist, zählt er nicht mehr, liegt aber noch bis zum nächsten Durchgang da.
+- **Grenzen danach:** Was übernommen ist, liegt in `DATA_ROOT/app` und hat keine Gesamtgrenze. Dort begrenzen Anzahl und Größe: am Tag 10 Meldungen und 20 Ergänzungen
+  je Mietverhältnis mit je 6 Fotos (verkleinert), 24 Fotos je Meldung, 5 Nachweise zu 10 MB je Link.
 - **Platz:** Freigegebenes liegt doppelt. Auf btrfs und XFS teilen sich beide Fassungen den Platz, wo der Kernel es über zwei
   eingebundene Ordner erlaubt; sonst, auch auf getrennten Dateisystemen, ist es eine gewöhnliche Kopie. Hardlinks nutzt der Dienst nie, weil
   Mieter-Image und Verwaltung dann denselben Inhalt teilten.
@@ -140,7 +149,7 @@ Wer das Mieter-Image **vollständig übernimmt**, kann weiterhin:
 - Nachweise entfernen, die Interessenten über ihren Link hochgeladen haben (das können diese auch selbst); der Worker löscht dann
   die Datei. Von der Verwaltung hochgeladene nicht;
 - in `eingang/` schreiben: Uploads mitlesen, die noch nicht abgeholt sind, erfundene Fotos und Nachweise einreichen (nur
-  JPEG und PDF kommen durch) und den Datenträger füllen. Wer das fürchtet, legt `DATA_ROOT/mieter` auf ein eigenes Dateisystem oder
+  JPEG und PDF kommen durch) und den Datenträger füllen (die Grenzen des Eingangs prüft das Image selbst). Wer das fürchtet, legt `DATA_ROOT/mieter` auf ein eigenes Dateisystem oder
   gibt dem Ordner eine Quota.
 
 Nicht mehr möglich ist, andere Dateien der Verwaltung zu lesen, zu ändern oder zu löschen.
@@ -153,7 +162,7 @@ muss es sich nicht, und die Sperre des Kontos nach fünf falschen Passwörtern (
 ## Variablen
 
 Im Stack ([variablen.md](variablen.md)): `COMPOSE_PROFILES`, `MIETER_URL`, `MIETER_AUTH_SECRET`, `MIETER_DB_PASSWORT`,
-`MIETER_UMGESTELLT`, `MIETER_BIND`, `MIETER_PORT`. Ohne Compose bekommt der Container selbst:
+`MIETER_UMGESTELLT`, `MIETER_BIND`, `MIETER_PORT`, `MIETER_EINGANG_MAX_MB`, `MIETER_EINGANG_MAX_MB_JE_ABSENDER`. Ohne Compose bekommt der Container selbst:
 
 | Variable | Pflicht | Bedeutung |
 |---|---|---|
@@ -161,6 +170,8 @@ Im Stack ([variablen.md](variablen.md)): `COMPOSE_PROFILES`, `MIETER_URL`, `MIET
 | `AUTH_SECRET` | ja | Eigener Wert, mindestens 32 Zeichen. |
 | `AUTH_URL` | ja | Die Mieter-Adresse mit Schema, z. B. `https://mieter.example.org`. |
 | `DATA_DIR` | nein (`/daten`) | Eigener Datenordner im Container mit `freigabe/` (nur lesend eingebunden) und `eingang/`. Nie der der Verwaltung. |
+| `MIETER_EINGANG_MAX_MB` | nein (`1000`) | So viel MB an Uploads dürfen insgesamt auf die Übernahme warten. |
+| `MIETER_EINGANG_MAX_MB_JE_ABSENDER` | nein (`100`) | Dasselbe je Mietverhältnis bzw. Interessent. |
 
 Mehr gehört nicht hinein, ausdrücklich **nicht** `GEHEIMNIS_SCHLUESSEL`, `ADMIN_EMAILS`, Zugangsdaten für GitHub und Google und
 KI-Schlüssel. Die Verwaltung und der Worker brauchen `MIETER_URL`, der Worker zusätzlich `MIETER_DB_PASSWORT` (und

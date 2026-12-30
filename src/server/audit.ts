@@ -37,7 +37,7 @@ export async function auditEintrag(
  * AuditLog-Eintrag eines öffentlichen Formulars ohne Konto (Paket „interessenten“): ohne Nutzer, Kanal `SYSTEM`, mit dem Vermerk
  * `weg`. Nie mit Token, Namen oder Inhalten.
  */
-export async function oeffentlicherEintrag(tx: Tx, aktion: string, objektArt: string, objektId: string, details: Record<string, string | number | boolean>): Promise<void> {
+export async function oeffentlicherEintrag(tx: Tx | typeof db, aktion: string, objektArt: string, objektId: string, details: Record<string, string | number | boolean>): Promise<void> {
   await tx.auditLog.create({ data: { nutzerId: null, kanal: "SYSTEM", aktion, objektArt, objektId, details: { ...details, weg: "einladungslink" } }, select: { id: true } });
 }
 
