@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (vorgang)
+## 0.2.138 – 30.12.2026
 
 ### Neu
 
@@ -22,7 +22,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 
 - Migration `vorgang`: Spalten für den Vorgang an `Email` und `Dokument` mit Fremdschlüsseln (`SET NULL`), Indizes und der Bedingung „höchstens einer“. Rein ergänzend.
 
-## Unveröffentlicht (pflege)
+## 0.2.137 – 30.12.2026
 
 ### Geändert
 
