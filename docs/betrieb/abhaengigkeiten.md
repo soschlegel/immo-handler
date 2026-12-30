@@ -48,7 +48,9 @@ und die PR schließen.
    `CHANGELOG.md` wie sonst). Passt es gerade nicht: `@dependabot ignore this major version`.
 4. Ändert ein Update `prisma` oder `@prisma/*`, nach dem Merge `npx prisma generate` und einmal
    `npx prisma migrate dev` gegen die Entwicklungs-Datenbank laufen lassen (es darf keine neue Migration entstehen).
-5. Der Eintrag in `CHANGELOG.md` und die Erhöhung der Version kommen mit dem nächsten Paket, nicht mit jeder
+5. Ändert ein Update `playwright` oder `@playwright/test`, die passenden Browser laden (`npx playwright install
+   chromium firefox webkit`) und die Gruppe `browser` fahren (`npm run test:browser -- browser`): Sie läuft in allen dreien.
+6. Der Eintrag in `CHANGELOG.md` und die Erhöhung der Version kommen mit dem nächsten Paket, nicht mit jeder
    Dependabot-PR.
 
 Mehr als die oben genannte Zahl offener PRs öffnet Dependabot nicht; erst wenn eine gemergt oder geschlossen ist,

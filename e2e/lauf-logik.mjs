@@ -15,6 +15,14 @@ export function gruppenAus(dateien) {
   return gruppen;
 }
 
+/** Diese Gruppe prüft, was zwischen den Browsern abweicht, und läuft in allen drei; WebKit ist der Kern von Safari. */
+const ALLE_BROWSER = "browser";
+
+/** Browser einer Gruppe (Namen wie in Playwright). Danach richten sich playwright.config.ts und der Workflow (`--browser <gruppe>`). */
+export function browserFuer(gruppe) {
+  return gruppe === ALLE_BROWSER ? ["chromium", "firefox", "webkit"] : ["chromium"];
+}
+
 /** Name der Datenbank aus DATABASE_URL; nur auf _dev (Schranke der Test-Anmeldung), nie eine Datenbank des Durchlaufs selbst. */
 export function stammAus(databaseUrl) {
   let name = null;

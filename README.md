@@ -40,7 +40,7 @@ npm run worker                # zweites Terminal: Hintergrund-Jobs (Text auslese
 - Ist Port 5433 belegt, `IMMO_PG_PORT` in `.env` setzen und `DATABASE_URL` anpassen.
 - **Entwicklungs-Anmeldung:** Solange `NODE_ENV` nicht `production` ist und der Datenbankname auf `_dev`, `_test` oder `_e2e` endet, zeigt die Anmeldeseite zusätzlich „Als Test-Admin anmelden“. Das meldet ohne OAuth als erste Adresse aus `ADMIN_EMAILS` an. In Produktion ist dieser Weg gesperrt.
 
-Prüfungen: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+Prüfungen: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. Browser-Durchlauf: `npm run test:browser` (Playwright, `e2e/`; einmalig `npx playwright install chromium firefox webkit`). Alle Gruppen laufen in Chromium, die kleine Gruppe `browser` zusätzlich in Firefox und WebKit (Kern von Safari); allein: `npm run test:browser -- browser`, in einem Browser: `npm run test:browser -- browser -- --project=firefox`.
 
 ## Anmeldung und Freischaltung
 

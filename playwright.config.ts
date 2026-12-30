@@ -4,11 +4,13 @@
 // (src/server/anmeldung/test-schalter.ts).
 
 import { defineConfig, devices } from "@playwright/test";
+import { browserFuer } from "./e2e/lauf-logik.mjs";
 
 if (!process.env.DURCHLAUF_KENNUNG) {
   throw new Error('Bitte über „npm run test:browser“ starten, einzeln z. B. mit: npm run test:browser -- --schritt "<Teil des Titels>" (e2e/lauf.mjs).');
 }
 const gruppe = process.env.DURCHLAUF_GRUPPE ?? "liste";
+const GERAET: Record<string, string> = { chromium: "Desktop Chrome", firefox: "Desktop Firefox", webkit: "Desktop Safari" };
 
 export default defineConfig({
   testDir: "e2e",
@@ -34,5 +36,6 @@ export default defineConfig({
     navigationTimeout: 120_000,
     actionTimeout: 60_000,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Alle Gruppen in Chromium, die Gruppe „browser“ nacheinander auch in Firefox und WebKit
+  projects: browserFuer(gruppe).map((name) => ({ name, use: { ...devices[GERAET[name]] } })),
 });

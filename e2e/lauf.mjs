@@ -5,6 +5,7 @@
 //   npm run test:browser -- fotos konto                  nur diese Gruppen, in dieser Reihenfolge
 //   npm run test:browser -- --schritt "Kaution in Raten" nur diese Schritte samt den Schritten, auf denen sie aufbauen
 //   npm run test:browser -- fotos -- --headed            alles nach dem zweiten „--“ geht an Playwright
+//   npm run test:browser -- browser -- --project=webkit  die Gruppe „browser“ nur in einem Browser (sonst in allen dreien)
 //
 // Ablauf: Reste eines abgebrochenen Laufs beseitigen, Vorlage <stamm>_lauf_vorlage_dev anlegen und migrieren, Grunddaten
 // über die Dienste eintragen (e2e/grunddaten.ts), je Gruppe eine Kopie (CREATE DATABASE … TEMPLATE), Server, Playwright.
@@ -21,7 +22,7 @@ import { availableParallelism, freemem } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
-import { datenbankFuer, gehoertZumLauf, gleichzeitig, gleichzeitigeAbfrage, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
+import { browserFuer, datenbankFuer, gehoertZumLauf, gleichzeitig, gleichzeitigeAbfrage, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const ORDNER = join(REPO, ".durchlauf");
@@ -49,6 +50,13 @@ const MIETER_DATEIEN = join(REPO, "src", "worker", "mieter-dateien.ts");
 const alleGruppen = gruppenAus(readdirSync(join(REPO, "e2e")));
 if (process.argv.includes("--liste")) {
   console.log(JSON.stringify(alleGruppen));
+  process.exit(0);
+}
+// Für den Workflow: Welche Browser braucht diese Gruppe? Ausgabe als Argumente für „npx playwright install“.
+const browserFrage = process.argv.indexOf("--browser");
+if (browserFrage > 0) {
+  const [gruppe] = leseAufruf(process.argv.slice(browserFrage + 1, browserFrage + 2), alleGruppen).gruppen;
+  console.log(browserFuer(gruppe).join(" "));
   process.exit(0);
 }
 

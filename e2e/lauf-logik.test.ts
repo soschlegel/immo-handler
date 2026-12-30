@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { testAnmeldungErlaubt } from "@/server/anmeldung/test-schalter";
-import { datenbankFuer, gehoertZumLauf, gleichzeitig, gleichzeitigeAbfrage, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
+import { browserFuer, datenbankFuer, gehoertZumLauf, gleichzeitig, gleichzeitigeAbfrage, gruppenAus, leseAufruf, stammAus, waehleSchritte } from "./lauf-logik.mjs";
 
 const url = (name: string) => `postgresql://immo:immo@localhost:5432/${name}`;
 
@@ -17,6 +18,22 @@ describe("Gruppen des Browser-Durchlaufs", () => {
     expect(workflow).toContain("node e2e/lauf.mjs --liste");
     expect(workflow).toContain("gruppe: ${{ fromJSON(needs.gruppen.outputs.gruppen) }}");
     expect(workflow).toMatch(/needs: \[checks, browser\]/);
+  });
+});
+
+describe("Browser je Gruppe", () => {
+  it("die Gruppe „browser“ läuft in allen dreien, jede andere in Chromium", () => {
+    const gruppen = gruppenAus(readdirSync("e2e"));
+    expect(gruppen).toContain("browser");
+    for (const g of gruppen) expect(browserFuer(g), g).toEqual(g === "browser" ? ["chromium", "firefox", "webkit"] : ["chromium"]);
+  });
+
+  it("der Workflow lädt die Browser der Gruppe und fragt sie ab, statt sie zu nennen", () => {
+    expect(readFileSync(".github/workflows/images.yml", "utf8")).toContain('npx playwright install --with-deps $(node e2e/lauf.mjs --browser "$GRUPPE")');
+    const frage = (g: string) => execFileSync(process.execPath, ["e2e/lauf.mjs", "--browser", g], { encoding: "utf8", stdio: "pipe" }).trim();
+    expect(frage("browser")).toBe("chromium firefox webkit");
+    expect(frage("anlegen")).toBe("chromium");
+    expect(() => frage("gibtesnicht")).toThrow(/Unbekannt/);
   });
 });
 

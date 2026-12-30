@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (browserfix)
+
+### Behoben
+
+- **Kaufrechner, Beginn der Finanzierung:** In Firefox und in Safari am Mac ließ sich der Monat nicht tippen, jede angefangene Eingabe verschwand sofort. Jetzt wählt man den Monat aus und tippt das Jahr; Angefangenes bleibt stehen, und das Feld sagt, was noch fehlt. Gespeicherte Rechnungen bleiben gleich.
+- **Formular neben der Liste:** Es hört ab dem ersten Augenblick auf Escape. Bisher konnte die Taste in den ersten Millisekunden nach dem Öffnen untergehen.
+- **Auswahlfelder in Safari:** Der Status einer Aufgabe und die Art eines neuen Zählers bei der Übergabe sehen dort jetzt aus wie alle anderen Felder.
+
+### Technik
+
+- **Browser-Durchlauf auch in Firefox und WebKit:** Die neue Gruppe „browser“ prüft in allen drei Browsern, was zwischen ihnen abweicht; die übrigen Gruppen bleiben bei Chromium. Neue Worktrees laden beide Browser beim Einrichten.
+- **Tests:** Nach dem Hochladen eines Dokuments wartet der Durchlauf auf die neue Zeile in der Liste statt nur auf das geschlossene Fenster.
+
 ## 0.2.137 – 30.12.2026
 
 ### Geändert

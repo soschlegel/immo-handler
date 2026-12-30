@@ -46,7 +46,9 @@
         { "name": "migrate deploy", "node": ["node_modules/prisma/build/index.js", "migrate", "deploy"] }
       ]
     },
-    "nachDatenbanken": [],
+    "nachDatenbanken": [
+      { "name": "Firefox und WebKit (Gruppe browser)", "node": ["node_modules/playwright/cli.js", "install", "firefox", "webkit"] }
+    ],
     "playwrightChromium": true
   },
   "pruefen": {

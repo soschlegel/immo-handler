@@ -139,7 +139,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
-      - run: npx playwright install --with-deps chromium
+      # Chromium, für die Gruppe „browser“ auch Firefox und WebKit samt Systembibliotheken (browserFuer in e2e/lauf-logik.mjs)
+      - run: npx playwright install --with-deps $(node e2e/lauf.mjs --browser "$GRUPPE")
       - run: npm run test:browser -- "$GRUPPE"
       - name: Bericht, Spuren und Mitschnitte bei Fehlern
         if: failure()
