@@ -1,5 +1,6 @@
 import { auchKandidaten, KandidatenUmschalter } from "@/components/ui/kandidaten-umschalter";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AufgabeDialog } from "@/components/aufgaben/aufgabe-dialog";
 import { AufgabenFilterFormular, type AufgabenFilterWerte } from "@/components/aufgaben/aufgaben-filter";
 import { AufgabenListe } from "@/components/aufgaben/aufgaben-liste";
@@ -86,15 +87,18 @@ export default async function AufgabenSeite({ searchParams }: PageProps<"/aufgab
           {(werte.prioritaet || werte.ort || werte.faellig || !["offen", "alle"].includes(werte.status)) && " (gefiltert)"}
           {" · fälligste zuerst"}
         </p>
-        <AufgabenListe
-          aufgaben={liste.eintraege}
-          optionen={optionen}
-          heute={heute}
-          schreiben={schreiben}
-          loeschen={loeschen}
-          mitOrt
-          leerText={werte.status === "offen" ? "Keine offenen Aufgaben." : "Keine Aufgaben zu diesem Filter."}
-        />
+        {/* Eigene Grenze (Paket „listen“, wie bei den Buchungen): Kopf und Filter werden zuerst bereit, dann die Zeilen. */}
+        <Suspense fallback={null}>
+          <AufgabenListe
+            aufgaben={liste.eintraege}
+            optionen={optionen}
+            heute={heute}
+            schreiben={schreiben}
+            loeschen={loeschen}
+            mitOrt
+            leerText={werte.status === "offen" ? "Keine offenen Aufgaben." : "Keine Aufgaben zu diesem Filter."}
+          />
+        </Suspense>
         <Seitenwahl seite={liste.seite} seiten={liste.seiten} href={seitenLink} />
       </div>
     </>
