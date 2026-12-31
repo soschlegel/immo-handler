@@ -7,7 +7,7 @@ import { heute as heuteBerechnen } from "@/lib/datum";
 import { SICHTBAR, SICHTBARE_BUCHUNGEN } from "@/lib/kurzliste";
 import type { Akteur } from "@/server/access/regeln";
 import { rechteAmOrt, type OrtRechte } from "@/server/access/sicht";
-import { listeBuchungen } from "@/server/dienste/buchungen";
+import { kontoStandZuBuchungen, listeBuchungen } from "@/server/dienste/buchungen";
 import { buchungsSperrenFuer, herkunftHinweiseFuer } from "@/server/dienste/buchung-sperre";
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { finanzAuswahl } from "@/server/dienste/finanz-auswahl";
@@ -37,7 +37,8 @@ async function ladeFinanzenAmOrt(akteur: Akteur, ort: FinanzOrt) {
     // Paket „steuer“
     listeAbschreibungen(akteur, { ort }),
   ]);
-  return { darlehen, grundsteuer, buchungen, abschreibungen };
+  // Paket „abgleich“: Rest der Buchungen im Kontoabgleich
+  return { darlehen, grundsteuer, buchungen, abschreibungen, kontoStand: await kontoStandZuBuchungen(akteur, buchungen.eintraege) };
 }
 
 /**
@@ -70,7 +71,7 @@ export async function FinanzenAmOrt({
   const istWohnung = ort.art === "wohnung";
   // Paket „ansicht“: Abschreibung zählt nur für die Vermietung
   const mitAfa = sichtbarFuer(akteur)("steuerVermietung");
-  const [{ darlehen, grundsteuer, buchungen, abschreibungen }, auswahl, afaVorgabe, ohneAfa] = await Promise.all([
+  const [{ darlehen, grundsteuer, buchungen, abschreibungen, kontoStand }, auswahl, afaVorgabe, ohneAfa] = await Promise.all([
     ladeFinanzenAmOrt(akteur, ort),
     finanzAuswahl(akteur, ort),
     abschreibungVorgabe(akteur, ort),
@@ -231,7 +232,7 @@ export async function FinanzenAmOrt({
           </div>
         </div>
         {buchungen.gesamt > 0 && <SummenLeiste summen={buchungen.summen} className="mb-3" />}
-        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} grenze={SICHTBARE_BUCHUNGEN} />
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} kontoStand={kontoStand} grenze={SICHTBARE_BUCHUNGEN} />
       </section>
     </div>
   );

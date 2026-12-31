@@ -49,6 +49,7 @@ export function BuchungsListe({
   loeschen,
   sperren = {},
   hinweise = {},
+  kontoStand,
   mitOrt = false,
   grenze,
 }: {
@@ -58,6 +59,8 @@ export function BuchungsListe({
   loeschen: boolean;
   sperren?: Record<string, Sperre>;
   hinweise?: Record<string, string>;
+  /** Paket „abgleich“: Rest je Buchung im Kontoabgleich (`kontoStandZuBuchungen`) */
+  kontoStand?: ReadonlyMap<string, { restCent: number }>;
   mitOrt?: boolean;
   grenze?: number;
 }) {
@@ -68,7 +71,7 @@ export function BuchungsListe({
   }
   return (
     <BuchungsTabelle
-      buchungen={buchungen.map((b) => tabellenBuchung(b, sperren[b.id], hinweise[b.id]))}
+      buchungen={buchungen.map((b) => tabellenBuchung(b, sperren[b.id], hinweise[b.id], kontoStand?.get(b.id)?.restCent))}
       optionen={schreiben ? optionen : null}
       loeschen={loeschen}
       mitAktionen={schreiben || loeschen}

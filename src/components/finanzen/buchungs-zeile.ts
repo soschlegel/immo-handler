@@ -41,9 +41,11 @@ export interface TabellenBuchung extends Omit<BuchungsZeile, "mietverhaeltnis"> 
   sperre?: Sperre;
   /** Satz für die Rückfrage beim Löschen */
   hinweis?: string;
+  /** Paket „abgleich“: noch nicht durch Kontoumsätze bezahlter Rest (nur, wenn mindestens einer verknüpft ist) */
+  kontoRestCent?: number;
 }
 
-export function tabellenBuchung(b: BuchungsZeile, sperre?: Sperre, hinweis?: string): TabellenBuchung {
+export function tabellenBuchung(b: BuchungsZeile, sperre?: Sperre, hinweis?: string, kontoRestCent?: number): TabellenBuchung {
   return {
     id: b.id,
     version: b.version,
@@ -67,5 +69,6 @@ export function tabellenBuchung(b: BuchungsZeile, sperre?: Sperre, hinweis?: str
     ...(b.mietverhaeltnis && { mitMietverhaeltnis: true as const, mieter: b.mietverhaeltnis.mieter.map((m) => m.name).join(", ") }),
     ...(sperre && { sperre: { meldung: sperre.meldung, href: sperre.href } }),
     ...(hinweis && { hinweis }),
+    ...(kontoRestCent !== undefined && { kontoRestCent }),
   };
 }

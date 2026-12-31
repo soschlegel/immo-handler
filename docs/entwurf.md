@@ -229,11 +229,13 @@ MieterMitteilung mietverhaeltnisId (CASCADE), anlass, bezugId (ohne FK), standAm
 EinrichtungAusblendung nutzerId (CASCADE), schluessel (Id einer Prüfung oder „karte“; eindeutig je Person), funde Json?
                  (nur bei „karte“: Schlüssel der nötigen Funde beim Wegklicken), erstelltAm   (Paket „einstieg“; ohne Titel)
 Kontoimport      nutzerId (ohne FK), dateiname, dateiSha256, kontoMaske?, zeilen, vonDatum?, bisDatum?, gebucht, bekannt,
-                 pruefung, uebergangen, fehlerhaft   (Paket „konto“; die Datei selbst wird nicht gespeichert)
+                 pruefung, uebergangen, verknuepft (Paket „abgleich“), fehlerhaft   (Paket „konto“; die Datei selbst wird nicht gespeichert)
 Kontoumsatz      importId (CASCADE), nutzerId, fingerabdruck (HMAC, eindeutig), datum, betragCent (≠ 0), status OFFEN|GEBUCHT|
                  VERKNUEPFT|UEBERGANGEN, automatisch, buchungIds[] (ohne FK), vorschlag Json? (Art, Ziel-Ids, Zahlen, Codes);
                  nur offen: gegenseite?, verwendungszweck?, ibanHash?, ibanMaske?, gegenseiteHash? (gelöscht bei Erledigung,
                  spätestens nach 90 Tagen); Hausgeld: wohnungId?, ruecklageCent? (vorläufige Zuführung)   (Paket „konto“)
+KontoumsatzAnteil umsatzId (CASCADE), buchungId (CASCADE), betragCent (> 0, CHECK); eindeutig je Paar – welcher Teil einer Buchung durch
+                 einen Umsatz bezahlt ist; Summe je Buchung höchstens ihr Betrag (Dienst, unter Zeilensperre)   (Paket „abgleich“)
 KontoZuordnung   art MIETVERHAELTNIS|DARLEHEN|HAUSGELD|GRUNDSTEUER, ibanHash?, ibanMaske?, schluessel? (Vertragsnummer,
                  Kassenzeichen, Darlehensnummer), genau ein Ort wohnobjektId|wohnungId (CHECK), mietverhaeltnisId?,
                  darlehenId?, betragCent? (Hausgeld), gueltigBis?, erstelltVon   (Paket „konto“; ohne FK, Wartung räumt auf)
@@ -398,6 +400,13 @@ Regeln:
   Zuführung (Quelle „kontoauszug“ in `src/lib/steuer/ruecklage.ts`, nach Abrechnung und Wirtschaftsplan). IBANs und
   Namen nur als HMAC (Schlüssel per HKDF aus der Schlüsselbasis der Installation) plus Maske. Importe, Vorschläge und
   Regeln je Person; Zuordnungen am fachlichen Ort. Kaution nur als Hinweis-Vorschlag.
+- Kontoabgleich mit vorhandenen Buchungen (Paket „abgleich“): Umsatz und Buchung stehen n:m mit Anteil (`KontoumsatzAnteil`); eine Buchung
+  gilt als vorhanden, bis ihr Rest 0 ist. Jeder Umsatz geht durch `bewerte` (`src/server/kontoabgleich/bewerten.ts`): Erkenner → „schon
+  gebucht?“ (`schon-gebucht.ts`, Regeln in `src/lib/kontoabgleich/vorhanden.ts`) → eindeutige Miete – beim Einlesen, beim Neuberechnen und nach
+  dem Zurücknehmen gleich. Von selbst verknüpft wird nur beim Einlesen und nur die eindeutige Miete; Neuberechnen bucht und verknüpft
+  nichts („eindeutige verknüpfen“ ist ein eigener Schritt). Anteile rechnet `src/lib/kontoabgleich/anteile.ts`. Agent: Verknüpfen mit
+  Buchungen an einem anderen Ort oder aus einem anderen Jahr ist erlaubt (der Mensch hat gewählt), die Antwort weist darauf hin; ein
+  Umsatz, den die Buchungen nicht ganz decken, nur mit ausdrücklicher Bestätigung.
 
 ## 6. Oberfläche
 
@@ -445,7 +454,7 @@ Modern, ruhig, deutsch. Hell und dunkel (System-Einstellung, umschaltbar). Seite
 | `/wohnobjekte/[id]/zustand`, `/besichtigung`, `/unterlagen` | Paket „kauf3“: Zustand und Sanierung (Summen, Pflichten, Bauteil-Karten, KI-Vorschlag); bei Kandidaten Besichtigungen (Aufnahme `/besichtigungen/[id]` fürs Handy in vier Schritten) und Unterlagenliste mit „Hinweise aus den Unterlagen“ |
 | `/wohnobjekte/[id]/rechner` | Kaufrechner (Reiter „Übersicht | Kaufrechner“ am Wohnobjekt): Szenarien (Hauptszenario ★, neu, kopieren, löschen), Eingaben links/oben, Ergebnis rechts/unten (rechnet im Browser mit, Speichern ausdrücklich), bei Kandidaten Leiste mit Status, Link zur Anzeige, „Verwerfen“ und „Gekauft – in den Bestand übernehmen“ (auch auf der Seite des Objekts) |
 | `/einrichten` | Paket „einstieg“: Fortschritt der nötigen Punkte, „Erste Schritte“ (solange offen), Liste „Was noch fehlt“ nach Bereichen (je Prüfung Wichtigkeit, Nutzen, betroffene Einträge mit Link; mehr als drei unter „Alle … anzeigen“), „Brauche ich nicht“ und „Ausgeblendet“ mit „Wieder einblenden“ |
-| `/kontoabgleich` | Paket „konto“ (Navigation „Geld“): Kontoauszug hochladen, Prüfliste als Karten nach Art (Buchen, Verknüpfen, Andere Zuordnung, Nicht buchen, gesammelt buchen), Importe, Zuordnungen und Regeln; `/kontoabgleich/import/[id]` Zusammenfassung mit Zurücknehmen der automatischen Buchungen |
+| `/kontoabgleich` | Paket „konto“ (Navigation „Geld“): Kontoauszug hochladen, Prüfliste als Karten nach Art (Buchen, Verknüpfen, Andere Zuordnung, Nicht buchen, gesammelt buchen), Importe, Zuordnungen und Regeln; `/kontoabgleich/umsatz/[id]/verknuepfen` (Paket „abgleich“) Buchungen mit Rest suchen und mit Anteilen verknüpfen; `/kontoabgleich/import/[id]` Zusammenfassung mit Zurücknehmen der automatischen Buchungen |
 | `/kontakte` | Adressbuch (Paket „kontakte“): Kontakte, Mieter, Eigentümer, Hausverwaltungen; Filter Suche, Art (`?art=` mehrfach), Ort (auch „allgemein“), frühere Mieter, Kaufkandidaten; Name führt zum Ursprung |
 | `/kontakte/[id]/zusammenfuehren` | Zwei Kontakte von Hand vereinen (Paket „kleinkram“): anderen wählen (`?mit=`), Vorschau mit übernommenen, entfallenden und umgehängten Angaben, ein Klick; Dienst `kontakt-zusammenfuehren.ts` |
 | `/kontakte/[id]` | Kontaktkarte: Stammdaten, „Gilt für“ (Objekte mit Freigabe für Mieter) bzw. Mietverhältnis, Schäden, Aufgaben, Buchungen aus Schäden, E-Mails (ganze Liste `?liste=…`) |

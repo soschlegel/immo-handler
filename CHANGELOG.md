@@ -2,6 +2,31 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (abgleich)
+
+### Neu
+
+- **Schon gebuchte Mieten verknüpft der Kontoabgleich selbst:** Ergeben Kaltmiete und Nebenkosten-Vorauszahlung eines Mietverhältnisses im Monat der Zahlung genau den Bankbetrag und gibt es nur diese eine Möglichkeit, verknüpft das Einlesen ohne Rückfrage; gebucht wird dabei nichts. Das gilt auch für Miete mit Nachzahlung in einem Betrag. Das Ergebnis des Imports nennt Zahl und Liste, jede Verknüpfung lässt sich zurücknehmen. Bei zwei möglichen Treffern bleibt es beim Vorschlag. Für schon offene Umsätze gibt es in der Prüfliste den Knopf „eindeutige Mieten verknüpfen“.
+- **Mehrere Umsätze mit einer Buchung verknüpfen und umgekehrt:** Zwölf Darlehensraten teilen sich die Jahresbuchungen für Zinsen und Tilgung, vier Lastschriften die Grundsteuer zweier Wohnungen. Je Verknüpfung führt die App den angerechneten Betrag; der Rest steht in der Prüfliste, beim Verknüpfen und an der Buchung.
+- **Buchungen zum Verknüpfen selbst wählen:** Die neue Seite „Mit Buchungen verknüpfen“ sucht nach Ort, Kategorie, Jahr, Beschreibung oder Betrag und rechnet die Anteile aus.
+- **Vorschläge neu berechnen:** Knopf in der Prüfliste (alle offenen oder nur ein Import). Nach einer geänderten Darlehensnummer oder gemerkten Zuordnung geschieht das von selbst. Gebucht und verknüpft wird dabei nichts.
+- **Vertragsnummer und Kassenzeichen ohne Umsatz hinterlegen,** auch ein Kassenzeichen für mehrere Einheiten („Zuordnungen und Regeln“).
+- REST und MCP: `verknuepfe_kontoumsatz` nimmt `buchungen` mit `anteilCent`; neu sind `berechne_kontovorschlaege_neu` und die Art `kontozuordnungen` (lesen, anlegen); Vorschläge nennen `befundText`, `eindeutig`, `ortUnsicher` und je vorhandener Buchung `restCent`, Buchungen `kontoabgleich`. Bisherige Aufrufe funktionieren weiter.
+
+### Geändert
+
+- **„Schon gebucht?“ warnt häufiger:** Geprüft wird jetzt auch auf eine Buchung mit genau demselben Betrag in jeder Kategorie und dann, wenn der Umsatz noch keinem Ziel zugeordnet ist (Darlehens-, Vertragsnummer oder Kassenzeichen unbekannt, Rechnung nicht erkannt). Jahresbuchungen gelten für alle Kategorien, auch Hausgeld und Rücklage zusammen.
+- **Eine Jahresbuchung zählt als vorhanden, bis sie ausgeschöpft ist.** Bisher galt sie nach der ersten Verknüpfung als erledigt, und die übrigen Raten ließen sich ohne Warnung buchen. Ist nichts mehr offen, sagt der Umsatz das.
+
+### Behoben
+
+- **Letzte Miete vor einem Mieterwechsel:** Sie galt nach dem Merken der IBAN als sicherer Treffer, obwohl sie schon gebucht war. Sie wird jetzt erkannt, auch bei gleicher Miete des Nachfolgers.
+- **Gemerkte Aufteilungen:** Wer nur einen Teil der Orte sehen darf, sah in der Liste der Zuordnungen auch Aufteilungen mit fremden Orten (ohne deren Namen). Sie fehlen dort jetzt.
+
+### Technik
+
+- Neue Tabelle `KontoumsatzAnteil` und Spalte `Kontoimport.verknuepft` (Migration `abgleich`); bestehende Verknüpfungen bekommen ihre Anteile bei der Migration. Neuer Job `kontoabgleich-neu` im Worker.
+
 ## 0.2.141 – 31.12.2026
 
 ### Geändert

@@ -125,6 +125,12 @@ function BuchungsTabellenZeile({ b, optionen, loeschen, mitOrt, mitMieter, mitAk
         <span className="sr-only">{ART_BEZEICHNUNG[b.art]}: </span>
         {b.art === "AUSGABE" ? "−" : "+"}
         {formatiereEuro(b.betragCent)}
+        {/* Paket „abgleich“: Sammelbuchung, die erst zum Teil auf dem Konto gefunden ist */}
+        {!!b.kontoRestCent && (
+          <span className="block text-xs font-normal whitespace-normal text-gedaempft" data-konto-rest={b.kontoRestCent}>
+            Konto: noch {formatiereEuro(b.kontoRestCent)} offen
+          </span>
+        )}
       </Zelle>
       {mitAktionen && (
         <Zelle className={AKTIONS_ZELLE}>

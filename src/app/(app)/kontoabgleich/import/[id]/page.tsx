@@ -64,8 +64,23 @@ export default async function ImportSeite({ params }: PageProps<"/kontoabgleich/
                     <span className="tabular-nums text-gedaempft">{formatiereDatum(u.datum)}</span>{" "}
                     <span className="font-medium tabular-nums">{euroText(u.betragCent)}</span>{" "}
                     {u.vorschlag && <Abzeichen ton="akzent">{VORSCHLAG_ART_TEXT[u.vorschlag.art]}</Abzeichen>}{" "}
-                    <Abzeichen>{u.status === "VERKNUEPFT" ? "verknüpft" : u.automatisch ? "automatisch" : "bestätigt"}</Abzeichen>{" "}
+                    <Abzeichen>{u.status === "VERKNUEPFT" ? (u.automatisch ? "automatisch verknüpft" : "verknüpft") : u.automatisch ? "automatisch" : "bestätigt"}</Abzeichen>{" "}
                     <span className="text-gedaempft">{[u.ziele.mietverhaeltnis, u.ziele.darlehen, u.ziele.mietverhaeltnis ? undefined : u.ziele.wohnung].filter(Boolean).map((x) => x!.text).join(" · ")}</span>
+                    {/* Paket „abgleich“: verknüpfte Buchungen mit ihrem Anteil */}
+                    {u.status === "VERKNUEPFT" && u.anteile.length > 0 && (
+                      <span className="block text-gedaempft tabular-nums" data-anteile>
+                        {u.anteile.map((a, j) => (
+                          <span key={a.id}>
+                            {j > 0 && " · "}
+                            {euroText(a.anteilCent)} aus{" "}
+                            <Verweis imText href={a.href}>
+                              {a.text} vom {formatiereDatum(a.datum)}
+                            </Verweis>
+                            {a.anteilCent !== a.betragCent && ` (${euroText(a.betragCent)}, noch ${euroText(a.restCent)} offen)`}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     {/* Paket „aufteilen“: Orte und Beträge der aufgeteilten Buchung */}
                     {u.ziele.zeilen && (
                       <span className="block text-gedaempft tabular-nums" data-aufteilung-zeilen>

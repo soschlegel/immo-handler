@@ -35,6 +35,7 @@ Die Regel steht als reine Funktion in `src/lib/formular/stufe.ts` (`formularStuf
 | Exposé: Angebot und Kontakt | `expose/angaben-formular.tsx` | Einheit (Exposé) | 8 | `/wohnungen/[id]/expose?teil=angebot` | umgestellt |
 | Kaufkandidat anlegen | `app/kaufkandidaten/neu/page.tsx` | Kaufkandidaten | 14 | `/kaufkandidaten/neu` | umgestellt |
 | Umsatz auf mehrere Einheiten aufteilen | `kontoabgleich/aufteilen-formular.tsx` | Kontoabgleich (Prüfliste) | 5 + 2 je Zeile | `/kontoabgleich/umsatz/[id]/aufteilen` | umgestellt |
+| Umsatz mit Buchungen verknüpfen (Paket „abgleich“) | `kontoabgleich/verknuepfen-formular.tsx` | Kontoabgleich (Prüfliste) | 6 + 1 je Buchung | `/kontoabgleich/umsatz/[id]/verknuepfen` | neu |
 | Person einladen | `einstellungen/einladen-formular.tsx` | Einstellungen › Zugang | 3 + Eigentümer + Freigaben | `/einstellungen/zugang/einladen` | umgestellt |
 | E-Mail-Entwurf und Vorschau (Paket „mailversand“) | `mail/entwurf-formular.tsx`, `app/postfach/gesendet/[id]/page.tsx` | Schreiben am Mietverhältnis, Abrechnung, Interessent, jedes Dokument (Liste, Seite, Dateiansicht; Paket „pdfversand“), Schaden, E-Mail, Liste „Gesendet“ | 3 + Anhänge, danach Vorschau | `/postfach/gesendet/[id]`, `…?schritt=vorschau` | neu |
 
@@ -76,6 +77,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Fotos zu einem PDF zusammenfügen | `eingang/zusammenfuegen-dialog.tsx` | `app/eingang/page.tsx` | 1 + 1 Zeile je Foto (`mindestens`) | `fotos-zusammenfuegen` | umgestellt |
 | Kaufkandidat aus Exposé | `kaufrechner/aus-expose-dialog.tsx` | `app/kaufkandidaten/page.tsx` | 3 + 1 Zeile je Foto (`mindestens`) | `kandidat-aus-expose` | umgestellt |
 | Andere Zuordnung wählen | `kontoabgleich/pruefliste.tsx` | Kontoabgleich | 10 (gleichzeitig höchstens 6) | `umsatz:<id>` | umgestellt |
+| Kassenzeichen für mehrere Einheiten hinterlegen (Paket „abgleich“) | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 8 | `aufteilung-neu` | neu |
 | Gemerkte Aufteilung bearbeiten | `app/kontoabgleich/page.tsx` | Zuordnungen und Regeln | 3 + 1 je Ort (`mindestens`) | `aufteilung:<id>` | umgestellt |
 | Posten der Hauskosten hinzufügen, ändern | `nebenkosten/hausposten-dialog.tsx` | `app/wohnobjekte/[id]/hauskosten/page.tsx` | 6 + 2 je Einheit (`mindestens`; Begründung nur bei Ausnahme) | `hauskosten-neu`, `hauskosten:<id>` | umgestellt |
 | Posten der Nebenkostenabrechnung hinzufügen, ändern | `nebenkosten/schritte-kosten.tsx` | geführte Abrechnung | 8 | `posten-neu`, `posten:<id>` | umgestellt |
@@ -159,6 +161,7 @@ Popups sind nie höher als der Bildschirm und scrollen dann in sich (`ui/dialog.
 | Bewusst ohne Abschreibung | `finanzen/ohne-abschreibung.tsx` | 1–2 |
 | Wirtschaftsplan, Rest der Verteilung ansetzen | `finanzen/steuer-pruefen.tsx` | 0–1 |
 | Buchen, verknüpfen, Restschuld, nicht buchen, alle buchen | `kontoabgleich/pruefliste.tsx` | 0–3 |
+| Eindeutige Mieten verknüpfen (Paket „abgleich“) | `app/kontoabgleich/page.tsx` | 0 |
 | Zuordnung hinterlegen, Regel anlegen | `app/kontoabgleich/page.tsx` | 2–5 |
 | Umsatz zurücknehmen | `kontoabgleich/zuruecknehmen-dialog.tsx` mit `app/kontoabgleich/import/[id]/page.tsx` | 0 |
 | Dämpfung der Indexmiete gilt ab (Paket „mieterhoehung“) | `app/einstellungen/page.tsx` | 1 |

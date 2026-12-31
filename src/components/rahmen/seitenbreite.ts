@@ -64,6 +64,7 @@ export const SEITENBREITEN: Record<string, Seitenbreite> = {
   "/kontoabgleich": "breit",
   "/kontoabgleich/import/[id]": "breit",
   "/kontoabgleich/umsatz/[id]/aufteilen": "standard",
+  "/kontoabgleich/umsatz/[id]/verknuepfen": "standard",
   "/mieter": "breit",
   "/mietverhaeltnisse/[id]": "breit",
   "/mietverhaeltnisse/[id]/bearbeiten": "standard",

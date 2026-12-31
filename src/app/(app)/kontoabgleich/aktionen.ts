@@ -3,7 +3,7 @@
 // Server Actions des Kontoabgleichs (Paket „konto“). Nur Umsetzung der Formulare; Rechte und Regeln prüfen die Dienste.
 
 import type { AktionsErgebnis } from "@/components/formular/typen";
-import type { AufteilAntwort, AufteilEingabe, EinleseAntwort, ZuruecknehmAnsicht } from "@/components/kontoabgleich/typen";
+import { buchungsTreffer, type AufteilAntwort, type AufteilEingabe, type AuswahlFilterEingabe, type EinleseAntwort, type KurzAntwort, type SuchAntwort, type ZuruecknehmAnsicht } from "@/components/kontoabgleich/typen";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
 import { FELDER } from "@/lib/kontoabgleich/spalten";
@@ -15,6 +15,8 @@ import {
   uebergeheKontoumsatz,
   verknuepfeKontoumsatz,
 } from "@/server/dienste/kontoabgleich-pruefliste";
+import { berechneKontoVorschlaegeNeu } from "@/server/dienste/kontoabgleich-neu-berechnen";
+import { waehlbareBuchungen } from "@/server/dienste/kontoabgleich-verknuepfen";
 import { fuehreRestschuldOhneBuchungNach } from "@/server/dienste/kontoabgleich-restschuld";
 import { nimmKontoumsatzZurueck, planeKontoumsatzZuruecknehmen } from "@/server/dienste/kontoabgleich-zuruecknehmen";
 import { aendereKontoAufteilung, pruefeKontoAufteilung, teileKontoumsatzAuf } from "@/server/dienste/kontoabgleich-aufteilen";
@@ -110,8 +112,46 @@ export async function restschuldAktion(_: AktionsErgebnis, daten: FormData): Pro
   return ergebnisMitHinweis(await fuehreAus((akteur) => fuehreRestschuldOhneBuchungNach(akteur, text(daten, "id"))), (w) => w.hinweise[0] ?? "Erledigt, nichts gebucht.");
 }
 
+/** Mit den Buchungen des Vorschlags verknüpfen, genau mit den angezeigten Anteilen (`anteile` als „id=cent“, durch Komma getrennt). */
 export async function verknuepfeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
-  return ergebnisMitHinweis(await fuehreAus((akteur) => verknuepfeKontoumsatz(akteur, text(daten, "id"), { merken: ja(daten, "merken") })), () => "Verknüpft.");
+  const buchungen = text(daten, "anteile")
+    .split(",")
+    .filter(Boolean)
+    .map((x) => ({ buchungId: x.split("=")[0], betragCent: Number(x.split("=")[1]) }));
+  return ergebnisMitHinweis(
+    await fuehreAus((akteur) => verknuepfeKontoumsatz(akteur, text(daten, "id"), { merken: ja(daten, "merken"), ...(buchungen.length ? { buchungen } : {}) })),
+    (w) => ["Verknüpft.", ...w.hinweise].join(" "),
+  );
+}
+
+const meldungAus = (e: AktionsErgebnis) => (e.status === "fehler" ? (Object.values(e.feldFehler ?? {})[0] ?? e.meldung) : "Das hat nicht geklappt.");
+
+/** Paket „abgleich“: von Hand gewählte Buchungen mit ihren Anteilen verknüpfen (Seite „Mit Buchungen verknüpfen“). */
+export async function verknuepfeGewaehlteAktion(id: string, e: { buchungen: { buchungId: string; betragCent: number }[]; merken: boolean; restOhneBuchung: boolean }): Promise<KurzAntwort> {
+  const r = await fuehreAus((akteur) => verknuepfeKontoumsatz(akteur, id, e));
+  return r.ok ? { status: "ok", hinweis: ["Verknüpft.", ...r.wert.hinweise].join(" ") } : { status: "fehler", meldung: meldungAus(r.ergebnis) };
+}
+
+/** Paket „abgleich“: Buchungen mit offenem Rest suchen (nur lesen). */
+export async function sucheBuchungenAktion(id: string, f: AuswahlFilterEingabe): Promise<SuchAntwort> {
+  const r = await fuehreAus((akteur) => waehlbareBuchungen(akteur, id, { ort: f.ort || undefined, kategorie: f.kategorie || undefined, jahr: f.jahr ? Number(f.jahr) : undefined, suche: f.suche || undefined }));
+  return r.ok ? { status: "ok", gesamt: r.wert.gesamt, eintraege: r.wert.eintraege.map(buchungsTreffer) } : { status: "fehler", meldung: meldungAus(r.ergebnis) };
+}
+
+/** Paket „abgleich“: Vorschläge offener Umsätze neu berechnen (bucht und verknüpft nichts). */
+export async function neuBerechnenAktion(importId: string | null): Promise<KurzAntwort> {
+  const r = await fuehreAus((akteur) => berechneKontoVorschlaegeNeu(akteur, { importId }));
+  if (!r.ok) return { status: "fehler", meldung: meldungAus(r.ergebnis) };
+  const { geprueft, geaendert } = r.wert;
+  return { status: "ok", hinweis: `${geprueft} ${geprueft === 1 ? "Vorschlag" : "Vorschläge"} neu berechnet, ${geaendert === 0 ? "nichts" : geaendert} geändert. Gebucht wurde nichts.` };
+}
+
+/** Paket „abgleich“: eindeutig schon gebuchte Mieten der Prüfliste in einem Schritt verknüpfen. */
+export async function verknuepfeEindeutigeAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  return ergebnisMitHinweis(
+    await fuehreAus((akteur) => berechneKontoVorschlaegeNeu(akteur, { importId: text(daten, "importId") || null, eindeutigeVerknuepfen: true })),
+    (w) => `${w.verknuepft.length} ${w.verknuepft.length === 1 ? "Umsatz" : "Umsätze"} mit vorhandenen Buchungen verknüpft.`,
+  );
 }
 
 export async function uebergeheAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
@@ -183,6 +223,24 @@ export async function hinterlegeZuordnungAktion(_: AktionsErgebnis, daten: FormD
   );
 }
 
+/** Paket „abgleich“: Kassenzeichen für mehrere Einheiten ohne Umsatz hinterlegen (Orte „ort.0“, „ort.1“ …). */
+export async function hinterlegeAufteilungAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
+  const teile: { wohnungId?: string; wohnobjektId?: string }[] = [];
+  for (let i = 0; daten.has(`ort.${i}`); i++) if (text(daten, `ort.${i}`)) teile.push(ortAus(text(daten, `ort.${i}`)));
+  return ergebnis(
+    await fuehreAus((akteur) =>
+      legeKontoZuordnungAn(akteur, {
+        art: "AUFGETEILT",
+        schluessel: text(daten, "schluessel"),
+        iban: text(daten, "iban"),
+        kategorie: text(daten, "kategorie") || null,
+        regel: text(daten, "regel") || null,
+        teile,
+      }),
+    ),
+  );
+}
+
 export async function legeRegelAnAktion(_: AktionsErgebnis, daten: FormData): Promise<AktionsErgebnis> {
   return ergebnis(await fuehreAus((akteur) => legeKontoRegelAn(akteur, { art: text(daten, "art"), wert: text(daten, "wert") })));
 }
@@ -198,18 +256,24 @@ export async function aufteilenAktion(id: string, e: AufteilEingabe): Promise<Au
     merken: e.merken,
     regel: e.regel,
     schluessel: e.schluessel,
+    trotzdem: e.trotzdem,
     zeilen: e.zeilen.map((z) => ({ ...ortAus(z.ort), betrag: z.betrag, entscheidung: z.entscheidung })),
   };
   const fehler = (r: { ok: false; ergebnis: AktionsErgebnis }): AufteilAntwort =>
     r.ergebnis.status === "fehler" ? { status: "fehler", meldung: r.ergebnis.meldung, feldFehler: r.ergebnis.feldFehler ?? {} } : { status: "fehler", meldung: "Das hat nicht geklappt.", feldFehler: {} };
   const p = await fuehreAus((akteur) => pruefeKontoAufteilung(akteur, id, eingabe));
   if (!p.ok) return fehler(p);
-  if (p.wert.zeilen.some((z, i) => z.befund && !e.zeilen[i]?.entscheidung)) {
+  const zeige = (b: { datum: Date; text: string; betragCent: number; restCent: number; href: string }) => ({
+    text: `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}${b.restCent !== b.betragCent ? ` (noch ${euroText(b.restCent)} offen)` : ""}`,
+    href: b.href,
+  });
+  if (p.wert.zeilen.some((z, i) => z.befund && !e.zeilen[i]?.entscheidung) || (p.wert.gesamt && !e.trotzdem)) {
     return {
       status: "befunde",
       zeilen: p.wert.zeilen.map((z) =>
-        z.befund ? { befund: z.befund, vorhandene: z.vorhandene.map((b) => ({ text: `${formatiereDatum(b.datum)} ${b.text} ${euroText(b.betragCent)}`, href: b.href })) } : null,
+        z.befund ? { befund: z.befund, vorhandene: z.vorhandene.map(zeige) } : null,
       ),
+      gesamt: p.wert.gesamt ? p.wert.gesamt.vorhandene.map(zeige) : null,
     };
   }
   const r = await fuehreAus((akteur) => teileKontoumsatzAuf(akteur, id, eingabe));
@@ -217,7 +281,7 @@ export async function aufteilenAktion(id: string, e: AufteilEingabe): Promise<Au
   const w = r.wert;
   return {
     status: "ok",
-    hinweis: `Aufgeteilt: ${w.neu} ${w.neu === 1 ? "Buchung" : "Buchungen"} angelegt${w.verknuepft ? `, ${w.verknuepft} mit vorhandener Buchung verknüpft` : ""}${w.gemerkt ? "; Aufteilung gemerkt" : ""}.`,
+    hinweis: `Aufgeteilt: ${w.neu} ${w.neu === 1 ? "Buchung" : "Buchungen"} angelegt${w.verknuepft ? `, ${w.verknuepft} mit vorhandener Buchung verknüpft` : ""}${w.ungedecktCent ? `; ${euroText(w.ungedecktCent)} durch keine Buchung gedeckt` : ""}${w.gemerkt ? "; Aufteilung gemerkt" : ""}.`,
   };
 }
 

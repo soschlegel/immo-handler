@@ -163,7 +163,7 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
     ),
     "3 Zeilen: 1 gebucht, 0 schon bekannt, 1 zur Prüfung, 1 übergangen",
   );
-  await page.getByRole("link", { name: "Gebuchte Umsätze dieses Imports" }).click();
+  await page.getByRole("link", { name: "Gebuchte und verknüpfte Umsätze dieses Imports" }).click();
   await expect(page).toHaveURL(/\/kontoabgleich\/import\//);
   const auto = page.locator("[data-automatisch]");
   await expect(auto).toHaveCount(1);
@@ -210,8 +210,9 @@ test("Kontoabgleich: CSV hochladen, Vorschlag bestätigen und merken, übergehen
   const doppelt = page.locator("[data-umsatz]").filter({ hasText: `Miete Dauerauftrag ${lauf}` });
   await expect(doppelt.locator("[data-befund]")).toBeVisible();
   await expect(doppelt.getByRole("button", { name: "Trotzdem buchen" })).toBeVisible();
-  await doppelt.getByRole("button", { name: "Mit vorhandener Buchung verknüpfen" }).click();
-  dialog = page.getByRole("dialog", { name: "Mit vorhandener Buchung verknüpfen" });
+  await doppelt.getByRole("button", { name: "Verknüpfen", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Mit vorhandenen Buchungen verknüpfen" });
+  await expect(dialog.locator("[data-anteil]")).toHaveCount(2);
   await dialog.getByRole("button", { name: "Verknüpfen", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(doppelt).toHaveCount(0);
@@ -505,7 +506,7 @@ test("Kontoabgleich: gemeinsame Grundsteuer-Abbuchung auf zwei Einheiten aufteil
   const zwei = datei(`grund-${lauf}-2.csv`, rate("15.05", "36,47"), rate("15.08", "36,47"));
   await einlesen(zwei, "2 Zeilen: 1 gebucht, 0 schon bekannt, 1 zur Prüfung, 0 übergangen");
   await expect(page.locator("[data-befunde]")).toContainText("möglicherweise schon gebucht");
-  await page.getByRole("link", { name: "Gebuchte Umsätze dieses Imports" }).click();
+  await page.getByRole("link", { name: "Gebuchte und verknüpfte Umsätze dieses Imports" }).click();
   const auto = page.locator("[data-automatisch]");
   await expect(auto).toHaveCount(1);
   await expect(auto.locator("[data-aufteilung-zeilen]")).toContainText(ga);
@@ -932,4 +933,165 @@ test.describe("Kette: Wirtschaftsgut und Anfahrten", () => {
     await expect(neu).toBeHidden();
     await expect(page).toHaveURL((u) => !u.searchParams.get("ort") && u.searchParams.get("kategorie") === "FAHRTKOSTEN");
   });
+});
+
+// Paket „abgleich“: Auszug in einen Bestand, in dem schon alles gebucht ist – eindeutige Miete wird verknüpft, vier
+// Grundsteuer-Raten teilen sich die Jahresbuchungen zweier Einheiten bis Rest 0, eine Darlehensrate findet nach der berichtigten
+// Nummer ihr Darlehen und wird auf der Seite „Mit Buchungen verknüpfen“ zugeordnet. Beträge je Lauf eindeutig.
+test("Kontoabgleich: schon Gebuchtes – Miete automatisch verknüpft, vier Raten mit Jahresbuchungen bis Rest 0, Darlehen nach berichtigter Nummer neu berechnen und Buchungen wählen", async ({ page }) => {
+  test.slow();
+  await alsAdmin(page);
+  const jahr = new Date().getFullYear() - 1;
+  const n = parseInt(lauf, 36) % 40_000;
+  const euro = (c: number) => `${Math.floor(c / 100).toLocaleString("de-DE")},${String(c % 100).padStart(2, "0")}`;
+  const re = (c: number) => new RegExp(`${euro(c).replace(".", "\\.")}\\s€`);
+  const gsCent = 400_000 + 8 * n; // je Einheit im Jahr, durch vier teilbar
+  const viertel = gsCent / 4;
+  const objekt = `Abgleichhaus ${lauf}`;
+  const [wa, wb] = [`AA ${lauf}`, `AB ${lauf}`];
+  const mieter = `Ada Abgleich${lauf}`;
+  const nummer = `60${String(parseInt(lauf, 36) % 100_000_000).padStart(8, "0")}`;
+
+  await page.goto("/wohnobjekte");
+  await page.getByRole("link", { name: "Wohnobjekt anlegen" }).first().click();
+  await feld(formular(page, "Wohnobjekt anlegen"), "Eigentümergemeinschaft (WEG)").selectOption("nein");
+  await dialogAbschicken(page, "Wohnobjekt anlegen", { Name: objekt, "Straße und Hausnummer": "Abgleichweg 2", PLZ: "10115", Ort: "Berlin" }, "Anlegen");
+  await expect(page.getByRole("heading", { level: 1, name: objekt, exact: true })).toBeVisible();
+  const objektPfad = new URL(page.url()).pathname;
+  const einheiten: Record<string, string> = {};
+  for (const name of [wa, wb]) {
+    await page.goto(`${objektPfad}?reiter=einheiten`);
+    await page.getByRole("link", { name: "Einheit anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Einheit anlegen", { Bezeichnung: name }, "Anlegen")).toBeHidden();
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+    einheiten[name] = new URL(page.url()).pathname;
+  }
+  const buche = async (einheit: string, art: "Ausgabe" | "Einnahme", kategorie: string, cent: number, datum: string, beschreibung: string, mitMieter = false) => {
+    await page.goto(`${einheiten[einheit]}?reiter=geld`);
+    await page.getByRole("button", { name: "Buchung anlegen" }).first().click();
+    const d = page.getByRole("dialog", { name: "Buchung anlegen" });
+    await d.getByRole("radio", { name: art }).check();
+    await feld(d, "Kategorie").selectOption({ label: kategorie });
+    await feld(d, "Betrag").fill(euro(cent));
+    await feld(d, "Datum").fill(datum);
+    await feld(d, "Beschreibung").fill(beschreibung);
+    if (mitMieter) await feld(d, "Mietverhältnis").selectOption({ index: 1 });
+    await d.getByRole("button", { name: "Anlegen", exact: true }).click();
+    await expect(d).toBeHidden();
+  };
+  // Grundsteuer je Einheit erfasst und als Jahresbuchung gebucht
+  for (const name of [wa, wb]) {
+    await page.goto(`${einheiten[name]}?reiter=geld`);
+    await page.getByRole("button", { name: "Grundsteuer anlegen" }).click();
+    await expect(await dialogAbschicken(page, "Grundsteuer anlegen", { Jahr: String(jahr), Jahresbetrag: euro(gsCent) }, "Anlegen")).toBeHidden();
+    await buche(name, "Ausgabe", "Grundsteuer", gsCent, `${jahr}-11-15`, `Grundsteuer ${jahr}`);
+  }
+  // Mietverhältnis und Miete von Hand
+  await page.goto(`${einheiten[wb]}?reiter=vermietung`);
+  await page.getByRole("link", { name: "Mietverhältnis anlegen" }).click();
+  const mv = formular(page, "Mietverhältnis anlegen");
+  await feld(mv, "Beginn").fill(`${jahr}-01-01`);
+  await feld(mv, "Kaltmiete (€ im Monat)").fill("430");
+  await feld(mv, "Nebenkosten-Vorauszahlung (€ im Monat)").fill("180");
+  await feld(mv, "Name").fill(mieter);
+  await mv.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(mv).toBeHidden();
+  await buche(wb, "Einnahme", "Miete", 43_000, `${jahr}-12-01`, "Miete Dezember", true);
+  await buche(wb, "Einnahme", "Nebenkosten-Vorauszahlung", 18_000, `${jahr}-12-01`, "Vorauszahlung Dezember", true);
+  // Darlehen mit einem Geschäftszeichen statt der Kontonummer; Zins und Tilgung als Jahresbuchungen
+  await page.goto(`${einheiten[wa]}?reiter=geld`);
+  await page.getByRole("button", { name: "Darlehen anlegen" }).click();
+  await expect(await dialogAbschicken(page, "Darlehen anlegen", { Bank: `Bank ${lauf}`, Darlehensnummer: `GZ-${lauf}`, Darlehensbetrag: "100000" }, "Anlegen")).toBeHidden();
+  await buche(wa, "Ausgabe", "Darlehenszinsen", 300_000, `${jahr}-12-31`, `Zinsen ${lauf}`);
+  await buche(wa, "Ausgabe", "Tilgung", 164_000, `${jahr}-12-31`, `Tilgung ${lauf}`);
+
+  const kopf = "Buchungsdatum;Empfaenger;Verwendungszweck;Betrag;IBAN";
+  const gs = ["17.02", "15.05", "15.08", "17.11"].map((t) => `${t}.${jahr};Stadtkasse Musterstadt;Grundsteuer ${jahr} ${lauf};-${euro(2 * viertel).replace(".", "")};`);
+  await page.goto("/kontoabgleich");
+  await page.getByLabel("Kontoauszug (CSV-Datei der Bank)").setInputFiles({
+    name: `abgleich-${lauf}.csv`,
+    mimeType: "text/csv",
+    buffer: Buffer.from([kopf, `02.12.${jahr};${mieter};Miete und Nebenkosten;610,00;`, ...gs, `30.11.${jahr};Bank ${lauf};Darl-Leist. ${nummer} Tilg.: 136,65 Zins/Entg: 250,00;-386,65;`].join("\r\n") + "\r\n", "utf8"),
+  });
+  await page.getByRole("button", { name: "Einlesen" }).click();
+  await expect(page).toHaveURL(/\/kontoabgleich\?import=/);
+  const importId = new URL(page.url()).searchParams.get("import")!;
+  const liste = `/kontoabgleich?import=${importId}`;
+
+  // 1. Miete automatisch verknüpft und ausgewiesen, zurücknehmbar
+  await expect(page.locator("[data-zusammenfassung]")).toHaveText("6 Zeilen: 0 gebucht, 1 automatisch verknüpft, 0 schon bekannt, 5 zur Prüfung, 0 übergangen");
+  await expect(page.locator("[data-automatisch-verknuepft]")).toContainText("1 Miete war schon gebucht");
+  await page.getByRole("link", { name: "Gebuchte und verknüpfte Umsätze dieses Imports" }).click();
+  const auto = page.locator("[data-automatisch]");
+  await expect(auto).toHaveCount(1);
+  await expect(auto).toContainText("automatisch verknüpft");
+  await expect(auto.locator("[data-anteile]")).toContainText(/430,00\s€ aus/);
+  await expect(auto.getByRole("button", { name: "Zurücknehmen" })).toBeVisible();
+
+  // 2. Vier Grundsteuer-Raten ↔ zwei Jahresbuchungen, der Rest sinkt bis 0
+  await page.goto(liste);
+  const raten = page.locator("[data-umsatz]").filter({ hasText: `Grundsteuer ${jahr} ${lauf}` });
+  for (let i = 0; i < 4; i++) {
+    await expect(raten).toHaveCount(4 - i);
+    await expect(raten.first().locator("[data-befund-text]")).toContainText(`In den Jahresbuchungen Grundsteuer ${jahr} enthalten`);
+    await expect(raten.first().locator("[data-befund-text]")).toContainText(re(2 * gsCent - i * 2 * viertel));
+    await raten.first().getByRole("button", { name: "Verknüpfen", exact: true }).click();
+    const d = page.getByRole("dialog", { name: "Mit vorhandenen Buchungen verknüpfen" });
+    await expect(d.locator("[data-anteil]")).toHaveCount(2);
+    if (i === 3) await expect(d).toContainText(/Rest danach 0,00\s€/);
+    await d.getByRole("button", { name: "Verknüpfen", exact: true }).click();
+    await expect(d).toBeHidden();
+  }
+  await expect(raten).toHaveCount(0);
+
+  // 3. Darlehen: Nummer nicht gefunden, trotzdem gewarnt; „Buchen“ geht nur mit Rückfrage
+  const rate = page.locator("[data-umsatz]").filter({ hasText: nummer });
+  await expect(rate).toContainText("nicht gefunden");
+  await expect(rate.locator("[data-befund]")).toBeVisible();
+  await page.goto(`${einheiten[wa]}?reiter=geld`);
+  await page.getByRole("button", { name: /Darlehen .*bearbeiten/ }).first().click();
+  await expect(await dialogAbschicken(page, "Darlehen bearbeiten", { Darlehensnummer: nummer }, "Speichern")).toBeHidden();
+  await page.goto(liste);
+  await page.getByRole("button", { name: "Vorschläge neu berechnen" }).click();
+  await expect(page.getByText(/1 Vorschlag neu berechnet/)).toBeVisible();
+  await expect(rate).toContainText(`Darlehen über die Nummer ${nummer} erkannt.`);
+  await expect(rate.locator("[data-befund-text]")).toContainText(`${jahr} enthalten – noch`);
+
+  // 4. Buchungen selbst wählen: Anteile und Rest; am Handy ohne waagerechten Überlauf
+  await page.setViewportSize({ width: 390, height: 844 });
+  await rate.getByRole("link", { name: "Andere Buchungen wählen" }).click();
+  const f = formular(page, "Mit Buchungen verknüpfen");
+  await expect(f.locator("[data-gewaehlt]")).toHaveCount(2);
+  await expect(f.locator("[data-rest]")).toHaveText(/Summe passt \(386,65\s€\)/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  const zins = f.locator("[data-gewaehlt]").filter({ hasText: `Zinsen ${lauf}` });
+  await zins.getByRole("button", { name: /entfernen$/ }).click();
+  await expect(f.locator("[data-gewaehlt]")).toHaveCount(1);
+  // eine Buchung allein nimmt den ganzen Umsatz auf
+  await expect(feld(f, "Anteil dieses Umsatzes")).toHaveValue("386,65");
+  await feld(f, "Beschreibung oder Betrag").fill(`Zinsen ${lauf}`);
+  await feld(f, "Beschreibung oder Betrag").press("Enter");
+  await f.locator("[data-treffer] [data-buchung]").filter({ hasText: `Zinsen ${lauf}` }).getByRole("button", { name: /hinzufügen$/ }).click();
+  await expect(f.locator("[data-gewaehlt]").filter({ hasText: `Zinsen ${lauf}` }).getByLabel("Anteil dieses Umsatzes")).toHaveValue("250,00");
+  await expect(f.locator("[data-gewaehlt]").filter({ hasText: `Tilgung ${lauf}` }).getByLabel("Anteil dieses Umsatzes")).toHaveValue("136,65");
+  await f.getByRole("button", { name: "Verknüpfen", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`import=${importId}`));
+  await expect(rate).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Rest an der Buchung sichtbar, die ausgeschöpften Jahresbuchungen ohne Vermerk
+  await page.goto(`${einheiten[wa]}?reiter=geld`);
+  await expect(page.locator('[data-konto-rest="275000"]').filter({ visible: true }).first()).toContainText(/noch 2\.750,00\s€ offen/);
+
+  // 5. Kassenzeichen für zwei Einheiten hinterlegen, ohne einen Umsatz zu buchen
+  await page.goto("/kontoabgleich?reiter=zuordnungen");
+  await page.getByRole("button", { name: "Für mehrere Einheiten" }).click();
+  const h = page.getByRole("dialog", { name: "Kassenzeichen für mehrere Einheiten" });
+  await feld(h, "Kassenzeichen bzw. Nummer").fill(`77${nummer}`);
+  await waehleOrt(h, "Ort 1", { objekt, einheit: wa });
+  await waehleOrt(h, "Ort 2", { objekt, einheit: wb });
+  await h.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(h).toBeHidden();
+  await expect(page.locator("[data-aufteilung]").filter({ hasText: wa })).toContainText(wb);
 });

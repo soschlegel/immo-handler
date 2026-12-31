@@ -264,6 +264,8 @@ export function schreibeInhalt(s, { version, stand }) {
       "Sicher ist nur, was zu einer bestätigten IBAN gehört und dessen Betrag passt: Warmmiete laut Mietkonto, Zins plus Tilgung der Rate, bisheriges Hausgeld, Grundsteuer-Rate.",
       "Einmal bestätigen und „Zuordnung merken“ – ab dann geht es von selbst, auch wenn eine andere Person für den Mieter zahlt. Private Umsätze blendet eine Regel aus.",
       "Nichts doppelt: dieselbe Datei erneut einlesen ist unbedenklich, schon von Hand erfasste Zahlungen werden verknüpft statt neu gebucht, jede automatische Buchung lässt sich zurücknehmen.",
+      "Schon erfasste Mieten verknüpft die App beim Einlesen selbst, wenn Betrag, Mietverhältnis und Monat eindeutig passen – gebucht wird dabei nichts, und jede Verknüpfung lässt sich zurücknehmen.",
+      "Jahresbuchungen zählen mit: Zwölf Raten teilen sich die Jahresbuchungen für Zinsen und Tilgung, vier Lastschriften die Grundsteuer zweier Wohnungen. Die App zeigt, wie viel einer Buchung noch offen ist, und warnt bis dahin vor dem doppelten Buchen.",
       "Darlehensraten führen die Restschuld nach; der Rücklagenanteil im Hausgeld fließt vorläufig in den Steuer-Report.",
       "Eine Lastschrift für mehrere Einheiten (z. B. die Grundsteuer zweier Wohnungen) lässt sich aufteilen – auf Wunsch nach der erfassten Jahres-Grundsteuer, sodass über das Jahr jede Einheit genau ihren Betrag trägt; gemerkt kommt die nächste Rate schon ausgerechnet.",
       "Eine gemeinsame Grundsteuer-Lastschrift erkennt die App schon beim ersten Mal und schlägt die Aufteilung vor („Betrag entspricht den Raten von WE 2 und WE 3“) – gebucht wird erst nach Prüfung.",

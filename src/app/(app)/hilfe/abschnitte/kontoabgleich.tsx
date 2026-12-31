@@ -39,7 +39,9 @@ export const Kontoabgleich: HilfeAbschnitt = {
         <strong>Zuordnung merken.</strong> Beim Bestätigen merkt sich die App auf Wunsch die IBAN zum Mietverhältnis (auch,
         wenn eine andere Person für den Mieter zahlt), die Vertragsnummer der Hausverwaltung zur Einheit, das Kassenzeichen
         zur Grundsteuer bzw. die IBAN zum Darlehen. Erst danach bucht sie gleichartige Umsätze ohne Rückfrage. Unter{" "}
-        <strong>Zuordnungen und Regeln</strong> sehen und löschen Sie das Gemerkte und können eine IBAN von Hand hinterlegen.
+        <strong>Zuordnungen und Regeln</strong> sehen und löschen Sie das Gemerkte und können eine IBAN, die Vertragsnummer
+        der Hausverwaltung oder ein Kassenzeichen von Hand hinterlegen, ohne dafür einen Umsatz zu buchen; ein Kassenzeichen
+        für mehrere Wohnungen über <strong>Für mehrere Einheiten</strong>.
       </p>
       <p>
         <strong>Nach dem Einlesen</strong> steht gleich die Prüfliste dieses Kontoauszugs da, darüber, was gebucht und übersprungen wurde; die
@@ -51,15 +53,44 @@ export const Kontoabgleich: HilfeAbschnitt = {
         erscheinen künftig nicht mehr.
       </p>
       <p>
+        <strong>Schon gebuchte Mieten verknüpft die App selbst.</strong> Haben Sie die Miete schon von Hand erfasst und
+        ergeben Miete und Nebenkosten-Vorauszahlung dieses Mietverhältnisses im Monat der Zahlung genau den Betrag (z. B.
+        430,00 € und 180,00 € am 01.12., Zahlung 610,00 € am 02.12.), wird der Umsatz ohne Rückfrage damit verknüpft – auch
+        zusammen mit einer Nachzahlung aus der Nebenkostenabrechnung. Gebucht wird dabei nichts. Voraussetzung ist die
+        bekannte IBAN oder der Name des Mieters und dass es nur eine Möglichkeit gibt; sonst entscheiden Sie in der
+        Prüfliste. Eine Zahlung in den letzten fünf Tagen des Monats zählt für den Folgemonat. Das Ergebnis des Imports
+        nennt diese Umsätze; jeder lässt sich zurücknehmen. Offene Umsätze, die erst später eindeutig werden, verknüpft der
+        Knopf <strong>eindeutige Mieten verknüpfen</strong> über der Prüfliste.
+      </p>
+      <p>
         <strong>Schon gebucht? Verknüpfen statt doppelt buchen.</strong> Die App bucht nicht von selbst, wenn am selben Ort
-        (Einheit bzw. Objekt; bei Mieten dasselbe Mietverhältnis; bei Darlehen der Ort des Darlehens; Buchungen am Wohnobjekt ohne Einheit zählen für jede seiner Einheiten mit) schon eine noch nicht
-        verknüpfte Buchung derselben Art besteht – <strong>im selben Monat</strong> (z. B. Hausgeld von Hand am 01.11.,
+        (Einheit bzw. Objekt; bei Mieten dasselbe Mietverhältnis; bei Darlehen der Ort des Darlehens; Buchungen am Wohnobjekt ohne Einheit zählen für jede seiner Einheiten mit) schon eine Buchung derselben Art
+        besteht, die noch nicht ganz mit Umsätzen verknüpft ist – <strong>im selben Monat</strong> (z. B. Hausgeld von Hand am 01.11.,
         Überweisung am 15.11.) oder <strong>als Jahresbetrag</strong> (eine Buchung im Jahr mit mindestens dem Dreifachen,
-        z. B. „Zinsen laut Jahreskontoauszug“). Bei Mieten zusätzlich, wenn der Monat schon bezahlt ist und die Zahlung als
+        z. B. „Zinsen laut Jahreskontoauszug“; Buchungen weniger Tage zählen zusammen, etwa Hausgeld und Zuführung zur
+        Rücklage). Dazu kommt jede Buchung mit <strong>genau demselben Betrag</strong>, egal in welcher Kategorie: bei
+        laufenden Zahlungen bis zehn Tage, bei Rechnungen, Sonderumlagen und Abrechnungsergebnissen bis 31 Tage versetzt. Ist
+        der Umsatz noch keinem Ort zugeordnet, sucht die App an allen Orten und sagt das dazu. Bei Mieten zusätzlich, wenn der Monat schon bezahlt ist und die Zahlung als
         Vorauszahlung in künftige Monate liefe (<strong>Doppelzahlung?</strong>). Solche Umsätze stehen in der Prüfliste mit
-        <strong>Mit vorhandener Buchung verknüpfen</strong>; <strong>Trotzdem buchen</strong> geht nur mit ausdrücklichem
+        <strong>Verknüpfen</strong> als erster Aktion; <strong>Trotzdem buchen</strong> geht nur mit ausdrücklichem
         Haken, gesammelt gebucht werden sie nie. Die Zusammenfassung eines Imports nennt ihre Zahl. Dieselbe oder eine
         überlappende Datei erneut einlesen ist unbedenklich: bekannte Umsätze werden übersprungen und gezählt.
+      </p>
+      <p>
+        <strong>Jahresbuchungen und mehrere Umsätze.</strong> Eine Buchung kann zu mehreren Umsätzen gehören und ein Umsatz
+        zu mehreren Buchungen: zwölf Darlehensraten zu den Jahresbuchungen für Zinsen und Tilgung, vier Hausgeld-Zahlungen zu
+        Hausgeld und Rücklage, eine Lastschrift der Gemeinde zur Grundsteuer zweier Wohnungen. Je Verknüpfung merkt sich die
+        App den angerechneten Betrag und zeigt den Rest („In der Jahresbuchung Grundsteuer 2025 enthalten – noch 73,00 €
+        offen“). Bis der Rest 0 ist, warnt sie bei jeder weiteren Rate; danach gilt ein Umsatz als neu. Mit{" "}
+        <strong>Andere Buchungen wählen</strong> bzw. <strong>Mit Buchung verknüpfen</strong> suchen Sie die Buchungen selbst
+        (Ort, Kategorie, Jahr, Beschreibung oder Betrag). Die Anteile rechnet die App aus und Sie können sie ändern; zusammen
+        müssen sie den Umsatz ergeben, höchstens bis zum Rest jeder Buchung. In der Buchungsliste steht bei einer erst
+        teilweise gefundenen Buchung „Konto: noch … offen“.
+      </p>
+      <p>
+        <strong>Vorschläge neu berechnen.</strong> Haben Sie etwas berichtigt (z. B. eine Darlehensnummer) oder Buchungen
+        nachgetragen, rechnet der Knopf über der Prüfliste die offenen Vorschläge neu. Nach einer geänderten Darlehensnummer
+        oder gemerkten Zuordnung geschieht das von selbst. Gebucht oder verknüpft wird dabei nichts.
       </p>
       <p>
         <strong>Auf mehrere Einheiten aufteilen.</strong> Bucht die Gemeinde die Grundsteuer zweier Wohnungen in{" "}

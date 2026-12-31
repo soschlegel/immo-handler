@@ -56,6 +56,7 @@ export interface AufteilenProps {
 const BEFUND_TEXT = {
   monat: "Möglicherweise schon gebucht: In diesem Monat gibt es an diesem Ort schon eine Buchung dieser Kategorie.",
   jahresbetrag: "Für dieses Jahr ist an diesem Ort schon ein Jahresbetrag dieser Kategorie erfasst.",
+  gleicher_betrag: "Möglicherweise schon gebucht: An diesem Ort gibt es schon eine Buchung mit genau diesem Betrag.",
 } as const;
 
 export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: FormularSeiteKopf }) {
@@ -76,6 +77,9 @@ export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: Formu
   const [schluessel, setSchluessel] = useState(p.schluessel ?? "");
   const [vorschlag, setVorschlag] = useState<{ text: string; hinweise: AufteilHinweis[] } | null>(p.vorbelegung ? { text: p.vorbelegung, hinweise: [] } : null);
   const [befunde, setBefunde] = useState<Befunde | null>(null);
+  /** Paket „abgleich“: Buchung über den ganzen Betrag an einem der Orte */
+  const [gesamt, setGesamt] = useState<{ text: string; href: string }[] | null>(null);
+  const [trotzdem, setTrotzdem] = useState(false);
   const [fehler, setFehler] = useState<{ meldung: string; felder: Record<string, string> } | null>(null);
   const [laeuft, starte] = useTransition();
   const naechster = () => Math.max(-1, ...zeilen.map((z) => z.schluessel)) + 1;
@@ -84,6 +88,8 @@ export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: Formu
   const neu = (z: Zeile[]) => {
     setZeilen(z.map((x) => ({ ...x, entscheidung: null })));
     setBefunde(null);
+    setGesamt(null);
+    setTrotzdem(false);
   };
   const setzeZeile = (i: number, teil: Partial<Zeile>) => neu(zeilen.map((z, j) => (j === i ? { ...z, ...teil } : z)));
   const cent = zeilen.map((z) => leseEuro(z.betrag));
@@ -135,17 +141,21 @@ export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: Formu
         merken,
         regel,
         schluessel,
+        trotzdem,
         zeilen: zeilen.map((z) => ({ ort: z.ort, betrag: z.betrag, entscheidung: z.entscheidung })),
       });
       if (r.status === "fehler") setFehler({ meldung: r.meldung, felder: r.feldFehler });
-      else if (r.status === "befunde") setBefunde(r.zeilen);
+      else if (r.status === "befunde") {
+        setBefunde(r.zeilen);
+        setGesamt(r.gesamt);
+      }
       else {
         zeigeRueckmeldung(r.hinweis);
         seite.fertig();
       }
     });
 
-  const offeneEntscheidung = befunde?.some((b, i) => b && !zeilen[i]?.entscheidung) ?? false;
+  const offeneEntscheidung = (befunde?.some((b, i) => b && !zeilen[i]?.entscheidung) ?? false) || (gesamt !== null && !trotzdem);
   const zeilenFehler = fehler?.felder.zeilen;
 
   return (
@@ -286,6 +296,16 @@ export function AufteilenFormular({ kopf, ...p }: AufteilenProps & { kopf: Formu
                 {rest === 0 ? `Summe passt (${euroText(Math.abs(p.umsatz.betragCent))})` : `Rest: ${rest < 0 ? "−" : ""}${euroText(Math.abs(rest))}`}
               </p>
             </div>
+            {gesamt && (
+              <div data-befund-gesamt className="rounded-lg border border-warnung/30 bg-warnung-weich px-3 py-2 text-xs">
+                <p className="font-medium">Möglicherweise schon gebucht: An einem der Orte gibt es schon eine Buchung über den ganzen Betrag – besser den Umsatz damit verknüpfen.</p>
+                {gesamt.length > 0 && <p className="mt-0.5 text-gedaempft">Vorhanden: {gesamt.map((v) => v.text).join(", ")}</p>}
+                <label className="mt-2 flex items-start gap-2">
+                  <input type="checkbox" checked={trotzdem} onChange={(e) => setTrotzdem(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-akzent" />
+                  <span>Geprüft: trotzdem aufteilen und neu buchen</span>
+                </label>
+              </div>
+            )}
             {zeilenFehler && (
               <p role="alert" className="text-xs font-medium text-fehler">
                 {zeilenFehler}

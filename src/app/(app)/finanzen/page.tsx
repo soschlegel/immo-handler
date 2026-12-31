@@ -32,7 +32,7 @@ import { EingabeFehler } from "@/server/access/fehler";
 import { darfSchreiben, darfUnterangabeLoeschen } from "@/server/access/regeln";
 import { leseBuchungFilter, type BuchungFilter } from "@/server/dienste/buchung-filter";
 import { belegBereiche } from "@/server/dienste/belege";
-import { listeBuchungen } from "@/server/dienste/buchungen";
+import { kontoStandZuBuchungen, listeBuchungen } from "@/server/dienste/buchungen";
 import { buchungsSperrenFuer, herkunftHinweiseFuer } from "@/server/dienste/buchung-sperre";
 import { listeDarlehen } from "@/server/dienste/darlehen";
 import { eigentuemerFilter } from "@/server/dienste/eigentum";
@@ -122,6 +122,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
     loeschen ? herkunftHinweiseFuer(akteur, buchungIds) : {},
     schreiben || loeschen ? grundsteuerSperrenFuer(akteur, (grundsteuerAlle ?? []).map((g) => g.id)) : {},
   ]);
+  const kontoStand = buchungen ? await kontoStandZuBuchungen(akteur, buchungen.eintraege) : undefined;
   // Paket „kaution2“: dieselbe Überleitung wie im PDF für den Steuerberater
   const ueberleitung = report ? await ladeUeberleitung(akteur, { jahr: reportJahr, eigentuemerId: eigId || null }, report) : null;
   const darlehen = darlehenAlle.filter(zumEigentuemer);
@@ -222,7 +223,7 @@ export default async function FinanzenSeite({ searchParams }: PageProps<"/finanz
       {/* Eigene Grenze (Paket „klicks“): React macht erst Kopf und Filter bereit und danach die 50 Zeilen; ohne sie wartete „Buchung anlegen“ auf
           alle. Die Daten sind schon da, der Ersatz erscheint nicht. */}
       <Suspense fallback={null}>
-        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} mitOrt />
+        <BuchungsListe buchungen={buchungen.eintraege} optionen={optionen} schreiben={schreiben} loeschen={loeschen} sperren={sperren} hinweise={hinweise} kontoStand={kontoStand} mitOrt />
       </Suspense>
       <Seitenwahl seite={buchungen.seite} seiten={buchungen.seiten} href={seitenLink} zeitlich />
     </div>

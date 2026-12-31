@@ -114,6 +114,27 @@ export function hinterlegenFelder(ziele: OrtsOption[]): FeldDefinition[] {
   ];
 }
 
+/** Orte, die das Formular „Aufteilung hinterlegen“ anbietet (weitere entstehen beim Aufteilen eines Umsatzes). */
+export const AUFTEILUNG_ORTE = 4;
+
+/** Paket „abgleich“: ein Kassenzeichen für mehrere Einheiten, ohne dafür einen Umsatz zu buchen. */
+export function aufteilungHinterlegenFelder(orte: OrtsOption[]): FeldDefinition[] {
+  return [
+    { name: "schluessel", beschriftung: "Kassenzeichen bzw. Nummer", breit: true, platzhalter: "wie im Verwendungszweck", hinweis: "Umsätze mit diesem Wert im Verwendungszweck kommen mit fertiger Aufteilung in die Prüfliste." },
+    { name: "iban", beschriftung: "IBAN der Gegenseite", platzhalter: "DE…", breit: true, hinweis: "Optional. Gespeichert wird nur ein Schlüssel; erst mit der IBAN bucht die App eine passende offene Rate selbst." },
+    { name: "kategorie", beschriftung: "Kategorie", typ: "auswahl", optionen: AUFTEILBARE_KATEGORIEN.map((k) => ({ wert: k, text: KATEGORIE_BEZEICHNUNG[k] })), pflicht: true },
+    {
+      name: "regel",
+      beschriftung: "Regel",
+      typ: "auswahl",
+      pflicht: true,
+      optionen: AUFTEIL_REGELN.filter((r) => r !== "FEST").map((r) => ({ wert: r, text: AUFTEIL_REGEL_TEXT[r] })),
+      hinweis: "Feste Anteile lassen sich danach über „Bearbeiten“ eintragen.",
+    },
+    ...Array.from({ length: AUFTEILUNG_ORTE }, (_, i): FeldDefinition => ({ name: `ort.${i}`, beschriftung: `Ort ${i + 1}`, typ: "ort", optionen: orte, auswahlTitel: "Ort wählen", breit: true, pflicht: i < 2 })),
+  ];
+}
+
 export const REGEL_FELDER: FeldDefinition[] = [
   {
     name: "art",

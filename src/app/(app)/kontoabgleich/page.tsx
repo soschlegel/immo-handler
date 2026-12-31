@@ -7,10 +7,11 @@ import Link from "next/link";
 import { FormularDialog, LoeschenDialog } from "@/components/formular/formular-dialog";
 import { formularName } from "@/lib/formular/adresse";
 import { EinlesenFormular } from "@/components/kontoabgleich/einlesen-formular";
-import { aufteilungFelder, hinterlegenFelder, REGEL_FELDER } from "@/components/kontoabgleich/felder";
+import { aufteilungFelder, aufteilungHinterlegenFelder, hinterlegenFelder, REGEL_FELDER } from "@/components/kontoabgleich/felder";
 import { KATEGORIE_BEZEICHNUNG } from "@/lib/finanzen";
 import { AUFTEIL_REGEL_TEXT } from "@/lib/kontoabgleich/aufteilung";
 import { ImportZusammenfassung } from "@/components/kontoabgleich/import-zusammenfassung";
+import { NeuBerechnenKnopf } from "@/components/kontoabgleich/neu-berechnen-knopf";
 import { Pruefliste } from "@/components/kontoabgleich/pruefliste";
 import { Abzeichen } from "@/components/ui/abzeichen";
 import { buttonKlassen } from "@/components/ui/button";
@@ -29,7 +30,7 @@ import { darfSchreiben } from "@/server/access/regeln";
 import { holeKontoimport, listeKontoimporte } from "@/server/dienste/kontoabgleich";
 import { listeKontoVorschlaege } from "@/server/dienste/kontoabgleich-pruefliste";
 import { listeKontoRegeln, listeKontoZuordnungen } from "@/server/dienste/kontoabgleich-zuordnungen";
-import { aendereAufteilungAktion, einlesenAktion, hinterlegeZuordnungAktion, legeRegelAnAktion, loescheRegelAktion, loescheZuordnungAktion } from "./aktionen";
+import { aendereAufteilungAktion, einlesenAktion, hinterlegeAufteilungAktion, hinterlegeZuordnungAktion, legeRegelAnAktion, loescheRegelAktion, loescheZuordnungAktion, verknuepfeEindeutigeAktion } from "./aktionen";
 import { kontoAuswahl } from "./auswahl";
 
 export const metadata: Metadata = { title: "Kontoabgleich" };
@@ -77,6 +78,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
       schreiben ? kontoAuswahl(akteur) : Promise.resolve(null),
       importId ? holeKontoimport(akteur, importId).catch(ohneTreffer) : null,
     ]);
+    const eindeutig = umsaetze.filter((u) => u.vorschlag.eindeutig).length;
     inhalt = (
       <div className={schreiben ? "grid items-start gap-6 min-[100rem]:grid-cols-[24rem_minmax(0,1fr)]" : undefined}>
         {schreiben && (
@@ -93,13 +95,32 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
             <Karte className="mb-4 p-4">
               <ImportZusammenfassung i={eingelesen} />
               <p className="mt-2 text-sm">
-                <Verweis href={`/kontoabgleich/import/${eingelesen.id}`}>Gebuchte Umsätze dieses Imports</Verweis>
+                <Verweis href={`/kontoabgleich/import/${eingelesen.id}`}>Gebuchte und verknüpfte Umsätze dieses Imports</Verweis>
               </p>
             </Karte>
           )}
-          <h2 className="mb-3 text-base font-semibold">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">
             Zur Prüfung ({umsaetze.length}){importId && <span className="ml-2 text-sm font-normal text-gedaempft">aus einem Import · <Verweis imText href="/kontoabgleich">alle zeigen</Verweis></span>}
           </h2>
+          {schreiben && umsaetze.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2" data-nicht-drucken>
+              {eindeutig > 0 && (
+                <FormularDialog
+                  knopf={eindeutig === 1 ? "1 eindeutige Miete verknüpfen" : `${eindeutig} eindeutige Mieten verknüpfen`}
+                  titel="Eindeutige Mieten verknüpfen"
+                  beschreibung="Zu diesen Zahlungen gibt es genau eine passende, schon erfasste Miete desselben Mietverhältnisses und Monats. Sie werden damit verknüpft; gebucht wird nichts. Jede Verknüpfung lässt sich zurücknehmen."
+                  aktion={verknuepfeEindeutigeAktion}
+                  felder={[]}
+                  versteckt={{ importId: importId ?? "" }}
+                  absenden="Verknüpfen"
+                  rueckmeldung={false}
+                />
+              )}
+              <NeuBerechnenKnopf importId={importId} />
+            </div>
+          )}
+          </div>
           <Pruefliste umsaetze={umsaetze} auswahl={auswahl ?? { mvs: [], darlehen: [], orte: [] }} schreiben={schreiben} herkunft={importId ? `/kontoabgleich?import=${encodeURIComponent(importId)}` : undefined} />
         </div>
       </div>
@@ -120,7 +141,7 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
                 </div>
                 <p className="mt-1 text-sm text-gedaempft">
                   {i.vonDatum && i.bisDatum ? `${formatiereDatum(i.vonDatum)} bis ${formatiereDatum(i.bisDatum)} · ` : ""}
-                  {i.zeilen} Zeilen: {i.gebucht} gebucht, {i.bekannt} schon bekannt, {i.pruefung} zur Prüfung, {i.uebergangen} übergangen
+                  {i.zeilen} Zeilen: {i.gebucht} gebucht, {i.verknuepft > 0 && `${i.verknuepft} automatisch verknüpft, `}{i.bekannt} schon bekannt, {i.pruefung} zur Prüfung, {i.uebergangen} übergangen
                   {i.fehlerhaft > 0 ? `, ${i.fehlerhaft} nicht lesbar` : ""}
                   {i.kontoMaske ? ` · Konto ${i.kontoMaske}` : ""}
                 </p>
@@ -139,7 +160,20 @@ export default async function KontoabgleichSeite({ searchParams }: PageProps<"/k
             beschreibung="Woran die App Umsätze erkennt. Entstehen beim Bestätigen mit „Zuordnung merken“ oder hier von Hand."
             aktionen={
               schreiben && auswahl ? (
-                <FormularDialog knopf="Hinterlegen" icon="plus" titel="Zuordnung hinterlegen" aktion={hinterlegeZuordnungAktion} felder={hinterlegenFelder(auswahl.ziele)} absenden="Anlegen" />
+                <>
+                  <FormularDialog knopf="Hinterlegen" icon="plus" titel="Zuordnung hinterlegen" aktion={hinterlegeZuordnungAktion} felder={hinterlegenFelder(auswahl.ziele)} absenden="Anlegen" />
+                  <FormularDialog
+                    adresse={formularName("aufteilung")}
+                    knopf="Für mehrere Einheiten"
+                    icon="plus"
+                    titel="Kassenzeichen für mehrere Einheiten"
+                    beschreibung="Zum Beispiel ein Kassenzeichen der Gemeinde für zwei Wohnungen. Dafür wird kein Umsatz gebucht."
+                    aktion={hinterlegeAufteilungAktion}
+                    felder={aufteilungHinterlegenFelder(auswahl.orte)}
+                    werte={{ kategorie: "GRUNDSTEUER", regel: "GRUNDSTEUER" }}
+                    absenden="Anlegen"
+                  />
+                </>
               ) : undefined
             }
           />

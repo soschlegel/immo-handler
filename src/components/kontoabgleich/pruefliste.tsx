@@ -17,20 +17,14 @@ import { LeererZustand } from "@/components/ui/leerer-zustand";
 import { Verweis } from "@/components/ui/verweis";
 import { formatiereDatum } from "@/lib/datum";
 import { euroText } from "@/lib/geld";
-import { erkanntText, grundText } from "@/lib/kontoabgleich/texte";
+import { anteilVorschlag } from "@/lib/kontoabgleich/anteile";
+import { BEFUND_KURZ, befundText, erkanntText, grundText } from "@/lib/kontoabgleich/texte";
 import { VORSCHLAG_ART_TEXT, type Vorschlag, type VorschlagArt } from "@/lib/kontoabgleich/typen";
 import type { ZielAnzeige } from "@/server/kontoabgleich/anzeige";
 import { bucheAktion, bucheAndersAktion, bucheGesammeltAktion, restschuldAktion, uebergeheAktion, verknuepfeAktion } from "@/app/(app)/kontoabgleich/aktionen";
 import { AUFTEIL_REGEL_TEXT, istAufteilbar, monatVon } from "@/lib/kontoabgleich/aufteilung";
 import type { AufteilenProps } from "./aufteilen-formular";
 import { andereZuordnungFelder, MERKEN_FELD, SONDERUMLAGE_KATEGORIE, TROTZDEM_FELD, UEBERGEHEN_FELDER } from "./felder";
-
-const BEFUND_KURZ = { monat: "möglicherweise schon gebucht", jahresbetrag: "Jahresbetrag erfasst", doppelzahlung: "Doppelzahlung?" } as const;
-const BEFUND_TEXT = {
-  monat: "Für diesen Monat gibt es am selben Ort schon eine Buchung derselben Art",
-  jahresbetrag: "Für dieses Jahr ist schon ein Jahresbetrag erfasst",
-  doppelzahlung: "Der Monat ist schon bezahlt; die Zahlung liefe als Vorauszahlung in künftige Monate",
-} as const;
 
 export interface PruefUmsatz {
   id: string;
@@ -146,6 +140,11 @@ function ZielZeile({ ziele }: { ziele: ZielAnzeige }) {
 function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; auswahl: Auswahl; schreiben: boolean; herkunft?: string }) {
   const v = u.vorschlag;
   const eingang = u.betragCent > 0;
+  // Paket „abgleich“: Ein Klick genügt, wenn die vorhandenen Buchungen den Umsatz ganz decken und der Ort feststeht (oder nur
+  // eine Buchung in Frage kommt); sonst wählt der Mensch auf der Seite „Mit Buchungen verknüpfen“.
+  const plan = u.ziele.vorhandene.length > 0 ? anteilVorschlag(u.betragCent, v, u.ziele.vorhandene) : null;
+  const direkt = plan !== null && plan.ungedecktCent === 0 && (!v.ortUnsicher || u.ziele.vorhandene.length === 1);
+  const merkbar = v.art !== "UNBEKANNT" && v.art !== "OHNE_BEZUG" && v.art !== "BUCHUNG" && v.art !== "AUFTEILUNG";
   return (
     <Karte className="p-4" data-umsatz={u.id} data-eintrag>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -168,13 +167,20 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
           {!u.ziele.zeilen && <ZielZeile ziele={u.ziele} />}
         </div>
         {zahlen(v).length > 0 && <p className="mt-1 tabular-nums">{zahlen(v).join(" · ")}</p>}
+        {v.befund && (
+          <p className="mt-1 font-medium text-warnung" data-befund-text>
+            {befundText(v.befund, u.ziele.vorhandene)}
+          </p>
+        )}
         {u.ziele.vorhandene.length > 0 && (
           <p className="mt-1">
-            Vorhandene Buchung:{" "}
+            {u.ziele.vorhandene.length === 1 ? "Vorhandene Buchung" : "Vorhandene Buchungen"}:{" "}
             {u.ziele.vorhandene.map((b, i) => (
               <span key={b.id}>
                 {i > 0 && ", "}
                 <Verweis imText href={b.href}>{formatiereDatum(b.datum)} {b.text} {euroText(b.betragCent)}</Verweis>
+                {b.restCent !== b.betragCent && ` (noch ${euroText(b.restCent)} offen)`}
+                {v.ortUnsicher && b.ort && ` · ${b.ort}`}
               </span>
             ))}
           </p>
@@ -206,19 +212,39 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
       </div>
       {schreiben && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {u.ziele.vorhandene.length > 0 && (
+          {direkt && (
             <FormularDialog
-              knopf="Mit vorhandener Buchung verknüpfen"
+              knopf="Verknüpfen"
               knopfVariante="primaer"
-              titel="Mit vorhandener Buchung verknüpfen"
-              beschreibung="Der Umsatz gilt als erledigt; es wird nichts neu gebucht."
+              titel={plan!.anteile.length === 1 ? "Mit vorhandener Buchung verknüpfen" : "Mit vorhandenen Buchungen verknüpfen"}
+              beschreibung={
+                <>
+                  Der Umsatz gilt als erledigt; es wird nichts neu gebucht.
+                  {plan!.anteile.map((a) => {
+                    const b = u.ziele.vorhandene.find((x) => x.id === a.buchungId)!;
+                    return (
+                      <span key={a.buchungId} className="mt-2 block text-text tabular-nums" data-anteil={a.cent}>
+                        <span className="font-medium">{euroText(a.cent)}</span> aus {b.text} vom {formatiereDatum(b.datum)}
+                        <span className="block text-xs text-gedaempft">
+                          {b.ort} · Buchung {euroText(b.betragCent)}, Rest danach {euroText(b.restCent - a.cent)}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </>
+              }
               aktion={verknuepfeAktion}
-              felder={[MERKEN_FELD]}
-              werte={{ merken: "ja" }}
-              versteckt={{ id: u.id }}
+              felder={merkbar ? [MERKEN_FELD] : []}
+              werte={merkbar ? { merken: "ja" } : {}}
+              versteckt={{ id: u.id, anteile: plan!.anteile.map((a) => `${a.buchungId}=${a.cent}`).join(",") }}
               absenden="Verknüpfen"
               rueckmeldung={false}
             />
+          )}
+          {v.art !== "KAUTION" && v.art !== "KAUTION_WEITERLEITUNG" && (
+            <FormularLink href={formularSeite(`/kontoabgleich/umsatz/${u.id}/verknuepfen`, {}, herkunft)} variante={v.befund && !direkt ? "primaer" : undefined}>
+              {direkt ? "Andere Buchungen wählen" : v.befund ? "Buchungen zum Verknüpfen wählen" : "Mit Buchung verknüpfen"}
+            </FormularLink>
           )}
           {v.befund && v.art === "DARLEHEN" && v.ziel.darlehenId && v.ziel.saldoCent !== undefined && (
             <FormularDialog
@@ -241,7 +267,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
                 v.art === "KAUTION"
                   ? `Erfasst eine ${u.betragCent > 0 ? "Einzahlung" : "Rückzahlung"} der Kaution am Mietverhältnis (keine Buchung, kein Mietkonto).`
                   : v.befund
-                    ? `${BEFUND_TEXT[v.befund]} – Buchen legt eine weitere Buchung an. Nur nach Prüfung.`
+                    ? `${befundText(v.befund, u.ziele.vorhandene)} Buchen legt eine weitere Buchung an. Nur nach Prüfung.`
                     : u.ziele.vorhandene.length > 0
                       ? "Achtung: Es gibt schon eine passende Buchung – Buchen legt eine weitere an."
                       : "Bucht den Umsatz wie vorgeschlagen."
@@ -254,7 +280,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
             />
           )}
           {v.art === "AUFTEILUNG" && (
-            <FormularLink href={formularSeite(`/kontoabgleich/umsatz/${u.id}/aufteilen`, {}, herkunft)} variante="primaer">
+            <FormularLink href={formularSeite(`/kontoabgleich/umsatz/${u.id}/aufteilen`, {}, herkunft)} variante={v.befund ? undefined : "primaer"}>
               Aufteilung prüfen und buchen
             </FormularLink>
           )}
