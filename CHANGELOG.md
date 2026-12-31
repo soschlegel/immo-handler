@@ -2,7 +2,17 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
-## Unveröffentlicht (reste)
+## 0.2.141 – 31.12.2026
+
+### Geändert
+
+- **„Alle Dokumente“, Adressbuch, „Versorger & Wartung“ und Aufgaben laden leichter:** Die Seiten sind deutlich kleiner und auf langsamen Handys schneller bedienbar. Aussehen und Bedienung sind gleich.
+
+### Technik
+
+- Die vier Listen bekommen je Zeile nur noch ihre Angaben und bauen sie im Browser auf (wie die Buchungen seit 0.2.136). Vorbelegungen eines Dialogs liegen nur dann in der Seite, wenn die Person den Eintrag ändern darf; ein Datenbank-Test prüft das.
+
+## 0.2.140 – 31.12.2026
 
 ### Geändert
 

@@ -2,6 +2,7 @@ import { auchKandidaten, KandidatenFeld, KandidatenUmschalter } from "@/componen
 import { ListFilter } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { buchungsOptionen } from "@/components/finanzen/felder";
 import { Auswahl } from "@/components/ui/auswahl";
 import { buttonKlassen } from "@/components/ui/button";
@@ -120,15 +121,18 @@ export default async function VertraegeSeite({ searchParams }: PageProps<"/vertr
           {gefiltert && " (gefiltert)"}
           {liste.seiten > 1 && ` · Summe über alle ${liste.gesamt}: ${formatiereEuro(liste.summeJahreskostenCent)} im Jahr`}
         </p>
-        <VertragsListe
-          vertraege={liste.eintraege}
-          optionen={optionen}
-          schreiben={schreiben}
-          loeschen={darfUnterangabeLoeschen(akteur)}
-          mitOrt
-          summeCent={liste.gesamt > 0 ? liste.summeJahreskostenCent : undefined}
-          leerText={gefiltert ? "Keine Verträge zu diesem Filter." : "Noch keine Verträge erfasst."}
-        />
+        {/* Eigene Grenze (Paket „listen“, wie bei den Buchungen): Kopf und Filter werden zuerst bereit, dann die Zeilen. */}
+        <Suspense fallback={null}>
+          <VertragsListe
+            vertraege={liste.eintraege}
+            optionen={optionen}
+            schreiben={schreiben}
+            loeschen={darfUnterangabeLoeschen(akteur)}
+            mitOrt
+            summeCent={liste.gesamt > 0 ? liste.summeJahreskostenCent : undefined}
+            leerText={gefiltert ? "Keine Verträge zu diesem Filter." : "Noch keine Verträge erfasst."}
+          />
+        </Suspense>
         <Seitenwahl seite={liste.seite} seiten={liste.seiten} href={seitenLink} />
       </div>
     </>

@@ -3,6 +3,7 @@
 import { FileText, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { UebersichtFilterFormular } from "@/components/dokumente/uebersicht-filter";
 import { UebersichtListe } from "@/components/dokumente/uebersicht-liste";
 import { LeereListe } from "@/components/einrichtung/leere-liste";
@@ -65,7 +66,10 @@ export default async function AlleDokumenteSeite({ searchParams }: PageProps<"/d
             </p>
             {werte.q && <ImTextSuchen q={werte.q} />}
           </div>
-          <UebersichtListe dokumente={liste.eintraege} orte={ziele} />
+          {/* Eigene Grenze (Paket „listen“, wie bei den Buchungen): Kopf und Filter werden zuerst bereit, dann die Zeilen. */}
+          <Suspense fallback={null}>
+            <UebersichtListe dokumente={liste.eintraege} orte={ziele} />
+          </Suspense>
           <Seitenwahl seite={liste.seite} seiten={liste.seiten} href={(seite) => uebersichtHref(werte, seite)} zeitlich={werte.sortierung !== "titel"} />
         </>
       ) : liste.vorhanden === 0 ? (

@@ -1,5 +1,6 @@
 import { Contact } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AdressbuchFilterFormular, type AdressbuchFilterWerte } from "@/components/kontakte/adressbuch-filter";
 import { AdressbuchTabelle } from "@/components/kontakte/adressbuch-tabelle";
 import { kontaktFelder } from "@/components/kontakte/felder";
@@ -101,7 +102,9 @@ export default async function AdressbuchSeite({ searchParams }: PageProps<"/kont
         {liste.gesamt === 0 ? (
           <LeererZustand kompakt={gefiltert} icon={Contact} titel={gefiltert ? "Keine Einträge zu diesem Filter." : "Noch keine Einträge"} text={gefiltert ? undefined : "Hier erscheinen Kontakte, Mieter, Eigentümer und Hausverwaltungen, sobald es sie gibt."} />
         ) : (
-          <AdressbuchTabelle eintraege={liste.eintraege} />
+          <Suspense fallback={null}>
+            <AdressbuchTabelle eintraege={liste.eintraege} />
+          </Suspense>
         )}
         <Seitenwahl seite={liste.seite} seiten={liste.seiten} href={(seite) => adresse({ seite })} />
       </div>
