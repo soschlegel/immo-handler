@@ -6,10 +6,10 @@
 import { ArrowRight, Eye, Save } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { speichereVertragsbedingungenAktion } from "@/app/(app)/neuvermietungen/aktionen";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
-import { useWaechter } from "@/components/formular/ungespeichert";
+import { useUngespeichert } from "@/components/formular/ungespeichert";
 import { AbschnittBetriebskosten } from "@/components/mietvertrag/abschnitt-betriebskosten";
 import { AbschnittStrom } from "@/components/mietvertrag/abschnitt-strom";
 import { AbschnittMiete, AbschnittMietzeit, AbschnittZahlungKaution } from "@/components/mietvertrag/abschnitte-miete";
@@ -60,7 +60,6 @@ export function BedingungenFormular({
 }) {
   const router = useRouter();
   useFeldAusAdresse();
-  const waechter = useWaechter();
   const [a, setA] = useState(start);
   const [stand, setStand] = useState(() => (schonGespeichert ? JSON.stringify(start) : null));
   const [version, setVersion] = useState(startVersion);
@@ -88,10 +87,7 @@ export function BedingungenFormular({
   const heizungImAngebot = a.betriebskosten.heizBetrag.trim() ? "GETRENNT" : "IN_BETRIEBSKOSTEN";
   const kontext: FormularKontext = useMemo(() => ({ a, setze, meldungen, gesperrt: laeuft || !bearbeiten, konten, bedingungen: true, heizungImAngebot, sonstige, schluesselDerEinheit }), [a, setze, meldungen, laeuft, bearbeiten, konten, heizungImAngebot, sonstige, schluesselDerEinheit]);
 
-  useEffect(() => {
-    waechter.melde(geaendert, "Vertragsbedingungen");
-    return () => waechter.melde(false);
-  }, [geaendert, waechter]);
+  const melde = useUngespeichert("Vertragsbedingungen", { geaendert });
 
   function speichern() {
     const json = JSON.stringify(a);
@@ -101,7 +97,7 @@ export function BedingungenFormular({
         setVersion(r.version);
         setStand(json);
         if (weiter) {
-          waechter.melde(false);
+          melde(false);
           router.push(weiter);
           return;
         }

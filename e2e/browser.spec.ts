@@ -3,7 +3,7 @@
 // Die Schritte bauen nicht aufeinander auf. Fachliche Wege gehören in die anderen Gruppen; hierher kommt nur, was am Browser hängt.
 
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, vorDerHydrierung } from "./fixtures";
+import { expect, test, vorDerHydrierung, warteAufHydrierung } from "./fixtures";
 import { lauf, mieterEmail, mieterPasswort, mietverhaeltnisPfad, objektName, wohnungName, wohnungPfad } from "./grundlage";
 import { alsAdmin, feld, formular, fotoDatei, ladeHoch, verwerfen, waehleOrt } from "./hilfen";
 
@@ -111,6 +111,26 @@ test("Detailfeld: Escape und Eingaben zählen vom ersten Augenblick an; Popup sc
   await detail.getByRole("button", { name: "Schließen", exact: true }).click();
   await verwerfen(page);
   await expect(detail).toBeHidden();
+});
+
+test("Formularseite: Was vor dem Laden getippt ist, geht nicht ohne Rückfrage verloren", async ({ page: verwaltung, browser, baseURL }) => {
+  await alsAdmin(verwaltung);
+  const { ctx, page, gibFrei } = await vorDerHydrierung(browser, baseURL);
+  await ctx.addCookies(await verwaltung.context().cookies());
+  await page.goto(`${wohnungPfad}/bearbeiten`, { waitUntil: "domcontentloaded" });
+  const name = page.locator('[data-formularseite] input[name="bezeichnung"]');
+  await name.fill("vor dem Laden");
+  gibFrei();
+  await warteAufHydrierung(page);
+  await page.getByRole("link", { name: "Zurück", exact: true }).click();
+  const frage = page.getByRole("dialog", { name: "Änderungen verwerfen?" });
+  await expect(frage).toBeVisible();
+  await frage.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(name).toHaveValue("vor dem Laden");
+  await page.getByRole("link", { name: "Zurück", exact: true }).click();
+  await verwerfen(page);
+  await expect(page).toHaveURL(new RegExp(`${wohnungPfad}(\\?|$)`));
+  await ctx.close();
 });
 
 test("Karten in Spalten: mehrere Spalten beginnen auf gleicher Höhe, keine Karte ist geteilt, nichts läuft über den Rand", async ({ page }) => {

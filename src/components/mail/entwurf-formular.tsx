@@ -4,10 +4,10 @@
 // hinausginge; gesendet wird hier nichts. Geänderte Felder schützt der Wächter vor stillem Verlust.
 
 import { Plus, Quote } from "lucide-react";
-import { startTransition, useActionState, useEffect, useId, useRef } from "react";
+import { startTransition, useActionState, useId, useRef } from "react";
 import { speichereMailEntwurfAktion } from "@/app/(app)/postfach/gesendet/aktionen";
 import { START, type AktionsErgebnis } from "@/components/formular/typen";
-import { useWaechter } from "@/components/formular/ungespeichert";
+import { useUngespeichert } from "@/components/formular/ungespeichert";
 import { Auswahl, type AuswahlOption } from "@/components/ui/auswahl";
 import { Button } from "@/components/ui/button";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
@@ -19,22 +19,23 @@ import { gleicheAdresse } from "@/lib/mail/regeln";
 
 export function EntwurfFormular({ wege, versandwegId, id, version, an, betreff, text, bekannt, zurWahl = false, zitat }: { wege: AuswahlOption[]; versandwegId: string; id: string; version: number; an: string[]; betreff: string; text: string; bekannt: { adresse: string; name: string }[]; /** Empfänger offen: bekannte Adressen als Knöpfe statt im Hinweis */ zurWahl?: boolean; zitat: string | null }) {
   const basis = useId();
-  const waechter = useWaechter();
+  const formular = useRef<HTMLFormElement>(null);
+  const melde = useUngespeichert("E-Mail-Entwurf", { bereich: formular });
   const feld = useRef<HTMLTextAreaElement>(null);
   const anFeld = useRef<HTMLInputElement>(null);
   const [zustand, ausloesen, laeuft] = useActionState(async (vorher: AktionsErgebnis, daten: FormData) => {
     const r = await speichereMailEntwurfAktion(vorher, daten);
     if (r.status === "ok") {
-      waechter.melde(false);
+      melde(false);
       zeigeRueckmeldung("Entwurf gespeichert");
     }
     return r;
   }, START);
-  useEffect(() => () => waechter.melde(false), [waechter]);
   const fehler = zustand.status === "fehler" ? (zustand.feldFehler ?? {}) : {};
-  const geaendert = () => waechter.melde(true, "E-Mail-Entwurf");
+  const geaendert = () => melde(true);
   return (
     <form
+      ref={formular}
       method="post"
       noValidate
       aria-label="E-Mail-Entwurf"

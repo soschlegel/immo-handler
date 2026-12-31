@@ -144,6 +144,14 @@ test("Mietvertrag mit Unterschriftsbild: kein Haken bei Indexmiete, sonst nie vo
     await page.keyboard.press("Escape");
     await expect(vorschau).toBeHidden();
 
+    // Paket „reste“: Die Vorschau verlässt das Formular nicht; ein Link fragt nach den ungespeicherten Angaben, sie bleiben stehen
+    await page.locator('nav a[href="/kontakte"]').filter({ visible: true }).first().click();
+    const verlassen = page.getByRole("dialog", { name: "Änderungen verwerfen?" });
+    await expect(verlassen).toContainText("Die Eingaben in „Mietvertrag“ sind noch nicht gespeichert.");
+    await verlassen.getByRole("button", { name: "Weiter bearbeiten" }).click();
+    await expect(verlassen).toBeHidden();
+    await expect(mail).toHaveValue("mieter@example.com");
+
     // Indexmiete verlangt Schriftform: kein Haken, sondern der Grund
     const erhoehung = page.getByRole("group").filter({ has: page.getByRole("radio", { name: /^Indexmiete/ }) }).last();
     await erhoehung.getByRole("radio", { name: /^Indexmiete/ }).check();

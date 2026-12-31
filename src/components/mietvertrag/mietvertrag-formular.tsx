@@ -5,7 +5,7 @@
 
 import { Eye, FileCheck2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { erzeugeMietvertragAktion, speichereMietvertragsentwurfAktion } from "@/app/(app)/mietvertraege/aktionen";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -29,7 +29,7 @@ import { AbschnittAbschluss, AbschnittAnlagen, AbschnittZustand } from "./abschn
 import { Kontext, mitWert, springeZuFeld, useFeldAusAdresse, type FeldMeldungen, type FormularKontext, type KontoVorschlag } from "./formular-felder";
 import { merkeGeradeErzeugt, merkeWegInAnsicht } from "@/components/datei/rueckweg";
 import { FormularFenster, useFormularFenster } from "@/components/formular/detailfeld";
-import { useWaechter } from "@/components/formular/ungespeichert";
+import { useUngespeichert, useWaechter } from "@/components/formular/ungespeichert";
 import { HaushaltsstromHinweis } from "./haushaltsstrom-hinweis";
 import { VertragsVorschau } from "./vorschau";
 
@@ -121,13 +121,7 @@ export function MietvertragFormular({
     [a, setze, meldungen, laeuft, konten, anders, schluesselDerEinheit],
   );
 
-  // Warnung beim Verlassen mit ungespeicherten Änderungen.
-  useEffect(() => {
-    if (!geaendert) return;
-    const warnen = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warnen);
-    return () => window.removeEventListener("beforeunload", warnen);
-  }, [geaendert]);
+  const melde = useUngespeichert("Mietvertrag", { geaendert });
 
   /** Speichert und liefert die neue Version (oder null bei Fehler). */
   async function speichern(): Promise<number | null> {
@@ -168,6 +162,7 @@ export function MietvertragFormular({
         return;
       }
       setGespeichert(JSON.stringify(a));
+      melde(false);
       // Paket „vertragrest“: Das PDF geht in der Dateiansicht auf. Ein neues Fenster würde der Browser hier sperren (nach dem Warten auf den Server
       // zählt der Klick nicht mehr). „Zurück“ führt zum Vertrag, oben bei „PDF öffnen“ und „Per E-Mail senden“.
       window.scrollTo({ top: 0 });

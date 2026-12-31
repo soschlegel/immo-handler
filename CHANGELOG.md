@@ -7,6 +7,16 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Geändert
 
 - **Verweise auf eine Aufgabe führen auf ihre Seite:** Suche, AuditLog, Mitteilungen aufs Gerät, „Was steht an“, „Als Nächstes“, die Karten auf der Startseite, an Objekt, Einheit, Mietverhältnis und Kontakt sowie die Aufgaben zum Auszug öffnen die Aufgabe selbst statt der Liste. „Aufgaben öffnen“ bei mehreren führt weiter in die Liste. REST und MCP: `link` der Suche und `ziel` der Erinnerungen nennen dieselbe Adresse.
+- **Mietvertrag bearbeiten** fragt jetzt wie die anderen Formulare „Änderungen verwerfen?“, wenn man es über einen Link oder „Zurück“ mit ungespeicherten Änderungen verlässt. Bisher gingen sie dabei ohne Rückfrage verloren.
+
+### Behoben
+
+- **Ungespeicherte Eingaben:** Auf Formularseiten, im E-Mail-Entwurf und im Aufhebungsvertrag blieb die Rückfrage aus, wenn man sehr früh zu tippen begann: noch während die Seite lud oder direkt nach dem Wechsel aus einem anderen Formular.
+- **Vertragsbedingungen, „Vorschau“:** Mit ungespeicherten Änderungen fragte schon das Öffnen der Vorschau, ob die Änderungen verworfen werden sollen. Die Vorschau verlässt das Formular nicht mehr.
+
+### Technik
+
+- Alle Formulare melden ungespeicherte Eingaben über einen gemeinsamen Hook (`useUngespeichert`); ein Test verhindert eigene Lösungen.
 
 ## 0.2.139 – 31.12.2026
 

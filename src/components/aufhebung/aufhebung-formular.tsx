@@ -3,24 +3,24 @@
 // Entwurf eines Aufhebungsvertrags bearbeiten (Paket „kuendigung“): Felder in Abschnitten, Speichern auch unfertig. Erzeugt
 // wird der gespeicherte Stand; solange Eingaben ungespeichert sind, ist „Vertrag erzeugen“ deshalb gesperrt.
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { erzeugeAufhebungsvertragAktion, speichereAufhebungsvertragAktion } from "@/app/(app)/aufhebungsvertraege/aktionen";
 import { DatenFormular } from "@/components/formular/daten-formular";
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import type { FeldDefinition } from "@/components/formular/typen";
-import { useWaechter } from "@/components/formular/ungespeichert";
+import { useUngespeichert } from "@/components/formular/ungespeichert";
 
 export function AufhebungFormular({ id, version, felder, werte, offen }: { id: string; version: number; felder: FeldDefinition[]; werte: Record<string, string>; /** offene Angaben (Bezeichnungen) im gespeicherten Stand */ offen: string[] }) {
-  const waechter = useWaechter();
+  const formular = useRef<HTMLDivElement>(null);
+  const meldeAnWaechter = useUngespeichert("Aufhebungsvertrag", { bereich: formular });
   const [geaendert, setGeaendert] = useState(false);
-  useEffect(() => () => waechter.melde(false), [waechter]);
   const melde = (ja: boolean) => {
     setGeaendert(ja);
-    waechter.melde(ja, "Aufhebungsvertrag");
+    meldeAnWaechter(ja);
   };
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div onInput={() => melde(true)} onChange={() => melde(true)}>
+      <div ref={formular} onInput={() => melde(true)} onChange={() => melde(true)}>
         <DatenFormular
           aktion={speichereAufhebungsvertragAktion}
           felder={felder}

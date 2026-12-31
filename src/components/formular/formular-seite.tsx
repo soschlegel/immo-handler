@@ -6,14 +6,14 @@
 
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { Brotkrumen } from "@/components/ui/brotkrumen";
 import { Seitenkopf } from "@/components/ui/seitenkopf";
 import { Verweis } from "@/components/ui/verweis";
 import { cn } from "@/lib/cn";
 import { DatenFormular, type DatenFormularProps } from "./daten-formular";
 import { RUECKMELDUNG } from "./formular-dialog";
-import { useWaechter } from "./ungespeichert";
+import { useUngespeichert, useWaechter } from "./ungespeichert";
 
 export interface FormularSeiteKopf {
   titel: string;
@@ -32,12 +32,12 @@ export function useFormularSeite(zurueck: string) {
   const gehe = () => router.replace(zurueck);
   return {
     abbrechen: () => {
-      waechter.melde(false);
+      waechter.erledigt("seite");
       gehe();
     },
-    gespeichert: () => waechter.melde(false),
+    gespeichert: () => waechter.erledigt("seite"),
     fertig: () => {
-      waechter.melde(false);
+      waechter.erledigt("seite");
       gehe();
     },
   };
@@ -52,12 +52,10 @@ export function FormularSeitenRahmen({
   breit = false,
   children,
 }: FormularSeiteKopf & { /** ganze Breite für Eingaben neben dem Ergebnis (`formular-ergebnis` in globals.css), ohne Abschnittsnavigation */ breit?: boolean; children: ReactNode }) {
-  const waechter = useWaechter();
   const inhalt = useRef<HTMLDivElement>(null);
+  const melde = useUngespeichert(titel, { bereich: inhalt });
   const [abschnitte, setAbschnitte] = useState<{ id: string; text: string }[]>([]);
   const [aktiv, setAktiv] = useState<string | null>(null);
-
-  useEffect(() => () => waechter.melde(false), [waechter]);
 
   useEffect(() => {
     const el = inhalt.current;
@@ -91,7 +89,10 @@ export function FormularSeitenRahmen({
     (ziel.matches("[data-abschnitt]") ? ziel : ziel.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea, button"))?.focus({ preventScroll: true });
   }, []);
 
-  const geaendert = () => waechter.melde(true, titel);
+  // Ein Detailfeld aus diesem Formular liegt woanders im Dokument, seine Ereignisse kommen über React trotzdem hier an: Es meldet selbst.
+  const geaendert = (e: SyntheticEvent<HTMLElement>) => {
+    if (e.currentTarget.contains(e.target as Node)) melde(true);
+  };
   return (
     <div data-formularseite className="@container">
       <Seitenkopf

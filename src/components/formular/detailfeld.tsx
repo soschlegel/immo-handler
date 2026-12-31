@@ -29,7 +29,7 @@ import { useNachholen } from "@/components/ui/nachholen";
 import { zeigeRueckmeldung } from "@/components/ui/rueckmeldung";
 import { cn } from "@/lib/cn";
 import { FORMULAR_PARAM, mitFormular, ohneFormular } from "@/lib/formular/adresse";
-import { useWaechter } from "./ungespeichert";
+import { useUngespeichert, useWaechter } from "./ungespeichert";
 
 /** Ab dieser Breite des Inhaltsbereichs (px) steht das Feld neben der Liste: Liste etwa 36rem, Feld mindestens 24rem. */
 const NEBEN_AB_PX = 960;
@@ -188,17 +188,17 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
     } else ersetzen();
   }, [ersetzen]);
 
-  const schliessen = useCallback(() => waechter.frage(schliesseJetzt), [waechter, schliesseJetzt]);
+  const schliessen = useCallback(() => waechter.frage(schliesseJetzt, "detailfeld"), [waechter, schliesseJetzt]);
 
   const abbrechen = useCallback(() => {
-    waechter.melde(false);
+    waechter.erledigt("detailfeld");
     schliesseJetzt();
   }, [waechter, schliesseJetzt]);
 
   const gespeichert = useCallback(
     (werte?: Record<string, string>) => {
       const name = offenRef.current;
-      waechter.melde(false);
+      waechter.erledigt("detailfeld");
       // Nur beim ersten Mal: Beim Schließen danach steht der neue Eintrag womöglich schon in der Liste.
       if (name && !name.includes(":") && !gesichert.current) {
         neuErwartet.current = { vorher: new Set([...anmeldungen.current.keys(), ...marken.current]), bis: Date.now() + 10_000 };
@@ -234,7 +234,7 @@ export function useDetailfeldZustand(flaeche: RefObject<HTMLElement | null>) {
           window.history.pushState(null, "", url);
           eigenerEintrag.current = true;
         }
-      });
+      }, "detailfeld");
     },
     [platz, waechter],
   );
@@ -415,7 +415,6 @@ export function FormularFenster({ fenster, className, ...inhalt }: FensterInhalt
 }
 
 function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen }: FensterInhalt & { modus: DetailModus; schliessen: () => void }) {
-  const waechter = useWaechter();
   const titelId = useId();
   const beschreibungId = useId();
   const feld = useRef<HTMLDivElement>(null);
@@ -428,15 +427,10 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
     if (!feld.current?.contains(document.activeElement)) kopf.current?.focus({ preventScroll: true });
   }, []);
 
-  // Hier und beim Tastatur-Horcher `useLayoutEffect`: Es läuft, bevor das Feld zu sehen ist. Ein gewöhnlicher Effekt folgt erst Millisekunden
-  // danach; ein Escape in dieser Lücke ging verloren.
-  const geaendertRef = useRef(false);
-  useLayoutEffect(() => {
-    // StrictMode räumt im Entwicklungsmodus nach dem Öffnen einmal auf und richtet neu ein: Schon Eingegebenes wieder melden.
-    if (geaendertRef.current) waechter.melde(true, name);
-    return () => waechter.melde(false);
-  }, [waechter, name]);
+  const melde = useUngespeichert(name, { art: "detailfeld" });
 
+  // `useLayoutEffect` läuft, bevor das Feld zu sehen ist. Ein gewöhnlicher Effekt folgt erst Millisekunden danach; ein Escape in dieser Lücke ging
+  // verloren.
   // Neuester Weg zum Schließen, ohne den Tastatur-Horcher bei jedem Zeichnen neu anzumelden.
   const schliessenRef = useRef(schliessen);
   useLayoutEffect(() => {
@@ -464,10 +458,7 @@ function Detailfeld({ modus, schliessen, titel, beschreibung, children, aktionen
     };
   }, [voll]);
 
-  const geaendert = () => {
-    geaendertRef.current = true;
-    waechter.melde(true, name);
-  };
+  const geaendert = () => melde(true);
   return (
     <div
       ref={feld}
