@@ -1,7 +1,7 @@
 // Beispieldaten, Teil Kontoabgleich (Paket „konto“): gemerkte Zuordnungen und eine Regel, passend zur erfundenen
 // Datei `e2e/daten/kontoauszug-beispiel.csv` (Umsätze November/Dezember 2026). Ein Import dieser Datei zeigt dann
-// sichere Treffer (Miete Aylin Demir, Darlehensrate, Hausgeld mit Rücklage, Grundsteuer-Rate), Vorschläge (Miete
-// Erika Mustermann mit vorhandener Buchung zum Verknüpfen, fremder Zahler mit Warmmiete, Sonderumlage,
+// sichere Treffer (Miete Aylin Demir, Darlehensrate, Hausgeld mit Rücklage, Grundsteuer-Rate), eine automatisch
+// verknüpfte, schon gebuchte Miete (Erika Mustermann, Paket „abgleich“), Vorschläge (fremder Zahler mit Warmmiete, Sonderumlage,
 // Abrechnungsergebnis, Kautionseingang über den Namen, Weiterleitung auf das Kautionskonto, Habenzins) und
 // Übergangenes (Abgeltungsteuer per Regel). Paket „aufteilen“: eine gemeinsame Grundsteuer-Lastschrift für WE 2 und WE 3
 // (Kassenzeichen 22/123/99001, 142,62 € = ein Viertel von 384,10 € + 186,40 €) kommt – Paket „konto3“ – als erkannte

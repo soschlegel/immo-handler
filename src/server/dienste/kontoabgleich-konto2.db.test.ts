@@ -38,7 +38,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto2“: schon gebucht? (Datenban
     const e = await importiere(`15.11.2026;WEG Nordlicht;33.40000001-11.26 Hausgeld 240,00 Ruecklage 70,00;-310,00;${IBAN_HV}`);
     expect(e.zahlen).toMatchObject({ gebucht: 0, pruefung: 1 });
     expect(await db.buchung.count()).toBe(vorher);
-    expect((await holeKontoimport(editor, e.importId)).befunde).toEqual({ monat: 1, jahresbetrag: 0, doppelzahlung: 0 });
+    expect((await holeKontoimport(editor, e.importId)).befunde).toEqual({ monat: 1, jahresbetrag: 0, doppelzahlung: 0, gleicher_betrag: 0 });
     const [u] = await listeKontoVorschlaege(editor);
     const nov = await db.buchung.findFirstOrThrow({ where: { datum: new Date("2026-11-01") } });
     expect(u.vorschlag).toMatchObject({ art: "HAUSGELD", sicher: false, befund: "monat", vorhandene: [nov.id] });

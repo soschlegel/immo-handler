@@ -67,7 +67,7 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
   it("sichere Treffer werden gebucht, der Rest kommt in die Prüfliste; zweiter Import bucht nichts doppelt", async () => {
     const b = await bestand();
     const e = await importiere(editor, MIETE, RATE_NOV, GRUNDSTEUER, HAUSGELD_OKT, ZINS, FREMD);
-    expect(e.zahlen).toEqual({ umsaetze: 6, gebucht: 3, bekannt: 0, pruefung: 3, uebergangen: 0, fehlerhaft: 0 });
+    expect(e.zahlen).toEqual({ umsaetze: 6, gebucht: 3, verknuepft: 0, bekannt: 0, pruefung: 3, uebergangen: 0, fehlerhaft: 0 });
 
     // Miete über den Dienst der Mietzahlung, Darlehen in Zins und Tilgung, Grundsteuer an der Einheit
     const buchungen = await db.buchung.findMany({ orderBy: [{ datum: "asc" }, { kategorie: "asc" }] });
@@ -118,8 +118,10 @@ describe.skipIf(!hatTestDatenbank)("Paket „konto“ (Datenbank)", () => {
   it("vorhandene Handbuchung → Vorschlag „verknüpfen“, nie automatisch; Verknüpfen bucht nichts neu", async () => {
     const b = await bestand();
     await legeBuchungAn(editor, { wohnungId: b.wohnungA.id, mietverhaeltnisId: b.mvA.id, art: "EINNAHME", kategorie: "MIETE", betrag: "850", datum: "2026-11-30" });
-    const e = await importiere(editor, MIETE);
-    expect(e.zahlen).toMatchObject({ gebucht: 0, pruefung: 1 });
+    // Paket „abgleich“: derselbe Zahler zweimal im selben Monat → nicht eindeutig, also nur Vorschlag
+    const zweite = zeile("03.12.2026", "Erika Beispiel", "Miete + Nebenkosten", "850,00", IBAN_MIETER);
+    const e = await importiere(editor, MIETE, zweite);
+    expect(e.zahlen).toMatchObject({ gebucht: 0, verknuepft: 0, pruefung: 2 });
     const [u] = await listeKontoVorschlaege(editor);
     expect(u.vorschlag.gruende[0].code).toBe("schon_gebucht_monat");
     expect(u.vorschlag.befund).toBe("monat");

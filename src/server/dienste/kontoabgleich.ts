@@ -8,8 +8,9 @@
 //   Importen, auch anderer Personen) werden übersprungen und gezählt – nichts wird doppelt gebucht.
 // - Reihenfolge: Regeln „nicht buchen“ der Person → Erkenner (Paket „aufteilen“: gemerkte Aufteilung mit „schon
 //   gebucht?“ je Zeile) (`src/lib/kontoabgleich/erkenner/`) → schon gebucht?
-//   (Paket „konto2“: selber Monat, Jahresbetrag, Doppelzahlung – dann nur Vorschlag mit „verknüpfen“) → sicherer
-//   Treffer wird gebucht, sonst Vorschlag. Umsätze werden
+//   (Paket „konto2“: selber Monat, Jahresbetrag, Doppelzahlung; Paket „abgleich“: gleicher Betrag – dann nur Vorschlag mit
+//   „verknüpfen“) → sicherer Treffer wird gebucht, eine eindeutig vorhandene Miete verknüpft (Paket „abgleich“,
+//   `src/server/kontoabgleich/bewerten.ts`; bucht nichts), sonst Vorschlag. Umsätze werden
 //   nach Datum aufsteigend verarbeitet (Mietzahlungen füllen das Mietkonto Monat für Monat).
 // - Gespeichert für erledigte Umsätze nur Fingerabdruck, Datum, Betrag, Status, Buchungen (Hausgeld: Einheit und
 //   Rücklagenanteil); für offene zusätzlich Vorschlag, Gegenseite, Verwendungszweck, IBAN als Hash und Maske.
@@ -21,9 +22,9 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { leseKontoauszug, type EinleseErgebnis, type Vorgaben } from "@/lib/kontoabgleich/einlesen";
 import { CsvFehler, MAX_BYTES } from "@/lib/kontoabgleich/csv-leser";
-import { erkenne } from "@/lib/kontoabgleich/erkenner";
 import { FELDER, type Zuordnung } from "@/lib/kontoabgleich/spalten";
 import type { ErkennUmsatz, Vorschlag } from "@/lib/kontoabgleich/typen";
+import type { Befund } from "@/lib/kontoabgleich/vorhanden";
 import { fingerabdruckGrundlagen, nameNormal } from "@/lib/kontoabgleich/umsatz";
 import { BETRAGS_FORMATE, DATUMS_FORMATE } from "@/lib/kontoabgleich/werte";
 import { AnfrageZuGrossFehler, EingabeFehler, NichtGefundenFehler, ZuVieleAnfragenFehler } from "@/server/access/fehler";
@@ -31,13 +32,16 @@ import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { zieleFuer } from "@/server/kontoabgleich/anzeige";
-import { bucheVorschlagInTx, mitBefund, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
-import { grundsteuerGebuchtFuer, mitAufteilBefund } from "@/server/kontoabgleich/aufteilen";
+import { schreibeVolleAnteileInTx } from "@/server/kontoabgleich/anteile";
+import { anteileFuer, zieleFuer } from "@/server/kontoabgleich/anzeige";
+import { bewerte, zaehleKonkurrenz } from "@/server/kontoabgleich/bewerten";
+import { bucheVorschlagInTx } from "@/server/kontoabgleich/buchen";
+import { grundsteuerGebuchtFuer } from "@/server/kontoabgleich/aufteilen";
 import { ladeKontext } from "@/server/kontoabgleich/kontext";
 import { regelTrifft, ladeRegeln } from "@/server/kontoabgleich/regeln";
 import { fingerabdruck, ibanHash, maskiereIban, nameHash } from "@/server/kontoabgleich/schluessel";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
+import { verknuepfeInTx } from "@/server/kontoabgleich/verknuepfen";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
 import { vorauszahlungsHinweiseZumImport, type ImportHinweis } from "./versand-mietzeit";
 
@@ -55,12 +59,22 @@ export interface ImportEingabe {
 }
 
 export type ImportErgebnis =
-  | { art: "ok"; importId: string; zahlen: ImportZahlen; fehler: { nr: number; meldung: string }[]; hinweise: ImportHinweis[] }
+  | { art: "ok"; importId: string; zahlen: ImportZahlen; /** ohne Rückfrage verknüpfte Umsätze (eindeutige Mieten) */ verknuepft: ImportVerknuepft[]; fehler: { nr: number; meldung: string }[]; hinweise: ImportHinweis[] }
   | Exclude<EinleseErgebnis, { art: "ok" }>;
+
+/** Paket „abgleich“: beim Einlesen mit vorhandenen Buchungen verknüpfter Umsatz. */
+export interface ImportVerknuepft {
+  id: string;
+  datum: Date;
+  betragCent: number;
+  buchungIds: string[];
+}
 
 export interface ImportZahlen {
   umsaetze: number;
   gebucht: number;
+  /** Paket „abgleich“: automatisch mit vorhandenen Buchungen verknüpft */
+  verknuepft: number;
   bekannt: number;
   pruefung: number;
   uebergangen: number;
@@ -161,12 +175,17 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
     throw fehler;
   }
   const herkunft = { herkunft: "kontoabgleich", importId: imp.id };
-  const zahlen: ImportZahlen = { umsaetze: umsaetze.length, gebucht: 0, bekannt: 0, pruefung: 0, uebergangen: 0, fehlerhaft: gelesen.fehler.length };
+  const zahlen: ImportZahlen = { umsaetze: umsaetze.length, gebucht: 0, verknuepft: 0, bekannt: 0, pruefung: 0, uebergangen: 0, fehlerhaft: gelesen.fehler.length };
 
   const fps = grundlagen.map((g) => fingerabdruck(g));
   const bekannt = new Set((await db.kontoumsatz.findMany({ where: { fingerabdruck: { in: fps } }, select: { fingerabdruck: true } })).map((x) => x.fingerabdruck));
   const [ctx, regeln] = await Promise.all([ladeKontext(akteur), ladeRegeln(akteur)]);
   const gebuchteIds: string[] = [];
+  const verknuepft: ImportVerknuepft[] = [];
+  // Zwei gleiche Zahlungen für denselben Monat (in dieser Datei oder schon offen) werden nie von selbst verknüpft
+  const mitHash = (u: (typeof umsaetze)[number]) => ({ datum: u.datum, betragCent: u.betragCent, ibanHash: u.iban ? ibanHash(u.iban) : null, gegenseite: u.gegenseite || null });
+  const offene = await db.kontoumsatz.findMany({ where: { nutzerId: akteur.nutzer.id, status: "OFFEN" }, select: { datum: true, betragCent: true, ibanHash: true, gegenseite: true } });
+  const konkurrenz = zaehleKonkurrenz([...umsaetze.filter((_, i) => !bekannt.has(fps[i])).map(mitHash), ...offene]);
   const reihenfolge = umsaetze.map((_, i) => i).sort((a, b) => daten[a] - daten[b] || a - b);
 
   for (const i of reihenfolge) {
@@ -187,9 +206,31 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
         continue;
       }
       // Paket „konto2“: sofort gebucht nur, wenn am selben Ort für denselben Zeitraum nichts derselben Art gebucht ist
-      const erkannt = erkenne(u, ctx);
-      // Paket „aufteilen“: bei einer gemerkten Aufteilung gilt „schon gebucht?“ je Zeile
-      const v: Vorschlag = erkannt.art === "AUFTEILUNG" ? await mitAufteilBefund(roh, erkannt) : mitBefund(erkannt, await pruefeSchonGebucht(roh, erkannt), roh.datum);
+      // (Paket „aufteilen“: bei einer gemerkten Aufteilung gilt das je Zeile)
+      const v: Vorschlag = await bewerte(akteur, u, ctx, konkurrenz(mitHash(roh)));
+      if (v.eindeutig && v.vorhandene) {
+        const ids = v.vorhandene;
+        const um = await db
+          .$transaction(async (tx) => {
+            const neu = await tx.kontoumsatz.create({
+              data: { ...basis, status: "VERKNUEPFT", automatisch: true, buchungIds: ids, vorschlag: gekuerzterVorschlag(v) as unknown as Prisma.InputJsonObject, erledigtAm: new Date() },
+            });
+            const r = await verknuepfeInTx(tx, akteur, neu, v, ids.map((buchungId) => ({ buchungId })));
+            await auditEintrag(tx, akteur, "verknuepfen", "Kontoumsatz", neu.id, { art: v.art, automatisch: true, buchungen: ids, anteile: r.anteile.map((a) => a.cent), importId: imp.id });
+            return neu;
+          })
+          .catch((fehler) => {
+            // nicht (mehr) verknüpfbar → Prüfliste; ein gleichzeitiger Import desselben Umsatzes zählt unten als bekannt
+            if ((fehler as { code?: string }).code === "P2002") throw fehler;
+            return null;
+          });
+        if (um) {
+          zahlen.verknuepft++;
+          verknuepft.push({ id: um.id, datum: um.datum, betragCent: um.betragCent, buchungIds: ids });
+          continue;
+        }
+        v.eindeutig = false;
+      }
       if (v.sicher) {
         const gebucht = await db
           .$transaction(async (tx) => {
@@ -210,6 +251,8 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
                 erledigtAm: new Date(),
               },
             });
+            // (eine Aufteilung schreibt hier ebenfalls nur neue Buchungen)
+            await schreibeVolleAnteileInTx(tx, um.id, g.buchungIds);
             await auditEintrag(tx, akteur, "buchen", "Kontoumsatz", um.id, { art: v.art, automatisch: true, buchungen: g.buchungIds, ...herkunft });
             return g.buchungIds;
           })
@@ -253,9 +296,9 @@ export async function importiereKontoauszug(akteur: Akteur, eingabe: ImportEinga
   }
   await db.kontoimport.update({
     where: { id: imp.id },
-    data: { gebucht: zahlen.gebucht, bekannt: zahlen.bekannt, pruefung: zahlen.pruefung, uebergangen: zahlen.uebergangen },
+    data: { gebucht: zahlen.gebucht, verknuepft: zahlen.verknuepft, bekannt: zahlen.bekannt, pruefung: zahlen.pruefung, uebergangen: zahlen.uebergangen },
   });
-  return { art: "ok", importId: imp.id, zahlen, fehler: gelesen.fehler.slice(0, 50), hinweise: await vorauszahlungsHinweiseZumImport(akteur, gebuchteIds) };
+  return { art: "ok", importId: imp.id, zahlen, verknuepft, fehler: gelesen.fehler.slice(0, 50), hinweise: await vorauszahlungsHinweiseZumImport(akteur, gebuchteIds) };
 }
 
 const IMPORT_FELDER = {
@@ -269,6 +312,7 @@ const IMPORT_FELDER = {
   bekannt: true,
   pruefung: true,
   uebergangen: true,
+  verknuepft: true,
   fehlerhaft: true,
   erstelltAm: true,
 } as const;
@@ -295,21 +339,26 @@ export async function holeKontoimport(akteur: Akteur, id: string) {
     orderBy: [{ datum: "asc" }, { id: "asc" }],
   });
   const anzeigeAlle = await zieleFuer(akteur, alle.map((a) => a.vorschlag as unknown as Vorschlag | null));
-  const erledigt = alle.flatMap((a, i) => (a.status === "GEBUCHT" || a.status === "VERKNUEPFT" ? [{ ...a, vorschlag: anzeigeAlle[i].vorschlag, ziele: anzeigeAlle[i].ziele }] : []));
-  const automatisch = alle.filter((a) => a.automatisch);
-  const anzeige = anzeigeAlle.filter((_, i) => alle[i].automatisch);
+  // Paket „abgleich“: automatisch gebucht und automatisch verknüpft getrennt; dazu die Anteile je Umsatz
+  const anteile = await anteileFuer(akteur, alle.map((a) => a.id));
+  const erledigteMit = (f: (a: (typeof alle)[number]) => boolean) =>
+    alle.flatMap((a, i) => (f(a) ? [{ ...a, vorschlag: anzeigeAlle[i].vorschlag, ziele: anzeigeAlle[i].ziele, anteile: anteile.get(a.id) ?? [] }] : []));
   // Paket „konto2“: Zahl der Umsätze mit „möglicherweise schon gebucht“, „Jahresbetrag erfasst“ bzw. „Doppelzahlung?“
-  const befunde = { monat: 0, jahresbetrag: 0, doppelzahlung: 0 };
-  for (const x of await db.kontoumsatz.findMany({ where: { importId: id }, select: { vorschlag: true } })) {
+  // (nur, was noch offen ist oder von Hand entschieden wurde – nicht die eindeutig verknüpften)
+  const befunde: Record<Befund, number> = { monat: 0, jahresbetrag: 0, doppelzahlung: 0, gleicher_betrag: 0 };
+  for (const x of await db.kontoumsatz.findMany({ where: { importId: id, NOT: { status: "VERKNUEPFT", automatisch: true } }, select: { vorschlag: true } })) {
     const b = (x.vorschlag as unknown as Vorschlag | null)?.befund;
     if (b) befunde[b]++;
   }
+  const erledigt = erledigteMit((a) => a.status === "GEBUCHT" || a.status === "VERKNUEPFT");
   return {
     ...imp,
     befunde,
     // Paket „nacharbeit3“: versendete Abrechnungen, zu denen die gebuchten Vorauszahlungen (noch) nicht passen
     hinweise: await vorauszahlungsHinweiseZumImport(akteur, erledigt.flatMap((u) => u.buchungIds)),
-    automatisch: automatisch.map((a, i) => ({ ...a, vorschlag: anzeige[i].vorschlag, ziele: anzeige[i].ziele })),
+    automatisch: erledigteMit((a) => a.automatisch && a.status !== "VERKNUEPFT"),
+    /** Paket „abgleich“: beim Einlesen ohne Rückfrage verknüpft (noch nicht zurückgenommen) */
+    automatischVerknuepft: erledigteMit((a) => a.automatisch && a.status === "VERKNUEPFT"),
     erledigt,
   };
 }
