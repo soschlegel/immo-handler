@@ -176,6 +176,8 @@ import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
+import * as kontoabgleichVerknuepfen from "./kontoabgleich-verknuepfen";
+import * as kontoabgleichNeuBerechnen from "./kontoabgleich-neu-berechnen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
 import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
@@ -989,6 +991,11 @@ describe.skipIf(!hatTestDatenbank)("Mieter in den Diensten der Verwaltung (Daten
       ["bestaetigeKontoVorschlag", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, kUmsatz.id, {})],
       ["bestaetigeKontoVorschlaege", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlaege(a, [kUmsatz.id], false)],
       ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, kUmsatz.id, {})],
+      // Paket „abgleich“
+      ["waehlbareBuchungen", (a) => kontoabgleichVerknuepfen.waehlbareBuchungen(a, kUmsatz.id)],
+      ["berechneKontoVorschlaegeNeu", (a) => kontoabgleichNeuBerechnen.berechneKontoVorschlaegeNeu(a)],
+      ["holeKontoZuordnung", (a) => kontoabgleichZuordnungen.holeKontoZuordnung(a, kZuordnung.id)],
+      ["kontoStandZuBuchungen", (a) => buchungen.kontoStandZuBuchungen(a, [])],
       ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, kUmsatz.id, {})],
       // Paket „konto3“
       ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, kUmsatz.id)],

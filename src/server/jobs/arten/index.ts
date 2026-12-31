@@ -11,6 +11,8 @@ import { gmailAbruf, JOB_GMAIL_ABRUF } from "./gmail";
 import { texterkennung } from "./texterkennung";
 import { JOB_WARTUNG, wartung } from "./wartung";
 import { erinnerungen, JOB_ERINNERUNGEN } from "./erinnerungen";
+import { JOB_KONTOABGLEICH_NEU } from "@/server/kontoabgleich/neu-bewerten";
+import { kontoabgleichNeu } from "./kontoabgleich";
 
 export function registriereAlleJobArten(): void {
   registriereJobArt(JOB_TEXT_AUSLESEN, textAuslesen);
@@ -25,4 +27,5 @@ export function registriereAlleJobArten(): void {
   registriereJobArt(JOB_WARTUNG, wartung);
   registriereJobArt(JOB_ERINNERUNGEN, erinnerungen);
   registriereJobArt(JOB_DATEI_AUFRAEUMEN, dateiAufraeumen);
+  registriereJobArt(JOB_KONTOABGLEICH_NEU, kontoabgleichNeu);
 }

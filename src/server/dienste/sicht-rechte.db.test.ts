@@ -181,6 +181,8 @@ import * as zugang from "./zugang";
 import * as kontoabgleich from "./kontoabgleich";
 import * as kontoabgleichPruefliste from "./kontoabgleich-pruefliste";
 import * as kontoabgleichZuordnungen from "./kontoabgleich-zuordnungen";
+import * as kontoabgleichVerknuepfen from "./kontoabgleich-verknuepfen";
+import * as kontoabgleichNeuBerechnen from "./kontoabgleich-neu-berechnen";
 import * as kontoabgleichRestschuld from "./kontoabgleich-restschuld";
 import * as kontoabgleichAufteilen from "./kontoabgleich-aufteilen";
 import * as kontoabgleichZuruecknehmen from "./kontoabgleich-zuruecknehmen";
@@ -866,6 +868,13 @@ function fremdeAufrufe(b: Pruefbestand, ernaKey: Akteur): Aufruf[] {
     ["bestaetigeKontoVorschlag (andere Zuordnung an fremder Einheit)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaUmsatzId, { zuordnung: { art: "BUCHUNG", wohnungId: f.w2.id, kategorie: "SONSTIGE" } })],
     ["bestaetigeKontoVorschlag (fremdes Darlehen)", (a) => kontoabgleichPruefliste.bestaetigeKontoVorschlag(a, konto.ernaAusgangId, { zuordnung: { art: "DARLEHEN", darlehenId: f.dl.id, zins: "1", tilgung: "8,99" } })],
     ["verknuepfeKontoumsatz", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, konto.umsatzId, {})],
+    // Paket „abgleich“
+    ["verknuepfeKontoumsatz (eigener Umsatz, fremde Buchung)", (a) => kontoabgleichPruefliste.verknuepfeKontoumsatz(a, konto.ernaUmsatzId, { buchungen: [{ buchungId: f.bu.id }] })],
+    ["waehlbareBuchungen (fremder Umsatz)", (a) => kontoabgleichVerknuepfen.waehlbareBuchungen(a, konto.umsatzId)],
+    ["berechneKontoVorschlaegeNeu (fremder Import)", (a) => kontoabgleichNeuBerechnen.berechneKontoVorschlaegeNeu(a, { importId: konto.importId })],
+    ["holeKontoZuordnung", (a) => kontoabgleichZuordnungen.holeKontoZuordnung(a, konto.zuordnungId)],
+    ["holeKontoZuordnung (fremde Aufteilung)", (a) => kontoabgleichZuordnungen.holeKontoZuordnung(a, konto.aufteilungId)],
+    ["legeKontoZuordnungAn (Aufteilung mit fremder Einheit)", (a) => kontoabgleichZuordnungen.legeKontoZuordnungAn(a, { art: "AUFGETEILT", schluessel: "501000000099", teile: [{ wohnungId: b.eigen.w1.id }, { wohnungId: f.w2.id }] })],
     ["uebergeheKontoumsatz", (a) => kontoabgleichPruefliste.uebergeheKontoumsatz(a, konto.umsatzId, {})],
     // Paket „konto3“: Zurücknehmen bestätigter Umsätze (eigener Dienst)
     ["nimmKontoumsatzZurueck", (a) => kontoabgleichZuruecknehmen.nimmKontoumsatzZurueck(a, konto.umsatzId)],
@@ -896,6 +905,8 @@ function listenAufrufe(b: Pruefbestand): Aufruf[] {
     ["importiereKontoauszug", (a) => kontoabgleich.importiereKontoauszug(a, { dateiname: "k.csv", inhalt: kontoDatei() })],
     ["listeKontoVorschlaege", (a) => kontoabgleichPruefliste.listeKontoVorschlaege(a)],
     ["listeKontoimporte", (a) => kontoabgleich.listeKontoimporte(a)],
+    ["waehlbareBuchungen", (a) => kontoabgleichVerknuepfen.waehlbareBuchungen(a, konto.ernaUmsatzId)],
+    ["berechneKontoVorschlaegeNeu", (a) => kontoabgleichNeuBerechnen.berechneKontoVorschlaegeNeu(a)],
     ["listeKontoZuordnungen", (a) => kontoabgleichZuordnungen.listeKontoZuordnungen(a)],
     ["listeKontoRegeln", (a) => kontoabgleichZuordnungen.listeKontoRegeln(a)],
     ["ladeAufteilGrundlagen", (a) => kontoabgleichAufteilen.ladeAufteilGrundlagen(a, [2024, 2026])],
@@ -1356,6 +1367,7 @@ const AUSNAHME_FUNKTIONEN: Record<string, string> = {
   "aufgaben-erledigen.ts:erledigeAppAufgabenInTx": "Transaktionshilfe der Dienste zu Wohnungsgeber, Kaution, Übergabe und Abrechnung (alle prüfen vorher den Ort)",
   "kaution.ts:erledigeKautionsAufgabeInTx": "Transaktionshilfe der Kautionsdienste (alle prüfen vorher den Ort)",
   "kontoabgleich-zuordnungen.ts:legeKontoRegelAn": "eigene Regel ohne Ort (gilt nur für die eigenen Importe)",
+  "buchungen.ts:kontoStandZuBuchungen": "zählt nur Anteile zu Ids aus einer schon geprüften Liste (listeBuchungen, holeBuchung); nennt weder Umsatz noch Ort",
   "kontoabgleich-pruefliste.ts:bestaetigeKontoVorschlaege": "ruft bestaetigeKontoVorschlag je Umsatz (oben mit fremden Daten geprüft) und meldet Fehler je Id",
 };
 

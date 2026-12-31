@@ -8,6 +8,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
+import { bewerteOffeneNeu, merkeNeubewertungVorInTx } from "@/server/kontoabgleich/neu-bewerten";
 import { darlehenSchema } from "./finanz-schemata";
 import { finanzOrtFelder, finanzOrtVon, leseFinanzOrt, pruefeFinanzOrt, type FinanzOrt, verlangeFinanzOrt } from "./finanz-ort";
 import { pruefe, pruefeAktualisiert, pruefeVersion } from "./gemeinsam";
@@ -51,28 +52,40 @@ export async function legeDarlehenAn(akteur: Akteur, eingabe: unknown) {
   const ort = leseFinanzOrt(eingabe);
   const daten = pruefe(darlehenSchema, eingabe);
   await verlangeFinanzOrt(akteur, ort, "aendern");
-  return db.$transaction(async (tx) => {
+  const neu = await db.$transaction(async (tx) => {
     await pruefeFinanzOrt(tx, ort);
     const d = await tx.darlehen.create({ data: { ...daten, ...finanzOrtFelder(ort) } });
     await auditEintrag(tx, akteur, "anlegen", "Darlehen", d.id, { ...finanzOrtFelder(ort), bank: d.bank, betragCent: d.betragCent });
+    if (d.darlehensnummer) await merkeNeubewertungVorInTx(tx, akteur);
     return d;
   });
+  if (neu.darlehensnummer) await bewerteOffeneNeu(akteur);
+  return neu;
 }
 
-/** Ersetzt alle Felder außer dem Ort (Ortsangaben in der Eingabe werden nicht beachtet). */
+/**
+ * Ersetzt alle Felder außer dem Ort (Ortsangaben in der Eingabe werden nicht beachtet). Paket „abgleich“: Ändert sich die
+ * Darlehensnummer, werden die offenen Umsätze im Kontoabgleich neu bewertet (bucht nichts).
+ */
 export async function aendereDarlehen(akteur: Akteur, id: string, baseVersion: unknown, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const version = pruefeVersion(baseVersion);
   const daten = pruefe(darlehenSchema, eingabe);
-  return db.$transaction(async (tx) => {
-    const alt = await tx.darlehen.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true } });
+  let nummerNeu = false;
+  const d = await db.$transaction(async (tx) => {
+    const alt = await tx.darlehen.findUnique({ where: { id }, select: { wohnobjektId: true, wohnungId: true, darlehensnummer: true } });
     if (!alt) throw new NichtGefundenFehler(UNBEKANNT);
     await verlangeOrt(akteur, alt, "aendern", UNBEKANNT);
     const { count } = await tx.darlehen.updateMany({ where: { id, version }, data: { ...daten, version: { increment: 1 } } });
     await pruefeAktualisiert(count, () => tx.darlehen.findUnique({ where: { id } }), UNBEKANNT);
     await auditEintrag(tx, akteur, "aendern", "Darlehen", id, { felder: Object.keys(daten) });
-    return tx.darlehen.findUniqueOrThrow({ where: { id } });
+    const neu = await tx.darlehen.findUniqueOrThrow({ where: { id } });
+    nummerNeu = neu.darlehensnummer !== alt.darlehensnummer;
+    if (nummerNeu) await merkeNeubewertungVorInTx(tx, akteur);
+    return neu;
   });
+  if (nummerNeu) await bewerteOffeneNeu(akteur);
+  return d;
 }
 
 export async function loescheDarlehen(akteur: Akteur, id: string): Promise<FinanzOrt> {
