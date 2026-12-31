@@ -280,6 +280,7 @@ export const OHNE_ZUGRIFF: readonly string[] = [
   "EinrichtungAusblendung",
   "Kontoimport",
   "Kontoumsatz",
+  "KontoumsatzAnteil",
   "KontoZuordnung",
   "KontoZuordnungTeil",
   "KontoRegel",

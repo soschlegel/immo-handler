@@ -1516,6 +1516,8 @@ model Buchung {
   hauskostenposten  Hauskostenposten[]
   /// Paket „kaution“: Einbehalt aus der Kaution, der diese Buchung erzeugt hat
   kautionsbewegungen Kautionsbewegung[]
+  /// Paket „abgleich“: durch Kontoumsätze bezahlte Anteile (Rest = Betrag − Summe)
+  kontoAnteile      KontoumsatzAnteil[]
   /// Paket „schaeden“: Ausgabe oder Erstattung zu einem Schaden
   schadenId         String?
   schaden           Schaden?         @relation(fields: [schadenId], references: [id], onDelete: SetNull)
@@ -2701,6 +2703,8 @@ model Kontoimport {
   bekannt     Int       @default(0)
   pruefung    Int       @default(0)
   uebergangen Int       @default(0)
+  /// Paket „abgleich“: beim Einlesen ohne Rückfrage mit vorhandenen Buchungen verknüpft (eindeutige Mieten)
+  verknuepft  Int       @default(0)
   fehlerhaft  Int       @default(0)
   erstelltAm  DateTime  @default(now())
 
@@ -2740,12 +2744,30 @@ model Kontoumsatz {
   inhaltGeloeschtAm DateTime?
   erstelltAm       DateTime          @default(now())
 
-  import Kontoimport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  import  Kontoimport         @relation(fields: [importId], references: [id], onDelete: Cascade)
+  anteile KontoumsatzAnteil[]
 
   @@index([nutzerId, status])
   @@index([importId])
   @@index([wohnungId])
   @@index([status, erstelltAm])
+}
+
+/// Paket „abgleich“: welcher Teil einer Buchung durch einen Kontoumsatz bezahlt ist (n:m). Summe je Buchung höchstens
+/// ihr Betrag (prüft der Dienst unter Zeilensperre), Summe je Umsatz sein Betrag, soweit durch Buchungen gedeckt.
+model KontoumsatzAnteil {
+  id         String   @id @default(cuid())
+  umsatzId   String
+  buchungId  String
+  /// immer positiv (die Richtung steht an Umsatz und Buchung; CHECK)
+  betragCent Int
+  erstelltAm DateTime @default(now())
+
+  umsatz  Kontoumsatz @relation(fields: [umsatzId], references: [id], onDelete: Cascade)
+  buchung Buchung     @relation(fields: [buchungId], references: [id], onDelete: Cascade)
+
+  @@unique([umsatzId, buchungId])
+  @@index([buchungId])
 }
 
 /// Gemerkte Zuordnung aus einer bestätigten Buchung (bzw. von Hand): IBAN (Hash) und/oder Schlüssel (Vertragsnummer,
