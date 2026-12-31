@@ -24,7 +24,7 @@ import { ZAEHLER_UEBERGABE_ARTEN } from "./zaehler";
 import { mietkonten, mietstufen } from "./mietkonto";
 import { erinnerungen } from "./erinnerungen";
 import { einrichtung } from "./einrichtung";
-import { kontoimporte, kontoumsaetze } from "./kontoabgleich";
+import { kontoimporte, kontoumsaetze, kontozuordnungen } from "./kontoabgleich";
 import { kautionen, kautionsbewegungen, mahnschreiben } from "./kaution";
 import { mieterhoehungen } from "./mieterhoehung";
 import { vertragsdokumente } from "./vertragsdokumente";
@@ -122,6 +122,7 @@ export const ARTEN: readonly Art[] = [
   einrichtung,
   kontoimporte,
   kontoumsaetze,
+  kontozuordnungen,
   kautionen,
   kautionsbewegungen,
   mahnschreiben,

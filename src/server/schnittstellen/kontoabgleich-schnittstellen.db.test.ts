@@ -206,4 +206,75 @@ describe.skipIf(!hatTestDatenbank)("REST und MCP – Kontoabgleich (Datenbank)",
     expect((await db.kontoumsatz.findUniqueOrThrow({ where: { id: u.id as string } })).status).not.toBe("OFFEN");
     expect(await db.auditLog.count({ where: { objektArt: "Kontoumsatz", aktion: "zuruecknehmen", kanal: "KEY" } })).toBe(0);
   });
+
+  it("Paket „abgleich“: automatisch verknüpft, Befund mit Rest, freie Buchungen mit Anteilen, neu berechnen, Zuordnung ohne Umsatz, Rest an der Buchung", async () => {
+    const b = await finanzBestand(n.editor.sitzung);
+    await legeKontoZuordnungAn(n.editor.sitzung, { art: "MIETVERHAELTNIS", mietverhaeltnisId: b.mvA.id, iban: "DE02120300000000202051" });
+    const buche = (x: object) => legeBuchungAn(n.editor.sitzung, { wohnungId: b.wohnungA.id, art: "AUSGABE", ...x });
+    await buche({ art: "EINNAHME", mietverhaeltnisId: b.mvA.id, kategorie: "MIETE", betrag: "850", datum: "2026-12-01" });
+    const zins = await buche({ kategorie: "DARLEHENSZINSEN", betrag: "3000", datum: "2026-12-31" });
+    const tilgung = await buche({ kategorie: "TILGUNG", betrag: "1639,80", datum: "2026-12-31" });
+    const { key } = await neuerKey(n.editor, "WRITE");
+    const { key: leseKey } = await neuerKey(n.editor, "READ");
+    const rate = (d: string) => `${d};Musterbank;Darl-Leist. 6040000101 Tilg.: 136,65 Zins/Entg: 250,00;-386,65;DE02300209000106531065;DE02500105170137075030`;
+    const wg = "15.10.2026;WEG Musterstr. 2;44.10251403-10.26 Hausgeld 300,00 Ruecklage 100,00;-400,00;DE02100500000054540402;DE02500105170137075030";
+
+    let r = await post("kontoimporte", key, { csv: csv(MIETE, rate("30.10.2026"), rate("30.11.2026"), wg) });
+    const imp = (await json(r)).daten;
+    expect(imp).toMatchObject({ zahlen: { gebucht: 0, verknuepft: 1, pruefung: 3 }, automatischVerknuepft: [{ datum: "2026-12-01", betragCent: 85_000 }] });
+    r = await einzel.GET(anfrage(`kontoimporte/${imp.id}`, leseKey), ctx({ art: "kontoimporte", id: imp.id as string }));
+    expect((await json(r)).daten).toMatchObject({ automatischVerknuepft: 1, automatisch: [], automatischVerknuepfte: [{ status: "VERKNUEPFT", automatisch: true, anteile: [{ anteilCent: 85_000, restCent: 0 }] }] });
+
+    // Darlehen unbekannt → Befund mit offenem Ort; ohne Angabe der Buchungen abgelehnt, buchen ebenso
+    const umsaetze = async (f = "") => (await json(await holeListe("kontoumsaetze", key, f))).daten.eintraege as { id: string; datum: string; vorschlag: Record<string, unknown> & { vorhandeneBuchungen: { id: string; restCent: number }[]; ziel: Record<string, unknown> } }[];
+    let raten = await umsaetze("?art=DARLEHEN");
+    expect(raten[0].vorschlag).toMatchObject({ befund: "jahresbetrag", ortUnsicher: true, befundText: expect.stringMatching(/In den Jahresbuchungen .* 2026 enthalten – noch 4\.639,80/) });
+    expect(raten[0].vorschlag.vorhandeneBuchungen.map((x) => x.restCent).sort()).toEqual([163_980, 300_000]);
+    r = await unter("kontoumsaetze", raten[0].id, "verknuepfen", key, {});
+    expect(r.status).toBe(422);
+
+    // Darlehen anlegen (rechnet neu) und ausdrücklich neu berechnen; Lese-Key abgelehnt
+    await post("darlehen", key, { wohnungId: b.wohnungA.id, bank: "Musterbank", darlehensnummer: "6040000101", betragCent: 10_000_000 });
+    expect((await unter("kontoimporte", "alle", "neu-berechnen", leseKey)).status).toBe(403);
+    expect((await unter("kontoimporte", "gibtesnicht", "neu-berechnen", key)).status).toBe(404);
+    r = await unter("kontoimporte", "alle", "neu-berechnen", key);
+    expect((await json(r)).daten).toEqual({ geprueft: 3, geaendert: 0, eindeutig: 0, verknuepft: [] });
+    raten = await umsaetze("?art=DARLEHEN");
+    expect(raten[0].vorschlag).toMatchObject({ befund: "jahresbetrag", ortUnsicher: false });
+    expect(raten[0].vorschlag.ziel.darlehenId).toBeTruthy();
+    r = await unter("kontoumsaetze", raten[0].id, "buchen", key, {});
+    expect(r.status).toBe(422);
+    // alter Aufruf ohne Buchungen: Anteile rechnet die App
+    r = await unter("kontoumsaetze", raten[0].id, "verknuepfen", key, {});
+    expect((await json(r)).daten).toMatchObject({ status: "VERKNUEPFT", ungedecktCent: 0, anteile: expect.arrayContaining([{ buchungId: zins.id, anteilCent: 25_000 }, { buchungId: tilgung.id, anteilCent: 13_665 }]) });
+    r = await einzel.GET(anfrage(`buchungen/${zins.id}`, leseKey), ctx({ art: "buchungen", id: zins.id }));
+    expect((await json(r)).daten).toMatchObject({ kontoabgleich: { verknuepftCent: 25_000, restCent: 275_000, umsaetze: 1 } });
+
+    // MCP: Buchungen und Anteile selbst wählen; zu viel abgelehnt
+    const client = await verbinde(key);
+    const ruf = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args })) as Inhalt;
+    let m = await ruf("verknuepfe_kontoumsatz", { id: raten[1].id, buchungen: [{ buchungId: zins.id, anteilCent: 300_000 }] });
+    expect(m.isError).toBe(true);
+    m = await ruf("verknuepfe_kontoumsatz", { id: raten[1].id, buchungen: [{ buchungId: zins.id, anteilCent: 20_000 }, { buchungId: tilgung.id }] });
+    expect(m.structuredContent?.daten).toMatchObject({ status: "VERKNUEPFT", anteile: [{ buchungId: zins.id, anteilCent: 20_000 }, { buchungId: tilgung.id, anteilCent: 18_665 }] });
+    m = await ruf("liste_buchungen", { kategorie: "TILGUNG" });
+    expect((m.structuredContent?.daten as { eintraege: unknown[] }).eintraege).toMatchObject([{ kontoabgleich: { restCent: 163_980 - 13_665 - 18_665, umsaetze: 2 } }]);
+
+    // Vertragsnummer ohne Umsatz hinterlegen; angezeigt nur maskiert
+    m = await ruf("create_kontozuordnung", { art: "HAUSGELD", wohnungId: b.wohnungB.id, schluessel: "44.10251403" });
+    expect(m.structuredContent?.daten).toMatchObject({ art: "HAUSGELD", schluessel: "…1403", wohnungId: b.wohnungB.id });
+    const zid = (m.structuredContent?.daten as { id: string }).id;
+    expect(JSON.stringify(m)).not.toContain("4410251403");
+    expect((await umsaetze("?art=HAUSGELD"))[0].vorschlag.ziel.wohnungId).toBe(b.wohnungB.id);
+    m = await ruf("get_kontozuordnung", { id: zid });
+    expect(m.isError).toBeFalsy();
+    m = await ruf("create_kontozuordnung", { art: "AUFGETEILT", schluessel: "501000000099", teile: [{ wohnungId: b.wohnungA.id }, { wohnungId: b.wohnungB.id }] });
+    expect(m.structuredContent?.daten).toMatchObject({ kategorie: "GRUNDSTEUER", regel: "GRUNDSTEUER", teile: [{ wohnungId: b.wohnungA.id }, { wohnungId: b.wohnungB.id }] });
+    m = await ruf("liste_kontozuordnungen", {});
+    expect(m.structuredContent?.daten).toMatchObject({ gesamt: 3 });
+    m = await ruf("berechne_kontovorschlaege_neu", { importId: imp.id, eindeutigeVerknuepfen: true });
+    expect(m.structuredContent?.daten).toMatchObject({ geprueft: 1, verknuepft: [] });
+    await client.close();
+    expect(await db.buchung.count()).toBe(3);
+  });
 });

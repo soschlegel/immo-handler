@@ -10,7 +10,7 @@ import { verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
 import { vorauszahlungsHinweise } from "@/server/dienste/versand-mietzeit";
 import { leseBuchungFilter } from "@/server/dienste/buchung-filter";
-import { aendereBuchung, holeBuchung, legeBuchungAn, listeBuchungen } from "@/server/dienste/buchungen";
+import { aendereBuchung, holeBuchung, kontoStandZuBuchungen, legeBuchungAn, listeBuchungen } from "@/server/dienste/buchungen";
 import { aendereDarlehen, holeDarlehen, legeDarlehenAn, listeDarlehen } from "@/server/dienste/darlehen";
 import { leseFinanzOrt } from "@/server/dienste/finanz-ort";
 import { aendereGrundsteuer, holeGrundsteuer, legeGrundsteuerAn, listeGrundsteuer } from "@/server/dienste/grundsteuer";
@@ -313,10 +313,20 @@ async function mitVorauszahlungsHinweis<T extends { id: string }>(a: Akteur, b: 
   return hinweise.length > 0 ? { ...b, hinweise } : b;
 }
 
+/**
+ * Paket „abgleich“: `kontoabgleich` = welcher Teil der Buchung durch Kontoumsätze bezahlt ist (null = kein Umsatz verknüpft;
+ * dann ist der Rest der ganze Betrag).
+ */
+async function mitKontoStand<T extends { id: string; betragCent: number }>(a: Akteur, liste: T[]) {
+  const stand = await kontoStandZuBuchungen(a, liste);
+  return liste.map((b) => ({ ...b, kontoabgleich: stand.get(b.id) ?? null }));
+}
+
 export const buchungen: Art = {
   name: "buchungen",
   einzahl: "buchung",
   bezeichnung: "Buchung",
+  holeBeschreibung: "kontoabgleich nennt, welcher Teil durch Kontoumsätze bezahlt ist (verknuepftCent, restCent, umsaetze; null = kein Umsatz verknüpft).",
   filter: [
     { name: "jahr", typ: "text", beschreibung: "Nur Buchungen dieses Jahres, z. B. 2025." },
     { name: "wohnobjekt", typ: "id", beschreibung: "Nur Buchungen am Wohnobjekt selbst (Id), ohne die seiner Wohnungen." },
@@ -334,9 +344,9 @@ export const buchungen: Art = {
   liste: async (a, f) => {
     const filter = leseBuchungFilter(f);
     const l = await listeBuchungen(a, { ...filter, ...leseSeitenNummerWahl(f) });
-    return { ...seiteMitNummer({ ...l, eintraege: l.eintraege.map(buchungAus) }, "Buchungen"), summen: l.summen };
+    return { ...seiteMitNummer({ ...l, eintraege: await mitKontoStand(a, l.eintraege.map(buchungAus)) }, "Buchungen"), summen: l.summen };
   },
-  hole: async (a, id) => buchungAus(await holeBuchung(a, id)),
+  hole: async (a, id) => (await mitKontoStand(a, [buchungAus(await holeBuchung(a, id))]))[0],
   anlegen: async (a, eingabe) => {
     verlangeSchreiben(a);
     const daten = pruefeEingabe(BUCHUNG_ANLEGEN_FELDER, eingabe);

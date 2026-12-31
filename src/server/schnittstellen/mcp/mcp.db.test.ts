@@ -103,6 +103,9 @@ const LESEN = [
   "get_kontoimport",
   "liste_kontoumsaetze",
   "get_kontoumsatz",
+  // Paket „abgleich“
+  "liste_kontozuordnungen",
+  "get_kontozuordnung",
   // Paket „kaution“
   "liste_kautionen",
   "get_kaution",
@@ -206,6 +209,9 @@ const SCHREIBEN = [
     "uebergehe_kontoumsatz",
     // Paket „aufteilen“: einen Umsatz auf mehrere Einheiten aufteilen.
     "teile_kontoumsatz_auf",
+    // Paket „abgleich“: Vorschläge neu berechnen; Vertragsnummer bzw. Kassenzeichen ohne Umsatz hinterlegen (kein update_).
+    "berechne_kontovorschlaege_neu",
+    "create_kontozuordnung",
     // Paket „kaution“: Kautionsbewegung erfassen (kein update_; Ändern nur in der Web-Oberfläche).
     "create_kautionsbewegung",
     // Paket „kaution2“: Kaution als erledigt markieren bzw. zurücknehmen

@@ -35,6 +35,8 @@ function anlegenFremd(b: Pruefbestand): Record<string, unknown> {
   const f = b.fremd;
   return {
     hausverwaltungen: null, // Anlegen ohne Ort ist erlaubt
+    // Paket „abgleich“
+    kontozuordnungen: { art: "HAUSGELD", wohnungId: f.w2.id, schluessel: "44.10000001" },
     kontoimporte: null, // Einlesen ohne Ort; gebucht wird nur im Bereich (sicht-rechte.db.test.ts, MCP lese_kontoauszug_ein unten)
     wohnobjekte: null, // eigenes neues Objekt ist erlaubt (gehört dann dem eigenen Eigentümer)
     wohnungen: { wohnobjektId: f.o2.id, bezeichnung: "X" },
@@ -234,6 +236,14 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         }
         continue;
       }
+      // Paket „abgleich“: neu berechnen betrifft nur eigene Umsätze; fremde Importe gibt es nicht
+      if (t.name === "berechne_kontovorschlaege_neu") {
+        for (const id of fremdeIds.slice(0, 5)) {
+          const r = (await client.callTool({ name: t.name, arguments: { importId: id } })) as Inhalt;
+          if (!r.isError) fehler.push(`${t.name} ${id}: gelang`);
+        }
+        continue;
+      }
       // Paket „aufteilen“: fremde Umsätze bzw. eigene Ids mit fremden Einheiten als Zeilen abgelehnt
       if (t.name === "teile_kontoumsatz_auf") {
         for (const id of fremdeIds) {
@@ -283,6 +293,8 @@ describe.skipIf(!hatTestDatenbank)("Eingeschränkte Sicht über REST und MCP (Da
         if (t.name === "create_kuendigung" || t.name === "pruefe_kuendigungsfrist") Object.assign(args, { von: "MIETER", art: "ORDENTLICH", zugangAm: "2024-03-04", ...(t.name === "create_kuendigung" ? { form: "SCHRIFT" } : {}) });
         // Paket „steuer2“: Grund ist Pflicht im Werkzeug-Schema
         if (t.name === "erfasse_anfahrt") Object.assign(args, { grund: "BESICHTIGUNG", entfernungKm: 10 });
+        // Paket „abgleich“: gültige Zuordnung an der fremden Einheit
+        if (t.name === "create_kontozuordnung") Object.assign(args, { art: "HAUSGELD", schluessel: "44.10000001", kategorie: undefined });
         const r = (await client.callTool({ name: t.name, arguments: args })) as Inhalt;
         if (!r.isError) fehler.push(`${t.name}: gelang mit ${JSON.stringify(args)}`);
         else if (!/nicht\.|gibt es nicht|Nicht gefunden|nur lesbar|eigenen Objekten|eingeschränkt/.test(r.content.map((c) => c.text).join(" "))) {
