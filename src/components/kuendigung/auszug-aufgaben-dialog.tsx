@@ -8,6 +8,7 @@ import { legeAuszugAufgabenAnAktion } from "@/app/(app)/mietverhaeltnisse/kuendi
 import { FormularDialog } from "@/components/formular/formular-dialog";
 import { Eingabefeld } from "@/components/ui/eingabefeld";
 import { Verweis } from "@/components/ui/verweis";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 
 export interface AuszugVorschlag {
   schritt: string;
@@ -42,7 +43,7 @@ function Zeile({ v, i }: { v: AuszugVorschlag; i: number }) {
         </span>
       </label>
       {v.vorhandenId ? (
-        <Verweis href={`/aufgaben?formular=aufgabe:${v.vorhandenId}`} className="shrink-0 text-xs">schon angelegt</Verweis>
+        <Verweis href={aufgabeHref(v.vorhandenId)} className="shrink-0 text-xs">schon angelegt</Verweis>
       ) : (
         <span className="shrink-0 pl-6.5 @md:pl-0">
           <Eingabefeld type="date" name={`aufgaben.${i}.faelligAm`} defaultValue={v.faelligAm} disabled={!an} aria-label={`Fällig: ${v.titel}`} />

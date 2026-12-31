@@ -25,7 +25,7 @@ function eigeneSeite(pfad: string, finde: (ids: string[]) => Promise<{ id: strin
   return async (ids) => new Map((await finde(ids)).map(({ id }) => [id, `${pfad}/${id}`]));
 }
 
-/** Link auf eine Sammelseite (z. B. `/aufgaben`), wenn es das Objekt noch gibt. */
+/** Link auf eine Sammelseite (z. B. `/vertraege`), wenn es das Objekt noch gibt. */
 function sammelSeite(pfad: string, finde: (ids: string[]) => Promise<{ id: string }[]>): LinkFinder {
   return async (ids) => new Map((await finde(ids)).map(({ id }) => [id, pfad]));
 }
@@ -61,7 +61,7 @@ export const AUDIT_LINKS: Record<string, LinkFinder> = {
   Selbstauskunft: amMietverhaeltnis("dokumente"),
   Neuvermietung: eigeneSeite("/neuvermietungen", (ids) => db.neuvermietung.findMany({ ...wo(ids), ...nurId })),
   Interessent: eigeneSeite("/interessenten", (ids) => db.interessent.findMany({ ...wo(ids), ...nurId })),
-  Aufgabe: sammelSeite("/aufgaben", (ids) => db.aufgabe.findMany({ ...wo(ids), ...nurId })),
+  Aufgabe: eigeneSeite("/aufgaben", (ids) => db.aufgabe.findMany({ ...wo(ids), ...nurId })),
   Vertrag: sammelSeite("/vertraege", (ids) => db.vertrag.findMany({ ...wo(ids), ...nurId })),
   Darlehen: sammelSeite("/finanzen?reiter=darlehen", (ids) => db.darlehen.findMany({ ...wo(ids), ...nurId })),
   Grundsteuer: sammelSeite("/finanzen?reiter=grundsteuer", (ids) => db.grundsteuer.findMany({ ...wo(ids), ...nurId })),

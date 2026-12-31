@@ -6,6 +6,7 @@
 // Seite (Eintrag am Objekt, Schaden in der Einheit – oder umgekehrt), passt es: „derselbe Ort oder darüber oder darunter“. Das Mietverhältnis
 // zählt nur bei der Kündigung; Schaden, Aufgabe und Neuvermietung gehören zu Objekt oder Einheit, auch wenn sie ein Mietverhältnis nennen.
 
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { mvAbschnittHref } from "@/lib/mietverhaeltnis-reiter";
 
 export const VORGANG_ARTEN = ["schaden", "aufgabe", "neuvermietung", "interessent", "kuendigung"] as const;
@@ -77,7 +78,7 @@ export function vorgangHref(v: Vorgang, mietverhaeltnisId?: string | null): stri
     case "schaden":
       return `/schaeden/${v.id}`;
     case "aufgabe":
-      return `/aufgaben/${v.id}`;
+      return aufgabeHref(v.id);
     case "neuvermietung":
       return `/neuvermietungen/${v.id}`;
     case "interessent":

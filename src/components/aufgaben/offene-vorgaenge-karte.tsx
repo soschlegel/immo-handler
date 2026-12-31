@@ -7,6 +7,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { istUeberfaellig } from "@/lib/aufgaben";
 import { formatiereDatum, heute as heuteBerechnen } from "@/lib/datum";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { SICHTBAR_IN_KARTE } from "@/lib/kurzliste";
 import { objektReiterHref } from "@/lib/objekt-reiter";
@@ -53,7 +54,7 @@ export async function OffeneVorgaengeKarte({ akteur, ort }: { akteur: Akteur; or
           {aufgaben.eintraege.map((a) => (
             <li key={a.id} data-linkzeile className={ZEILE}>
               <span className="min-w-0">
-                <ZeilenLink href={`${reiter}#aufgabe-${a.id}`}>{a.titel}</ZeilenLink>
+                <ZeilenLink href={aufgabeHref(a.id)}>{a.titel}</ZeilenLink>
                 <span className="block text-xs text-gedaempft">Aufgabe{a.faelligAm && ` · fällig ${formatiereDatum(a.faelligAm)}`}</span>
               </span>
               {istUeberfaellig(a, heute) && <Abzeichen ton="fehler">überfällig</Abzeichen>}

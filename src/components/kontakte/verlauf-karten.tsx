@@ -2,7 +2,7 @@
 // (`?liste=schaeden&seite=2`). Leere Arten entfallen; ist alles leer, sagt eine Karte das.
 
 import type { ReactNode } from "react";
-import { ortHref } from "@/components/aufgaben/felder";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { ortText } from "@/components/finanzen/felder";
 import { STATUS_TON as SCHADEN_TON } from "@/components/schaeden/felder";
 import { Abzeichen } from "@/components/ui/abzeichen";
@@ -38,7 +38,7 @@ function eintraege(v: KontaktVerlauf, art: VerlaufArt): ReactNode {
   }
   if (art === "aufgaben") {
     return v.aufgaben.map((a) => (
-      <Eintrag key={a.id} href={ortHref(a)} titel={a.titel} unter={[ortText(a), a.faelligAm && `fällig ${formatiereDatum(a.faelligAm)}`].filter(Boolean).join(" · ")} rechts={<Abzeichen ton={a.status === "ERLEDIGT" ? "erfolg" : "neutral"}>{AUFGABE_TEXT[a.status]}</Abzeichen>} />
+      <Eintrag key={a.id} href={aufgabeHref(a.id)} titel={a.titel} unter={[ortText(a), a.faelligAm && `fällig ${formatiereDatum(a.faelligAm)}`].filter(Boolean).join(" · ")} rechts={<Abzeichen ton={a.status === "ERLEDIGT" ? "erfolg" : "neutral"}>{AUFGABE_TEXT[a.status]}</Abzeichen>} />
     ));
   }
   if (art === "buchungen") {

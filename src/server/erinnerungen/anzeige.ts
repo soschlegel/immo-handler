@@ -4,7 +4,7 @@
 // Hinweise, deren Verweis nicht mehr sichtbar ist, fehlen (der nächste Abgleich zieht sie zurück).
 
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
-import { objektAbschnittHref } from "@/lib/objekt-reiter";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { mvAbschnittHref, mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import { formatiereDatum } from "@/lib/datum";
 import { ZIEL_LISTE } from "@/lib/erinnerungen/anlaesse";
@@ -14,7 +14,7 @@ import { BESTAND_AN_WOHNUNG, BESTAND_DOKUMENT, BESTAND_OBJEKT, BESTAND_OBJEKT_OD
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, dokumentBedingung, energieausweisBedingung, ladeSicht, objektOderWohnungBedingung, undBereich } from "@/server/access/sicht";
 import { db } from "@/server/db";
-import { einheitAbschnittHref, einheitReiterHref } from "@/lib/einheit-reiter";
+import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { tagVon } from "@/lib/mietvertrag/unterschrift";
 import { darfSchreiben, darfVerwalten } from "@/server/access/regeln";
 import { wochenHinweise, wochenZahlen, zaehleEingang } from "./woche";
@@ -153,7 +153,7 @@ export async function beschreibe(akteur: Akteur, hinweise: readonly Gespeicherte
           t = {
             titel: x.titel,
             text: verbinde(`fällig am ${datum}`, ortText(x)),
-            ziel: x.wohnungId ? einheitAbschnittHref(x.wohnungId, "aufgaben") : objektAbschnittHref(x.wohnobjektId!, "aufgaben"),
+            ziel: aufgabeHref(x.id),
           };
         break;
       }

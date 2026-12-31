@@ -19,7 +19,7 @@ export const AufgabenVertraege: HilfeAbschnitt = {
         Priorität, <strong>überfällige</strong> und <strong>bald fällige</strong> Aufgaben (in den nächsten sieben
         Tagen). Den Status ändern Sie direkt in der Zeile; beim Wechsel auf „erledigt“ wird das Datum festgehalten. Im
         Postfach legt <strong>Aufgabe aus dieser E-Mail</strong> eine Aufgabe mit Betreff und Ort der E-Mail an; die
-        E-Mail steht danach an der Aufgabe. Ein Klick auf den Titel öffnet die Aufgabe mit allen zugeordneten E-Mails und Dokumenten. Aufgaben stehen auch im Reiter <strong>Vorgänge</strong> an
+        E-Mail steht danach an der Aufgabe. Ein Klick auf den Titel öffnet die Aufgabe mit allen zugeordneten E-Mails und Dokumenten; dorthin führen auch Suche, Mitteilungen und „Als Nächstes“. Aufgaben stehen auch im Reiter <strong>Vorgänge</strong> an
         Wohnobjekt, Einheit und Mietverhältnis; was dort offen ist, nennt „Was steht an“ auf der Übersicht. Laufende Verträge stehen im
         selben Reiter von Wohnobjekt und Einheit und gesammelt unter <strong>Versorger &amp; Wartung</strong> neben den Aufgaben.
       </p>

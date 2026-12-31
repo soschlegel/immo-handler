@@ -115,8 +115,8 @@ describe.skipIf(!hatTestDatenbank)("Suche (Datenbank)", () => {
     const rm = await suche(viewer, { q: "Rauchmelder" });
     expect(ids(rm, "aufgaben")).toEqual([offen.id, erledigt.id]);
     const t = rm.gruppen.find((g) => g.quelle === "aufgaben")!.treffer;
-    expect(t[0]).toMatchObject({ untertitel: "Offen · fällig 15.01.2027 · Sicherheit", link: `/aufgaben?ort=wohnung%3A${b.we1.id}`, ort: { art: "mietverhaeltnis" } });
-    expect(t[1]).toMatchObject({ untertitel: "Erledigt", link: `/aufgaben?status=ERLEDIGT&ort=wohnobjekt%3A${b.objekt.id}`, ort: { art: "wohnobjekt", bezeichnung: "Lindenhof" } });
+    expect(t[0]).toMatchObject({ untertitel: "Offen · fällig 15.01.2027 · Sicherheit", link: `/aufgaben/${offen.id}`, ort: { art: "mietverhaeltnis" } });
+    expect(t[1]).toMatchObject({ untertitel: "Erledigt", link: `/aufgaben/${erledigt.id}`, ort: { art: "wohnobjekt", bezeichnung: "Lindenhof" } });
     expect(ids(await suche(viewer, { q: "Batterien" }), "aufgaben")).toEqual([offen.id]);
     expect(ids(await suche(viewer, { q: "Dachfens" }), "aufgaben")).toEqual([fremd.id]);
     expect(ids(await suche(viewer, { q: "Sicherh" }), "aufgaben")).toEqual([offen.id]);

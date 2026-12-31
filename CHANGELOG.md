@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen, neueste zuerst.
 
+## Unveröffentlicht (reste)
+
+### Geändert
+
+- **Verweise auf eine Aufgabe führen auf ihre Seite:** Suche, AuditLog, Mitteilungen aufs Gerät, „Was steht an“, „Als Nächstes“, die Karten auf der Startseite, an Objekt, Einheit, Mietverhältnis und Kontakt sowie die Aufgaben zum Auszug öffnen die Aufgabe selbst statt der Liste. „Aufgaben öffnen“ bei mehreren führt weiter in die Liste. REST und MCP: `link` der Suche und `ziel` der Erinnerungen nennen dieselbe Adresse.
+
 ## 0.2.139 – 31.12.2026
 
 ### Behoben

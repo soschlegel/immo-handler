@@ -1534,6 +1534,12 @@ test("Vorgang: E-Mail mit Vorschlag dem Schaden zuordnen, Aufgabe aus der E-Mail
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Klempner anrufen ${lauf}`);
   await expect(page.getByTestId("vorgang-post").getByRole("link", { name: `Rückruf ${lauf}` })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  // Auch die Suche führt auf die Seite der Aufgabe, nicht in die Liste
+  const seite = new URL(page.url()).pathname;
+  await page.goto(`/suche?q=${encodeURIComponent(`Klempner anrufen ${lauf}`)}`);
+  await page.locator(`main a[href="${seite}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`${seite}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Klempner anrufen ${lauf}`);
 
   // Offene Vorgänge drängen auf der Übersicht andere aus „Als Nächstes“ (Schritt „Frühe Klicks“).
   await inDatenbank([

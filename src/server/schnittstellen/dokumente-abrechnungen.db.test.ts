@@ -302,12 +302,12 @@ describe.skipIf(!hatTestDatenbank)("Dokumente, Abrechnungen und Suche über REST
     expect(e.gruppen[0]).toMatchObject({ quelle: "emails", treffer: [{ titel: "Ablesung", ort: { art: "wohnobjekt", bezeichnung: "Lindenhof" } }] });
     expect(e.gruppen[0].treffer[0].auszug).toContainEqual({ text: "Wärmezähler", treffer: true });
     expect((await json(await s(`?q=Lindenhof&quelle=wohnobjekte&wohnobjekt=${b.objekt.id}`))).daten.gruppen.map((g: { quelle: string }) => g.quelle)).toEqual(["wohnobjekte"]);
-    await db.aufgabe.create({ data: { wohnobjektId: b.objekt.id, titel: "Dachrinne reinigen" } });
+    const aufgabe = await db.aufgabe.create({ data: { wohnobjektId: b.objekt.id, titel: "Dachrinne reinigen" } });
     await db.vertrag.create({ data: { kategorie: "WARTUNG", name: "Dachrinnenwartung", anbieter: "Rinnen GmbH" } });
     // Ohne „Wissen“: Ob ein mitgelieferter Artikel das Wort enthält, ist hier nicht Gegenstand (Paket „wissen“).
     const rinne = (await json(await s("?q=Dachrinne"))).daten.gruppen.filter((g: { quelle: string }) => g.quelle !== "wissen");
     expect(rinne.map((g: { quelle: string }) => g.quelle)).toEqual(["aufgaben", "vertraege"]);
-    expect(rinne[0].treffer[0]).toMatchObject({ titel: "Dachrinne reinigen", untertitel: "Offen", link: `/aufgaben?ort=wohnobjekt%3A${b.objekt.id}` });
+    expect(rinne[0].treffer[0]).toMatchObject({ titel: "Dachrinne reinigen", untertitel: "Offen", link: `/aufgaben/${aufgabe.id}` });
     expect(rinne[0].treffer[0]).not.toHaveProperty("nachrangig");
     expect((await s("?q=Rinnen&quelle=vertraege")).status).toBe(200);
     expect((await s("?q=a")).status).toBe(400);

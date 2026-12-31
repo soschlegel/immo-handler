@@ -1,4 +1,4 @@
-import { objektAbschnittHref } from "@/lib/objekt-reiter";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { ortText } from "@/components/finanzen/felder";
 import { Karte, KarteKopf } from "@/components/ui/karte";
 import { AlleLink, KURZE_KARTE } from "@/components/uebersicht/kurze-karte";
@@ -7,7 +7,6 @@ import { vertragsOrtText } from "@/components/vertraege/felder";
 import { VertragsAbzeichen, type VertragZeile } from "@/components/vertraege/vertrags-liste";
 import { formatiereDatum } from "@/lib/datum";
 import { AufgabenAbzeichen, type AufgabeZeile } from "./aufgaben-liste";
-import { einheitAbschnittHref } from "@/lib/einheit-reiter";
 
 /**
  * Karten der Übersicht: „Offene Aufgaben“ (fälligste zuerst) und „Versorger & Wartung“ (Kündigungstermin in den nächsten 90 Tagen; der
@@ -34,8 +33,7 @@ export function AufgabenVertraegeKarten({
           <ul className={KURZE_KARTE}>
             {aufgaben.eintraege.map((a) => (
               <li key={a.id}>
-                <ZeilenLink art="zeile"
-                  href={`${(a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : objektAbschnittHref(a.wohnobjektId!, "aufgaben")).replace(/#.*$/, "")}#aufgabe-${a.id}`}>
+                <ZeilenLink art="zeile" href={aufgabeHref(a.id)}>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{a.titel}</span>
                     <span className="block truncate text-xs text-gedaempft">

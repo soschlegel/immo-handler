@@ -63,9 +63,8 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
     expect(a.gesamt).toBe(4);
     expect((await ladeWasStehtAn(ad)).ausserdem.map((z) => z.titel).slice(-2)).toEqual(["3 Umsätze zu prüfen", "1 E-Mail ohne Ort"]);
     expect(a.zeilen[0].ziel).toBe(`/mietverhaeltnisse/${mv.id}?reiter=geld#mietkonto`);
-    expect(a.zeilen[1]).toMatchObject({ ziel: `/wohnungen/${w1.id}?reiter=vorgaenge#aufgabe-${alt.id}`, aufgabe: { id: alt.id, version: 1, status: "OFFEN" } });
-    expect(a.zeilen[2].ziel).toContain(`/wohnobjekte/${objekt.id}`);
-    expect(a.zeilen[2].ziel).toContain(`#aufgabe-${bald.id}`);
+    expect(a.zeilen[1]).toMatchObject({ ziel: `/aufgaben/${alt.id}`, aufgabe: { id: alt.id, version: 1, status: "OFFEN" } });
+    expect(a.zeilen[2].ziel).toBe(`/aufgaben/${bald.id}`);
     expect(a.zeilen[3].ziel).toBe("/kontoabgleich");
     expect([...a.gezeigt.get("aufgabe")!].sort()).toEqual([alt.id, bald.id].sort());
     // Umsätze gehören der Person, die sie eingelesen hat
@@ -124,7 +123,7 @@ describe.skipIf(!hatTestDatenbank)("Als Nächstes (Datenbank)", () => {
     await legeAufgabeAn(ad, { wohnungId: w1.id, titel: "morgen", faelligAm: tag(1) });
     await lauf();
     const vorher = await ladeWasStehtAn(ad);
-    expect(vorher.hinweise.find((h) => h.anlass === "aufgabe")).toMatchObject({ titel: "Rinne reinigen", aufgabe: { id: a.id, version: 1 }, ziel: expect.stringContaining(`#aufgabe-${a.id}`) });
+    expect(vorher.hinweise.find((h) => h.anlass === "aufgabe")).toMatchObject({ titel: "Rinne reinigen", aufgabe: { id: a.id, version: 1 }, ziel: `/aufgaben/${a.id}` });
     expect(vorher.ausserdem.map((z) => z.titel)).toEqual(["morgen"]);
     expect((await ladeWasStehtAn(n.viewer.sitzung)).hinweise.find((h) => h.anlass === "aufgabe")?.aufgabe).toBeNull();
     const glocke = await zaehleMeineErinnerungen(ad);

@@ -295,7 +295,7 @@ describe.skipIf(!hatTestDatenbank)("AuditLog-Ansicht (Datenbank)", () => {
     expect(link("Dokument", objekte.Dokument)).toBe(`/dokumente/${objekte.Dokument}`);
     expect(link("Abrechnung", objekte.Abrechnung)).toBe(`/abrechnungen/${objekte.Abrechnung}`);
     expect(link("Email", objekte.Email)).toBe(`/postfach/${objekte.Email}`);
-    expect(link("Aufgabe", objekte.Aufgabe)).toBe("/aufgaben");
+    expect(link("Aufgabe", objekte.Aufgabe)).toBe(`/aufgaben/${objekte.Aufgabe}`);
     expect(link("Vertrag", objekte.Vertrag)).toBe("/vertraege");
     expect(link("Darlehen", objekte.Darlehen)).toBe("/finanzen?reiter=darlehen");
     expect(link("Grundsteuer", objekte.Grundsteuer)).toBe("/finanzen?reiter=grundsteuer");

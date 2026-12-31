@@ -142,7 +142,7 @@ describe.skipIf(!hatTestDatenbank)("Erinnerungen (Datenbank)", () => {
     const liste = await erinnerungen.listeMeineErinnerungen(ernaAkteur(b.ernaId));
     expect(liste.map((x) => x.anlass).sort()).toEqual(Object.keys(eigen).sort());
     expect(fremdesIn(liste, b.fremdeIds)).toEqual([]);
-    expect(liste.find((x) => x.anlass === "aufgabe")).toMatchObject({ titel: "Eigene Aufgabe", gruppe: "ueberfaellig", ziel: `/wohnungen/${b.eigen.w1.id}?reiter=vorgaenge#aufgaben` });
+    expect(liste.find((x) => x.anlass === "aufgabe")).toMatchObject({ titel: "Eigene Aufgabe", gruppe: "ueberfaellig", ziel: expect.stringMatching(/^\/aufgaben\/[^/?#]+$/) });
     expect(liste.find((x) => x.anlass === "rueckstand")!.titel).toBe("Mietrückstand: Erik Eigenmieter");
     expect(await erinnerungen.zaehleMeineErinnerungen(ernaAkteur(b.ernaId))).toBe(7);
     // Fremder Hinweis über die eigene Person: 404

@@ -2,6 +2,7 @@
 // Erledigte Aufgaben werden gefunden, aber nach den offenen eingereiht. Rechte prüft der Dienst `suche`.
 
 import { Prisma } from "@/generated/prisma/client";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { STATUS_BEZEICHNUNG, type AufgabenStatus } from "@/lib/aufgaben";
 import { formatiereDatum } from "@/lib/datum";
 import { VERTRAEGE_TITEL, VERTRAGS_KATEGORIE_BEZEICHNUNG, type VertragsKategorie } from "@/lib/vertraege";
@@ -11,7 +12,7 @@ import { auszug, einfacheAbfrage, inListe } from "./volltext";
 
 const raw = Prisma.raw;
 
-/** Filter der Listen /aufgaben und /vertraege („wohnung:id“ bzw. „wohnobjekt:id“). */
+/** Filter der Liste /vertraege („wohnung:id“ bzw. „wohnobjekt:id“). */
 function ortFilter(z: { wohnobjektId: string | null; wohnungId: string | null }): string | null {
   return z.wohnungId ? `wohnung:${z.wohnungId}` : z.wohnobjektId ? `wohnobjekt:${z.wohnobjektId}` : null;
 }
@@ -49,10 +50,6 @@ export const aufgaben: SuchQuelle = {
             ? { art: "wohnobjekt", id: z.wohnobjektId }
             : null;
       const erledigt = z.status === "ERLEDIGT";
-      const p = new URLSearchParams();
-      if (erledigt) p.set("status", "ERLEDIGT");
-      const filter = ortFilter(z);
-      if (filter) p.set("ort", filter);
       return {
         id: z.id,
         titel: z.titel,
@@ -63,7 +60,7 @@ export const aufgaben: SuchQuelle = {
         datum: z.datum,
         rang: Number(z.rang),
         ort,
-        link: `/aufgaben${p.size ? `?${p.toString()}` : ""}`,
+        link: aufgabeHref(z.id),
         nachrangig: erledigt,
       };
     });

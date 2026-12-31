@@ -13,6 +13,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { MehrImWissen } from "@/components/wissen/mehr-im-wissen";
 import { Meldung } from "@/components/ui/meldung";
 import { Verweis } from "@/components/ui/verweis";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { datumZuEingabe, formatiereDatum } from "@/lib/datum";
 import { FREIWILLIG } from "@/lib/kuendigung/aufgaben";
 import { andereSeite, VON_GENITIV } from "@/lib/kuendigung/regeln";
@@ -70,7 +71,7 @@ export function KuendigungBereich(p: KuendigungProps) {
             <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5" aria-label="Zu spät fällige Aufgaben">
               {p.auszug.zuSpaet.map((a) => (
                 <li key={a.id}>
-                  <Verweis imText href={`/aufgaben?formular=aufgabe:${a.id}`}>{a.titel}</Verweis>{" "}
+                  <Verweis imText href={aufgabeHref(a.id, { bearbeiten: schreiben })}>{a.titel}</Verweis>{" "}
                   – fällig {formatiereDatum(a.faelligAm)}, passend wäre {formatiereDatum(a.vorschlag)}
                 </li>
               ))}

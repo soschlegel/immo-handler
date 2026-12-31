@@ -35,9 +35,12 @@ test("Als Nächstes: dringende Aufgabe oben, Sprung mit Hervorhebung, Erledigt u
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   for (const knopf of await zeile.locator("a, button").all()) expect((await knopf.boundingBox())!.height).toBeGreaterThanOrEqual(40);
 
-  // Der Knopf führt zum Eintrag: im Bild, über der Leiste unten und hervorgehoben
+  // Der Knopf führt auf die Seite der Aufgabe
   await zeile.getByRole("link", { name: /^Aufgabe öffnen/ }).click();
-  await expect(page).toHaveURL(/\?reiter=vorgaenge#aufgabe-/);
+  await expect(page).toHaveURL(/\/aufgaben\/[^/?#]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(titel);
+  // Ein Sprung in die Liste zeigt den Eintrag: im Bild, über der Leiste unten und hervorgehoben
+  await page.goto(`${wohnungPfad}?reiter=vorgaenge#aufgabe-${new URL(page.url()).pathname.split("/").at(-1)}`);
   const eintrag = page.locator("[id^=aufgabe-]").filter({ hasText: titel });
   await expect(eintrag).toBeInViewport({ ratio: 1 });
   await expect.poll(() => eintrag.evaluate((el) => el.getAnimations().some((a) => a.id === "ziel"))).toBe(true);
@@ -277,7 +280,7 @@ test.describe("Kette: Eingeschränkte Person und ihre Hinweise", () => {
     await glocke.click();
     await expect(page.getByRole("heading", { level: 1, name: "Was steht an" })).toBeVisible();
     const eintrag = page.locator("li[data-hinweis=aufgabe]").filter({ hasText: titel });
-    await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", new RegExp(`^${wohnungPfad}\\?reiter=vorgaenge#aufgabe-`));
+    await expect(eintrag.getByRole("link", { name: new RegExp(titel) })).toHaveAttribute("href", /^\/aufgaben\/[^/?#]+$/);
     await zeigeHinweis(eintrag);
     await eintrag.getByRole("button", { name: "Als gelesen" }).click();
     await expect(eintrag.getByRole("button", { name: "Als gelesen" })).toHaveCount(0);

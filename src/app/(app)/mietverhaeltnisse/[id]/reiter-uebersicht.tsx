@@ -16,6 +16,7 @@ import { Karte, KarteInhalt, KarteKopf } from "@/components/ui/karte";
 import { KurzListe } from "@/components/ui/kurz-liste";
 import { Verweis, ZeilenLink } from "@/components/ui/verweis";
 import { sichtbarFuer } from "@/lib/ansicht/bereiche";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import { istUeberfaellig } from "@/lib/aufgaben";
 import { cn } from "@/lib/cn";
 import { formatiereDatum } from "@/lib/datum";
@@ -81,7 +82,7 @@ async function WasStehtAn({ akteur, mv, heute, mietkonto, kaution, imWeg }: MvAn
     })),
     ...aufgaben.eintraege.map((a) => {
       const spaet = istUeberfaellig(a, heute);
-      return { schluessel: a.id, titel: a.titel, text: `Aufgabe${a.faelligAm ? ` · fällig ${formatiereDatum(a.faelligAm)}` : ""}`, href: mvAbschnittHref(id, "aufgaben"), ton: (spaet ? "fehler" : "neutral") as PunktTon, marke: spaet ? "überfällig" : null };
+      return { schluessel: a.id, titel: a.titel, text: `Aufgabe${a.faelligAm ? ` · fällig ${formatiereDatum(a.faelligAm)}` : ""}`, href: aufgabeHref(a.id), ton: (spaet ? "fehler" : "neutral") as PunktTon, marke: spaet ? "überfällig" : null };
     }),
   ];
   const weitere = schaeden.gesamt - schaeden.eintraege.length + aufgaben.gesamt - aufgaben.eintraege.length;

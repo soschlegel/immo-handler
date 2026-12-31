@@ -9,14 +9,13 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { alsNaechstes, aufgabenBis, buendle, ordne, stufeVon, type NaechstesZeile, type Punkt, type Quelle, type ZusatzQuelle } from "@/lib/als-naechstes/dringlichkeit";
 import { buendelTitel, emailsTitel, hinweisAnker, listenBuendelText, listenBuendelTitel, QUELLEN_TEXT, umsaetzeTitel, wann, ZIEL_ALLE } from "@/lib/als-naechstes/texte";
+import { aufgabeHref } from "@/lib/aufgabe-adresse";
 import type { AufgabenStatus } from "@/lib/aufgaben";
 import { heute as heuteBerechnen } from "@/lib/datum";
 import { istEreignis } from "@/lib/erinnerungen/anlaesse";
 import { leseEinstellungen } from "@/lib/erinnerungen/einstellungen";
 import { euroText } from "@/lib/geld";
 import { verjaehrungNachRueckgabe } from "@/lib/kaution/regeln";
-import { einheitAbschnittHref } from "@/lib/einheit-reiter";
-import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { WGB_SCHRITT } from "@/lib/wohnungsgeber/regeln";
 import { BESTAND_AN_WOHNUNG, BESTAND_OBJEKT_ODER_WOHNUNG } from "@/server/access/bestand";
 import { verlangeLesen } from "@/server/access/pruefen";
@@ -61,7 +60,7 @@ interface PunktMitDaten extends Punkt {
 }
 
 /** Sprung zum Eintrag statt nur zu seiner Liste; `ZielMarkierung` (src/components/ui/ziel-markierung.tsx) hebt ihn hervor. */
-const ANKER: Record<string, string> = { aufgabe: "aufgabe", "aufgabe-bald": "aufgabe", vertrag: "vertrag", zinsbindung: "darlehen" };
+const ANKER: Record<string, string> = { vertrag: "vertrag", zinsbindung: "darlehen" };
 const zumEintrag = (ziel: string, quelle: string, bezugId: string | null) => (bezugId && ANKER[quelle] ? `${ziel.replace(/#.*$/, "")}#${ANKER[quelle]}-${bezugId}` : ziel);
 
 /** Aufgaben ohne Hinweis: in den nächsten 7 Tagen fällig oder dringend ohne Termin. */
@@ -103,7 +102,7 @@ async function sammelpunkte(akteur: Akteur, mitEmails: boolean): Promise<PunktMi
 
 /** Aufgaben der angezeigten Zeilen mit Ort und – je nach Recht am Ort – der Möglichkeit, sie zu erledigen. */
 async function ladeAufgaben(akteur: Akteur, sicht: Sicht, ids: readonly string[]) {
-  if (ids.length === 0) return new Map<string, { titel: string; ort: string; ziel: string; erledigen: ErledigbareAufgabe | null }>();
+  if (ids.length === 0) return new Map<string, { titel: string; ort: string; erledigen: ErledigbareAufgabe | null }>();
   const liste = await db.aufgabe.findMany({
     where: undBereich<Prisma.AufgabeWhereInput>({ id: { in: [...ids] } }, objektOderWohnungBedingung(sicht)),
     select: { id: true, version: true, status: true, titel: true, wohnobjektId: true, wohnungId: true, wohnobjekt: { select: { name: true } }, wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } } },
@@ -118,9 +117,8 @@ async function ladeAufgaben(akteur: Akteur, sicht: Sicht, ids: readonly string[]
   const eintraege = await Promise.all(
     liste.map(async (a) => {
       const ort = a.wohnung ? `${a.wohnung.wohnobjekt.name} · ${a.wohnung.bezeichnung}` : (a.wohnobjekt?.name ?? "");
-      const ziel = a.wohnungId ? einheitAbschnittHref(a.wohnungId, "aufgaben") : objektAbschnittHref(a.wohnobjektId!, "aufgaben");
       const erledigen = a.status !== "ERLEDIGT" && (await darf(a)) ? { id: a.id, version: a.version, status: a.status, titel: a.titel } : null;
-      return [a.id, { titel: a.titel, ort, ziel, erledigen }] as const;
+      return [a.id, { titel: a.titel, ort, erledigen }] as const;
     }),
   );
   return new Map(eintraege);
@@ -178,7 +176,7 @@ async function zeigeAn(akteur: Akteur, sicht: Sicht, zeilen: readonly NaechstesZ
     else if (p.quelle === "emails") aus.push({ ...gemeinsam, titel: emailsTitel(p.anzahl!), text: "noch keinem Objekt zugeordnet", ziel: "/postfach?nicht=1" });
     else if (p.fund?.anlass === "aufgabe") {
       const a = aufgaben.get(p.bezugId!);
-      if (a) aus.push({ ...gemeinsam, titel: a.titel, text: a.ort, ziel: zumEintrag(a.ziel, p.quelle, p.bezugId), aufgabe: a.erledigen });
+      if (a) aus.push({ ...gemeinsam, titel: a.titel, text: a.ort, ziel: aufgabeHref(p.bezugId!), aufgabe: a.erledigen });
     } else {
       const t = texte.get(p.schluessel);
       if (!t) continue;
