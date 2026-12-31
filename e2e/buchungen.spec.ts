@@ -1062,19 +1062,19 @@ test("Kontoabgleich: schon Gebuchtes – Miete automatisch verknüpft, vier Rate
   await page.setViewportSize({ width: 390, height: 844 });
   await rate.getByRole("link", { name: "Andere Buchungen wählen" }).click();
   const f = formular(page, "Mit Buchungen verknüpfen");
-  await expect(f.locator("[data-gewaehlt]")).toHaveCount(2);
+  await expect(f.locator("[data-verknuepft-mit]")).toHaveCount(2);
   await expect(f.locator("[data-rest]")).toHaveText(/Summe passt \(386,65\s€\)/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  const zins = f.locator("[data-gewaehlt]").filter({ hasText: `Zinsen ${lauf}` });
+  const zins = f.locator("[data-verknuepft-mit]").filter({ hasText: `Zinsen ${lauf}` });
   await zins.getByRole("button", { name: /entfernen$/ }).click();
-  await expect(f.locator("[data-gewaehlt]")).toHaveCount(1);
+  await expect(f.locator("[data-verknuepft-mit]")).toHaveCount(1);
   // eine Buchung allein nimmt den ganzen Umsatz auf
   await expect(feld(f, "Anteil dieses Umsatzes")).toHaveValue("386,65");
   await feld(f, "Beschreibung oder Betrag").fill(`Zinsen ${lauf}`);
   await feld(f, "Beschreibung oder Betrag").press("Enter");
   await f.locator("[data-treffer] [data-buchung]").filter({ hasText: `Zinsen ${lauf}` }).getByRole("button", { name: /hinzufügen$/ }).click();
-  await expect(f.locator("[data-gewaehlt]").filter({ hasText: `Zinsen ${lauf}` }).getByLabel("Anteil dieses Umsatzes")).toHaveValue("250,00");
-  await expect(f.locator("[data-gewaehlt]").filter({ hasText: `Tilgung ${lauf}` }).getByLabel("Anteil dieses Umsatzes")).toHaveValue("136,65");
+  await expect(f.locator("[data-verknuepft-mit]").filter({ hasText: `Zinsen ${lauf}` }).getByLabel("Anteil dieses Umsatzes")).toHaveValue("250,00");
+  await expect(f.locator("[data-verknuepft-mit]").filter({ hasText: `Tilgung ${lauf}` }).getByLabel("Anteil dieses Umsatzes")).toHaveValue("136,65");
   await f.getByRole("button", { name: "Verknüpfen", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`import=${importId}`));
   await expect(rate).toHaveCount(0);

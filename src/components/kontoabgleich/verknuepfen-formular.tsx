@@ -133,7 +133,7 @@ export function VerknuepfenFormular({ kopf, ...p }: VerknuepfenProps & { kopf: F
               {gewaehlt.map((g, i) => {
                 const zuViel = (cent[i] ?? 0) > g.b.restCent;
                 return (
-                  <li key={g.b.id} data-gewaehlt={g.b.id} className="rounded-lg border border-rand p-3 text-sm">
+                  <li key={g.b.id} data-verknuepft-mit={g.b.id} className="rounded-lg border border-rand p-3 text-sm">
                     <div className="flex items-start justify-between gap-2">
                       <BuchungText b={g.b} />
                       <Button groesse="icon" variante="geist" aria-label={`${g.b.text} vom ${formatiereDatum(g.b.datum)} entfernen`} onClick={() => setGewaehlt(rechne(gewaehlt.filter((_, j) => j !== i)))}>

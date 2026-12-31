@@ -101,7 +101,7 @@ export function grundText(g: Grund): string {
     case "hinweis_kategorie":
       return "Hinweis der Banking-App (unzuverlässig).";
     case "aufteilung_gemerkt":
-      return `Gegenkonto gehört zu einer gemerkten Aufteilung (${AUFTEIL_REGEL_TEXT[g.wert as AufteilRegel] ?? "Aufteilung"}).`;
+      return `Gehört zu einer gemerkten Aufteilung (${AUFTEIL_REGEL_TEXT[g.wert as AufteilRegel] ?? "Aufteilung"}).`;
     case "aufteilung_offene_rate":
       return `Betrag ${e(g.cent)} entspricht der offenen Rate der erfassten Grundsteuer ${g.jahr ?? ""}.`.replace(" .", ".");
     case "aufteilung_von_hand":

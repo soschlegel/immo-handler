@@ -144,6 +144,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
   // eine Buchung in Frage kommt); sonst wählt der Mensch auf der Seite „Mit Buchungen verknüpfen“.
   const plan = u.ziele.vorhandene.length > 0 ? anteilVorschlag(u.betragCent, v, u.ziele.vorhandene) : null;
   const direkt = plan !== null && plan.ungedecktCent === 0 && (!v.ortUnsicher || u.ziele.vorhandene.length === 1);
+  const mehrereOrte = new Set(u.ziele.vorhandene.map((b) => b.ort)).size > 1;
   const merkbar = v.art !== "UNBEKANNT" && v.art !== "OHNE_BEZUG" && v.art !== "BUCHUNG" && v.art !== "AUFTEILUNG";
   return (
     <Karte className="p-4" data-umsatz={u.id} data-eintrag>
@@ -180,7 +181,7 @@ function UmsatzKarte({ u, auswahl, schreiben, herkunft }: { u: PruefUmsatz; ausw
                 {i > 0 && ", "}
                 <Verweis imText href={b.href}>{formatiereDatum(b.datum)} {b.text} {euroText(b.betragCent)}</Verweis>
                 {b.restCent !== b.betragCent && ` (noch ${euroText(b.restCent)} offen)`}
-                {v.ortUnsicher && b.ort && ` · ${b.ort}`}
+                {(v.ortUnsicher || mehrereOrte) && b.ort && ` · ${b.ort}`}
               </span>
             ))}
           </p>
