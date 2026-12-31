@@ -7,6 +7,9 @@
 //   Betrag des ältesten offenen Monats, dem Soll des Monats der Zahlung oder dem Soll des Folgemonats (Zahlung am
 //   letzten Werktag des Vormonats). Weicht der Betrag ab → Vorschlag mit Begründung. Mehrere Mietverhältnisse mit
 //   dieser IBAN: sicher nur, wenn der Betrag genau zu einem passt.
+//   Paket „abgleich“ – Mieterwechsel: Kommen mehrere Mietverhältnisse in Frage, zählen zuerst die, die in dem Monat laufen,
+//   für den die Zahlung gilt (Monat der Zahlung, in den letzten fünf Tagen der Folgemonat). Beispiel: A bis 31.03., B ab
+//   01.04. an derselben Einheit, gleiche Miete, Zahlung am 03.03. → A (vorher „mehrdeutig“, weil B im Folgemonat läuft).
 //   Beispiel: Warmmiete 590,00 €, bekannte IBAN, Eingang 590,00 € am 30.11. → sicher (Soll Dezember).
 // - Unbekannte IBAN: Vorschlag nur, wenn genau ein laufendes Mietverhältnis über den Namen (Mietername im Namen der
 //   Gegenseite) oder – ohne Namenstreffer – genau eines über die Warmmiete passt. Nie sicher.
@@ -23,6 +26,7 @@ import { monatSchluessel, monatsSoll } from "@/lib/mietkonto/stufen";
 import { leseNkAbrechnung, nenntMiete } from "../muster";
 import type { ErkennUmsatz, Grund, Kontext, KontextMietverhaeltnis, Vorschlag } from "../typen";
 import { nameNormal } from "../umsatz";
+import { grenzMonat } from "../vorhanden";
 
 const NACHLAUF_TAGE = 45;
 
@@ -48,6 +52,22 @@ function laeuftUm(mv: KontextMietverhaeltnis, datum: Date): boolean {
   return warmmiete(mv, j, m) !== null || warmmiete(mv, m === 11 ? j + 1 : j, (m + 1) % 12) !== null;
 }
 
+/** Monat, für den eine Zahlung gilt: der Monat der Zahlung, in den letzten fünf Tagen der Folgemonat, wenn das Mietverhältnis dann noch läuft. */
+export function zielMonatFuer(mv: KontextMietverhaeltnis, datum: Date): string {
+  const eigener = zahlungsMonat(datum);
+  const grenze = grenzMonat(datum);
+  if (grenze === eigener) return eigener;
+  return warmmiete(mv, Number(grenze.slice(0, 4)), Number(grenze.slice(5, 7)) - 1) !== null ? grenze : eigener;
+}
+
+/** Mehrere Kandidaten: zuerst die, die im Monat der Zahlung (siehe Dateikopf) laufen. */
+function imZahlungsMonat(liste: KontextMietverhaeltnis[], datum: Date): KontextMietverhaeltnis[] {
+  if (liste.length < 2) return liste;
+  const g = grenzMonat(datum);
+  const laufend = liste.filter((mv) => warmmiete(mv, Number(g.slice(0, 4)), Number(g.slice(5, 7)) - 1) !== null);
+  return laufend.length > 0 ? laufend : liste;
+}
+
 function ibanGilt(mv: KontextMietverhaeltnis, hash: string | null, datum: Date, mitNachlauf: boolean): boolean {
   if (!hash) return false;
   return mv.ibans.some((i) => i.hash === hash && (!mitNachlauf || !i.gueltigBis || datum.getTime() <= plusTage(i.gueltigBis, NACHLAUF_TAGE).getTime()));
@@ -62,11 +82,11 @@ function nameTrifft(mv: KontextMietverhaeltnis, gegenseite: string): boolean {
 /** Kandidaten ohne bekannte IBAN: Name, sonst Warmmiete (je genau einer). */
 function kandidatOhneIban(u: ErkennUmsatz, ctx: Kontext, nurAktiv: boolean): { mv: KontextMietverhaeltnis; grund: Grund } | null {
   const basis = ctx.mietverhaeltnisse.filter((mv) => !nurAktiv || laeuftUm(mv, u.datum));
-  const perName = basis.filter((mv) => nameTrifft(mv, u.gegenseite));
+  const perName = imZahlungsMonat(basis.filter((mv) => nameTrifft(mv, u.gegenseite)), u.datum);
   if (perName.length === 1) return { mv: perName[0], grund: { code: "name_passt" } };
   if (perName.length > 1) return null;
   if (!nurAktiv) return null;
-  const perBetrag = basis.filter((mv) => passendeBetraege(mv, u.datum).includes(u.betragCent));
+  const perBetrag = imZahlungsMonat(basis.filter((mv) => passendeBetraege(mv, u.datum).includes(u.betragCent)), u.datum);
   if (perBetrag.length === 1) return { mv: perBetrag[0], grund: { code: "warmmiete_passt", cent: u.betragCent } };
   return null;
 }
@@ -95,7 +115,7 @@ export function erkenneMiete(u: ErkennUmsatz, ctx: Kontext): Vorschlag | null {
   const nk = leseNkAbrechnung(u.zweck);
   const bekannte = ctx.mietverhaeltnisse.filter((mv) => ibanGilt(mv, u.ibanHash, u.datum, true) && laeuftUm(mv, u.datum));
   if (bekannte.length > 0) {
-    const passend = bekannte.filter((mv) => passendeBetraege(mv, u.datum).includes(u.betragCent));
+    const passend = imZahlungsMonat(bekannte.filter((mv) => passendeBetraege(mv, u.datum).includes(u.betragCent)), u.datum);
     if (passend.length === 1 && !(nk.treffer && nenntMiete(u.zweck))) {
       const mv = passend[0];
       return { art: "MIETE", sicher: true, ziel: { mietverhaeltnisId: mv.id, wohnungId: mv.wohnungId }, gruende: [{ code: "iban_bekannt" }, { code: "betrag_passt", cent: u.betragCent }] };
