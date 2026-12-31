@@ -16,6 +16,9 @@
 //    Viertel der Summe.
 // 4. Eindeutig: genau eine passende Teilmenge – und keine einzelne Einheit passt allein. Sonst „mehrdeutig“ (die
 //    Prüfliste nennt „mehrere Aufteilungen möglich“, nur mit Anhaltspunkt; ohne Anhaltspunkt gar nichts).
+//    Paket „abgleich“: Passt genau eine Teilmenge als Viertelrate und alles andere nur als offener Rest, gilt die Viertelrate.
+//    Beispiel: A und B je 73,00 €, zwei von vier Raten zu 36,50 € bezahlt → die dritte ist auch genau der Rest von A oder von B
+//    allein; vorgeschlagen wird weiter A und B zusammen.
 // 5. Die Zeilen rechnet `teileNachGrundsteuer` (kumuliert, letzte Rate gleicht Rundungen aus).
 //
 // Beispiele (Objekt X: A 72,95 €, B 72,97 €; Objekt Y, anderer Eigentümer: C 100,00 €; nichts gebucht):
@@ -92,9 +95,14 @@ export function findeGemeinsameRaten(betragCent: number, kandidaten: readonly Gs
     }
   }
   if (durchsucht === 0 && zuGross > 0) return { art: "zu_viele" };
-  const einzeln = kandidaten.filter((k) => passt(betrag, [k], anhalt) !== null).length;
+  const einzelne = kandidaten.map((k) => passt(betrag, [k], anhalt)).filter((w) => w !== null);
+  const einzeln = einzelne.length;
   if (treffer.size === 0) return { art: "keiner" };
-  if (treffer.size > 1 || einzeln > 0) return { art: "mehrdeutig", anzahl: treffer.size + einzeln };
+  const alsRate = [...treffer].filter(([, t]) => t.weise === "rate");
+  if (alsRate.length === 1 && einzelne.every((w) => w === "rest") && [...treffer.values()].every((t) => t === alsRate[0][1] || t.weise === "rest")) {
+    treffer.clear();
+    treffer.set(alsRate[0][0], alsRate[0][1]);
+  } else if (treffer.size > 1 || einzeln > 0) return { art: "mehrdeutig", anzahl: treffer.size + einzeln };
   const [t] = [...treffer.values()];
   // feste Reihenfolge wie die Kandidaten
   const s = kandidaten.filter((k) => t.s.includes(k));

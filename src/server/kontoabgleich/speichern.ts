@@ -12,7 +12,7 @@ const ZURUECK: (keyof Ziel)[] = ["restschuld", "gemerktNeu"];
 export function gekuerzterVorschlag(v: Vorschlag): Vorschlag {
   const ziel: Ziel = {};
   for (const k of [...IDS, ...ZAHLEN, ...ZURUECK]) if (v.ziel[k] !== undefined) (ziel as Record<string, unknown>)[k] = v.ziel[k];
-  return { art: v.art, sicher: v.sicher, ziel, gruende: [], ...(v.befund ? { befund: v.befund } : {}), ...(v.aufteilung ? { aufteilung: gekuerzteAufteilung(v.aufteilung) } : {}) };
+  return { art: v.art, sicher: v.sicher, ziel, gruende: [], ...(v.befund ? { befund: v.befund } : {}), ...(v.eindeutig ? { eindeutig: true } : {}), ...(v.aufteilung ? { aufteilung: gekuerzteAufteilung(v.aufteilung) } : {}) };
 }
 
 /** Paket „aufteilen“: Orte, Beträge und Buchungen je Zeile; ohne Befunde, Kandidaten und Hinweise. */
@@ -36,5 +36,5 @@ function gekuerzteAufteilung(a: Aufteilung): Aufteilung {
 
 /** Offener Vorschlag nach Ablauf der Frist: gekürzt, Begründung „Angaben gelöscht“. */
 export function vorschlagOhneInhalt(v: Vorschlag): Vorschlag {
-  return { ...gekuerzterVorschlag(v), sicher: false, gruende: [{ code: "inhalt_geloescht" }], vorhandene: v.vorhandene };
+  return { ...gekuerzterVorschlag(v), sicher: false, gruende: [{ code: "inhalt_geloescht" }], vorhandene: v.vorhandene, ...(v.ortUnsicher ? { ortUnsicher: true } : {}) };
 }

@@ -9,6 +9,8 @@
 //   verknüpft (vorher vorhanden), Aufteilung = je Zeile (`verknuepft`). Gelöscht werden nur angelegte Buchungen;
 //   verknüpfte bleiben und sind danach wieder frei. Passt eine Aufteilung nicht zu den Buchungen des Umsatzes (ältere
 //   Daten), wird abgelehnt.
+//   Paket „abgleich“: Mit dem Zurücknehmen fallen die Anteile des Umsatzes weg; der Rest der Buchungen steigt, andere mit
+//   ihnen verknüpfte Umsätze bleiben verknüpft.
 // - Gesperrt (Paket „sperre“, Entscheidung des Eigentümers vom 23.12.2026, Regeln in `src/lib/buchung-sperre.ts`): Steht
 //   eine angelegte Buchung in einer versendeten bzw. erledigten Nebenkostenabrechnung oder ist sie steuerlich verteilt
 //   und das erste Jahr abgelaufen, wird abgelehnt – auch mit Bestätigung (wie beim Löschen einer Buchung). Der Plan
@@ -39,8 +41,7 @@ import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
 import { zieleFuer } from "@/server/kontoabgleich/anzeige";
-import { mitAufteilBefund } from "@/server/kontoabgleich/aufteilen";
-import { mitBefund, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
+import { bewerteOffeneNeu } from "@/server/kontoabgleich/neu-bewerten";
 import { ladeBuchungsSperren, sperreAbrechnungenZuBuchungen, SPERR_AUSWAHL, vermerkeHerkunftsverlust } from "./buchung-sperre";
 import { loescheKautionsbewegungInTx } from "./kaution";
 import { pruefe } from "./gemeinsam";
@@ -104,6 +105,7 @@ async function ladeEigenen(akteur: Akteur, id: string): Promise<Umsatz> {
 function angelegtUndVerknuepft(u: { status: string; buchungIds: string[]; vorschlag: unknown }): { angelegt: string[]; verknuepft: string[] } {
   const v = u.vorschlag as Vorschlag | null;
   if (u.status !== "GEBUCHT" && u.status !== "VERKNUEPFT") throw new RegelFehler(MELDUNG_NICHT_BESTAETIGT);
+  if (u.status === "VERKNUEPFT") return { angelegt: [], verknuepft: [...u.buchungIds] };
   if (v?.art === "AUFTEILUNG") {
     const zeilen = v.aufteilung?.zeilen ?? [];
     const angelegt = zeilen.filter((z) => !z.verknuepft).flatMap((z) => z.buchungIds ?? []);
@@ -112,19 +114,20 @@ function angelegtUndVerknuepft(u: { status: string; buchungIds: string[]; vorsch
     if (zeilen.some((z) => !z.buchungIds) || alle.size !== u.buchungIds.length || u.buchungIds.some((b) => !alle.has(b))) throw new RegelFehler(MELDUNG_UNKLAR);
     return { angelegt, verknuepft };
   }
-  return u.status === "GEBUCHT" ? { angelegt: [...u.buchungIds], verknuepft: [] } : { angelegt: [], verknuepft: [...u.buchungIds] };
+  return { angelegt: [...u.buchungIds], verknuepft: [] };
 }
 
 const tag = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Gründe für die Rückfrage und Sperren (Paket „sperre“) der angelegten Buchungen. */
-async function buchungsGruende(tx: Tx | typeof db, akteur: Akteur, ids: string[]) {
+async function buchungsGruende(tx: Tx | typeof db, akteur: Akteur, ids: string[], umsatzId: string) {
   if (ids.length === 0) return { gruende: new Map<string, string[]>(), sperren: new Map<string, string>() };
   const bs = await tx.buchung.findMany({ where: { id: { in: ids } }, select: { ...SPERR_AUSWAHL, version: true, dokumentId: true } });
   const gesperrt = await ladeBuchungsSperren(tx, akteur, bs);
   const posten = await tx.abrechnungsposten.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true } });
   const hk = await tx.hauskostenposten.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true } });
   const kb = await tx.kautionsbewegung.findMany({ where: { buchungId: { in: ids } }, select: { buchungId: true } });
+  const andere = await tx.kontoumsatzAnteil.findMany({ where: { buchungId: { in: ids }, umsatzId: { not: umsatzId } }, select: { buchungId: true } });
   const aus = new Map<string, string[]>();
   const sperren = new Map<string, string>();
   for (const b of bs) {
@@ -137,6 +140,7 @@ async function buchungsGruende(tx: Tx | typeof db, akteur: Akteur, ids: string[]
     // versendete bzw. erledigte Nebenkostenabrechnung → Sperre; sonst (Entwurf, Hausgeld) nur Rückfrage
     if (sperre?.grund !== "abrechnung" && posten.some((x) => x.buchungId === b.id)) g.push("steht in einer Abrechnung");
     if (sperre?.grund !== "abrechnung" && hk.some((x) => x.buchungId === b.id)) g.push("steht in den Hauskosten");
+    if (andere.some((x) => x.buchungId === b.id)) g.push("auch mit einem anderen Umsatz verknüpft");
     if (kb.some((x) => x.buchungId === b.id)) g.push("gehört zu einem Kautions-Einbehalt");
     aus.set(b.id, g);
   }
@@ -153,7 +157,7 @@ async function plane(akteur: Akteur, u: Umsatz): Promise<ZuruecknehmPlan> {
   });
   // Recht „ändern“ an jedem Ort (auch bei nur verknüpften: nichts über fremde Buchungen verraten)
   for (const b of roh) await verlangeOrt(akteur, b, "aendern", BUCHUNG_UNBEKANNT);
-  const { gruende, sperren } = await buchungsGruende(db, akteur, angelegt);
+  const { gruende, sperren } = await buchungsGruende(db, akteur, angelegt, u.id);
   const anzeige = await zieleFuer(
     akteur,
     roh.map((b): Vorschlag => ({ art: "BUCHUNG", sicher: false, gruende: [], ziel: b.wohnungId ? { wohnungId: b.wohnungId } : { wohnobjektId: b.wohnobjektId ?? undefined }, vorhandene: [b.id] })),
@@ -264,7 +268,7 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
     if (count !== 1) throw new RegelFehler("Dieser Umsatz wurde inzwischen geändert bzw. schon zurückgenommen. Bitte neu laden.");
     // Stand der Buchungen in derselben Transaktion erneut prüfen (gleichzeitige Änderung)
     const abrechnungen = await sperreAbrechnungenZuBuchungen(tx, p.loeschen.map((b) => b.id));
-    const jetzt = await buchungsGruende(tx, akteur, p.loeschen.map((b) => b.id));
+    const jetzt = await buchungsGruende(tx, akteur, p.loeschen.map((b) => b.id), id);
     if (jetzt.sperren.size > 0) throw new RegelFehler("Eine Buchung ist inzwischen gesperrt (Abrechnung versendet bzw. Verteilung). Bitte neu laden.");
     if (e.bestaetigt !== true && [...jetzt.gruende.values()].some((g) => g.length > 0)) throw new RegelFehler("Eine Buchung wurde inzwischen geändert. Bitte neu laden.");
     if (p.kaution) await loescheKautionsbewegungInTx(tx, akteur, p.kaution.id, herkunft);
@@ -280,6 +284,7 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
       });
     }
     await vermerkeHerkunftsverlust(tx, abrechnungen);
+    await tx.kontoumsatzAnteil.deleteMany({ where: { umsatzId: id } });
     const gesetzt = typeof v?.ziel.restschuld === "object" ? v.ziel.restschuld : null;
     if (p.restschuld?.art === "zuruecksetzen" && v?.ziel.darlehenId && gesetzt) {
       // nur, wenn der Stand in dieser Transaktion noch der von diesem Umsatz gesetzte ist
@@ -324,7 +329,8 @@ export async function nimmKontoumsatzZurueck(akteur: Akteur, id: string, eingabe
     });
     return { geloescht: p.loeschen.length, geloest: p.loesen.length, hinweise, zuordnungGeloescht };
   });
-  await bewerteZurueckgenommenNeu(id);
+  // „schon gebucht?“ für alle offenen Umsätze neu: Buchungen sind weg bzw. haben wieder Rest
+  await bewerteOffeneNeu(akteur);
   return ergebnis;
 }
 
@@ -337,14 +343,4 @@ function offenerVorschlag(v: Vorschlag | null): Vorschlag {
     ? { ...v.aufteilung, zeilen: v.aufteilung.zeilen?.map((z) => ({ ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId }), betragCent: z.betragCent })) ?? null }
     : undefined;
   return { art: v.art, sicher: false, ziel, gruende: [{ code: "zurueckgenommen" }], ...(aufteilung ? { aufteilung } : {}) };
-}
-
-/** Neu bewerten: „schon gebucht?“ mit dem bisherigen Vorschlag (frei gewordene Buchungen kommen zum Verknüpfen). */
-async function bewerteZurueckgenommenNeu(id: string): Promise<void> {
-  const u = await db.kontoumsatz.findUnique({ where: { id }, select: { datum: true, betragCent: true, status: true, vorschlag: true } });
-  if (!u || u.status !== "OFFEN" || !u.vorschlag) return;
-  const v = u.vorschlag as unknown as Vorschlag;
-  let neu = v.art === "AUFTEILUNG" ? await mitAufteilBefund(u, v) : mitBefund(v, await pruefeSchonGebucht(u, v), u.datum);
-  neu = { ...neu, gruende: [{ code: "zurueckgenommen" }, ...neu.gruende.filter((g) => g.code !== "zurueckgenommen")] };
-  await db.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { vorschlag: neu as unknown as Prisma.InputJsonObject } });
 }

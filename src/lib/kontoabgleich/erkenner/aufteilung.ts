@@ -6,6 +6,8 @@
 //   Eine Aufteilung ohne Schlüssel greift nicht, wenn der Zweck ein Kassenzeichen, eine Vertragsnummer, ein
 //   Aktenzeichen oder eine Darlehensnummer nennt, die einer einzelnen Einheit bzw. einem Darlehen gehört (dann gilt
 //   der Erkenner dafür). Mehrere gleichwertige Treffer → kein Treffer.
+// - Paket „abgleich“: Eine ohne Umsatz hinterlegte Aufteilung hat nur einen Schlüssel (z. B. das Kassenzeichen) und kein
+//   Gegenkonto; sie greift bei jedem Umsatz mit diesem Schlüssel, geht einer mit Gegenkonto nach und ist nie sicher.
 // - Beträge nach der Regel der Aufteilung (`../aufteilung.ts`): nach erfasster Jahres-Grundsteuer des Jahres (Jahr aus
 //   dem Verwendungszweck, sonst des Umsatzes; Rest = Jahresbetrag − schon gebucht, `gebuchtImJahr`), feste Anteile, gleichmäßig oder
 //   nach Wohnfläche. Fehlt eine Grundlage, enthält der Vorschlag nur die Orte (Aufteilung von Hand).
@@ -60,11 +62,12 @@ function zeilenFuer(a: KontextAufteilung, betrag: number, jahr: number, monat: s
 }
 
 export function erkenneAufteilung(u: ErkennUmsatz, ctx: Kontext): Vorschlag | null {
-  if (!u.ibanHash || !ctx.aufteilungen?.length || u.betragCent === 0) return null;
+  if (!ctx.aufteilungen?.length || u.betragCent === 0) return null;
   const zweck = schluesselNormal(u.zweck);
   const richtung = u.betragCent > 0 ? "EINNAHME" : "AUSGABE";
-  const passend = ctx.aufteilungen.filter((a) => a.ibanHash === u.ibanHash && (!a.schluessel || zweck.includes(a.schluessel)) && kategoriePasstZuArt(a.kategorie, richtung));
-  const mitSchluessel = passend.filter((a) => a.schluessel);
+  const passend = ctx.aufteilungen.filter((a) => (a.ibanHash ? a.ibanHash === u.ibanHash : !!a.schluessel) && (!a.schluessel || zweck.includes(a.schluessel)) && kategoriePasstZuArt(a.kategorie, richtung));
+  const mitIban = passend.filter((a) => a.schluessel && a.ibanHash);
+  const mitSchluessel = mitIban.length > 0 ? mitIban : passend.filter((a) => a.schluessel);
   const kandidaten = mitSchluessel.length > 0 ? mitSchluessel : passend;
   if (kandidaten.length !== 1) return null;
   const a = kandidaten[0];
@@ -72,8 +75,8 @@ export function erkenneAufteilung(u: ErkennUmsatz, ctx: Kontext): Vorschlag | nu
   const betrag = Math.abs(u.betragCent);
   const jahr = (a.kategorie === "GRUNDSTEUER" ? leseGrundsteuer(u.zweck).jahr : null) ?? u.datum.getUTCFullYear();
   const r = zeilenFuer(a, betrag, jahr, monatVon(u.datum), ctx);
-  const sicher = a.regel === "GRUNDSTEUER" && a.kategorie === "GRUNDSTEUER" && richtung === "AUSGABE" && r.zeilen !== null && r.offeneRate && r.hinweise.length === 0 && r.zeilen.every((z) => z.betragCent > 0);
-  const gruende: Grund[] = [{ code: "aufteilung_gemerkt", wert: a.regel }, { code: "iban_bekannt" }];
+  const sicher = a.ibanHash !== null && a.regel === "GRUNDSTEUER" && a.kategorie === "GRUNDSTEUER" && richtung === "AUSGABE" && r.zeilen !== null && r.offeneRate && r.hinweise.length === 0 && r.zeilen.every((z) => z.betragCent > 0);
+  const gruende: Grund[] = [{ code: "aufteilung_gemerkt", wert: a.regel }, { code: a.ibanHash ? "iban_bekannt" : "iban_unbekannt" }];
   if (sicher) gruende.push({ code: "aufteilung_offene_rate", cent: betrag, jahr });
   for (const h of r.hinweise) gruende.push({ code: "aufteilung_hinweis", wert: h });
   if (!r.zeilen) gruende.push({ code: "aufteilung_von_hand" });

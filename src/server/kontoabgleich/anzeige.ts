@@ -7,11 +7,15 @@ import { einheitReiterHref } from "@/lib/einheit-reiter";
 import { objektAbschnittHref } from "@/lib/objekt-reiter";
 import { mvReiterHref } from "@/lib/mietverhaeltnis-reiter";
 import { KATEGORIE_BEZEICHNUNG, type BuchungsKategorie } from "@/lib/finanzen";
+import type { Prisma } from "@/generated/prisma/client";
+import { restVon } from "@/lib/kontoabgleich/anteile";
 import type { Vorschlag, Ziel } from "@/lib/kontoabgleich/typen";
+import type { ZeilenBefund } from "@/lib/kontoabgleich/vorhanden";
 import type { Akteur } from "@/server/access/regeln";
 import { anWohnungBedingung, ladeSicht, objektEintraegeBedingung, objektOderWohnungBedingung, undBereich, wohnungBedingung } from "@/server/access/sicht";
 import { db } from "@/server/db";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
+import { verknuepftJe } from "./anteile";
 
 export interface Verweis {
   id: string;
@@ -25,9 +29,54 @@ export interface ZielAnzeige {
   wohnung?: Verweis;
   wohnobjekt?: Verweis;
   abrechnung?: Verweis;
-  vorhandene: (Verweis & { datum: Date; betragCent: number; kategorie: string })[];
+  vorhandene: VorhandeneBuchung[];
   /** Paket „aufteilen“: je Zeile bzw. Ort der Aufteilung (nur, wenn alle Orte im Bereich liegen) */
-  zeilen?: { ort: Verweis; betragCent: number | null; befund?: "monat" | "jahresbetrag"; vorhandene: (Verweis & { datum: Date; betragCent: number; kategorie: string })[] }[];
+  zeilen?: { ort: Verweis; betragCent: number | null; befund?: ZeilenBefund; vorhandene: VorhandeneBuchung[] }[];
+}
+
+/** Vorhandene Buchung mit ihrem heutigen Rest (Paket „abgleich“: noch nicht durch Umsätze bezahlter Teil). */
+export type VorhandeneBuchung = Verweis & { datum: Date; betragCent: number; restCent: number; kategorie: string; beschreibung: string | null; ort: string };
+
+/** Felder für `buchungAnzeige` */
+export const BUCHUNG_FELDER = {
+  id: true,
+  datum: true,
+  betragCent: true,
+  kategorie: true,
+  beschreibung: true,
+  wohnungId: true,
+  wohnobjektId: true,
+  wohnung: { select: { bezeichnung: true, wohnobjekt: { select: { name: true } } } },
+  wohnobjekt: { select: { name: true } },
+} as const;
+
+export function buchungAnzeige(b: Prisma.BuchungGetPayload<{ select: typeof BUCHUNG_FELDER }>, verknuepftCent: number): VorhandeneBuchung {
+  return {
+    id: b.id,
+    datum: b.datum,
+    betragCent: b.betragCent,
+    restCent: restVon(b.betragCent, verknuepftCent),
+    kategorie: b.kategorie,
+    beschreibung: b.beschreibung,
+    ort: b.wohnung ? `${b.wohnung.wohnobjekt.name} · ${b.wohnung.bezeichnung}` : (b.wohnobjekt?.name ?? ""),
+    text: KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie] ?? b.kategorie,
+    href: b.wohnungId ? einheitReiterHref(b.wohnungId, "geld") : objektAbschnittHref(b.wohnobjektId!, "buchungen"),
+  };
+}
+
+/** Paket „abgleich“: die Anteile erledigter Umsätze mit ihren Buchungen (nur im Bereich), je Umsatz; gesammelt geladen. */
+export async function anteileFuer(akteur: Akteur, umsatzIds: readonly string[]): Promise<Map<string, (VorhandeneBuchung & { anteilCent: number })[]>> {
+  const aus = new Map<string, (VorhandeneBuchung & { anteilCent: number })[]>();
+  if (umsatzIds.length === 0) return aus;
+  const s = await ladeSicht(akteur);
+  const liste = await db.kontoumsatzAnteil.findMany({
+    where: { umsatzId: { in: [...umsatzIds] }, buchung: undBereich({}, objektOderWohnungBedingung(s)) },
+    select: { umsatzId: true, betragCent: true, buchung: { select: BUCHUNG_FELDER } },
+    orderBy: [{ umsatzId: "asc" }, { buchung: { datum: "asc" } }, { buchungId: "asc" }],
+  });
+  const verknuepft = await verknuepftJe(db, liste.map((a) => a.buchung.id));
+  for (const a of liste) aus.set(a.umsatzId, [...(aus.get(a.umsatzId) ?? []), { ...buchungAnzeige(a.buchung, verknuepft.get(a.buchung.id) ?? 0), anteilCent: a.betragCent }]);
+  return aus;
 }
 
 const ids = (liste: (string | undefined)[]) => [...new Set(liste.filter((x): x is string => !!x))];
@@ -50,27 +99,16 @@ export async function zieleFuer(akteur: Akteur, vorschlaege: readonly (Vorschlag
     db.abrechnung.findMany({ where: undBereich({ id: { in: z("abrechnungId") } }, anWohnungBedingung(s)), select: { id: true, art: true, jahr: true } }),
     db.buchung.findMany({
       where: undBereich({ id: { in: ids(v.flatMap((x) => [...(x.vorhandene ?? []), ...(x.aufteilung?.zeilen ?? []).flatMap((z) => z.vorhandene ?? [])])) } }, objektOderWohnungBedingung(s)),
-      select: { id: true, datum: true, betragCent: true, kategorie: true, wohnungId: true, wohnobjektId: true },
+      select: BUCHUNG_FELDER,
     }),
   ]);
+  const verknuepft = await verknuepftJe(db, bus.map((b) => b.id));
   const mv = new Map(mvs.map((m) => [m.id, { id: m.id, text: `${m.wohnung.wohnobjekt.name} · ${m.wohnung.bezeichnung}${m.mieter.length ? ` · ${m.mieter.map((x) => x.name).join(", ")}` : ""}`, href: mvReiterHref(m.id, "geld") }]));
   const dl = new Map(dls.map((d) => [d.id, { id: d.id, text: `${d.bank}${d.darlehensnummer ? ` (${d.darlehensnummer})` : ""}`, href: `/finanzen?reiter=darlehen` }]));
   const w = new Map(ws.map((x) => [x.id, { id: x.id, text: `${x.wohnobjekt.name} · ${x.bezeichnung}`, href: `/wohnungen/${x.id}` }]));
   const o = new Map(os.map((x) => [x.id, { id: x.id, text: x.name, href: `/wohnobjekte/${x.id}` }]));
   const ab = new Map(abrs.map((x) => [x.id, { id: x.id, text: `${x.art === "HAUSGELD" ? "Hausgeld-Abrechnung" : "Nebenkostenabrechnung"} ${x.jahr}`, href: `/abrechnungen/${x.id}` }]));
-  const bu = new Map(
-    bus.map((b) => [
-      b.id,
-      {
-        id: b.id,
-        datum: b.datum,
-        betragCent: b.betragCent,
-        kategorie: b.kategorie,
-        text: KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie] ?? b.kategorie,
-        href: b.wohnungId ? einheitReiterHref(b.wohnungId, "geld") : objektAbschnittHref(b.wohnobjektId!, "buchungen"),
-      },
-    ]),
-  );
+  const bu = new Map(bus.map((b) => [b.id, buchungAnzeige(b, verknuepft.get(b.id) ?? 0)]));
   return vorschlaege.map((x) => {
     if (!x) return { vorschlag: null, ziele: { vorhandene: [] } };
     const ziel: Ziel = { ...x.ziel };

@@ -14,13 +14,15 @@ import { schluesselNormal } from "@/lib/kontoabgleich/muster";
 import { NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
 import type { Akteur } from "@/server/access/regeln";
-import { verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { zieleFuer } from "@/server/kontoabgleich/anzeige";
-import { bucheVorschlagInTx, fuehreRestschuldNachInTx, pruefeSchonGebucht } from "@/server/kontoabgleich/buchen";
+import { anteileFuer, zieleFuer } from "@/server/kontoabgleich/anzeige";
+import { schreibeVolleAnteileInTx } from "@/server/kontoabgleich/anteile";
+import { bucheVorschlagInTx, fuehreRestschuldNachInTx } from "@/server/kontoabgleich/buchen";
 import { merkeZuordnungInTx, type Gemerkt } from "@/server/kontoabgleich/merken";
-import { bewerteOffeneNeu } from "@/server/kontoabgleich/neu-bewerten";
+import { bewerteOffeneNeu, merkeNeubewertungVorInTx } from "@/server/kontoabgleich/neu-bewerten";
+import { pruefeSchonGebucht } from "@/server/kontoabgleich/schon-gebucht";
+import { ruecklageAusVerknuepfung, verknuepfeInTx } from "@/server/kontoabgleich/verknuepfen";
 import { regelTrifft } from "@/server/kontoabgleich/regeln";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
 import { blattAbfrage, zaehleFuerBlatt, type Blatt } from "./blatt";
@@ -88,7 +90,7 @@ export async function holeKontoumsatz(akteur: Akteur, id: string) {
   });
   if (!u) throw new NichtGefundenFehler(UMSATZ_UNBEKANNT);
   const [anzeige] = await zieleFuer(akteur, [u.vorschlag as unknown as Vorschlag | null]);
-  return { ...u, vorschlag: anzeige.vorschlag, ziele: anzeige.ziele };
+  return { ...u, vorschlag: anzeige.vorschlag, ziele: anzeige.ziele, anteile: (await anteileFuer(akteur, [u.id])).get(u.id) ?? [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -124,7 +126,7 @@ export const bestaetigenSchema = z.object({
 });
 
 export const MELDUNG_SCHON_GEBUCHT =
-  "Möglicherweise schon gebucht (Buchung derselben Art im selben Monat, Jahresbetrag erfasst bzw. Monat schon bezahlt). Bitte verknüpfen oder nach Prüfung „trotzdem buchen“ bestätigen.";
+  "Möglicherweise schon gebucht (Buchung derselben Art im selben Monat, Buchung mit gleichem Betrag, Jahresbetrag erfasst bzw. Monat schon bezahlt). Bitte verknüpfen oder nach Prüfung „trotzdem buchen“ bestätigen.";
 
 function zielAus(alt: Vorschlag, betragCent: number, w: z.output<typeof zuordnungSchema>): Vorschlag {
   const b = alt.ziel;
@@ -176,15 +178,21 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
   const v = e.zuordnung ? zielAus(alt, u.betragCent, e.zuordnung) : alt;
   if (v.art === "AUFTEILUNG") throw new RegelFehler(MELDUNG_AUFTEILEN);
   // Paket „konto2“: vor dem Buchen frisch prüfen, ob es schon gebucht ist; dann nur mit ausdrücklicher Bestätigung
-  const schon = await pruefeSchonGebucht(u, v);
+  const schon = await pruefeSchonGebucht(u, v, { akteur });
   if (schon?.befund && e.trotzdem !== true) throw new RegelFehler(MELDUNG_SCHON_GEBUCHT);
   const herkunft = { herkunft: "kontoabgleich", importId: u.importId };
+  let zuordnungGeaendert = false;
   const ergebnis = await db.$transaction(async (tx) => {
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { status: "GEBUCHT", erledigtAm: new Date() } });
     if (count !== 1) throw new RegelFehler(MELDUNG_ERLEDIGT);
     const g = await bucheVorschlagInTx(tx, akteur, u, v, herkunft);
+    await schreibeVolleAnteileInTx(tx, id, g.buchungIds);
     const m = e.merken ? await merkeZuordnungInTx(tx, akteur, v, u) : null;
     const gemerkt = m !== null;
+    if (m?.geaendert) {
+      zuordnungGeaendert = true;
+      await merkeNeubewertungVorInTx(tx, akteur);
+    }
     await tx.kontoumsatz.update({
       where: { id },
       data: {
@@ -199,7 +207,7 @@ export async function bestaetigeKontoVorschlag(akteur: Akteur, id: string, einga
     await auditEintrag(tx, akteur, "buchen", "Kontoumsatz", id, { art: v.art, buchungen: g.buchungIds, gemerkt, ...(schon?.befund ? { trotzdem: schon.befund } : {}), ...herkunft });
     return { buchungIds: g.buchungIds, hinweise: g.hinweise, gemerkt };
   });
-  if (ergebnis.gemerkt) await bewerteOffeneNeu(akteur);
+  if (zuordnungGeaendert) await bewerteOffeneNeu(akteur);
   // Paket „kaution2“: Vorauszahlung im Zeitraum einer schon versendeten Abrechnung (Hinweis, kein Verbot)
   return { ...ergebnis, hinweise: [...ergebnis.hinweise, ...(await vorauszahlungsHinweise(akteur, ergebnis.buchungIds))] };
 }
@@ -222,48 +230,80 @@ export async function bestaetigeKontoVorschlaege(akteur: Akteur, ids: unknown, m
   return ergebnisse;
 }
 
-/** Verknüpft einen offenen Umsatz mit den vorhandenen Buchungen des Vorschlags (bucht nichts neu). */
-export async function verknuepfeKontoumsatz(akteur: Akteur, id: string, eingabe: unknown): Promise<BuchErgebnis> {
+export const verknuepfenSchema = z.object({
+  merken: z.boolean().nullish(),
+  /** Paket „abgleich“: von Hand gewählte Buchungen, je Buchung optional der Anteil in Cent (fehlt = die App rechnet) */
+  buchungen: z
+    .array(z.object({ buchungId: z.string().min(1).max(50), betragCent: z.number().int("Bitte ganze Cent angeben.").min(1, "Jeder Anteil muss größer als 0 sein.").nullish() }))
+    .min(1, "Bitte mindestens eine Buchung wählen.")
+    .max(50, "Höchstens 50 Buchungen.")
+    .nullish(),
+  /** ausdrücklich: ein Teil des Umsatzes bleibt ohne Buchung (z. B. nur die Zinsen sind erfasst) */
+  restOhneBuchung: z.boolean().nullish(),
+});
+
+export interface VerknuepfErgebnis extends BuchErgebnis {
+  anteile: { buchungId: string; betragCent: number }[];
+  /** Teil des Umsatzes ohne Buchung (0 = ganz gedeckt) */
+  ungedecktCent: number;
+}
+
+/**
+ * Verknüpft einen offenen Umsatz mit vorhandenen Buchungen (bucht nichts neu; Regeln in
+ * `src/server/kontoabgleich/verknuepfen.ts`): mit den gewählten oder – ohne Angabe – mit denen des Vorschlags. Ohne Angabe
+ * gilt wie bisher: Decken die vorgeschlagenen Buchungen den Betrag nicht ganz, wird trotzdem verknüpft und die Antwort nennt
+ * die Lücke (`ungedecktCent`, Hinweis).
+ */
+export async function verknuepfeKontoumsatz(akteur: Akteur, id: string, eingabe: unknown): Promise<VerknuepfErgebnis> {
   verlangeSchreiben(akteur);
-  const e = pruefe(z.object({ merken: z.boolean().nullish() }), eingabe ?? {});
+  const e = pruefe(verknuepfenSchema, eingabe ?? {});
   const u = await ladeEigenen(akteur, id);
   if (u.status !== "OFFEN") throw new RegelFehler(MELDUNG_ERLEDIGT);
-  const v = u.vorschlag as unknown as Vorschlag;
-  const ids = v.vorhandene ?? [];
-  if (ids.length === 0) throw new RegelFehler("Zu diesem Umsatz gibt es keine passende vorhandene Buchung.");
+  const v = (u.vorschlag ?? { art: "UNBEKANNT", sicher: false, ziel: {}, gruende: [] }) as unknown as Vorschlag;
+  const wunsch = e.buchungen?.map((b) => ({ buchungId: b.buchungId, cent: b.betragCent })) ?? (v.vorhandene ?? []).map((buchungId) => ({ buchungId }));
+  if (wunsch.length === 0) throw new RegelFehler("Zu diesem Umsatz gibt es keine passende vorhandene Buchung. Bitte die Buchung selbst wählen.");
+  if (!e.buchungen && v.ortUnsicher && wunsch.length > 1) throw new RegelFehler("Mehrere vorhandene Buchungen kommen in Frage und der Ort ist offen – bitte die Buchungen selbst wählen.");
+  let zuordnungGeaendert = false;
   const ergebnis = await db.$transaction(async (tx) => {
-    const buchungen = await tx.buchung.findMany({ where: { id: { in: ids } }, select: { id: true, wohnobjektId: true, wohnungId: true, kategorie: true } });
-    if (buchungen.length !== ids.length) throw new RegelFehler("Die vorhandene Buchung gibt es nicht mehr.");
-    for (const b of buchungen) await verlangeOrt(akteur, b, "aendern", "Diese Buchung gibt es nicht.");
-    const schon = await tx.kontoumsatz.count({ where: { buchungIds: { hasSome: ids } } });
-    if (schon > 0) throw new RegelFehler("Diese Buchung ist schon mit einem anderen Umsatz verknüpft.");
     const { count } = await tx.kontoumsatz.updateMany({ where: { id, status: "OFFEN" }, data: { status: "VERKNUEPFT", erledigtAm: new Date() } });
     if (count !== 1) throw new RegelFehler(MELDUNG_ERLEDIGT);
+    const r = await verknuepfeInTx(tx, akteur, u, v, wunsch, { restOhneBuchung: !e.buchungen || e.restOhneBuchung === true });
     const m = e.merken ? await merkeZuordnungInTx(tx, akteur, v, u) : null;
     const gemerkt = m !== null;
-    const hausgeld = v.art === "HAUSGELD" && v.ziel.wohnungId && buchungen.every((b) => b.kategorie === "HAUSGELD");
+    if (m?.geaendert) {
+      zuordnungGeaendert = true;
+      await merkeNeubewertungVorInTx(tx, akteur);
+    }
     // Paket „konto2“: Darlehensrate verknüpft → Restschuld trotzdem nachführen
-    const hinweise: string[] = [];
+    const hinweise = [...r.hinweise];
     let restschuld: Ziel["restschuld"];
     if (v.art === "DARLEHEN" && v.ziel.darlehenId) {
-      const r = await fuehreRestschuldNachInTx(tx, akteur, v.ziel.darlehenId, v.ziel.saldoCent, u.datum, { herkunft: "kontoabgleich", importId: u.importId });
-      if (r.hinweis) hinweise.push(r.hinweis);
-      restschuld = r.gesetzt ?? "unveraendert";
+      const s = await fuehreRestschuldNachInTx(tx, akteur, v.ziel.darlehenId, v.ziel.saldoCent, u.datum, { herkunft: "kontoabgleich", importId: u.importId });
+      if (s.hinweis) hinweise.push(s.hinweis);
+      restschuld = s.gesetzt ?? "unveraendert";
     }
+    const ids = r.buchungen.map((b) => b.id);
     await tx.kontoumsatz.update({
       where: { id },
       data: {
         ...INHALT_LEER,
         buchungIds: ids,
         vorschlag: gekuerzterVorschlag({ ...v, ziel: { ...v.ziel, restschuld, ...gemerktFelder(m) } }) as unknown as Prisma.InputJsonObject,
-        wohnungId: hausgeld ? v.ziel.wohnungId! : null,
-        ruecklageCent: hausgeld ? (v.ziel.ruecklageCent ?? null) : null,
+        ...ruecklageAusVerknuepfung(v, r.buchungen),
       },
     });
-    await auditEintrag(tx, akteur, "verknuepfen", "Kontoumsatz", id, { art: v.art, buchungen: ids, gemerkt, importId: u.importId });
-    return { buchungIds: ids, hinweise, gemerkt };
+    await auditEintrag(tx, akteur, "verknuepfen", "Kontoumsatz", id, {
+      art: v.art,
+      buchungen: ids,
+      anteile: r.anteile.map((a) => a.cent),
+      ...(r.ungedecktCent ? { ungedecktCent: r.ungedecktCent } : {}),
+      gemerkt,
+      importId: u.importId,
+    });
+    return { buchungIds: ids, hinweise, gemerkt, anteile: r.anteile.map((a) => ({ buchungId: a.buchungId, betragCent: a.cent })), ungedecktCent: r.ungedecktCent };
   });
-  if (ergebnis.gemerkt) await bewerteOffeneNeu(akteur);
+  // der Rest der Buchungen hat sich geändert: offene Umsätze, die sie nennen, neu prüfen (nach neu Gemerktem alle)
+  await bewerteOffeneNeu(akteur, zuordnungGeaendert ? {} : { mitBuchungen: ergebnis.buchungIds });
   return ergebnis;
 }
 

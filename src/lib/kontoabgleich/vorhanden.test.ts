@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grenzMonat, pruefeVorhanden, type VorhBuchung } from "./vorhanden";
+import { findeGleichenBetrag, findeMiete, grenzMonat, pruefeVorhanden, type VorhBuchung } from "./vorhanden";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 let n = 0;
@@ -67,5 +67,59 @@ describe("Paket „konto3“: Jahresbetrag-Schutz bei Zeilen einer Grundsteuer-A
   });
   it("ohne erfassten Jahresbetrag bleibt die alte Regel (Dreifaches der Zeile)", () => {
     expect(pruefeVorhanden({ datum: d("2026-08-15"), betragCent: -1_522 }, [{ kategorie: "GRUNDSTEUER", betragCent: 1_522 }], [b("2026-02-15", 4_660, "GRUNDSTEUER")]).befund).toBe("jahresbetrag");
+  });
+});
+
+describe("Paket „abgleich“: Rest, Sammelbuchungen, gleicher Betrag, eindeutige Miete", () => {
+  const mit = (x: VorhBuchung, restCent: number): VorhBuchung => ({ ...x, restCent });
+  it("Jahresbuchung zählt bis Rest 0, danach nur Hinweis", () => {
+    const teil = [{ kategorie: "GRUNDSTEUER", betragCent: 1_825, jahresCent: 7_300 }];
+    const jahr = b("2025-11-15", 7_300, "GRUNDSTEUER");
+    expect(pruefeVorhanden({ datum: d("2025-05-15"), betragCent: -1_825 }, teil, [mit(jahr, 1_825)])).toMatchObject({ befund: "jahresbetrag", kandidaten: [jahr.id] });
+    expect(pruefeVorhanden({ datum: d("2025-05-15"), betragCent: -1_825 }, teil, [mit(jahr, 0)])).toMatchObject({ befund: null, kandidaten: [], ausgeschoepft: { id: jahr.id } });
+  });
+  it("letzte Rate = letzter Rest, kurz nach dem Datum der Jahresbuchung → weiter „jahresbetrag“; der ganze Jahresbetrag auf einmal → „monat“", () => {
+    const teil = (betragCent: number) => [{ kategorie: "GRUNDSTEUER", betragCent, jahresCent: 7_300 }];
+    const jahr = b("2025-11-15", 7_300, "GRUNDSTEUER");
+    expect(pruefeVorhanden({ datum: d("2025-11-17"), betragCent: -1_825 }, teil(1_825), [mit(jahr, 1_825)])).toMatchObject({ befund: "jahresbetrag", exakt: true, kandidaten: [jahr.id] });
+    expect(pruefeVorhanden({ datum: d("2025-11-17"), betragCent: -7_300 }, teil(7_300), [jahr])).toMatchObject({ befund: "monat", exakt: true });
+  });
+  it("Jahresbuchung im Monat des Umsatzes heißt „jahresbetrag“, nicht „monat“", () => {
+    const jahr = b("2025-11-15", 372_000);
+    expect(pruefeVorhanden({ datum: d("2025-11-03"), betragCent: -31_000 }, [{ kategorie: "HAUSGELD", betragCent: 31_000 }], [jahr]).befund).toBe("jahresbetrag");
+  });
+  it("Hausgeld und Rücklage am selben Tag zählen zusammen; Monatsbuchungen verschiedener Monate nicht", () => {
+    const teil = [{ kategorie: "HAUSGELD", betragCent: 40_000 }];
+    const zwei = [b("2025-12-31", 100_000), b("2025-12-30", 60_000)];
+    expect(pruefeVorhanden({ datum: d("2025-04-15"), betragCent: -40_000 }, teil, zwei)).toMatchObject({ befund: "jahresbetrag", kandidaten: expect.arrayContaining(zwei.map((x) => x.id)) });
+    const monate = ["01", "02", "03", "05"].map((m) => b(`2025-${m}-01`, 40_000));
+    expect(pruefeVorhanden({ datum: d("2025-04-15"), betragCent: -40_000 }, teil, monate).befund).toBeNull();
+  });
+  it("genau gedeckte Miete geht der Doppelzahlung vor; Ende des Monats zählt der Folgemonat", () => {
+    const teile = [{ kategorie: "MIETE", betragCent: 61_000 }, { kategorie: "NEBENKOSTEN_VORAUSZAHLUNG", betragCent: 0 }];
+    const juli = [b("2025-07-01", 43_000, "MIETE"), b("2025-07-01", 18_000, "NEBENKOSTEN_VORAUSZAHLUNG")];
+    const r = pruefeVorhanden({ datum: d("2025-06-27"), betragCent: 61_000 }, teile, juli, { ersterMonat: "2025-08" });
+    expect(r).toMatchObject({ befund: "monat", exakt: true, doppelzahlung: null, kandidaten: juli.map((x) => x.id) });
+  });
+  it("gleicher Betrag: Fenster je Kategorie, Gruppe eines Tages, nur mit Rest", () => {
+    const rechnung = { ...b("2025-03-12", 38_000, "INSTANDHALTUNG"), ort: "wohnung:a" };
+    const u = (tag: string, cent = -38_000) => ({ datum: d(tag), betragCent: cent });
+    expect(findeGleichenBetrag(u("2025-04-12"), [rechnung])).toEqual([rechnung]);
+    expect(findeGleichenBetrag(u("2025-04-13"), [rechnung])).toEqual([]);
+    expect(findeGleichenBetrag(u("2025-03-12"), [mit(rechnung, 1_000)])).toEqual([]);
+    // laufende Zahlung: die Rate des Vormonats ist nicht diese
+    expect(findeGleichenBetrag(u("2025-04-15", -31_000), [b("2025-03-15", 31_000)])).toEqual([]);
+    const teile = [{ ...b("2025-05-20", 100_000, "INSTANDHALTUNG"), ort: "wohnung:a" }, { ...b("2025-05-20", 50_000, "HAUSGELD"), ort: "wohnung:a" }];
+    expect(findeGleichenBetrag(u("2025-05-22", -150_000), teile)).toEqual(teile);
+    expect(findeGleichenBetrag(u("2025-05-22", -150_000), [teile[0], { ...teile[1], ort: "wohnung:b" }])).toEqual([]);
+  });
+  it("eindeutige Miete: genau eine Menge mit einer Miete; zwei Möglichkeiten → mehrere", () => {
+    const m = b("2025-12-01", 43_000, "MIETE");
+    const n = b("2025-12-01", 18_000, "NEBENKOSTEN_VORAUSZAHLUNG");
+    const u = { datum: d("2025-12-02"), betragCent: 61_000 };
+    expect(findeMiete(u, [m, n, b("2025-11-01", 61_000, "MIETE")], "2025-12")).toEqual({ eindeutig: [m, n], mehrere: false });
+    expect(findeMiete(u, [m, n, b("2025-12-15", 61_000, "MIETE")], "2025-12")).toEqual({ eindeutig: null, mehrere: true });
+    expect(findeMiete(u, [b("2025-12-01", 30_500, "MIETE"), b("2025-12-15", 30_500, "MIETE")], "2025-12").eindeutig).toBeNull();
+    expect(findeMiete(u, [m], "2025-12")).toEqual({ eindeutig: null, mehrere: false });
   });
 });

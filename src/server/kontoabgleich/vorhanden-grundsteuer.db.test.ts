@@ -9,7 +9,7 @@ import { legeBuchungAn } from "@/server/dienste/buchungen";
 import { finanzBestand } from "@/server/dienste/finanz-test-hilfe";
 import { legeGrundsteuerAn } from "@/server/dienste/grundsteuer";
 import { editor, hatTestDatenbank, mitLeererDatenbank } from "@/server/dienste/test-hilfe";
-import { pruefeSchonGebucht } from "./buchen";
+import { pruefeSchonGebucht } from "./schon-gebucht";
 
 const umsatz = { datum: new Date("2026-08-15T00:00:00Z"), betragCent: -1_522 };
 const vorschlag = (wohnungId: string, art: "GRUNDSTEUER" | "BUCHUNG" = "GRUNDSTEUER", kategorie = "GRUNDSTEUER"): Vorschlag =>

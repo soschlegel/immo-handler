@@ -19,6 +19,7 @@ import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektOderWohnungBedingung, undBereich, verlangeOrt } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db, type Tx } from "@/server/db";
+import { kontoStandFuer } from "@/server/kontoabgleich/anteile";
 import { MIETER_REIHENFOLGE } from "@/server/mieter-reihenfolge";
 import { type BuchungFilter, buchungBedingung } from "./buchung-filter";
 import { ladeBuchungsSperren, sperreAbrechnungenZuBuchungen, SPERR_AUSWAHL, vermerkeHerkunftsverlust } from "./buchung-sperre";
@@ -72,6 +73,15 @@ export async function listeBuchungen(akteur: Akteur, f: BuchungFilter = {}) {
   const einnahmenCent = summe("EINNAHME");
   const ausgabenCent = summe("AUSGABE");
   return { eintraege, gesamt, seite, seiten, ab, proSeite, summen: { einnahmenCent, ausgabenCent, saldoCent: einnahmenCent - ausgabenCent } };
+}
+
+/**
+ * Paket „abgleich“: Stand im Kontoabgleich je Buchung – durch Umsätze bezahlter Teil, Rest, Zahl der Umsätze; nur Buchungen
+ * mit mindestens einem Umsatz. Die Ids kommen aus einer schon geprüften Liste (`listeBuchungen`, `holeBuchung`).
+ */
+export async function kontoStandZuBuchungen(akteur: Akteur, buchungen: readonly { id: string; betragCent: number }[]) {
+  verlangeLesen(akteur);
+  return kontoStandFuer(buchungen);
 }
 
 export async function holeBuchung(akteur: Akteur, id: string) {

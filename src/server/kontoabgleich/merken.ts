@@ -67,6 +67,8 @@ async function datenFuer(tx: Tx, v: Vorschlag, u: MerkUmsatz): Promise<Daten | n
 export interface Gemerkt {
   id: string;
   neu: boolean;
+  /** Paket „abgleich“: neu oder mit anderen Angaben – nur dann ändern sich Vorschläge anderer Umsätze */
+  geaendert: boolean;
 }
 
 /** Merkt die Zuordnung zum bestätigten Vorschlag; liefert Id und „neu“ oder null (nichts zu merken). */
@@ -83,7 +85,7 @@ export async function merkeZuordnungInTx(tx: Tx, akteur: Akteur, v: Vorschlag, u
         : { art: d.art, ibanHash: u.ibanHash, mietverhaeltnisId: d.mietverhaeltnisId, darlehenId: d.darlehenId, schluessel: d.art === "DARLEHEN" ? d.schluessel : undefined },
       bereich,
     ),
-    select: { id: true, betragCent: true, ibanHash: true, ibanMaske: true },
+    select: { id: true, betragCent: true, ibanHash: true, ibanMaske: true, wohnungId: true, wohnobjektId: true, mietverhaeltnisId: true, darlehenId: true, schluessel: true, gueltigBis: true },
   });
   const iban = { ibanHash: u.ibanHash ?? vorhanden?.ibanHash ?? null, ibanMaske: u.ibanHash ? u.ibanMaske : (vorhanden?.ibanMaske ?? null) };
   const daten = { ...d, ...iban, betragCent: d.betragCent ?? vorhanden?.betragCent ?? null };
@@ -95,5 +97,9 @@ export async function merkeZuordnungInTx(tx: Tx, akteur: Akteur, v: Vorschlag, u
     ...(z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId }),
     ...(z.ibanMaske ? { iban: z.ibanMaske } : {}),
   });
-  return { id: z.id, neu: !vorhanden };
+  const gleich =
+    !!vorhanden &&
+    (["betragCent", "ibanHash", "wohnungId", "wohnobjektId", "mietverhaeltnisId", "darlehenId", "schluessel"] as const).every((k) => vorhanden[k] === z[k]) &&
+    vorhanden.gueltigBis?.getTime() === z.gueltigBis?.getTime();
+  return { id: z.id, neu: !vorhanden, geaendert: !gleich };
 }

@@ -13,6 +13,8 @@
 // - Schon gebucht? je Zeile (`pruefeZeilenSchonGebucht`): Eine Zeile mit Befund braucht eine Entscheidung –
 //   „verknuepfen“ (übernimmt die vorhandene Buchung, bucht nichts neu) oder „trotzdem“ (ausdrücklich). Ohne
 //   Entscheidung wird nichts gebucht (422 mit den Zeilen).
+//   Paket „abgleich“: ebenso, wenn es an einem der Orte eine Buchung über den ganzen Betrag gibt (`gesamt`) – dann nur mit
+//   `trotzdem` am Umsatz (oder gar nicht aufteilen, sondern verknüpfen). Angerechnet wird höchstens der Rest einer Buchung.
 // - Ergebnis: je Zeile eine Buchung (bzw. die verknüpfte), alle Ids am einen Umsatz. Zurücknehmen
 //   (`kontoabgleich-zuruecknehmen.ts`) löscht die neu angelegten Buchungen der Zeilen, verknüpfte nie.
 // - Merken (nur mit IBAN der Gegenseite): Regel „nach erfasster Jahres-Grundsteuer“ (nur Kategorie Grundsteuer, nur
@@ -26,6 +28,7 @@ import { AUFTEIL_REGELN, AUFTEILBARE_KATEGORIEN, pruefeZeilen, ZEILEN_FEHLER_TEX
 import { leseGrundsteuer, schluesselNormal } from "@/lib/kontoabgleich/muster";
 import { aufteilText } from "@/lib/kontoabgleich/texte";
 import type { Vorschlag } from "@/lib/kontoabgleich/typen";
+import type { ZeilenBefund } from "@/lib/kontoabgleich/vorhanden";
 import { BESTAND_OBJEKT, BESTAND_WOHNUNG } from "@/server/access/bestand";
 import { EingabeFehler, NichtGefundenFehler, RegelFehler } from "@/server/access/fehler";
 import { verlangeLesen, verlangeSchreiben } from "@/server/access/pruefen";
@@ -33,9 +36,9 @@ import type { Akteur } from "@/server/access/regeln";
 import { ladeSicht, objektEintraegeBedingung, undBereich, verlangeOrt, wohnungBedingung } from "@/server/access/sicht";
 import { auditEintrag } from "@/server/audit";
 import { db } from "@/server/db";
-import { zieleFuer, type Verweis } from "@/server/kontoabgleich/anzeige";
-import { bucheAufteilungInTx, grundsteuerGebuchtFuer, merkeAufteilungInTx, ortSchluessel, pruefeZeilenSchonGebucht, type ZeilePlan } from "@/server/kontoabgleich/aufteilen";
-import { bewerteOffeneNeu } from "@/server/kontoabgleich/neu-bewerten";
+import { zieleFuer, type VorhandeneBuchung } from "@/server/kontoabgleich/anzeige";
+import { bucheAufteilungInTx, grundsteuerGebuchtFuer, merkeAufteilungInTx, ortSchluessel, pruefeGesamt, pruefeZeilenSchonGebucht, type ZeilePlan } from "@/server/kontoabgleich/aufteilen";
+import { bewerteOffeneNeu, merkeNeubewertungVorInTx } from "@/server/kontoabgleich/neu-bewerten";
 import { gekuerzterVorschlag } from "@/server/kontoabgleich/speichern";
 import { pruefe } from "./gemeinsam";
 import { MELDUNG_ERLEDIGT, UMSATZ_UNBEKANNT } from "./kontoabgleich-pruefliste";
@@ -63,6 +66,8 @@ export const aufteilenSchema = z.object({
   merken: z.boolean().nullish(),
   regel: z.enum(AUFTEIL_REGELN).nullish().or(leerZuNull),
   schluessel: optText(50),
+  /** Paket „abgleich“: Buchung über den ganzen Betrag vorhanden – geprüft, trotzdem aufteilen */
+  trotzdem: z.boolean().nullish(),
 });
 
 async function ladeEigenen(akteur: Akteur, id: string) {
@@ -98,13 +103,17 @@ async function plane(akteur: Akteur, id: string, eingabe: unknown) {
   );
   if (fehler) throw new EingabeFehler({ zeilen: ZEILEN_FEHLER_TEXT[fehler] });
   const jahr = (e.kategorie === "GRUNDSTEUER" ? leseGrundsteuer(u.verwendungszweck ?? "").jahr : null) ?? u.datum.getUTCFullYear();
-  const befunde = await pruefeZeilenSchonGebucht(u, e.kategorie, zeilen, jahr);
-  return { e, u, alt, zeilen, befunde: befunde.map((b) => (b?.befund && b.befund !== "doppelzahlung" ? { befund: b.befund, kandidaten: b.kandidaten } : null)) };
+  const befunde = await pruefeZeilenSchonGebucht(u, e.kategorie, zeilen, jahr, akteur);
+  const nurVerknuepfen = zeilen.every((z, i) => z.entscheidung === "verknuepfen" && befunde[i]?.befund);
+  const gesamt = nurVerknuepfen || befunde.every((b) => b?.befund) ? null : await pruefeGesamt(u, e.kategorie, zeilen, akteur);
+  return { e, u, alt, zeilen, gesamt, befunde: befunde.map((b) => (b?.befund && b.befund !== "doppelzahlung" ? { befund: b.befund, kandidaten: b.kandidaten } : null)) };
 }
 
 export interface AufteilPruefung {
   /** je Zeile: Befund „schon gebucht?“ und vorhandene Buchungen zum Verknüpfen (nur im Bereich) */
-  zeilen: { befund: "monat" | "jahresbetrag" | null; vorhandene: (Verweis & { datum: Date; betragCent: number })[] }[];
+  zeilen: { befund: ZeilenBefund | null; vorhandene: VorhandeneBuchung[] }[];
+  /** Paket „abgleich“: Buchung über den ganzen Betrag an einem der Orte (null = keine) */
+  gesamt: { vorhandene: VorhandeneBuchung[] } | null;
 }
 
 /** Prüft eine Aufteilung, ohne zu buchen (Dialog und REST mit `nurPruefen`). */
@@ -112,9 +121,9 @@ export async function pruefeKontoAufteilung(akteur: Akteur, id: string, eingabe:
   const p = await plane(akteur, id, eingabe);
   const anzeige = await zieleFuer(
     akteur,
-    p.befunde.map((b): Vorschlag => ({ art: "BUCHUNG", sicher: false, ziel: {}, gruende: [], vorhandene: b?.kandidaten ?? [] })),
+    [...p.befunde, p.gesamt].map((b): Vorschlag => ({ art: "BUCHUNG", sicher: false, ziel: {}, gruende: [], vorhandene: b?.kandidaten ?? [] })),
   );
-  return { zeilen: p.befunde.map((b, i) => ({ befund: b?.befund ?? null, vorhandene: b ? anzeige[i].ziele.vorhandene : [] })) };
+  return { zeilen: p.befunde.map((b, i) => ({ befund: b?.befund ?? null, vorhandene: b ? anzeige[i].ziele.vorhandene : [] })), gesamt: p.gesamt ? { vorhandene: anzeige.at(-1)!.ziele.vorhandene } : null };
 }
 
 export interface AufteilErgebnis {
@@ -122,6 +131,8 @@ export interface AufteilErgebnis {
   neu: number;
   verknuepft: number;
   gemerkt: boolean;
+  /** Paket „abgleich“: Teil der verknüpften Zeilen, den der Rest ihrer Buchungen nicht deckt (0 = ganz gedeckt) */
+  ungedecktCent: number;
 }
 
 function regelFuer(e: z.output<typeof aufteilenSchema>, zeilen: readonly { wohnungId?: string }[]): AufteilRegel {
@@ -134,7 +145,7 @@ function regelFuer(e: z.output<typeof aufteilenSchema>, zeilen: readonly { wohnu
 
 /** Teilt einen offenen Umsatz auf (siehe Dateikopf). */
 export async function teileKontoumsatzAuf(akteur: Akteur, id: string, eingabe: unknown): Promise<AufteilErgebnis> {
-  const { e, u, alt, zeilen, befunde } = await plane(akteur, id, eingabe);
+  const { e, u, alt, zeilen, befunde, gesamt } = await plane(akteur, id, eingabe);
   const offen: number[] = [];
   const plan: ZeilePlan[] = zeilen.map((z, i) => {
     const ort = z.wohnungId ? { wohnungId: z.wohnungId } : { wohnobjektId: z.wohnobjektId };
@@ -148,6 +159,9 @@ export async function teileKontoumsatzAuf(akteur: Akteur, id: string, eingabe: u
   });
   if (offen.length > 0) {
     throw new RegelFehler(`Möglicherweise schon gebucht (Zeile ${offen.join(", ")}): bitte je Zeile mit der vorhandenen Buchung verknüpfen oder nach Prüfung „trotzdem buchen“ wählen.`);
+  }
+  if (gesamt && e.trotzdem !== true) {
+    throw new RegelFehler("Möglicherweise schon gebucht: An einem der Orte gibt es schon eine Buchung über den ganzen Betrag. Bitte den Umsatz damit verknüpfen oder nach Prüfung „trotzdem aufteilen“ bestätigen.");
   }
   const merken = e.merken === true;
   if (merken && !u.ibanHash) throw new EingabeFehler({ merken: "Dieser Umsatz hat keine IBAN der Gegenseite – die Aufteilung lässt sich nicht merken." });
@@ -163,6 +177,7 @@ export async function teileKontoumsatzAuf(akteur: Akteur, id: string, eingabe: u
     if (count !== 1) throw new RegelFehler(MELDUNG_ERLEDIGT);
     const g = await bucheAufteilungInTx(tx, akteur, u, { kategorie, beschreibung: e.beschreibung ?? aufteilText(kategorie, { datum: u.datum, jahr }) }, plan, herkunft);
     const gemerkt = merken ? await merkeAufteilungInTx(tx, akteur, u, { kategorie, regel: regel!, schluessel }, plan) : null;
+    if (gemerkt) await merkeNeubewertungVorInTx(tx, akteur);
     const v: Vorschlag = {
       art: "AUFTEILUNG",
       sicher: false,
@@ -183,12 +198,14 @@ export async function teileKontoumsatzAuf(akteur: Akteur, id: string, eingabe: u
       teile: zeilen.map(ortSchluessel),
       ...(verknuepft ? { verknuepft } : {}),
       ...(trotzdem.length ? { trotzdem } : {}),
+      ...(gesamt ? { trotzdemGesamt: true } : {}),
+      ...(g.ungedecktCent ? { ungedecktCent: g.ungedecktCent } : {}),
       gemerkt: gemerkt !== null,
       ...herkunft,
     });
-    return { buchungIds: g.buchungIds, neu: plan.length - verknuepft, verknuepft, gemerkt: gemerkt !== null };
+    return { buchungIds: g.buchungIds, neu: plan.length - verknuepft, verknuepft, gemerkt: gemerkt !== null, ungedecktCent: g.ungedecktCent };
   });
-  if (ergebnis.gemerkt) await bewerteOffeneNeu(akteur);
+  if (ergebnis.gemerkt || ergebnis.verknuepft > 0) await bewerteOffeneNeu(akteur, ergebnis.gemerkt ? {} : { mitBuchungen: ergebnis.buchungIds });
   return ergebnis;
 }
 
@@ -252,7 +269,7 @@ const ZUORDNUNG_UNBEKANNT = "Diese Zuordnung gibt es nicht.";
 export async function aendereKontoAufteilung(akteur: Akteur, id: string, eingabe: unknown) {
   verlangeSchreiben(akteur);
   const e = pruefe(aufteilungAendernSchema, eingabe ?? {});
-  const z = await db.kontoZuordnung.findUnique({ where: { id }, select: { id: true, art: true, wohnobjektId: true, wohnungId: true, teile: { orderBy: { reihenfolge: "asc" } } } });
+  const z = await db.kontoZuordnung.findUnique({ where: { id }, select: { id: true, art: true, ibanHash: true, wohnobjektId: true, wohnungId: true, teile: { orderBy: { reihenfolge: "asc" } } } });
   if (!z || z.art !== "AUFGETEILT") throw new NichtGefundenFehler(ZUORDNUNG_UNBEKANNT);
   await verlangeOrt(akteur, z, "aendern", ZUORDNUNG_UNBEKANNT);
   for (const t of z.teile) await verlangeOrt(akteur, t, "aendern", ZUORDNUNG_UNBEKANNT);
@@ -264,10 +281,13 @@ export async function aendereKontoAufteilung(akteur: Akteur, id: string, eingabe
   }
   const schluessel = e.schluessel ? schluesselNormal(e.schluessel) : null;
   if (schluessel !== null && schluessel.length < 4) throw new EingabeFehler({ schluessel: "Der Schlüssel braucht mindestens vier Buchstaben oder Ziffern." });
+  // Paket „abgleich“: ohne Gegenkonto (von Hand hinterlegt) ist der Schlüssel das einzige Merkmal
+  if (schluessel === null && !z.ibanHash) throw new EingabeFehler({ schluessel: "Ohne Gegenkonto braucht die Aufteilung einen Schlüssel aus dem Verwendungszweck (z. B. das Kassenzeichen)." });
   await db.$transaction(async (tx) => {
     await tx.kontoZuordnung.update({ where: { id }, data: { kategorie: e.kategorie, regel: e.regel, schluessel } });
     for (const [i, t] of z.teile.entries()) await tx.kontoZuordnungTeil.update({ where: { id: t.id }, data: { promille: e.regel === "FEST" ? e.promille![i] : null } });
     await auditEintrag(tx, akteur, "aendern", "KontoZuordnung", id, { art: "AUFGETEILT", felder: ["kategorie", "regel", "schluessel", "promille"], regel: e.regel, kategorie: e.kategorie });
+    await merkeNeubewertungVorInTx(tx, akteur);
   });
   await bewerteOffeneNeu(akteur);
   return { id };

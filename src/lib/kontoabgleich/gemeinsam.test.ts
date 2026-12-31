@@ -37,6 +37,11 @@ describe("Paket „konto3“: gemeinsame Grundsteuer-Lastschrift", () => {
     expect(findeGemeinsameRaten(-2_001, viele.slice(0, MAX_KANDIDATEN), true).art).not.toBe("zu_viele");
     expect(findeGemeinsameRaten(-3_647, [...viele, k("A", 7_295, "Z"), k("B", 7_297, "Z")], true)).toMatchObject({ art: "eindeutig" });
   });
+  it("dritte Rate gleicher Jahresbeträge: auch Rest einer Einheit allein, vorgeschlagen wird die gemeinsame Viertelrate; echte zweite Rate bleibt mehrdeutig", () => {
+    const halb = (id: string, objekt = "X") => k(id, 7_300, objekt, null, 3_650);
+    expect(findeGemeinsameRaten(-3_650, [halb("A"), halb("B")], true)).toMatchObject({ art: "eindeutig", weise: "rate", zeilen: [{ cent: 1_825 }, { cent: 1_825 }] });
+    expect(findeGemeinsameRaten(-3_650, [halb("A"), halb("B"), halb("C")], true)).toMatchObject({ art: "mehrdeutig" });
+  });
   it("Rate über dem offenen Rest passt nie", () => {
     expect(passt(3_648, [k("A", 7_295, "X", null, 7_295), k("B", 7_297, "X", null, 7_297)], true)).toBeNull();
   });

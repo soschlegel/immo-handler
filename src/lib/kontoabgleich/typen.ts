@@ -7,6 +7,7 @@ import type { Laufzeit, Stufe } from "@/lib/mietkonto/stufen";
 import type { Anpassung } from "@/lib/mietkonto/forderungen";
 import type { AufteilHinweis, AufteilRegel, GebuchtEintrag } from "./aufteilung";
 import type { Umsatz } from "./umsatz";
+import type { Befund, ZeilenBefund } from "./vorhanden";
 
 /** Umsatz mit den Schlüsseln, die der Dienst (HMAC) bildet. */
 export interface ErkennUmsatz extends Umsatz {
@@ -69,7 +70,8 @@ export interface KontextGrundsteuerZuordnung {
 /** Paket „aufteilen“: gemerkte Aufteilung (Gegenkonto als Hash, optional Schlüssel aus dem Verwendungszweck). */
 export interface KontextAufteilung {
   id: string;
-  ibanHash: string;
+  /** null = ohne Umsatz nur über den Schlüssel hinterlegt (Paket „abgleich“; dann nie sicher) */
+  ibanHash: string | null;
   /** Normalform (`schluesselNormal`), muss im Verwendungszweck vorkommen; null = jede Zahlung dieses Gegenkontos */
   schluessel: string | null;
   kategorie: BuchungsKategorie;
@@ -175,7 +177,7 @@ export interface AufteilZeile {
   wohnobjektId?: string;
   betragCent: number;
   /** schon gebucht? je Zeile (vorhanden.ts) und Kandidaten zum Verknüpfen */
-  befund?: "monat" | "jahresbetrag";
+  befund?: ZeilenBefund;
   vorhandene?: string[];
   /** nach dem Buchen: mit einer vorhandenen Buchung verknüpft statt neu gebucht (Zurücknehmen löscht sie nicht) */
   verknuepft?: boolean;
@@ -245,6 +247,9 @@ export type GrundCode =
   | "schon_gebucht_monat"
   | "jahresbetrag"
   | "doppelzahlung"
+  | "gleicher_betrag"
+  | "jahresbetrag_ausgeschoepft"
+  | "ort_unsicher"
   | "zurueckgenommen"
   | "inhalt_geloescht"
   | "hinweis_kategorie"
@@ -264,7 +269,14 @@ export interface Vorschlag {
   /** vorhandene Buchungen, mit denen der Umsatz verknüpft werden kann */
   vorhandene?: string[];
   /** Paket „konto2“: möglicherweise schon gebucht (`src/lib/kontoabgleich/vorhanden.ts`); nie sicher, nie gesammelt */
-  befund?: "doppelzahlung" | "monat" | "jahresbetrag";
+  befund?: Befund;
+  /**
+   * Paket „abgleich“: genau eine Menge vorhandener Buchungen ist diese Mietzahlung (`findeMiete`); das Einlesen verknüpft
+   * sie ohne Rückfrage, die Prüfliste bietet „eindeutige verknüpfen“ an.
+   */
+  eindeutig?: boolean;
+  /** Paket „abgleich“: die vorhandenen Buchungen sind ohne bekanntes Ziel über alle Orte gefunden – der Mensch wählt */
+  ortUnsicher?: boolean;
   /** Paket „aufteilen“: nur bei art AUFTEILUNG */
   aufteilung?: Aufteilung;
 }

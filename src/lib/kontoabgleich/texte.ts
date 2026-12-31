@@ -6,6 +6,7 @@ import { euroText } from "@/lib/geld";
 import { monatText } from "@/lib/mietkonto/stufen";
 import { AUFTEIL_HINWEIS_TEXT, AUFTEIL_REGEL_TEXT, type AufteilHinweis, type AufteilRegel } from "./aufteilung";
 import type { Grund, VorschlagArt } from "./typen";
+import type { Befund } from "./vorhanden";
 
 const e = (c: number | undefined) => (c === undefined ? "" : euroText(Math.abs(c)));
 
@@ -87,6 +88,12 @@ export function grundText(g: Grund): string {
       const [bezahlt, auf] = (g.wert ?? "|").split("|");
       return `${bezahlt} ist schon bezahlt; diese Zahlung liefe auf ${auf} – Doppelzahlung?`;
     }
+    case "gleicher_betrag":
+      return `Möglicherweise schon gebucht: ${g.wert ?? "Eine Buchung"}${g.cent !== undefined ? ` mit genau ${e(g.cent)}` : " mit genau diesem Betrag"} ist schon erfasst – bitte verknüpfen oder nach Prüfung trotzdem buchen.`;
+    case "jahresbetrag_ausgeschoepft":
+      return `Die Jahresbuchung ${g.wert ?? ""} ${g.jahr ?? ""}${g.cent !== undefined ? ` (${e(g.cent)})` : ""} ist durch andere Umsätze schon ausgeschöpft – dieser Umsatz ist darin nicht mehr enthalten.`.replace(/ {2,}/g, " ");
+    case "ort_unsicher":
+      return "Ohne bekanntes Ziel über alle Orte gesucht – bitte prüfen, ob die vorhandene Buchung gemeint ist.";
     case "zurueckgenommen":
       return "Buchung zurückgenommen – bitte neu entscheiden.";
     case "inhalt_geloescht":
@@ -152,4 +159,32 @@ export function buchungsText(art: VorschlagArt, p: { datum: Date; monat?: string
 /** Paket „aufteilen“: Beschreibung jeder Zeile einer Aufteilung ohne eigene Beschreibung, z. B. „Grundsteuer 2026 (Kontoabgleich, aufgeteilt)“. */
 export function aufteilText(kategorie: BuchungsKategorie, p: { datum: Date; jahr?: number }): string {
   return `${KATEGORIE_BEZEICHNUNG[kategorie]} ${kategorie === "GRUNDSTEUER" ? (p.jahr ?? p.datum.getUTCFullYear()) : mm(`${p.datum.getUTCFullYear()}-${String(p.datum.getUTCMonth() + 1).padStart(2, "0")}`)} (Kontoabgleich, aufgeteilt)`;
+}
+
+/** Kurzform eines Befunds „schon gebucht?“ (Abzeichen, Zusammenfassung). */
+export const BEFUND_KURZ: Record<Befund, string> = {
+  monat: "möglicherweise schon gebucht",
+  gleicher_betrag: "gleicher Betrag schon gebucht",
+  jahresbetrag: "in Jahresbuchung enthalten",
+  doppelzahlung: "Doppelzahlung?",
+};
+
+/**
+ * Paket „abgleich“: Befund in einem Satz mit dem heutigen Rest der vorhandenen Buchungen, z. B. „In der Jahresbuchung
+ * Grundsteuer 2025 enthalten – noch 73,00 € offen.“ Ohne sichtbare Buchung nur der allgemeine Text.
+ */
+export function befundText(befund: Befund, vorhandene: readonly { kategorie: string; datum: Date; betragCent: number; restCent: number }[]): string {
+  const namen = [...new Set(vorhandene.map((b) => KATEGORIE_BEZEICHNUNG[b.kategorie as BuchungsKategorie] ?? b.kategorie))];
+  const liste = namen.length > 1 ? `${namen.slice(0, -1).join(", ")} und ${namen.at(-1)}` : (namen[0] ?? "");
+  const rest = euroText(vorhandene.reduce((s, b) => s + b.restCent, 0));
+  const mehrere = vorhandene.length > 1;
+  if (befund === "doppelzahlung") return "Der Monat ist schon bezahlt; die Zahlung liefe als Vorauszahlung in künftige Monate.";
+  if (vorhandene.length === 0) {
+    return befund === "jahresbetrag" ? "Für dieses Jahr ist schon ein Jahresbetrag erfasst." : befund === "monat" ? "Für diesen Monat gibt es am selben Ort schon eine Buchung derselben Art." : "Es gibt schon eine Buchung mit genau diesem Betrag.";
+  }
+  if (befund === "jahresbetrag") {
+    const jahre = [...new Set(vorhandene.map((b) => b.datum.getUTCFullYear()))].join("/");
+    return `In ${mehrere ? "den Jahresbuchungen" : "der Jahresbuchung"} ${liste} ${jahre} enthalten – noch ${rest} offen.`;
+  }
+  return `Möglicherweise schon gebucht: ${liste} – noch ${rest} ohne Umsatz.`;
 }
