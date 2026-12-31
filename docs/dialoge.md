@@ -47,8 +47,8 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Buchung anlegen, bearbeiten | `finanzen/buchung-dialog.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx` (Einheit, Objekt), `finanzen/buchungs-tabelle.tsx` | 12 | `buchung-neu`, `buchung:<id>` | umgestellt |
 | Beleg hinzufügen | `finanzen/buchung-dialog.tsx` | `finanzen/buchungs-tabelle.tsx` | 12 | `beleg:<id>` | umgestellt |
 | Als Beleg buchen | `finanzen/buchung-dialog.tsx` | `app/eingang/page.tsx` | 12 + Zuschnitt | `beleg-buchen:<id>` | umgestellt |
-| Aufgabe anlegen, bearbeiten | `aufgaben/aufgabe-dialog.tsx` | `app/aufgaben/page.tsx`, `aufgaben/aufgaben-am-ort.tsx`, `aufgaben/aufgaben-liste.tsx`, `app/aufgaben/[id]/page.tsx`, `app/postfach/[id]/page.tsx` | 9 | `aufgabe-neu`, `aufgabe:<id>` | umgestellt |
-| Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-liste.tsx` | 14 | `vertrag-neu`, `vertrag:<id>` | umgestellt |
+| Aufgabe anlegen, bearbeiten | `aufgaben/aufgabe-dialog.tsx` | `app/aufgaben/page.tsx`, `aufgaben/aufgaben-am-ort.tsx`, `aufgaben/aufgaben-tabelle.tsx`, `app/aufgaben/[id]/page.tsx`, `app/postfach/[id]/page.tsx` | 9 | `aufgabe-neu`, `aufgabe:<id>` | umgestellt |
+| Vertrag anlegen, bearbeiten | `vertraege/vertrag-dialog.tsx` | `app/vertraege/page.tsx`, `vertraege/vertraege-am-ort.tsx`, `vertraege/vertrags-tabelle.tsx` | 14 | `vertrag-neu`, `vertrag:<id>` | umgestellt |
 | Darlehen anlegen, bearbeiten | `finanzen/darlehen-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 12 | `darlehen-neu`, `darlehen:<id>` | umgestellt |
 | Grundsteuer anlegen, bearbeiten | `finanzen/grundsteuer-liste.tsx` | `app/finanzen/page.tsx`, `finanzen/finanzen-am-ort.tsx`, Liste | 5 (`mindestens`) | `grundsteuer-neu`, `grundsteuer:<id>` | umgestellt |
 | Abschreibung anlegen, bearbeiten | `finanzen/abschreibung-liste.tsx` | Einheit, Objekt | 6 | `abschreibung-neu`, `abschreibung:<id>` | umgestellt |
@@ -68,7 +68,7 @@ Adresse = Seite mit `?formular=<Name>`; alle anderen Parameter bleiben.
 | Eigentümer und Anteile | `eigentuemer/anteile-dialog.tsx` | `eigentuemer/eigentum-karte.tsx` (Objekt, Einheit) | 2 je Zeile | `anteile:<Ort>` | umgestellt |
 | Eigene Notiz anlegen, bearbeiten (Paket „wissen“), Löschen als Popup | `wissen/notizen-karte.tsx` | `app/wissen/page.tsx`, `app/wissen/[id]/page.tsx` | 4, langer Text (`mindestens`) | `wissensnotiz-neu`, `wissensnotiz:<id>` | neu |
 | Hausverwaltung anlegen, bearbeiten | `app/hausverwaltungen/page.tsx`, `app/hausverwaltungen/[id]/page.tsx` | dort | 6 | `hausverwaltung-neu`, `hausverwaltung:<id>` | umgestellt |
-| Dokument bearbeiten | `app/dokumente/[id]/page.tsx`, `dokumente/uebersicht-liste.tsx` | dort und `app/dokumente/page.tsx` (je Zeile) | 8 (mit „Vorgang“) | `dokument:<id>` | umgestellt |
+| Dokument bearbeiten | `app/dokumente/[id]/page.tsx`, `dokumente/uebersicht-tabelle.tsx` | dort und `app/dokumente/page.tsx` (je Zeile) | 8 (mit „Vorgang“) | `dokument:<id>` | umgestellt |
 | Eingang zuordnen | `app/eingang/page.tsx` | dort | 7 (mit „Vorgang“) + Zuschnitt | `zuordnen:<id>` | umgestellt |
 | Dokument hochladen | `dokumente/upload-dialog.tsx` | `dokumente/dokumenten-liste.tsx` (Objekt, Einheit, Mietverhältnis, Abrechnung), `app/wohnobjekte/[id]/unterlagen/page.tsx`, `app/wohnobjekte/[id]/vorschlaege/page.tsx` | 5 + Datei + 1 Zeile je Foto (`mindestens`) | `dokument-neu`, `dokument-kaufexpose-neu`, `dokument-mietspiegel-neu`, `dokument-sonstiges-neu` | umgestellt |
 | Dokument am Vorgang hochladen (Paket „vorgang“) | `vorgang/vorgangs-post.tsx` | Aufgabe, Neuvermietung, Interessent, Kündigung | 4 (`mindestens`) | `vorgangsdokument:<id>` | neu |
