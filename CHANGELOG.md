@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen, neueste zuerst.
 ### Geändert
 
 - **Verweise auf eine Aufgabe führen auf ihre Seite:** Suche, AuditLog, Mitteilungen aufs Gerät, „Was steht an“, „Als Nächstes“, die Karten auf der Startseite, an Objekt, Einheit, Mietverhältnis und Kontakt sowie die Aufgaben zum Auszug öffnen die Aufgabe selbst statt der Liste. „Aufgaben öffnen“ bei mehreren führt weiter in die Liste. REST und MCP: `link` der Suche und `ziel` der Erinnerungen nennen dieselbe Adresse.
+- **PDF für den Steuerberater:** Der Anhang ist nach Datum und am selben Tag nach Betrag sortiert, wie der Report am Bildschirm; die Belege B1, B2 … zählen in dieser Reihenfolge. Der Rechenweg von Abschreibung, verteiltem Erhaltungsaufwand und Rücklage steht nur noch in der „Herleitung“ beim Bereich, der Anhang verweist darauf; bisher stand er an beiden Stellen, ohne Hinweis, dass es derselbe Betrag ist. Alle Summen bleiben gleich.
 - **Mietvertrag bearbeiten** fragt jetzt wie die anderen Formulare „Änderungen verwerfen?“, wenn man es über einen Link oder „Zurück“ mit ungespeicherten Änderungen verlässt. Bisher gingen sie dabei ohne Rückfrage verloren.
 
 ### Behoben

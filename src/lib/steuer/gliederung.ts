@@ -44,8 +44,12 @@ export interface Gliederung {
 }
 
 /** Reihenfolge der Anzeige: nach Datum, am selben Tag nach Betrag; gerechnete Zeilen (ohne Datum) danach in ihrer Reihenfolge. */
+export function vergleicheNachDatum(a: GliederungPosten, b: GliederungPosten): number {
+  return a.datum && b.datum ? a.datum.getTime() - b.datum.getTime() || a.cent - b.cent : Number(!a.datum) - Number(!b.datum);
+}
+
 export function nachDatum(posten: readonly GliederungPosten[]): GliederungPosten[] {
-  return [...posten].sort((a, b) => (a.datum && b.datum ? a.datum.getTime() - b.datum.getTime() || a.cent - b.cent : Number(!a.datum) - Number(!b.datum)));
+  return [...posten].sort(vergleicheNachDatum);
 }
 
 export interface GliederungBuchung {

@@ -10,7 +10,7 @@ import { EingabeFehler, NichtGefundenFehler, VerbotenFehler } from "@/server/acc
 import { db } from "@/server/db";
 import { plaetze } from "@/server/last/plaetze";
 import { lesePdf } from "@/server/pdf/test-hilfe";
-import { belegKennungen, steuerberaterPdf } from "@/server/steuer/steuerberater-pdf";
+import { anhangPosten, belegKennungen, steuerberaterPdf } from "@/server/steuer/steuerberater-pdf";
 import { aendereAbschreibung, legeAbschreibungAn, loescheAbschreibung, MELDUNG_ART_FEST } from "./abschreibungen";
 import { erfasseAnfahrt } from "./anfahrten";
 import { ladeJahresmappe } from "./belege";
@@ -239,6 +239,43 @@ describe.skipIf(!hatTestDatenbank)("Paket „steuer2“ (Datenbank)", () => {
     const pdf = await erzeugeSteuerberaterPdf(viewer, { jahr: 2025, wohnobjektId: objekt.id });
     expect(pdf.dateiname).toBe("Steuerberater_2025_Haus_am_See.pdf");
     expect(await db.auditLog.findFirst({ where: { objektArt: "SteuerberaterPdf" } })).toMatchObject({ aktion: "exportieren", objektId: objekt.id });
+  });
+
+  it("PDF, Anhang: jeder Posten einmal nach Datum und Betrag; Summen je Bereich und gesamt wie im Report; Rechenweg nur in der Herleitung", async () => {
+    const { wohnungA, zweites } = await mischung();
+    const police = await testDokument({ wohnungId: zweites.wohnungA.id }, "Rechnung Dach");
+    // Gleicher Tag wie „Fenster“ (1.000,01 €, angesetzt 333,33 €), im letzten Bereich und trotzdem davor
+    await legeBuchungAn(editor, { wohnungId: zweites.wohnungA.id, art: "AUSGABE", kategorie: "INSTANDHALTUNG", betrag: "50", datum: "2025-05-01", beschreibung: "Dachrinne", dokumentId: police.id });
+    const d = await ladeSteuerberaterDaten(viewer, { jahr: 2025 });
+    const { gliederung } = d.report.gesamt;
+    const bereiche = [...d.report.wohnungen, ...d.report.objekte];
+    const zeilen = gliederung.rubriken.flatMap((r) => anhangPosten(d.report, r).map((z) => ({ ...z, rubrik: r })));
+    const summe = (x: typeof zeilen) => x.reduce((s, z) => s + z.posten.cent, 0);
+
+    const alle = bereiche.flatMap((b) => b.gliederung.rubriken.flatMap((r) => r.posten.map((p) => `${b.titel}|${p.schluessel}`)));
+    expect(zeilen.map((z) => `${z.bereich}|${z.posten.schluessel}`).sort()).toEqual(alle.sort());
+    const buchungen = zeilen.flatMap((z) => (z.posten.schluessel.startsWith("buchung:") ? [z.posten.buchungId] : []));
+    expect(new Set(buchungen).size).toBe(buchungen.length);
+    for (const r of gliederung.rubriken) expect(summe(zeilen.filter((z) => z.rubrik === r)), r.text).toBe(r.cent);
+    for (const b of bereiche) {
+      const eigene = zeilen.filter((z) => z.bereich === b.titel);
+      expect(summe(eigene.filter((z) => z.rubrik.seite === "einnahmen")) - summe(eigene.filter((z) => z.rubrik.seite === "werbungskosten")), b.titel).toBe(b.gliederung.ueberschussCent);
+    }
+    expect(summe(zeilen.filter((z) => z.rubrik.seite === "werbungskosten"))).toBe(gliederung.werbungskostenCent);
+    expect(zeilen.filter((z) => z.rubrik.rubrik === "ERHALTUNG").map((z) => [z.posten.text, z.posten.cent, z.hergeleitet])).toEqual([["Dachrinne", 5_000, false], ["Fenster", 33_333, true]]);
+    const stelle = (id: string) => bereiche.findIndex((b) => b.id === id);
+    expect(stelle(zweites.wohnungA.id)).toBeGreaterThan(stelle(wohnungA.id));
+
+    // Kennungen in der Reihenfolge des Anhangs; Anhang und Verzeichnis nennen dieselben
+    const kennungen = [...belegKennungen(d.report).values()].map((b) => [b.kennung, b.titel]);
+    expect(kennungen).toEqual([["B1", "Rechnung Dach"], ["B2", "Rechnung Glaserei"]]);
+    const t = text((await lesePdf(await steuerberaterPdf(d))).seiten.join(" ")).replace(/\s+/g, " ");
+    const [vorn, hinten] = t.split("Belegverzeichnis");
+    const anhang = vorn.slice(vorn.indexOf("Anhang: Buchungen je Rubrik"));
+    expect(anhang).toMatch(/Dachrinne .{1,60} B1 50,00 €/);
+    expect(anhang).toMatch(/Fenster Rechenweg: Herleitung beim Bereich .{1,60} B2 333,33 €/);
+    for (const [k, titel] of kennungen) expect(hinten).toContain(`${k} ${titel}`);
+    for (const weg of ["2.000,00 € / 10 Jahre = 200,00 €", "150.000,00 € × 2 % = 3.000,00 €", "Teil 1 von 3"]) expect(t.split(weg), weg).toHaveLength(2);
   });
 
   it("Ablage am Objekt: Dokument ohne Freigabe für Mieter; Key, Betrachter und Kaufkandidat abgelehnt; Platz wieder frei", async () => {

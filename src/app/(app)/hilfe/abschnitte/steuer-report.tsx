@@ -101,7 +101,8 @@ export const SteuerReport: HilfeAbschnitt = {
         <strong>PDF für den Steuerberater:</strong> Der Knopf oben im Report erzeugt für das gewählte Jahr ein Dokument –
         für alle Objekte oder eines, beim Filter „Eigentümer“ mit dessen Anteil. Es enthält das Ergebnis je Bereich, die
         Gliederung je Einheit mit den Abschreibungen, „Bitte prüfen“ und im Anhang alle Buchungen je Rubrik mit
-        Beleg-Kennung (B1, B2 …). Es gilt <strong>eine Summe: die des Reports</strong>. Die Jahresmappe nennt andere
+        Beleg-Kennung (B1, B2 …), jede einmal, nach Datum und Betrag. Wie Abschreibung, verteilter Erhaltungsaufwand und
+        Rücklage gerechnet sind, zeigt die Herleitung bei der Einheit; der Anhang verweist darauf. Es gilt <strong>eine Summe: die des Reports</strong>. Die Jahresmappe nennt andere
         Summen, weil sie jede Buchung mit vollem Betrag zählt; die <strong>Überleitung</strong> im PDF zeigt Schritt für
         Schritt, was dazwischen liegt (nicht steuerrelevante Buchungen, Selbstnutzung, verteilte Teile, Erstattungen,
         Rücklage, Abschreibungen). Sie laden das PDF herunter, bekommen es als ZIP zusammen mit allen Belegen des Jahres

@@ -1,6 +1,8 @@
 // PDF „Für den Steuerberater“ (Paket „steuer2“): ein Dokument je Jahr mit einer Summe – der des Steuer-Reports.
 // Aufbau: Deckblatt (Vermieter, Objekte, Ergebnis je Bereich), Überleitung zur Jahresmappe, „Bitte prüfen“, je Bereich die
 // Gliederung in Anlehnung an die Anlage V mit Abschreibungen, Anhang mit den Buchungen je Rubrik und Belegverzeichnis.
+// Jeder Posten steht im Anhang einmal. Abschreibung, Verteilung nach § 82b EStDV und Rücklage haben beim Bereich zusätzlich eine Herleitung; der
+// Rechenweg steht nur dort, die Zeile im Anhang verweist darauf (Paket „reste“: vorher stand er an beiden Stellen, ohne Bezug zueinander).
 // Gerechnet wird hier nichts: alle Zahlen kommen aus `SteuerReport` und `ueberleitung`. Ohne Zeilennummern des Vordrucks.
 
 import { formatiereDatum, heute } from "@/lib/datum";
@@ -8,7 +10,7 @@ import { formatiereAnteil } from "@/lib/eigentum";
 import { euroText } from "@/lib/geld";
 import type { Bereich, SteuerReport } from "@/lib/steuer-report";
 import { satzText } from "@/lib/steuer/abschreibung";
-import type { GliederungPosten, Gliederung, RubrikBlock } from "@/lib/steuer/gliederung";
+import { vergleicheNachDatum, type GliederungPosten, type Gliederung, type RubrikBlock } from "@/lib/steuer/gliederung";
 import { buendleHinweise, pruefenUeberschrift } from "@/lib/steuer/hinweise";
 import { SEITE_TEXT, type Seite } from "@/lib/steuer/rubriken";
 import { ueberleitungBetrag, ueberleitungSatz, type UeberleitungZeile } from "@/lib/steuer/ueberleitung";
@@ -43,11 +45,28 @@ export function belegKennungen(report: SteuerReport): Map<string, BelegVerweis> 
 
 const bereicheVon = (r: SteuerReport): Bereich[] => [...r.wohnungen, ...r.objekte];
 
-/** Posten einer Rubrik über alle Bereiche, nach Datum; gerechnete Zeilen (ohne Datum) am Ende. */
-function anhangPosten(report: SteuerReport, rubrik: RubrikBlock): { bereich: string; posten: GliederungPosten }[] {
+/** Was beim Bereich hergeleitet wird: Abschreibungsreihen, § 82b (Teile aus Vorjahren und Teil 1 des Jahres an der Buchung), Rücklage. */
+function herleitung(b: Bereich) {
+  const posten = b.gliederung.rubriken.flatMap((r) => r.posten);
+  const reihen = (art: "afa" | "afaBeweglich") => b.zusatz.filter((z) => z.art === art && z.reihe);
+  const gebaeude = reihen("afa");
+  const beweglich = reihen("afaBeweglich");
+  const verteilt = posten.filter((p) => p.schluessel.startsWith("verteilt:") || (p.schluessel.startsWith("buchung:") && p.soGerechnet?.includes("§ 82b")));
+  const ruecklage = posten.filter((p) => p.schluessel.startsWith("ruecklage-"));
+  return { gebaeude, beweglich, verteilt, ruecklage, schluessel: new Set([...[...gebaeude, ...beweglich].map((z) => z.id), ...[...verteilt, ...ruecklage].map((p) => p.schluessel)]) };
+}
+
+/**
+ * Posten einer Rubrik über alle Bereiche, jeder einmal, in der Reihenfolge des Bildschirms (`vergleicheNachDatum`). `hergeleitet`: Der Rechenweg
+ * steht beim Bereich.
+ */
+export function anhangPosten(report: SteuerReport, rubrik: Pick<RubrikBlock, "rubrik">): { bereich: string; posten: GliederungPosten; hergeleitet: boolean }[] {
   return bereicheVon(report)
-    .flatMap((b) => (b.gliederung.rubriken.find((x) => x.rubrik === rubrik.rubrik)?.posten ?? []).map((posten) => ({ bereich: b.titel, posten })))
-    .sort((a, b) => (a.posten.datum?.getTime() ?? Infinity) - (b.posten.datum?.getTime() ?? Infinity) || 0);
+    .flatMap((b) => {
+      const { schluessel } = herleitung(b);
+      return (b.gliederung.rubriken.find((x) => x.rubrik === rubrik.rubrik)?.posten ?? []).map((posten) => ({ bereich: b.titel, posten, hergeleitet: schluessel.has(posten.schluessel) }));
+    })
+    .sort((a, b) => vergleicheNachDatum(a.posten, b.posten));
 }
 
 const HINWEISE = [
@@ -156,11 +175,12 @@ function setzeBereich(satz: PdfSatz, b: Bereich) {
   seitenTabelle(satz, b.gliederung, "einnahmen");
   seitenTabelle(satz, b.gliederung, "werbungskosten");
 
-  for (const [art, titel] of [
-    ["afa", "Abschreibung Gebäude"],
-    ["afaBeweglich", "Abschreibung bewegliche Wirtschaftsgüter"],
+  const h = herleitung(b);
+  if (h.schluessel.size > 0) satz.absatz("Die Herleitungen zeigen nur den Rechenweg. Ihre Beträge sind in den Summen oben schon enthalten und stehen im Anhang je einmal.", { ausrichtung: "left", groesse: GROESSE.klein });
+  for (const [art, titel, eigene] of [
+    ["afa", "Herleitung: Abschreibung Gebäude", h.gebaeude],
+    ["afaBeweglich", "Herleitung: Abschreibung bewegliche Wirtschaftsgüter", h.beweglich],
   ] as const) {
-    const eigene = b.zusatz.filter((z) => z.art === art && z.reihe);
     if (eigene.length === 0) continue;
     satz.ueberschrift(titel, { ebene: 2, folgeZeilen: 8 });
     satz.tabelle({
@@ -176,12 +196,9 @@ function setzeBereich(satz: PdfSatz, b: Bereich) {
       zeilen: eigene.map((z) => [z.reihe!.bezeichnung, formatiereDatum(z.reihe!.beginn), euroText(z.reihe!.bemessungCent), satzText(z.reihe!), z.soGerechnet, euroText(z.cent)]),
     });
   }
-  // Verteilung § 82b: Teile aus Vorjahren (Zusatz) und Teil 1 des Jahres (Posten mit Rechenweg), Rücklage
-  const verteilt = b.gliederung.rubriken.flatMap((r) => r.posten).filter((p) => p.schluessel.startsWith("verteilt:") || (p.schluessel.startsWith("buchung:") && p.soGerechnet?.includes("§ 82b")));
-  const ruecklage = b.gliederung.rubriken.flatMap((r) => r.posten).filter((p) => p.schluessel.startsWith("ruecklage-"));
   for (const [titel, posten] of [
-    ["Verteilter Erhaltungsaufwand (§ 82b EStDV)", verteilt],
-    ["Erhaltungsrücklage", ruecklage],
+    ["Herleitung: verteilter Erhaltungsaufwand (§ 82b EStDV)", h.verteilt],
+    ["Herleitung: Erhaltungsrücklage", h.ruecklage],
   ] as const) {
     if (posten.length === 0) continue;
     satz.ueberschrift(titel, { ebene: 2, folgeZeilen: 8 });
@@ -196,7 +213,7 @@ function setzeBereich(satz: PdfSatz, b: Bereich) {
 
 function setzeAnhang(satz: PdfSatz, report: SteuerReport, kennungen: Map<string, BelegVerweis>, datei?: (id: string) => string) {
   satz.ueberschrift("Anhang: Buchungen je Rubrik", { folgeZeilen: 8 });
-  satz.absatz("Angesetzte Beträge; weicht der Betrag von der Buchung ab, steht der Rechenweg dabei. Zeilen ohne Datum sind gerechnet und haben keine Buchung in diesem Jahr.", { ausrichtung: "left", groesse: GROESSE.klein });
+  satz.absatz("Angesetzte Beträge, jeder Posten einmal, nach Datum und Betrag; weicht der Betrag von der Buchung ab, steht der Rechenweg dabei oder in der Herleitung beim Bereich. Zeilen ohne Datum sind gerechnet und haben keine Buchung in diesem Jahr.", { ausrichtung: "left", groesse: GROESSE.klein });
   for (const r of report.gesamt.gliederung.rubriken) {
     const zeilen = anhangPosten(report, r);
     if (zeilen.length === 0) continue;
@@ -211,9 +228,9 @@ function setzeAnhang(satz: PdfSatz, report: SteuerReport, kennungen: Map<string,
       ],
       groesse: GROESSE.klein,
       zeilen: [
-        ...zeilen.map(({ bereich, posten: p }) => [
+        ...zeilen.map(({ bereich, posten: p, hergeleitet }) => [
           p.datum ? formatiereDatum(p.datum) : "",
-          p.soGerechnet ? `${p.text}\n${p.soGerechnet}` : p.text,
+          hergeleitet ? `${p.text}\nRechenweg: Herleitung beim Bereich` : p.soGerechnet ? `${p.text}\n${p.soGerechnet}` : p.text,
           bereich,
           p.beleg ? kennungen.get(p.beleg.id)!.kennung : "",
           euroText(p.cent),
